@@ -16,11 +16,17 @@ var TRN_LETTRES="ABCDEFGH";
 // ── Outils purs (testés dans tests/metier/tournoi.test.js) ────────────
 function trnMin(h){ var m=String(h||"").match(/^(\d{1,2}):(\d{2})$/); return m?parseInt(m[1],10)*60+parseInt(m[2],10):null; }
 function trnHeure(n){ n=Math.round(n); return ("0"+Math.floor(n/60)).slice(-2)+":"+("0"+(n%60)).slice(-2); }
+// Heures de l'événement (« 12h30 - 18h », « 12h30 ») → début / fin de la journée du tournoi.
+function trnHeuresEvent(e){
+  var r=[], re=/(\d{1,2})\s*[h:]\s*(\d{0,2})/gi, m, s=String((e&&e.heure)||"");
+  while((m=re.exec(s))&&r.length<2){ var h=parseInt(m[1],10), mi=m[2]?parseInt(m[2],10):0; if(h<24&&mi<60) r.push(("0"+h).slice(-2)+":"+("0"+mi).slice(-2)); }
+  return {debut:r[0]||"",fin:r[1]||""};
+}
 function trnCfg(e){
-  var t=(e&&e.trn)||{};
+  var t=(e&&e.trn)||{}, he=trnHeuresEvent(e);
   return {
     equipes:t.equipes||[], cats:t.cats||{}, terrains:Math.max(1,Math.min(12,parseInt(t.terrains,10)||2)),
-    debut:t.debut||"09:00", fin:t.fin||"18:00", pause:t.pause||null,
+    debut:t.debut||he.debut||"09:00", fin:t.fin||he.fin||(he.debut&&trnMin(he.debut)>=trnMin("18:00")?"23:00":"18:00"), pause:t.pause||null,
     battement:t.battement!=null?Math.max(0,parseInt(t.battement,10)||0):5, repos:t.repos!==false,
     plan:t.plan||null, topMarqueurs:!!t.topMarqueurs, typesTerrains:trnTypesTerrains(t.typesTerrains,Math.max(1,Math.min(12,parseInt(t.terrains,10)||2))),
     matchs:t.matchs||[], genereLe:t.genereLe||null, publieLe:t.publieLe||null, modifLe:t.modifLe||null,

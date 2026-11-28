@@ -1,5 +1,20 @@
 [
  {
+  "v": "1795873623",
+  "semver": "1.29.1",
+  "titre": "Tournoi : la journée reprend l'heure de l'événement",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach"
+    ],
+    "texte": "Si l'événement est à « 12h30 - 18h », le planning du tournoi commence à 12h30 et finit à 18h (avant, il partait de 9h)."
+   }
+  ]
+ },
+ {
   "v": "1795871539",
   "semver": "1.29.0",
   "titre": "Plateau baby : inscription des clubs par lien",
