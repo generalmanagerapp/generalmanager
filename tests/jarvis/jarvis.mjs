@@ -314,6 +314,24 @@ async function profil(navigateur, base, nom, taille, libTaille) {
           window.plqFermer();
           if (document.getElementById("plq-ecran")) throw new Error("la plaquette ne se ferme pas");
         });
+        // Plateau baby : la fenêtre du club (compteur d'équipes, clubs inscrits) puis la page publique et son formulaire.
+        await action(page, journal, ou + " › plateau baby", async () => {
+          const ev = window.getEvents().find((e) => e.type === "plateau");
+          if (!ev) return;
+          window.plateauOuvrir(ev.id);
+          for (let i = 0; i < 50 && !/clubs? inscrits/i.test((document.querySelector(".gm-sheet") || {}).textContent || ""); i++) await new Promise((r) => setTimeout(r, 100));
+          const t = (document.querySelector(".gm-sheet") || {}).textContent || "";
+          if (!/8 \/ 12/.test(t) || !/Basket Club Voisin/.test(t)) throw new Error("plateau : compteur ou clubs inscrits absents");
+          document.querySelector(".gm-sheet").remove();
+          window.showPlateauPublic("demo__" + ev.id);
+          for (let i = 0; i < 50 && !/Inscrire mon club/.test((document.getElementById("plateau-public-content") || {}).textContent || ""); i++) await new Promise((r) => setTimeout(r, 100));
+          const b = [...document.querySelectorAll("#plateau-public-content button")].find((x) => /Inscrire mon club/.test(x.textContent));
+          if (!b) throw new Error("page publique du plateau : bouton d'inscription absent");
+          b.click();
+          if (!document.getElementById("pl-club") || !document.getElementById("pl-eq")) throw new Error("formulaire d'inscription du plateau absent");
+          document.querySelector(".gm-sheet").remove();
+          window.gmModePublic(false); window.stack = ["portal"]; window.showScr("portal");
+        });
       }
       if (libTaille === "téléphone") {
         // Bouton + : il doit être sur l'accueil, s'ouvrir, puis chaque geste disponible doit marcher.

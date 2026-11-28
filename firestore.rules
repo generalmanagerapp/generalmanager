@@ -498,6 +498,52 @@ service cloud.firestore {
       allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }
 
+    // ── Plateau baby : page publique d'inscription des clubs (id = clubId__eventId) ──
+    // Lisible par son lien ; le staff du club la publie. Le nombre maximum d'équipes (max) est fixé
+    // à la création. Seule écriture publique : +N au compteur d'équipes (nb), dans la même opération
+    // que la création de l'inscription du club, et jamais au-delà du maximum.
+    match /plateau_pages/{pid} {
+      allow get: if true;
+      allow list: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+      allow create: if staff(request.resource.data.clubId)
+        && pid == request.resource.data.clubId + '__' + request.resource.data.eventId;
+      allow update: if (staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId
+                          && request.resource.data.eventId == resource.data.eventId)
+        || (resource.data.get('ouvert', false) == true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nb', 'dernier'])
+            && request.resource.data.dernier is string
+            && request.resource.data.nb == resource.data.get('nb', 0)
+                 + getAfter(/databases/$(database)/documents/plateau_inscriptions/$(request.resource.data.dernier)).data.equipes
+            && request.resource.data.nb <= resource.data.get('max', 0)
+            && getAfter(/databases/$(database)/documents/plateau_inscriptions/$(request.resource.data.dernier)).data.clubId == resource.data.clubId
+            && getAfter(/databases/$(database)/documents/plateau_inscriptions/$(request.resource.data.dernier)).data.eventId == resource.data.eventId
+            && existsAfter(/databases/$(database)/documents/plateau_inscriptions/$(request.resource.data.dernier))
+            && !exists(/databases/$(database)/documents/plateau_inscriptions/$(request.resource.data.dernier)));
+      allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+    }
+
+    // ── Plateau baby : inscription d'un club (nom du club, équipes, petits : prénom + année) ──
+    // Sans compte, par le lien public, tant que la page est ouverte. Le contact (coach, téléphone)
+    // n'est lisible que par le staff du club. Id = code PLT-12345-ABCD.
+    match /plateau_inscriptions/{code} {
+      function platPage(d) { return /databases/$(database)/documents/plateau_pages/$(d.clubId + '__' + d.eventId); }
+      allow create: if code.matches('^PLT-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$')
+        && request.resource.data.keys().hasOnly(['clubId', 'eventId', 'club', 'contact', 'tel', 'equipes', 'enfants', 'at'])
+        && request.resource.data.clubId is string && request.resource.data.eventId is string
+        && request.resource.data.club is string && request.resource.data.club.size() >= 1 && request.resource.data.club.size() <= 50
+        && request.resource.data.contact is string && request.resource.data.contact.size() >= 1 && request.resource.data.contact.size() <= 60
+        && request.resource.data.tel is string && request.resource.data.tel.matches('^[+]?[0-9 .]{8,20}$')
+        && request.resource.data.equipes is int && request.resource.data.equipes >= 1 && request.resource.data.equipes <= 10
+        && request.resource.data.enfants is list && request.resource.data.enfants.size() <= 60
+        && request.resource.data.at == request.time
+        && get(platPage(request.resource.data)).data.get('ouvert', false) == true
+        && getAfter(platPage(request.resource.data)).data.get('dernier', '') == code
+        && getAfter(platPage(request.resource.data)).data.get('nb', 0) == get(platPage(request.resource.data)).data.get('nb', 0) + request.resource.data.equipes;
+      allow read: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+      allow update: if false;
+      allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+    }
+
     // ── Pass bénévole (generalmanagerapp.fr/benevole/?p=CODE) ───────────
     // Un lien (ou QR) par bénévole : ses missions à venir, sans téléphone ni donnée
     // sensible. Lisible par son code (non devinable) ; le staff du club le publie.

@@ -18,6 +18,7 @@
     "js/14-evenements.js",
     "js/14v-composition.js",
     "js/14w-plaquette.js",
+    "js/14x-plateau.js",
     "js/17d-poles-club.js",
     "js/14j-stats-calcul.js",
     "js/16-communaute.js",
@@ -418,6 +419,24 @@
     "pay-btn pay-off",
     "créneau:",
     "fin créneau:",
-    "réglages:"
+    "réglages:",
+    "AS Gymnase Nord",
+    "Ayden",
+    "Basket Club Voisin",
+    "Eden",
+    "Jeunesse Basket Est",
+    "Lou",
+    "Léo",
+    "Maé",
+    "Mila",
+    "Nael",
+    "Rose",
+    "Sofia",
+    "Tom",
+    "Union Sportive Ouest",
+    "PLT-",
+    "Plateau baby basket (Démo)",
+    "clubs -",
+    "équipes -"
   ]
 }

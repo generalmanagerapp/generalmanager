@@ -282,6 +282,19 @@ function demoDonnees(){
     }
     events.push(e);
   });
+  // Plateau baby : 4 clubs invités déjà inscrits (équipes + petits), 8 places sur 12 prises.
+  (function(){
+    var d=iso(plus(new Date(),12)), pid="demo__demo-plateau";
+    events.push({id:"demo-plateau",titre:"Plateau baby basket (Démo)",type:"plateau",date:d,heure:"9h30 - 12h30",lieu:"Gymnase Démo",equipe:"",presences:{},demo:true,plateau:{max:12,ouvert:true,publieLe:Date.now()}});
+    var clubs=[["Basket Club Voisin",3,["Léo","Inès","Noah","Jade","Tom","Lina"],2018],["AS Gymnase Nord",2,["Maé","Ayden","Zoé","Rayan"],2019],["Union Sportive Ouest",2,["Lou","Hugo","Sofia","Nael","Eden"],2018],["Jeunesse Basket Est",1,["Mila","Adam","Rose"],2019]];
+    var nb=0; db.plateau_inscriptions={};
+    clubs.forEach(function(c,i){
+      nb+=c[1];
+      db.plateau_inscriptions["PLT-"+(10000+i)+"-DEMO"]={clubId:"demo",eventId:"demo-plateau",club:c[0],contact:"Coach "+(i+1)+" (Démo)",tel:"06 00 00 00 0"+(i+1),equipes:c[1],
+        enfants:c[2].map(function(n,j){ return {p:n,a:c[3]+(j%2?-1:0)}; }),at:+plus(new Date(),-9+i)};
+    });
+    db.plateau_pages={}; db.plateau_pages[pid]={clubId:"demo",eventId:"demo-plateau",type:"plateau",titre:"Plateau baby basket (Démo)",date:d,dateFin:"",heure:"9h30 - 12h30",lieu:"Gymnase Démo",adresse:"",nom:"Club Démo",max:12,ouvert:true,nb:nb};
+  })();
   events.sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:0); });
 
   // Comptabilité : chaque mois de la saison jusqu'à aujourd'hui (jamais dans le futur).

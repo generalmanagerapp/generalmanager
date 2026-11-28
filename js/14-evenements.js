@@ -30,7 +30,7 @@ function buildRealEventsList(){
     var evalBtn=(e.type==="stage"&&e.evaluationEnabled)?("<button onclick=\"openLiveEval('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:20px;background:rgba(27,92,40,.08);color:var(--dkg);font-size:10px;font-weight:700;border:none;cursor:pointer\">Évaluer</button>"):"";
     var editTimeBtn="<button onclick=\"editEventDateTime('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:10px;font-weight:700;border:none;cursor:pointer\"> Modifier</button>";
     var delBtn="<button onclick=\"deleteEvent('"+gmJs(e.id)+"')\" style=\"padding:5px 10px;border-radius:var(--rx);background:rgba(192,57,43,.1);color:var(--red);font-size:10px;font-weight:600;border:none;cursor:pointer;flex-shrink:0;margin-left:8px\">✕</button>";
-    d.innerHTML="<div style=\"display:flex;align-items:flex-start;justify-content:space-between\"><div style=\"flex:1\"><div style=\"display:flex;align-items:center;gap:8px;margin-bottom:4px\"><span style=\"font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:"+evCol+"\">"+authEsc(eventTypeLabel(e.type))+"</span><span style=\"font-size:11px;color:var(--mut)\">"+authEsc(evDate)+"</span></div><div style=\"font-size:13px;font-weight:700;color:var(--txt)\">"+authEsc(e.titre)+"</div>"+evLieu+evEquipe+(typeof evtBoutonCarte==="function"?evtBoutonCarte(e):"")+(typeof trnBoutonCarte==="function"?trnBoutonCarte(e):"")+presBtn+evalBtn+editTimeBtn+"</div>"+delBtn+"</div>";
+    d.innerHTML="<div style=\"display:flex;align-items:flex-start;justify-content:space-between\"><div style=\"flex:1\"><div style=\"display:flex;align-items:center;gap:8px;margin-bottom:4px\"><span style=\"font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:"+evCol+"\">"+authEsc(eventTypeLabel(e.type))+"</span><span style=\"font-size:11px;color:var(--mut)\">"+authEsc(evDate)+"</span></div><div style=\"font-size:13px;font-weight:700;color:var(--txt)\">"+authEsc(e.titre)+"</div>"+evLieu+evEquipe+(typeof evtBoutonCarte==="function"?evtBoutonCarte(e):"")+(typeof trnBoutonCarte==="function"?trnBoutonCarte(e):"")+(typeof plateauBoutonCarte==="function"?plateauBoutonCarte(e):"")+presBtn+evalBtn+editTimeBtn+"</div>"+delBtn+"</div>";
     el.appendChild(d);
   });
 }
@@ -184,7 +184,7 @@ var evSelectedTeams=[], evSelInit="";
 var evEditId=null; // événement en cours de modification (même formulaire que la création)
 
 // Type d'événement en pastilles (le <select> reste la source de vérité, masqué).
-var EV_TYPE_PASTILLES=[["match","Match"],["entrainement","Entraînement"],["tournoi","Tournoi"],["stage","Stage / Camp"],["soiree","Soirée"],["formation","Formation"],["autre","Autre"]];
+var EV_TYPE_PASTILLES=[["match","Match"],["entrainement","Entraînement"],["tournoi","Tournoi"],["plateau","Plateau baby"],["stage","Stage / Camp"],["soiree","Soirée"],["formation","Formation"],["autre","Autre"]];
 function evTypePastilles(){
   var sel=document.getElementById("ev-type"); if(!sel) return;
   var z=document.getElementById("ev-type-pastilles");
@@ -206,6 +206,8 @@ function toggleEvEvalOption(){
   evTypePastilles();
   var box=document.getElementById("ev-eval-option");
   if(box)box.style.display=(type==="stage")?"block":"none";
+  var pb=document.getElementById("ev-plateau-option");
+  if(pb)pb.style.display=(type==="plateau")?"block":"none";
   var rb=document.getElementById("ev-resp-option");
   if(rb)rb.style.display=(typeof EVT_TYPES_INSCR!=="undefined"&&EVT_TYPES_INSCR.indexOf(type)>=0)?"block":"none";
   evRepPeindre();
@@ -288,6 +290,7 @@ function showAddEvent(type){
   document.getElementById("ev-type").value=(typeof type==="string"&&type)?type:"autre";
   document.getElementById("ev-canal").value="";
   document.getElementById("ev-eval-enabled").checked=false;
+  var pm=document.getElementById("ev-plateau-max"); if(pm) pm.value="12";
   if(typeof respRemplirChoix==="function") respRemplirChoix("");
   toggleEvEvalOption();
   renderEvExternes();
@@ -417,12 +420,17 @@ function saveEventFull(){
   var canal=document.getElementById("ev-canal").value;
   if(!titre||!date){askAlert("Titre et date obligatoires");return;}
   if(dateFin&&dateFin<date){askAlert("La date de fin doit être après la date de début.");return;}
+  var plateauMax=0;
+  if(type==="plateau"){
+    plateauMax=parseInt((document.getElementById("ev-plateau-max")||{}).value,10);
+    if(!(plateauMax>=1&&plateauMax<=60)){askAlert("Indiquez le nombre maximum d'équipes (entre 1 et 60).");return;}
+  }
   var participantsClub=Array.from(document.querySelectorAll(".ev-player-cb:checked")).map(function(cb){return cb.value;});
   var players=getPlayers();
   var participantsNoms=participantsClub.map(function(id){var p=players.find(function(x){return x.id===id;});return p?p.prenom+" "+p.nom:id;});
   var isDirigeant=(window.ASMB_USER&&window.ASMB_USER.roles||[]).indexOf("dirigeant")>=0;
   if(evEditId){ sauverModifEvent(evEditId,{titre:titre,type:type,date:date,dateFin:dateFin,heure:heure,lieu:lieu,adresse:adresse,geo:geo,equipe:equipe,
-    participantsClub:participantsClub,canal:canal,realSelectedTeamIds:realSelectedTeamIds}); return; }
+    participantsClub:participantsClub,canal:canal,realSelectedTeamIds:realSelectedTeamIds,plateauMax:plateauMax}); return; }
   var eventObj={
     id:Date.now().toString(),titre:titre,type:type,date:date,dateFin:dateFin||"",heure:heure||"",lieu:lieu||"",adresse:adresse,geo:geo,equipe:equipe||"",
     participantsClub:participantsClub,participantsExternes:evExternes.slice(),
@@ -434,6 +442,7 @@ function saveEventFull(){
     creePar:(window.ASMB_USER&&window.ASMB_USER.email)||"",
     creeParRole:isDirigeant?"dirigeant":"coach"
   };
+  if(type==="plateau") eventObj.plateau={max:plateauMax};
   // Entraînement répété chaque semaine : une série d'événements identiques, une semaine d'écart.
   if(evRepActif()){
     var dates=evRepDates(date,EV_REP.duree);
@@ -486,6 +495,8 @@ function saveEventFullSuite(eventObj,isDirigeant,canal,participantsNoms,type){
   finishSaveEventFullNotify(eventObj, canal, participantsNoms);
   // Un tournoi s'organise tout de suite : équipes, format, planning.
   if(type==="tournoi" && typeof trnOuvrir==="function") setTimeout(function(){ trnOuvrir(eventObj.id); },300);
+  // Un plateau baby s'ouvre aux inscriptions tout de suite : lien et QR code à envoyer aux clubs.
+  if(type==="plateau" && typeof plateauOuvrir==="function") setTimeout(function(){ plateauOuvrir(eventObj.id); },300);
 }
 function finishSaveEventFullNotify(eventObj, canal, participantsNoms){
   var titre=eventObj.titre, date=eventObj.date, heure=eventObj.heure, lieu=eventObj.lieu, equipe=eventObj.equipe;
@@ -822,6 +833,7 @@ function editEventDateTime(eventId){
   document.getElementById("ev-adresse").value=ev.adresse||""; adrGeoPoser("ev-adresse",ev.geo||null);
   document.getElementById("ev-canal").value=ev.canalId||"";
   document.getElementById("ev-eval-enabled").checked=!!ev.evaluationEnabled;
+  var pm2=document.getElementById("ev-plateau-max"); if(pm2) pm2.value=(ev.plateau&&ev.plateau.max)||12;
   if(typeof respRemplirChoix==="function") respRemplirChoix(ev.responsableUid||"");
   toggleEvEvalOption();
   var noms=String(ev.equipe||"").split(",").map(function(x){return x.trim();}).filter(Boolean);
@@ -842,6 +854,7 @@ function sauverModifEvent(eventId,v){
   ev.titre=v.titre; ev.type=v.type; ev.date=v.date; ev.dateFin=v.dateFin||""; ev.heure=v.heure||""; ev.lieu=v.lieu||""; ev.adresse=v.adresse||""; ev.geo=v.geo||null; ev.equipe=v.equipe||"";
   ev.participantsClub=v.participantsClub; ev.participantsExternes=evExternes.slice();
   ev.evaluationEnabled=(v.type==="stage"&&document.getElementById("ev-eval-enabled").checked);
+  if(v.type==="plateau"&&v.plateauMax>=1){ ev.plateau=Object.assign({},ev.plateau||{},{max:v.plateauMax}); }
   if(typeof respLireChoix==="function"){ var rc=respLireChoix(); if(rc.uid!==undefined){ ev.responsableUid=rc.uid; ev.responsableNom=rc.nom; } }
   ev.equipesIds=(v.realSelectedTeamIds||[]).slice();
   if(v.canal!==undefined && v.canal!==(ev.canalId||"")){ ev.canalId=v.canal||null; ev.canalAutoTeamIds=(v.canal&&v.realSelectedTeamIds.length)?v.realSelectedTeamIds:[]; }
@@ -852,6 +865,8 @@ function sauverModifEvent(eventId,v){
   }
   evEditId=null;
   saveEvents(events);
+  // Plateau baby : la page publique reprend le nouveau maximum / les nouvelles dates.
+  if(ev.type==="plateau"&&ev.plateau&&ev.plateau.publieLe&&typeof plateauPublier==="function") plateauPublier(ev.id).catch(function(){});
   evtCanalSynchro(ev);
   buildPlanning();buildAdminHome();
   if(typeof buildRealEventsList==="function") buildRealEventsList();

@@ -1119,6 +1119,73 @@ describe("Planning public d'un tournoi", () => {
   });
 });
 
+describe("Plateau baby : inscription des clubs par le lien", () => {
+  const page = (o = {}) => Object.assign({ clubId: "A", eventId: "p1", type: "plateau", titre: "Plateau baby", max: 6, ouvert: true, nb: 0 }, o);
+  const insc = (o = {}) => Object.assign({ clubId: "A", eventId: "p1", club: "BC Voisin", contact: "Coach Sam", tel: "06 12 34 56 78",
+    equipes: 2, enfants: [{ p: "Léo", a: 2018 }, { p: "Inès", a: 2019 }], at: serverTimestamp() }, o);
+  async function inscrire(db, code, data, nb) {
+    const b = writeBatch(db);
+    b.set(doc(db, "plateau_inscriptions/" + code), data);
+    b.update(doc(db, "plateau_pages/A__p1"), { nb, dernier: code });
+    return b.commit();
+  }
+  beforeEach(async () => { await setDoc(doc(await as("dirA"), "plateau_pages/A__p1"), page()); });
+
+  it("le staff publie la page de son club, pas d'un autre ; tout le monde la lit sans la lister", async () => {
+    await assertFails(setDoc(doc(await as("dirB"), "plateau_pages/A__p2"), page({ eventId: "p2" })));
+    await assertFails(setDoc(doc(await as("parentA"), "plateau_pages/A__p2"), page({ eventId: "p2" })));
+    await assertSucceeds(getDoc(doc(await as(null), "plateau_pages/A__p1")));
+    await assertFails(getDocs(collection(await as(null), "plateau_pages")));
+  });
+  it("un club s'inscrit sans compte et le compteur monte du nombre d'équipes", async () => {
+    const db = await as(null);
+    await assertSucceeds(inscrire(db, "PLT-10001-ABCD", insc(), 2));
+    await assertSucceeds(inscrire(db, "PLT-10002-ABCD", insc({ club: "AS Nord", equipes: 3 }), 5));
+  });
+  it("jamais au-delà du maximum d'équipes", async () => {
+    const db = await as(null);
+    await assertSucceeds(inscrire(db, "PLT-20001-ABCD", insc({ equipes: 5 }), 5));
+    await assertFails(inscrire(db, "PLT-20002-ABCD", insc({ equipes: 2 }), 7));
+    await assertSucceeds(inscrire(db, "PLT-20003-ABCD", insc({ equipes: 1 }), 6));
+  });
+  it("refusé : compteur faux, inscription sans compteur, plateau fermé", async () => {
+    const db = await as(null);
+    await assertFails(inscrire(db, "PLT-30001-ABCD", insc({ equipes: 2 }), 1));
+    await assertFails(setDoc(doc(db, "plateau_inscriptions/PLT-30002-ABCD"), insc()));
+    await updateDoc(doc(await as("dirA"), "plateau_pages/A__p1"), { ouvert: false });
+    await assertFails(inscrire(db, "PLT-30003-ABCD", insc(), 2));
+  });
+  it("refusé : équipes hors 1 à 10, téléphone invalide, code de billet invalide, champ inconnu", async () => {
+    const db = await as(null);
+    await assertFails(inscrire(db, "PLT-40001-ABCD", insc({ equipes: 0 }), 0));
+    await assertFails(inscrire(db, "PLT-40002-ABCD", insc({ tel: "abc" }), 2));
+    await assertFails(inscrire(db, "XXX-40003", insc(), 2));
+    await assertFails(inscrire(db, "PLT-40004-ABCD", insc({ extra: 1 }), 2));
+  });
+  it("le public ne change que le compteur : ni le maximum, ni l'ouverture", async () => {
+    const db = await as(null);
+    await assertFails(updateDoc(doc(db, "plateau_pages/A__p1"), { max: 99 }));
+    await assertFails(updateDoc(doc(db, "plateau_pages/A__p1"), { ouvert: false }));
+    await assertFails(updateDoc(doc(db, "plateau_pages/A__p1"), { nb: 1 }));
+  });
+  it("les inscriptions (contact des coachs) ne sont lisibles que par le staff du club", async () => {
+    await inscrire(await as(null), "PLT-50001-ABCD", insc(), 2);
+    await assertSucceeds(getDoc(doc(await as("dirA"), "plateau_inscriptions/PLT-50001-ABCD")));
+    await assertSucceeds(getDocs(query(collection(await as("dirA"), "plateau_inscriptions"), where("clubId", "==", "A"))));
+    await assertFails(getDoc(doc(await as(null), "plateau_inscriptions/PLT-50001-ABCD")));
+    await assertFails(getDoc(doc(await as("dirB"), "plateau_inscriptions/PLT-50001-ABCD")));
+    await assertFails(getDoc(doc(await as("parentA"), "plateau_inscriptions/PLT-50001-ABCD")));
+  });
+  it("seul le staff retire une inscription et rend les places", async () => {
+    await inscrire(await as(null), "PLT-60001-ABCD", insc(), 2);
+    await assertFails(deleteDoc(doc(await as(null), "plateau_inscriptions/PLT-60001-ABCD")));
+    const b = writeBatch(await as("dirA"));
+    b.delete(doc(await as("dirA"), "plateau_inscriptions/PLT-60001-ABCD"));
+    b.update(doc(await as("dirA"), "plateau_pages/A__p1"), { nb: 0 });
+    await assertSucceeds(b.commit());
+  });
+});
+
 describe("Tournoi : table de marque (code du match)", () => {
   const match = (o = {}) => Object.assign({ clubId: "A", eventId: "t1", matchId: "U13|PA1", nomA: "ASMB 1", nomB: "Firminy", sa: 0, sb: 0, statut: "prevu" }, o);
   beforeEach(async () => { await setDoc(doc(await as("coachA"), "trn_matchs/K7P2XR"), match()); });
