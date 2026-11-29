@@ -1,5 +1,20 @@
 [
  {
+  "v": "1795981672",
+  "semver": "1.29.3",
+  "titre": "Tournoi : anciens horaires par défaut remplacés",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach"
+    ],
+    "texte": "Un tournoi déjà créé avec 9h-18h par défaut prend maintenant l'heure de l'événement (ex. 12h30 - 18h)."
+   }
+  ]
+ },
+ {
   "v": "1795977303",
   "semver": "1.29.2",
   "titre": "Tournoi : les horaires suivent l'événement",
