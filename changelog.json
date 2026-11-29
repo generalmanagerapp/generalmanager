@@ -1,5 +1,20 @@
 [
  {
+  "v": "1795982425",
+  "semver": "1.30.0",
+  "titre": "Événements : heure de début et heure de fin séparées",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach"
+    ],
+    "texte": "Deux champs à la place d'un : heure de début et heure de fin (facultative). Le tournoi reprend ces deux heures pour sa journée."
+   }
+  ]
+ },
+ {
   "v": "1795981672",
   "semver": "1.29.3",
   "titre": "Tournoi : anciens horaires par défaut remplacés",

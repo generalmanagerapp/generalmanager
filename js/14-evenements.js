@@ -5,6 +5,16 @@ var creneauJours=[];
 var creneauJourData={};
 
 // ── LISTE EVENEMENTS REELS DANS L'ONGLET "ÉVÉNEMENT" (coach + dirigeant) ──
+// Heure de l'événement : deux champs (début, fin) stockés dans le texte « 12h30 - 18h » (ou « 12h30 » sans fin).
+function evHeureTxt(h){ var m=String(h||"").match(/^(\d{1,2}):(\d{2})$/); if(!m) return ""; return parseInt(m[1],10)+"h"+(m[2]==="00"?"":m[2]); }
+function evHeureLire(){
+  var d=evHeureTxt((document.getElementById("ev-heure-deb")||{}).value), f=evHeureTxt((document.getElementById("ev-heure-fin")||{}).value);
+  return d&&f?d+" - "+f:(d||"");
+}
+function evHeureEcrire(txt){
+  var h=(typeof trnHeuresEvent==="function")?trnHeuresEvent({heure:txt}):{debut:"",fin:""};
+  document.getElementById("ev-heure-deb").value=h.debut; document.getElementById("ev-heure-fin").value=h.fin;
+}
 function buildRealEventsList(){
   var el=document.getElementById("real-events-list");if(!el)return;
   var events=getVisibleEvents();
@@ -284,7 +294,7 @@ function showAddEvent(type){
   document.getElementById("ev-titre").value="";
   document.getElementById("ev-date").value="";
   document.getElementById("ev-date-fin").value="";
-  document.getElementById("ev-heure").value="";
+  evHeureEcrire("");
   document.getElementById("ev-lieu").value="";
   document.getElementById("ev-adresse").value=""; adrGeoPoser("ev-adresse",null);
   document.getElementById("ev-type").value=(typeof type==="string"&&type)?type:"autre";
@@ -404,7 +414,7 @@ function saveEventFull(){
   var type=document.getElementById("ev-type").value;
   var date=document.getElementById("ev-date").value;
   var dateFin=document.getElementById("ev-date-fin").value;
-  var heure=document.getElementById("ev-heure").value;
+  var heure=evHeureLire();
   var lieu=document.getElementById("ev-lieu").value.trim();
   var adresse=((document.getElementById("ev-adresse")||{}).value||"").trim().slice(0,140);
   var geo=adrGeoLire("ev-adresse");
@@ -828,7 +838,7 @@ function editEventDateTime(eventId){
   document.getElementById("ev-type").value=ev.type||"autre";
   document.getElementById("ev-date").value=ev.date||"";
   document.getElementById("ev-date-fin").value=ev.dateFin||"";
-  document.getElementById("ev-heure").value=ev.heure||"";
+  evHeureEcrire(ev.heure||"");
   document.getElementById("ev-lieu").value=ev.lieu||"";
   document.getElementById("ev-adresse").value=ev.adresse||""; adrGeoPoser("ev-adresse",ev.geo||null);
   document.getElementById("ev-canal").value=ev.canalId||"";
