@@ -356,13 +356,27 @@ function navTo(id){
 // ═══ BUILD ═══════════════════════════════════════════════════════
 function cycleNum(cy){return cy.id>=100?(cy.id%10):cy.id;}
 
+// Icônes des pôles du club : trait fin + teinte douce, ballon (3x3) plein adouci. Les pôles créés par le club gardent leur emoji.
+var POLE_ICONES={formation:"book",elite:"star",competition:"trophy","3x3":"ball",evenement:"flag",basketpourtous:"users",basketsante:"heart"};
+function poleIconeSvg(p){
+  var k=p&&typeof p.id==="string"?POLE_ICONES[p.id]:null, c=p&&p.color;
+  if(!k||typeof GM_DESK_SVG==="undefined"||!GM_DESK_SVG[k]||!/^#[0-9a-fA-F]{6}$/.test(c||"")) return "";
+  var corps=GM_DESK_SVG[k], fill=c+"33", trait=c;
+  if(k==="ball"){
+    corps='<circle cx="12" cy="12" r="9" style="fill:'+c+'A6"/><path d="M3 12h18M12 3v18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8" style="stroke:#fff;stroke-opacity:.85;fill:none"/>';
+  }
+  if(k==="users") corps='<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.3 3.3-5 6.5-5s5.8 1.7 6.5 5z"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.2 2.3 3.5 5" style="fill:none"/>';
+  return '<svg viewBox="0 0 24 24" width="26" height="26" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:'+trait+';fill:'+fill+'">'+corps+'</svg>';
+}
+
 function makeCard(p,onclick){
  var d=document.createElement("div");
  d.className="card"+(p.ready?"":" locked");
  d.style.borderLeftColor=p.color||"var(--dkg)";
  if(p.ready&&onclick)d.onclick=onclick;
  var ic=(p.icon&&p.icon.trim())?p.icon:((p.name||p.title||"?").trim().charAt(0).toUpperCase());
- d.innerHTML='<div class="ci"><div class="cicon" style="background:'+(authEsc(p.color||"var(--dkg)"))+'">'+authEsc(ic)+'</div><div class="cinfo"><div class="ctit">'+(authEsc(p.name||p.title))+'</div><div class="csub">'+(authEsc(p.sub||""))+'</div><div class="cdsc">'+(authEsc(p.desc||""))+'</div></div><div class="carr">'+(p.ready?"›":"")+'</div></div>';
+ var svg=poleIconeSvg(p), icHtml=svg?svg:authEsc(ic), icBg=svg?p.color+"26":(authEsc(p.color||"var(--dkg)"));
+ d.innerHTML='<div class="ci"><div class="cicon" style="background:'+icBg+'">'+icHtml+'</div><div class="cinfo"><div class="ctit">'+(authEsc(p.name||p.title))+'</div><div class="csub">'+(authEsc(p.sub||""))+'</div><div class="cdsc">'+(authEsc(p.desc||""))+'</div></div><div class="carr">'+(p.ready?"›":"")+'</div></div>';
   return d;
 }
 
