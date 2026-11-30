@@ -1,22 +1,5 @@
 [
  {
-  "v": "1796070134",
-  "semver": "1.31.0",
-  "titre": "Pôles : nouvelles icônes en trait fin",
-  "points": [
-   {
-    "roles": [
-     "dirigeant",
-     "bureau",
-     "coach",
-     "parent",
-     "joueur"
-    ],
-    "texte": "Les cartes des pôles ont des icônes en trait fin avec une teinte douce (ballon plein pour le 3x3) à la place des emojis."
-   }
-  ]
- },
- {
   "v": "1795982425",
   "semver": "1.30.0",
   "titre": "Événements : heure de début et heure de fin séparées",
