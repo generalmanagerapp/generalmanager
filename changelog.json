@@ -1,5 +1,20 @@
 [
  {
+  "v": "1796070833",
+  "semver": "1.31.1",
+  "titre": "Icône des équipes",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach"
+    ],
+    "texte": "La rubrique Équipes de l'administration a une icône avec deux personnes."
+   }
+  ]
+ },
+ {
   "v": "1796070650",
   "semver": "1.31.0",
   "titre": "Nouvelles icônes des pôles et de l'administration",

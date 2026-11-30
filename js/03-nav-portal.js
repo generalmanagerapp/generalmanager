@@ -359,7 +359,7 @@ function cycleNum(cy){return cy.id>=100?(cy.id%10):cy.id;}
 // Icônes en trait (pôles et rubriques admin) : teinte douce, trait 1,8, marine éclairci pour rester lisible.
 // Les pôles créés par le club gardent leur emoji. Ballon (3x3) plein adouci.
 var POLE_ICONES={formation:"book",elite:"star",competition:"trophy","3x3":"ball",evenement:"flag",basketpourtous:"users",basketsante:"heart"};
-var ADMIN_ICONES={invitations:"key",parametres:"gear",communaute:"chat",licences:"card",inscriptions:"file",equipes:"team",planning:"cal",documents:"dossier",acces:"key",avis:"ampoule",fiches:"boite",comptabilite:"piece",sponsors:"star",notesfrais:"receipt",inventaire:"colis"};
+var ADMIN_ICONES={invitations:"key",parametres:"gear",communaute:"chat",licences:"card",inscriptions:"file",equipes:"users",planning:"cal",documents:"dossier",acces:"key",avis:"ampoule",fiches:"boite",comptabilite:"piece",sponsors:"star",notesfrais:"receipt",inventaire:"colis"};
 var GM_ICONES_EXTRA={
   dossier:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>',
   ampoule:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
