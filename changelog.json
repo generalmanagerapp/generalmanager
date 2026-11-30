@@ -1,5 +1,22 @@
 [
  {
+  "v": "1796070650",
+  "semver": "1.31.0",
+  "titre": "Nouvelles icônes des pôles et de l'administration",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Les pôles et les rubriques de l'administration ont des icônes en trait avec une teinte douce, à la place des emojis."
+   }
+  ]
+ },
+ {
   "v": "1795982425",
   "semver": "1.30.0",
   "titre": "Événements : heure de début et heure de fin séparées",

@@ -356,13 +356,44 @@ function navTo(id){
 // ═══ BUILD ═══════════════════════════════════════════════════════
 function cycleNum(cy){return cy.id>=100?(cy.id%10):cy.id;}
 
+// Icônes en trait (pôles et rubriques admin) : teinte douce, trait 1,8, marine éclairci pour rester lisible.
+// Les pôles créés par le club gardent leur emoji. Ballon (3x3) plein adouci.
+var POLE_ICONES={formation:"book",elite:"star",competition:"trophy","3x3":"ball",evenement:"flag",basketpourtous:"users",basketsante:"heart"};
+var ADMIN_ICONES={invitations:"key",parametres:"gear",communaute:"chat",licences:"card",inscriptions:"file",equipes:"team",planning:"cal",documents:"dossier",acces:"key",avis:"ampoule",fiches:"boite",comptabilite:"piece",sponsors:"star",notesfrais:"receipt",inventaire:"colis"};
+var GM_ICONES_EXTRA={
+  dossier:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>',
+  ampoule:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  boite:'<path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/><path d="M3 13h5l1 2h6l1-2h5" style="fill:none"/>',
+  piece:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5A4.5 4.5 0 1 0 15.5 15.5M7.5 11h6M7.5 13.5h6" style="fill:none"/>',
+  colis:'<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9" style="fill:none"/>'
+};
+var GM_ICONES_SANS_FOND={key:'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2" style="fill:none"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" style="fill:none"/>',
+  card:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.5 1.7-2 3-2s2.4.5 3 2M15 10h3M15 13h3" style="fill:none"/>',
+  file:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6z"/><path d="M14 3v6h6M8 13h8M8 17h5" style="fill:none"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18" style="fill:none"/>',
+  receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6" style="fill:none"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.3 3.3-5 6.5-5s5.8 1.7 6.5 5z"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.2 2.3 3.5 5" style="fill:none"/>'};
+var GM_ICONE_TEINTES={"#1a2e5a":["#3B5FA8","#3B5FA8"],"#5a76aa":["#4a68a0","#5a76aa"]};
+// Renvoie {svg, fond} pour la clé d'icône et la couleur (hex #rrggbb ou var(--ltg)), ou null.
+function gmIconeTrait(k,couleur){
+  var c=String(couleur||"").trim(); if(c==="var(--ltg)") c="#2E7D32";
+  if(!k||!/^#[0-9a-fA-F]{6}$/.test(c)) return null;
+  var corps=GM_ICONES_SANS_FOND[k]||GM_ICONES_EXTRA[k]||(typeof GM_DESK_SVG!=="undefined"?GM_DESK_SVG[k]:"");
+  if(!corps) return null;
+  var t=GM_ICONE_TEINTES[c.toLowerCase()]||[c,c], trait=t[0], base=t[1];
+  if(k==="ball") corps='<circle cx="12" cy="12" r="9" style="fill:'+trait+'59"/><path d="M3 12h18M12 3v18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8" style="fill:none"/>';
+  return {fond:base+"26",svg:'<svg viewBox="0 0 24 24" width="26" height="26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:'+trait+';fill:'+base+'33">'+corps+'</svg>'};
+}
+
 function makeCard(p,onclick){
  var d=document.createElement("div");
  d.className="card"+(p.ready?"":" locked");
  d.style.borderLeftColor=p.color||"var(--dkg)";
  if(p.ready&&onclick)d.onclick=onclick;
  var ic=(p.icon&&p.icon.trim())?p.icon:((p.name||p.title||"?").trim().charAt(0).toUpperCase());
- d.innerHTML='<div class="ci"><div class="cicon" style="background:'+(authEsc(p.color||"var(--dkg)"))+'">'+authEsc(ic)+'</div><div class="cinfo"><div class="ctit">'+(authEsc(p.name||p.title))+'</div><div class="csub">'+(authEsc(p.sub||""))+'</div><div class="cdsc">'+(authEsc(p.desc||""))+'</div></div><div class="carr">'+(p.ready?"›":"")+'</div></div>';
+ var it=(!p.custom&&typeof p.id==="string")?gmIconeTrait(POLE_ICONES[p.id],p.color):null;
+ d.innerHTML='<div class="ci"><div class="cicon" style="background:'+(it?it.fond:authEsc(p.color||"var(--dkg)"))+'">'+(it?it.svg:authEsc(ic))+'</div><div class="cinfo"><div class="ctit">'+(authEsc(p.name||p.title))+'</div><div class="csub">'+(authEsc(p.sub||""))+'</div><div class="cdsc">'+(authEsc(p.desc||""))+'</div></div><div class="carr">'+(p.ready?"›":"")+'</div></div>';
   return d;
 }
 

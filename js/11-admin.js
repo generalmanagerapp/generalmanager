@@ -568,7 +568,8 @@ function buildAdminHome(){
  var ferme=!adminModuleOuvertLimite(m.id);
  if(ferme) d.style.cssText+=";opacity:.55;filter:grayscale(1)";
  var count=ferme?"🔒 Fermé (accès limité)":getAdminCount(m.id);
- d.innerHTML='<div class="admin-ci"><div class="admin-icon" style="background:'+authEsc(m.color)+'">'+m.icon+'</div><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;color:var(--txt)">'+authEsc(m.name)+'</div><div style="font-size:10px;color:var(--ltg);font-weight:600;margin-bottom:2px">'+authEsc(m.sub)+'</div><div style="font-size:11px;color:var(--mut)">'+count+'</div></div>'+(ADMIN_EDIT_MODE?'<div class="drag-handle" style="color:var(--mut);font-size:20px;padding:10px;cursor:grab">\u2807</div>':'<div style="color:var(--mut);font-size:18px">\u203a</div>')+'</div>';
+ var itA=(typeof gmIconeTrait==="function")?gmIconeTrait(ADMIN_ICONES[m.id],m.color):null;
+ d.innerHTML='<div class="admin-ci"><div class="admin-icon" style="background:'+(itA?itA.fond:authEsc(m.color))+'">'+(itA?itA.svg:m.icon)+'</div><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;color:var(--txt)">'+authEsc(m.name)+'</div><div style="font-size:10px;color:var(--ltg);font-weight:600;margin-bottom:2px">'+authEsc(m.sub)+'</div><div style="font-size:11px;color:var(--mut)">'+count+'</div></div>'+(ADMIN_EDIT_MODE?'<div class="drag-handle" style="color:var(--mut);font-size:20px;padding:10px;cursor:grab">\u2807</div>':'<div style="color:var(--mut);font-size:18px">\u203a</div>')+'</div>';
  if(ADMIN_EDIT_MODE){
    var ctrl=document.createElement("div");
    ctrl.style.cssText="display:flex;justify-content:flex-end;padding:0 12px 10px";
