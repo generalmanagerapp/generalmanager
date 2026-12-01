@@ -132,7 +132,9 @@ var EMOJI={"🙈": ["eye-off"], "✕": ["x"], "✓": ["check"], "🔒": ["lock"]
 // Écrans (id des .scr) et zones où la conversion est active. Étape 1 : accueil, admin, paramètres, menu du bas.
 window.GM_IC_PORTEE=window.GM_IC_PORTEE||["scr-portal","scr-admin","scr-parametres","bnav-main",
   // étape 2 : Communauté, messagerie, événements, licences
-  "scr-communaute","scr-channel-detail","scr-chat","scr-admin-comm","scr-annuaire","scr-evt","scr-calendrier","scr-parent-events","scr-pole-evenement","scr-licences","scr-licence-detail","scr-inscriptions","scr-inscription"];
+  "scr-communaute","scr-channel-detail","scr-chat","scr-admin-comm","scr-annuaire","scr-evt","scr-calendrier","scr-parent-events","scr-pole-evenement","scr-licences","scr-licence-detail","scr-inscriptions","scr-inscription",
+  // étape 3 : compta, inventaire et buvette, sponsors, tournoi, documents
+  "scr-comptabilite","scr-inventaire","scr-sponsors","scr-documents","scr-trn","scr-trnequipe","scr-marque","scr-matchday","scr-plateau"];
 var CLES=Object.keys(EMOJI).sort(function(a,b){ return b.length-a.length; });
 var FAMILLE="👨👩👧👦🧑";
 function motif(){
@@ -162,6 +164,7 @@ var EXCLU='[data-notr],[data-noic],.notr,.msg-bubble,.msg-pseudo,[data-emo],text
 function exclu(el){ return !el||!el.closest||!!el.closest(EXCLU); }
 function dansPortee(el){
   if(!el||!el.closest) return false;
+  if(window.GM_IC_PAGE) return true;   // pages publiques (tournoi, buvette, bénévole) : toute la page
   var z=el.closest(".scr,nav.bnav");
   if(!z){ var on=document.querySelector(".scr.on"); return !!on&&window.GM_IC_PORTEE.indexOf(on.id)>=0; }   // fenêtre, feuille ou bandeau posés sur l'écran affiché
   return window.GM_IC_PORTEE.indexOf(z.id)>=0;
@@ -197,6 +200,11 @@ window.gmIcConvertir=function(r){ convertir(r||document.body); };
 var file=[], prevu=false;
 function planifier(n){ file.push(n); if(prevu) return; prevu=true; (window.requestAnimationFrame||setTimeout)(function(){ prevu=false; var l=file; file=[]; l.forEach(function(x){ if(x.isConnected!==false) convertir(x); }); }); }
 function demarrer(){
+  if(!document.getElementById("gm-ic-css")){   // pages publiques sans css/style.css
+    var st=document.createElement("style"); st.id="gm-ic-css";
+    st.textContent=".gm-ic{display:inline-block;position:relative;width:1.15em;height:1.15em;vertical-align:-.2em;line-height:1}.gm-ic svg{display:block;width:100%;height:100%}.gm-ic-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}";
+    document.head.appendChild(st);
+  }
   var obs=new MutationObserver(function(muts){
     for(var i=0;i<muts.length;i++){
       var m=muts[i];

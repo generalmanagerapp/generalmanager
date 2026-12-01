@@ -680,7 +680,7 @@ function gmBarListHorizontal(dataObj, color){
     row.style.cssText="margin-bottom:8px";
     var top=document.createElement("div");
     top.style.cssText="display:flex;justify-content:space-between;font-size:11px;color:var(--txt);margin-bottom:3px;gap:8px";
-    top.innerHTML='<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(e.label)+'</span><b style="flex-shrink:0">'+e.value.toFixed(2)+' €</b>';
+    top.innerHTML='<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span data-noic>'+authEsc(e.label)+'</span></span><b style="flex-shrink:0">'+e.value.toFixed(2)+' €</b>';
     var track=document.createElement("div");
     track.style.cssText="height:7px;background:var(--bdr);border-radius:4px;overflow:hidden";
     var fill=document.createElement("div");

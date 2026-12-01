@@ -1,5 +1,29 @@
 [
  {
+  "v": "1796157743",
+  "semver": "1.35.0",
+  "titre": "Icônes en trait (étape 3)",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau"
+    ],
+    "texte": "Comptabilité, inventaire et buvette, sponsors, documents et tournoi passent aux icônes en trait."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Pages publiques du tournoi, de la buvette et des bénévoles aussi."
+   }
+  ]
+ },
+ {
   "v": "1796150679",
   "semver": "1.34.0",
   "titre": "Icônes en trait (étape 2)",

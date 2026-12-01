@@ -106,7 +106,7 @@ function projetOuvrir(id){
       '<input data-p="nom" value="'+authEsc(p.nom||"")+'" placeholder="Nom du projet" style="'+inp+';width:100%;font-weight:700;font-size:14px;margin-bottom:6px">'+
       '<div style="display:flex;gap:6px;margin-bottom:6px;align-items:center;flex-wrap:wrap"><span style="font-size:11px;color:var(--mut)">Du</span><input data-p="debut" type="date" value="'+authEsc(p.debut||"")+'" style="'+inp+';flex:1;min-width:120px">'+
       '<span style="font-size:11px;color:var(--mut)">au</span><input data-p="fin" type="date" value="'+authEsc(p.fin||"")+'" style="'+inp+';flex:1;min-width:120px"></div>'+
-      '<textarea data-p="description" rows="2" placeholder="Objectif, public visé (facultatif)" style="'+inp+';width:100%;resize:vertical;font-family:inherit">'+authEsc(p.description||"")+'</textarea>'+
+      '<textarea data-p="description" rows="2" placeholder="Objectif, public visé (facultatif)" style="'+inp+';width:100%;resize:vertical;font-family:inherit"><span data-noic>'+authEsc(p.description||"")+'</span></textarea>'+
       section("charges","Ce que ça coûte","Toutes les dépenses du projet.","+ Ajouter une dépense")+
       section("subv","Subventions","Accordées ou versées = acquises. Demandées = en attente de réponse.","+ Ajouter une subvention")+
       section("autres","Autres financements","Sponsors, fonds propres du club, participation des familles…","+ Ajouter un financement")+

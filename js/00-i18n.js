@@ -188,7 +188,7 @@
     if(!conteneur||conteneur.querySelector(".gm-lang-flottant")) return;
     var w=document.createElement("div"); w.className="gm-lang-flottant"; w.setAttribute("data-notr","");
     w.style.cssText=(enBas?"position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));":"position:absolute;top:calc(10px + env(safe-area-inset-top,0px));")+(INFO.rtl?"left":"right")+":12px;z-index:6;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.12);border-radius:20px;padding:2px 4px 2px 10px;box-shadow:0 2px 8px rgba(0,0,0,.12)";
-    var g=document.createElement("span"); g.textContent="🌐"; g.setAttribute("aria-hidden","true"); g.style.fontSize="14px";
+    var g=document.createElement("span"); g.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/></svg>'; g.setAttribute("aria-hidden","true");
     w.appendChild(g);
     w.appendChild(window.gmLangueMenu("border:0;background:transparent;color:#1a1a1a;font-size:14px;font-weight:700;padding:6px 4px;max-width:140px"));
     if(getComputedStyle(conteneur).position==="static") conteneur.style.position="relative";
