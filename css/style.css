@@ -916,3 +916,8 @@ html[dir="rtl"] .gm-undo-barre{transform-origin:right center}
   .pf-liste>.pf-club{margin-bottom:0!important}
   .pf-liste>:not(.pf-club){grid-column:1/-1}
 }
+
+/* Icônes en trait à la place des emojis (js/03c-icones.js) */
+.gm-ic{display:inline-block;position:relative;width:1.15em;height:1.15em;vertical-align:-.2em;line-height:1}
+.gm-ic svg{display:block;width:100%;height:100%}
+.gm-ic-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}

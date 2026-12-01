@@ -1,5 +1,22 @@
 [
  {
+  "v": "1796128572",
+  "semver": "1.33.0",
+  "titre": "Icônes en trait à la place des emojis (étape 1)",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Accueil, Espace Admin, Paramètres et menu du bas : les emojis sont remplacés par des icônes en trait. Le ballon de Mon club est plein, comme celui du 3x3."
+   }
+  ]
+ },
+ {
   "v": "1796117886",
   "semver": "1.32.0",
   "titre": "Communauté : icônes en trait pour les canaux",

@@ -137,7 +137,7 @@
     fetch((window.GM_I18N_BASE||"")+"i18n/"+fichier+".json"+(v?"?v="+v:""),{cache:"no-cache"}).then(function(r){ return r.ok?r.json():{}; }).catch(function(){ return {}; })
       .then(function(d){
         DICT=d||{}; pret=true;
-        var go=function(){ parcourir(document.body); };
+        var go=function(){ if(window.gmIcAnnuler) window.gmIcAnnuler(); parcourir(document.body); };
         if(document.body) go(); else document.addEventListener("DOMContentLoaded",go);
       });
   }
