@@ -273,7 +273,7 @@ function listenMessages(channelId, prevLastRead){
           if(mentioned||!isChannelMuted(channelId)){
             try{
               var ch=currentChannelData;
-              new Notification((ch?(ch.icon||"")+" "+ch.name:clubLabel())+" - "+(m.pseudo||"")+(mentioned?" vous a mentionné":""),
+              new Notification((ch?ch.name:clubLabel())+" - "+(m.pseudo||"")+(mentioned?" vous a mentionné":""),
                 {body:chatMsgPlain(m).substring(0,100),tag:"asmb-msg"});
               if(localStorage.getItem("asmb_notif_sound")==="on"&&typeof playNotifSound==="function") playNotifSound();
             }catch(e){}
@@ -690,7 +690,7 @@ function chatForward(msgId){
     var members=ch.members||[];
     var isDir=localStorage.getItem("asmb_profile")==="dirigeant";
     var ok=isDir||(ch.evt&&window.asmbCoachMode)||(!members.length&&!ch.evt)||members.some(function(x){return (typeof x==="string"?x:x.phone)===myPhone;});
-    if(ok) cibles.push({kind:"channel",id:ch.id,label:(ch.icon?ch.icon+" ":"")+ch.name});
+    if(ok) cibles.push({kind:"channel",id:ch.id,label:ch.name});
   });
   (window.__chatDmsCache||[]).forEach(function(dm){ cibles.push({kind:"dm",id:dm.id,label:"🔒 "+dmOtherLabel(dm)}); });
   if(!cibles.length){ askAlert("Aucune discussion disponible."); return; }
@@ -796,7 +796,7 @@ function dmRenderList(){
   dms.forEach(function(dm,i){
     var un=dmUnreadOf(dm); if(un) unread++;
     var t=dm.lastTs?new Date(chatMsgTime({ts:dm.lastTs})):null;
-    h+='<div class="channel-card" data-dm="'+i+'" style="position:relative;cursor:pointer"><div class="ch-icon">🔒</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:var(--txt);display:flex;justify-content:space-between;gap:8px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(dmOtherLabel(dm))+'</span><span style="font-size:10px;font-weight:600;color:var(--mut)">'+(t?authEsc(chatDayLabel(t)==="Aujourd'hui"?t.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):chatDayLabel(t)):"")+'</span></div><div style="font-size:11px;color:'+(un?"var(--txt)":"var(--mut)")+';font-weight:'+(un?"700":"400")+';margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(dm.lastSender===myUid()?"Vous : ":"")+authEsc(dm.lastMsg||"Nouvelle discussion")+'</div></div>'+(un?'<span style="width:10px;height:10px;border-radius:50%;background:var(--red);flex-shrink:0"></span>':'')+'</div>';
+    h+='<div class="channel-card" data-dm="'+i+'" style="position:relative;cursor:pointer"><div class="ch-icon" style="background:'+canalIconeFond("lock")+'">'+canalIconeHtml("🔒",26)+'</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:700;color:var(--txt);display:flex;justify-content:space-between;gap:8px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(dmOtherLabel(dm))+'</span><span style="font-size:10px;font-weight:600;color:var(--mut)">'+(t?authEsc(chatDayLabel(t)==="Aujourd'hui"?t.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):chatDayLabel(t)):"")+'</span></div><div style="font-size:11px;color:'+(un?"var(--txt)":"var(--mut)")+';font-weight:'+(un?"700":"400")+';margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(dm.lastSender===myUid()?"Vous : ":"")+authEsc(dm.lastMsg||"Nouvelle discussion")+'</div></div>'+(un?'<span style="width:10px;height:10px;border-radius:50%;background:var(--red);flex-shrink:0"></span>':'')+'</div>';
   });
   box.innerHTML=h;
   // Appui long (0,6 s) sur une discussion privée : proposer de la supprimer.
@@ -844,7 +844,7 @@ function openDm(dm){
   currentConvKind="dm";
   currentChannelId=dm.id;
   currentChannelData={name:dmOtherLabel(dm),desc:"Discussion privée",icon:"🔒",pinnedMessageIds:[]};
-  document.getElementById("chat-icon").textContent="🔒";
+  document.getElementById("chat-icon").innerHTML=canalIconeHtml("🔒",26);
   document.getElementById("chat-name").textContent=currentChannelData.name;
   document.getElementById("chat-desc").textContent="Discussion privée";
   ["poll-btn","carpool-btn"].forEach(function(id){ var b=document.getElementById(id); if(b) b.style.display="none"; });

@@ -388,6 +388,54 @@ function gmIconeTrait(k,couleur){
   return {fond:base+"26",svg:'<svg viewBox="0 0 24 24" width="26" height="26" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke:'+trait+';fill:'+base+'33">'+corps+'</svg>'};
 }
 
+// ═══ Icônes des canaux (Communauté) : trait, choisies par le dirigeant ═════════════
+// Dessins : icônes Tabler (licence MIT, Paweł Kuna) ; joueurs qui dribblent : dessin maison.
+// Un canal stocke « ti:<clé> » ; un ancien emoji est converti à l'affichage (rien n'est modifié dans la base).
+var CANAL_ICONES={
+  'ball-basketball':'<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M5.65 5.65l12.7 12.7"/><path d="M5.65 18.35l12.7 -12.7"/><path d="M12 3a9 9 0 0 0 9 9"/><path d="M3 12a9 9 0 0 1 9 9"/>',
+  'trophy':'<path d="M8 21l8 0"/><path d="M12 17l0 4"/><path d="M7 4l10 0"/><path d="M17 4v8a5 5 0 0 1 -10 0v-8"/><path d="M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/>',
+  'medal':'<path d="M12 4v3m-4 -3v6m8 -6v6"/><path d="M12 18.5l-3 1.5l.5 -3.5l-2 -2l3 -.5l1.5 -3l1.5 3l3 .5l-2 2l.5 3.5l-3 -1.5"/>',
+  'flag':'<path d="M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9"/><path d="M5 21v-7"/>',
+  'stopwatch':'<path d="M5 13a7 7 0 1 0 14 0a7 7 0 0 0 -14 0"/><path d="M14.5 10.5l-2.5 2.5"/><path d="M17 8l1 -1"/><path d="M14 3h-4"/>',
+  'run':'<path d="M11.007 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 17l5 1l.75 -1.5"/><path d="M15 21v-4l-4 -3l1 -6"/><path d="M7 12v-3l5 -1l3 3l3 1"/>',
+  'users':'<path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/>',
+  'users-group':'<path d="M10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1"/><path d="M15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M17 10h2a2 2 0 0 1 2 2v1"/><path d="M5 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M3 13v-1a2 2 0 0 1 2 -2h2"/>',
+  'shield':'<path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"/>',
+  'star':'<path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245"/>',
+  'speakerphone':'<path d="M18 8a3 3 0 0 1 0 6"/><path d="M10 8v11a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-5"/><path d="M12 8l4.524 -3.77a.9 .9 0 0 1 1.476 .692v12.156a.9 .9 0 0 1 -1.476 .692l-4.524 -3.77h-8a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h8"/>',
+  'message-circle':'<path d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1"/>',
+  'calendar-event':'<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/><path d="M16 3l0 4"/><path d="M8 3l0 4"/><path d="M4 11l16 0"/><path d="M8 15h2v2h-2l0 -2"/>',
+  'bell':'<path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/>',
+  'clipboard-list':'<path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2"/><path d="M9 12l.01 0"/><path d="M13 12l2 0"/><path d="M9 16l.01 0"/><path d="M13 16l2 0"/>',
+  'shirt':'<path d="M15 4l6 2v5h-3v8a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1v-8h-3v-5l6 -2a3 3 0 0 0 6 0"/>',
+  'bus':'<path d="M4 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M16 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 17h-2v-11a1 1 0 0 1 1 -1h14a5 7 0 0 1 5 7v5h-2m-4 0h-8"/><path d="M16 5l1.5 7l4.5 0"/><path d="M2 10l15 0"/><path d="M7 5l0 5"/><path d="M12 5l0 5"/>',
+  'map-pin':'<path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0"/>',
+  'camera':'<path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>',
+  'gift':'<path d="M3 9a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -2"/><path d="M12 8l0 13"/><path d="M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5"/>',
+  'mood-kid':'<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10l.01 0"/><path d="M15 10l.01 0"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/><path d="M12 3a2 2 0 0 0 0 4"/>',
+  'heart-handshake':'<path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"/><path d="M12 6l-3.293 3.293a1 1 0 0 0 0 1.414l.543 .543c.69 .69 1.81 .69 2.5 0l1 -1a3.182 3.182 0 0 1 4.5 0l2.25 2.25"/><path d="M12.5 15.5l2 2"/><path d="M15 13l2 2"/>',
+  'currency-euro':'<path d="M17.2 7a6 7 0 1 0 0 10"/><path d="M13 10h-8m0 4h8"/>',
+  'tools-kitchen-2':'<path d="M19 3v12h-5c-.023 -3.681 .184 -7.406 5 -12m0 12v6h-1v-3m-10 -14v17m-3 -17v3a3 3 0 1 0 6 0v-3"/>',
+  'lock':'<path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6"/><path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/>',
+  'joueur-vert':'<circle cx="10" cy="5" r="2"/><path d="M10 7.5 11 13"/><path d="M10.4 9 14 11.5l2.5 3M10.4 9 7 11"/><path d="M11 13l-2.5 4.5L6 20.5M11 13l2 4-1.5 4"/><circle cx="17.5" cy="18" r="2.5"/><path d="M15 18h5M17.5 15.5v5"/>',
+  'joueur-violet':'<circle cx="10" cy="5" r="2"/><path d="M10 7.5 11 13"/><path d="M10.4 9 14 11.5l2.5 3M10.4 9 7 11"/><path d="M11 13l-2.5 4.5L6 20.5M11 13l2 4-1.5 4"/><circle cx="17.5" cy="18" r="2.5"/><path d="M15 18h5M17.5 15.5v5"/>'
+};
+var CANAL_ICONES_ORDRE=["ball-basketball", "trophy", "medal", "flag", "stopwatch", "run", "users", "users-group", "shield", "star", "speakerphone", "message-circle", "calendar-event", "bell", "clipboard-list", "shirt", "bus", "map-pin", "camera", "gift", "mood-kid", "heart-handshake", "currency-euro", "tools-kitchen-2", "joueur-vert", "joueur-violet"];
+var CANAL_JOUEURS={"joueur-vert":"#1D9E75","joueur-violet":"#7F77DD"};
+var CANAL_EMOJI={"🏀": "ball-basketball", "📅": "calendar-event", "🗓": "calendar-event", "🔒": "lock", "📣": "speakerphone", "📢": "speakerphone", "💬": "message-circle", "🏆": "trophy", "🥇": "medal", "🏅": "medal", "🚩": "flag", "🏁": "flag", "⭐": "star", "🌟": "star", "🛡": "shield", "👥": "users", "👨‍👩‍👧": "users-group", "👨‍👩‍👧‍👦": "users-group", "🎉": "gift", "🎁": "gift", "🚌": "bus", "🚐": "bus", "🚗": "bus", "📍": "map-pin", "📷": "camera", "📸": "camera", "👕": "shirt", "🎽": "shirt", "📋": "clipboard-list", "📝": "clipboard-list", "🔔": "bell", "💶": "currency-euro", "💰": "currency-euro", "🍔": "tools-kitchen-2", "🍕": "tools-kitchen-2", "🍽": "tools-kitchen-2", "🏃": "run", "⏱": "stopwatch", "🤝": "heart-handshake", "👶": "mood-kid", "🧒": "mood-kid"};
+function canalIconeCle(icon){
+  icon=String(icon||"").trim();
+  if(icon.indexOf("ti:")===0){ var k=icon.slice(3); if(CANAL_ICONES[k]) return k; }
+  return CANAL_EMOJI[icon.replace(/\uFE0F/g,"")]||"message-circle";
+}
+function canalIconeCouleur(k){ return CANAL_JOUEURS[k]||"var(--dkg)"; }
+function canalIconeFond(k){ return "color-mix(in srgb, "+canalIconeCouleur(k)+" 15%, transparent)"; }
+// Dessin SVG de l'icône d'un canal (jamais de texte saisi : clés et chemins fixes).
+function canalIconeHtml(icon,px){
+  var k=canalIconeCle(icon), c=canalIconeCouleur(k), n=px||26;
+  return '<svg viewBox="0 0 24 24" width="'+n+'" height="'+n+'" fill="none" stroke="'+c+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+CANAL_ICONES[k]+'</svg>';
+}
+
 function makeCard(p,onclick){
  var d=document.createElement("div");
  d.className="card"+(p.ready?"":" locked");

@@ -33,7 +33,7 @@ function benevInviter(){
     l.forEach(function(c){
       var lab=document.createElement("label"); lab.style.cssText="display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bdr);border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:700;color:var(--txt);cursor:pointer";
       var cb=document.createElement("input"); cb.type="checkbox"; cb.value=c.id; cb.style.cssText="width:18px;height:18px"; cb.checked=(c.id==="general"||c.id==="evenements");
-      lab.appendChild(cb); lab.appendChild(document.createTextNode((c.icon?c.icon+" ":"")+c.name)); liste.appendChild(lab); cases.push(cb);
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(c.name)); liste.appendChild(lab); cases.push(cb);
     });
   }).catch(function(){ liste.textContent="Impossible de charger les canaux."; });
   s.body.appendChild(gmBtn("Créer le lien d'invitation","primary",function(){
@@ -53,7 +53,7 @@ function benevCanauxModifier(uid,actuels,fait){
     l.forEach(function(c){
       var lab=document.createElement("label"); lab.style.cssText="display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bdr);border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:700;color:var(--txt);cursor:pointer";
       var cb=document.createElement("input"); cb.type="checkbox"; cb.value=c.id; cb.style.cssText="width:18px;height:18px"; cb.checked=(actuels||[]).indexOf(c.id)>=0;
-      lab.appendChild(cb); lab.appendChild(document.createTextNode((c.icon?c.icon+" ":"")+c.name)); liste.appendChild(lab); cases.push(cb);
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(c.name)); liste.appendChild(lab); cases.push(cb);
     });
   });
   s.body.appendChild(gmBtn("Enregistrer","primary",function(){
@@ -318,7 +318,7 @@ function benevAppel(eid){
   chargerPostes();
   var lc=document.createElement("div"); lc.className="form-label"; lc.textContent="Publier dans le canal"; s.body.appendChild(lc);
   var canal=document.createElement("select"); canal.className="form-input"; canal.style.marginBottom="14px"; s.body.appendChild(canal);
-  benevCanauxDispo().then(function(l){ l.forEach(function(c){ var o=document.createElement("option"); o.value=c.id; o.textContent=(c.icon?c.icon+" ":"")+c.name; if(c.id==="general") o.selected=true; canal.appendChild(o); }); }).catch(function(){});
+  benevCanauxDispo().then(function(l){ l.forEach(function(c){ var o=document.createElement("option"); o.value=c.id; o.textContent=c.name; if(c.id==="general") o.selected=true; canal.appendChild(o); }); }).catch(function(){});
   s.body.appendChild(gmBtn("Publier l'appel","primary",function(){
     if(!choisi){ askAlert("Choisissez d'abord l'événement."); return; }
     var postes={}; BEN_POSTES.forEach(function(p){ var n=Math.max(0,Math.min(20,parseInt(champs[p].value,10)||0)); if(n) postes[p]=n; });

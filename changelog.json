@@ -1,5 +1,28 @@
 [
  {
+  "v": "1796117886",
+  "semver": "1.32.0",
+  "titre": "Communauté : icônes en trait pour les canaux",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Les canaux ont des icônes en trait (anciens emojis convertis)."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "À la création ou modification d'un canal, on choisit l'icône dans une grille de 26 icônes, dont deux joueurs qui dribblent."
+   }
+  ]
+ },
+ {
   "v": "1796075675",
   "semver": "1.31.2",
   "titre": "Icône de Basket Pour Tous",

@@ -920,7 +920,7 @@ window.gmReprise=reprise;})();
   <!-- ═══ CHAT ROOM ═══ -->
   <div class="scr" id="scr-chat" style="flex-direction:column;height:100%">
     <div id="chat-hdr" style="padding:12px 16px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:10px;flex-shrink:0">
-      <div id="chat-icon" style="font-size:22px"></div>
+      <div id="chat-icon"></div>
       <div id="chat-titre" role="button" tabindex="0" onclick="chatMembresCanal()" onkeydown="if(event.key==='Enter')chatMembresCanal()" style="flex:1;min-width:0;cursor:pointer"><div id="chat-name" style="font-size:14px;font-weight:800;color:var(--txt)"></div><div id="chat-desc" style="font-size:10px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div></div>
       <button onclick="toggleChatSearch()" title="Rechercher" style="width:32px;height:32px;border-radius:50%;background:none;border:none;color:var(--mut);font-size:16px;cursor:pointer;flex-shrink:0">🔍</button>
       <button id="chat-mute-btn" onclick="toggleChannelMute()" title="Notifications de ce canal" style="width:32px;height:32px;border-radius:50%;background:none;border:none;color:var(--mut);font-size:16px;cursor:pointer;flex-shrink:0">🔔</button>
@@ -1123,7 +1123,7 @@ window.gmReprise=reprise;})();
         <button onclick="closeModal('modal-channel')" style="width:28px;height:28px;border-radius:50%;background:var(--bdr);border:none;cursor:pointer;font-size:14px;color:var(--mut)">✕</button>
       </div>
       <div class="form-group"><label class="form-label">Nom du canal</label><input class="form-input" id="ch-name" placeholder=""></div>
-      <div class="form-group"><label class="form-label">Icône (emoji)</label><input class="form-input" id="ch-icon" placeholder="" value=""></div>
+      <div class="form-group"><label class="form-label">Icône</label><input type="hidden" id="ch-icon" value=""><div id="ch-icon-grille" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px"></div></div>
       <div class="form-group"><label class="form-label">Description</label><input class="form-input" id="ch-desc" placeholder=""></div>
       <div class="form-group"><label class="form-label">Équipe liée (optionnel)</label><select class="form-input" id="ch-team"><option value="">Aucune</option></select></div>
       <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt);margin:4px 0 12px;cursor:pointer"><input type="checkbox" id="ch-clubwide" style="width:16px;height:16px;accent-color:var(--dkg)"> Canal public (visible par tous les coachs)</label>

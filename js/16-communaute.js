@@ -35,7 +35,7 @@ function buildAdminComm(){
       var div=document.createElement("div");div.className="admin-card";
       div.addEventListener("click",function(){openChannelDetail(ch);});
       var ci=document.createElement("div");ci.className="admin-ci";
-      var icon=document.createElement("div");icon.className="admin-icon";icon.style.background="var(--dkg)";icon.textContent=ch.icon||"";
+      var icon=document.createElement("div");icon.className="admin-icon";icon.style.background=canalIconeFond(canalIconeCle(ch.icon));icon.innerHTML=canalIconeHtml(ch.icon,26);
       var info=document.createElement("div");info.style.cssText="flex:1;min-width:0";
       var nm=document.createElement("div");nm.style.cssText="font-size:14px;font-weight:800;color:var(--txt)";nm.textContent=ch.name||"";
       var desc=document.createElement("div");desc.style.cssText="font-size:10px;color:var(--ltg);font-weight:600;margin-bottom:2px";desc.textContent=ch.desc||"";
@@ -152,12 +152,26 @@ function viewFicheModal(phone){
 }
 
 var editingChannelId=null;
+// Grille d'icônes du formulaire canal : le choix est stocké dans le champ caché #ch-icon (« ti:<clé> »).
+function canalGrilleInit(icon){
+  var h=document.getElementById("ch-icon"), g=document.getElementById("ch-icon-grille"); if(!h||!g) return;
+  var cle=String(icon||"").trim()?canalIconeCle(icon):"";
+  h.value=cle?"ti:"+cle:"";
+  g.innerHTML="";
+  CANAL_ICONES_ORDRE.forEach(function(k){
+    var b=document.createElement("button"); b.type="button"; b.setAttribute("aria-label",k); b.dataset.k=k;
+    b.style.cssText="height:48px;border-radius:12px;border:1.5px solid "+(k===cle?"var(--dkg)":"transparent")+";background:"+canalIconeFond(k)+";cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0";
+    b.innerHTML=canalIconeHtml("ti:"+k,26);
+    b.addEventListener("click",function(){ h.value="ti:"+k; Array.prototype.forEach.call(g.children,function(x){ x.style.borderColor=x===b?"var(--dkg)":"transparent"; }); });
+    g.appendChild(b);
+  });
+}
 function showAddChannel(){
   editingChannelId=null;
   document.getElementById("modal-channel-title").textContent="Nouveau canal";
   document.getElementById("modal-channel-btn").textContent="Créer le canal";
   document.getElementById("ch-name").value="";document.getElementById("ch-desc").value="";
-  document.getElementById("ch-icon").value="";
+  canalGrilleInit("");
   document.getElementById("ch-clubwide").checked=false;
   fillChannelTeamSelect("");
   document.getElementById("modal-channel").style.display="flex";
@@ -177,7 +191,7 @@ function editChannelInfo(ch){
   document.getElementById("modal-channel-btn").textContent="Enregistrer";
   document.getElementById("ch-name").value=ch.name||"";
   document.getElementById("ch-desc").value=ch.desc||"";
-  document.getElementById("ch-icon").value=ch.icon||"";
+  canalGrilleInit(ch.icon||"");
   document.getElementById("ch-clubwide").checked=!!ch.clubWide;
   fillChannelTeamSelect(ch.teamId||"");
   document.getElementById("modal-channel").style.display="flex";
@@ -224,7 +238,7 @@ async function deleteChannel(id,name){
 
 function openChannelDetail(ch){
  currentAdminChannelId=ch.id;
- document.getElementById("chdet-hdr").innerHTML='<div style="display:flex;align-items:center;gap:10px"><div style="font-size:22px">'+authEsc(ch.icon||"")+'</div><div><div style="font-size:15px;font-weight:800;color:var(--txt)">'+authEsc(ch.name)+'</div><div style="font-size:11px;color:var(--mut)">'+authEsc(ch.desc||"")+'</div></div></div>';
+ document.getElementById("chdet-hdr").innerHTML='<div style="display:flex;align-items:center;gap:10px"><div>'+canalIconeHtml(ch.icon,26)+'</div><div><div style="font-size:15px;font-weight:800;color:var(--txt)">'+authEsc(ch.name)+'</div><div style="font-size:11px;color:var(--mut)">'+authEsc(ch.desc||"")+'</div></div></div>';
   stack.push("channel-detail");
   showScr("channel-detail");
   renderMembers(ch);
@@ -620,7 +634,7 @@ function renderChannelList(channels){
     }
     var lockBadge=isRestricted?(isMember?'<span style="font-size:10px;color:var(--ltg)"> Membre</span>':'<span style="font-size:10px;color:var(--red)"> Prive</span>'):'';
     var unreadBadge='<span id="badge-'+authEsc(ch.id)+'" style="display:none;position:absolute;top:10px;right:14px;min-width:18px;height:18px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-size:10px;font-weight:700;align-items:center;justify-content:center"></span>';
-    div.innerHTML=unreadBadge+'<div class="ch-icon">'+authEsc(ch.icon||"")+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--txt)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(ch.name)+'</span><span style="font-size:10px;font-weight:600;color:var(--mut);flex-shrink:0">'+authEsc(chHeure(ch.lastTs&&ch.lastTs.toMillis?ch.lastTs.toMillis():(lastUsedActivity[ch.id]||0)))+'</span></div><div id="chdesc-'+authEsc(ch.id)+'" style="font-size:11px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+authEsc((isMember&&(lastMsgTxt[ch.id]||(ch.lastMsg?(ch.lastPseudo?ch.lastPseudo+" : ":"")+ch.lastMsg:"")))||ch.desc||"")+'</div>'+(lockBadge?'<div style="margin-top:3px">'+lockBadge+'</div>':'')+'</div><div style="color:var(--mut);font-size:18px">'+(isMember?"›":"")+'</div>';
+    div.innerHTML=unreadBadge+'<div class="ch-icon" style="background:'+canalIconeFond(canalIconeCle(ch.icon))+'">'+canalIconeHtml(ch.icon,26)+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--txt)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(ch.name)+'</span><span style="font-size:10px;font-weight:600;color:var(--mut);flex-shrink:0">'+authEsc(chHeure(ch.lastTs&&ch.lastTs.toMillis?ch.lastTs.toMillis():(lastUsedActivity[ch.id]||0)))+'</span></div><div id="chdesc-'+authEsc(ch.id)+'" style="font-size:11px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+authEsc((isMember&&(lastMsgTxt[ch.id]||(ch.lastMsg?(ch.lastPseudo?ch.lastPseudo+" : ":"")+ch.lastMsg:"")))||ch.desc||"")+'</div>'+(lockBadge?'<div style="margin-top:3px">'+lockBadge+'</div>':'')+'</div><div style="color:var(--mut);font-size:18px">'+(isMember?"›":"")+'</div>';
     el.appendChild(div);
   });
   checkUnreadBadges();
@@ -700,7 +714,7 @@ async function openChannel(ch,sansPile){
   currentConvKind="channel";
   currentChannelId=ch.id;currentChannelData=ch;
   window.__chatChannelsCache=window.__chatChannelsCache||[];
-  document.getElementById("chat-icon").textContent=ch.icon;
+  document.getElementById("chat-icon").innerHTML=canalIconeHtml(ch.icon,26);
   document.getElementById("chat-name").textContent=ch.name;
   document.getElementById("chat-desc").textContent=(ch.desc?ch.desc+" · ":"")+"Voir les membres ›";
   var pollBtn=document.getElementById("poll-btn");
@@ -747,7 +761,7 @@ var CHAT_ORDRE_ROLES=["Dirigeants","Bureau","Coachs","Bénévoles","Familles","J
 function chatMembresCanal(chArg){
   if(!chArg && (currentConvKind!=="channel"||!currentChannelData)) return;
   var ch=chArg||currentChannelData, restreint=(ch.members||[]).length>0||!!ch.evt;
-  var s=gmSheet((ch.icon?ch.icon+" ":"")+(ch.name||"Canal")+" · membres");
+  var s=gmSheet((ch.name||"Canal")+" · membres");
   var intro=document.createElement("div"); intro.style.cssText="font-size:12.5px;color:var(--txt2);line-height:1.45;margin-bottom:10px";
   intro.textContent=restreint?"Canal réservé : seuls les membres ci-dessous et les dirigeants y ont accès."
     :(ch.clubWide||!ch.teamId?"Canal ouvert à tout le club.":"Canal de l'équipe : ouvert aux familles et joueurs du club, et aux coachs de cette équipe.");
