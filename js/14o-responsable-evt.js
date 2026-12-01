@@ -57,7 +57,7 @@ function respBandeau(refId,marge){
   box.innerHTML='<div style="font-size:11px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:var(--dkg);margin-bottom:6px">🎟️ Vous êtes responsable</div>'+
     ms.map(function(e){
       var eid=gmJs(e.id), insc=!!e.inscr;
-      return '<div style="margin-top:8px"><div style="font-size:15px;font-weight:900;color:var(--txt)">'+authEsc(e.titre||"")+'</div>'+
+      return '<div style="margin-top:8px"><div style="font-size:15px;font-weight:900;color:var(--txt)"><span data-noic>'+authEsc(e.titre||"")+'</span></div>'+
         '<div style="font-size:12px;color:var(--txt2);margin-bottom:8px">'+(typeof evtDateTxt==="function"?authEsc(evtDateTxt(e)):authEsc(e.date))+'</div>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
         (insc?'<button type="button" onclick="evtEntree(\''+eid+'\')" style="padding:10px 16px;border-radius:20px;background:var(--dkg);color:#fff;font-size:13px;font-weight:800;border:none;cursor:pointer">🎟️ Entrées du jour</button>':'')+

@@ -488,7 +488,7 @@ function buildJoueurScreen(player){
       var prochain=myTeams.map(getNextEventForTeam).filter(Boolean).sort(function(a,b){return a.date>b.date?1:a.date<b.date?-1:String(a.heure||"")>String(b.heure||"")?1:-1;})[0]||null, rb=prochain?repBoutonsHtml(prochain,[player]):"";
       if(rb) html+='<div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;margin-bottom:18px;text-align:left">'+
         '<div style="font-size:10px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:1px">Prochain rendez-vous</div>'+
-        '<div style="font-size:15px;font-weight:800;color:var(--txt);margin-top:4px">'+authEsc(prochain.titre||"")+'</div>'+
+        '<div style="font-size:15px;font-weight:800;color:var(--txt);margin-top:4px"><span data-noic>'+authEsc(prochain.titre||"")+'</span></div>'+
         '<div style="font-size:12px;color:var(--mut);margin-top:2px">'+authEsc((typeof plJourCourt==="function"?plJourCourt(prochain.date):prochain.date)+(prochain.heure?" · "+prochain.heure:""))+'</div>'+rb+'</div>';
     }
     var exitBtn='<button onclick="logoutUser()" style="margin-top:24px;width:100%;padding:12px;border-radius:var(--rx);background:#C0392B;color:#fff;font-size:12px;font-weight:800;border:none;cursor:pointer"> Se déconnecter</button>';
@@ -517,7 +517,7 @@ function buildJoueurScreen(player){
         } else {
           actionHtml='<div style="margin-top:12px"><button onclick="signalerAbsence(\''+gmJs(ev.id)+'\')" style="width:100%;padding:11px;border-radius:var(--rx);background:rgba(192,57,43,.1);color:#C0392B;font-size:12px;font-weight:700;border:none;cursor:pointer"> Signaler une absence</button></div>';
         }
-        card.innerHTML='<div style="font-size:14px;font-weight:800;color:var(--txt)">'+authEsc(ev.titre)+'</div>'+
+        card.innerHTML='<div style="font-size:14px;font-weight:800;color:var(--txt)"><span data-noic>'+authEsc(ev.titre)+'</span></div>'+
           '<div style="font-size:12px;color:var(--mut);margin-top:2px">'+authEsc(ev.heure||"")+(ev.lieu?" · "+authEsc(ev.lieu):"")+'</div>'+actionHtml;
         el.appendChild(card);
       });
@@ -1066,7 +1066,7 @@ function renderTutoStep(){
   el.innerHTML=
     '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;text-align:center">'+
       '<div style="font-size:64px;margin-bottom:24px">'+step.icon+'</div>'+
-      '<div style="font-size:19px;font-weight:900;color:var(--txt);margin-bottom:12px">'+authEsc(step.titre)+'</div>'+
+      '<div style="font-size:19px;font-weight:900;color:var(--txt);margin-bottom:12px"><span data-noic>'+authEsc(step.titre)+'</span></div>'+
       '<div style="font-size:14px;color:var(--mut);line-height:1.6;max-width:320px">'+authEsc(step.texte)+'</div>'+
     '</div>'+
     '<div style="padding:20px 24px;display:flex;flex-direction:column;gap:16px">'+
@@ -1272,7 +1272,7 @@ function buildParentHome(){
     var carB=(nextEv.type==="match")?('<button onclick="shareCovoiturage(\''+gmJs(nextEv.id)+'\')" style="margin-top:10px;margin-right:6px;padding:7px 14px;border-radius:20px;background:rgba(142,68,173,.1);color:#8E44AD;font-size:11px;font-weight:700;border:none;cursor:pointer"> Covoiturage</button>'):'';
     evEl.innerHTML='<div style="background:var(--card);border:1px solid var(--bdr);border-left:4px solid '+col+';border-radius:var(--r);padding:16px;box-shadow:0 2px 12px var(--shadow)">'+
       '<span style="font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;color:#fff;background:'+col+'">'+authEsc(nextEv.type.toUpperCase())+'</span>'+
-      '<div style="font-size:17px;font-weight:900;color:var(--txt);margin-top:10px;line-height:1.25">'+authEsc(nextEv.titre)+'</div>'+
+      '<div style="font-size:17px;font-weight:900;color:var(--txt);margin-top:10px;line-height:1.25"><span data-noic>'+authEsc(nextEv.titre)+'</span></div>'+
       '<div style="font-size:13px;color:var(--mut);margin-top:6px">'+dStr+(authEsc(nextEv.heure?" · "+nextEv.heure:""))+'</div>'+
       (nextEv.lieu?'<div style="font-size:13px;color:var(--mut);margin-top:2px">📍 '+authEsc(nextEv.lieu)+'</div>':'')+
       rdvLine+

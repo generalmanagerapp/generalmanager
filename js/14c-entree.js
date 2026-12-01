@@ -181,7 +181,7 @@ function entreeEcran(src, opt){
       '<div style="display:flex;align-items:center;gap:10px">'+
         (src.benevole?'':'<button id="entree-x" aria-label="Fermer" style="border:none;background:rgba(255,255,255,.18);color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;flex-shrink:0">✕</button>')+
         '<div style="min-width:0;flex:1"><div style="font-size:11px;font-weight:800;opacity:.85;text-transform:uppercase;letter-spacing:1px">Entrée</div>'+
-        '<div style="font-size:17px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+authEsc(src.titre)+'</div>'+
+        '<div style="font-size:17px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span data-noic>'+authEsc(src.titre)+'</span></div>'+
         '<div style="font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+authEsc(src.sous||"")+'</div></div>'+
         '<div style="text-align:right;flex-shrink:0"><div id="entree-cpt" style="font-size:22px;font-weight:900;line-height:1">0</div><div style="font-size:10px;font-weight:800;opacity:.85">ENTRÉS</div></div>'+
       '</div>'+

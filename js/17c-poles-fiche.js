@@ -156,7 +156,7 @@ function poleFicheJoueur(poleId,pid,apres,onglet){
     var c=carte("Suivi du pôle");
     var w=document.createElement("div");
     w.innerHTML=poleChampsHtml(poleId,i,"pf-")+
-      '<div class="form-group" style="margin-bottom:8px"><label class="form-label" for="pf-notes">Notes du coach</label><textarea class="form-input" id="pf-notes" rows="4" maxlength="800" style="resize:vertical;min-height:90px">'+authEsc(i.notes||"")+'</textarea></div>';
+      '<div class="form-group" style="margin-bottom:8px"><label class="form-label" for="pf-notes">Notes du coach</label><textarea class="form-input" id="pf-notes" rows="4" maxlength="800" style="resize:vertical;min-height:90px"><span data-noic>'+authEsc(i.notes||"")+'</span></textarea></div>';
     c.appendChild(w);
     c.appendChild(gmBtn("Enregistrer","primary",function(){
       var notes=String((document.getElementById("pf-notes")||{}).value||"").trim().slice(0,800);

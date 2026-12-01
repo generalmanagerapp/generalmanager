@@ -38,7 +38,7 @@ function buildVisualThemePicker(){
     sw.className="vt-swatch"+(key===current?" on":"");
     sw.setAttribute("data-vt",key);
     sw.style.cssText="padding:10px;border-radius:12px;border:2px solid "+(key===current?"var(--dkg)":"var(--bdr)")+";background:var(--bg);cursor:pointer;display:flex;flex-direction:column;gap:2px";
-    sw.innerHTML='<div style="font-size:18px">'+th.emoji+'</div><div style="font-size:12px;font-weight:700;color:var(--txt)">'+authEsc(th.label)+'</div><div style="font-size:10px;color:var(--mut);line-height:1.3">'+authEsc(th.desc)+'</div>';
+    sw.innerHTML='<div style="font-size:18px">'+th.emoji+'</div><div style="font-size:12px;font-weight:700;color:var(--txt)">'+authEsc(th.label)+'</div><div style="font-size:10px;color:var(--mut);line-height:1.3"><span data-noic>'+authEsc(th.desc)+'</span></div>';
     sw.onclick=function(){
       applyVisualTheme(key);
       box.querySelectorAll(".vt-swatch").forEach(function(el){
@@ -163,9 +163,9 @@ setTimeout(function(){
 },9000);
 
 // ═══ DETECTION NOUVELLE VERSION ═══════════════════════════════════
-var APP_VERSION="1796157743";
+var APP_VERSION="1796166148";
 // Numéro lisible (versionnage sémantique MAJEUR.MINEUR.CORRECTIF), affiché à l'écran ; APP_VERSION reste le jeton technique de mise à jour.
-var APP_SEMVER="1.35.0";
+var APP_SEMVER="1.36.0";
 (function(){ var e=document.getElementById("gm-semver"); if(e) e.textContent=APP_SEMVER; })();
 // Principe : la mise à jour se prépare et s'installe toute seule en arrière-plan, mais le
 // bandeau reste affiché jusqu'à ce que la personne l'ait vu (« Voir le contenu de la mise à

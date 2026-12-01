@@ -542,7 +542,7 @@ function evtAffiche(eid){
   o.innerHTML=
     '<div style="flex-shrink:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;background:var(--card);border-bottom:1px solid var(--bdr)">'+
       '<button id="af-x" aria-label="Fermer" style="border:none;background:var(--bdr);color:var(--txt);width:34px;height:34px;border-radius:50%;font-size:15px;cursor:pointer;flex-shrink:0">✕</button>'+
-      '<div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:900;color:var(--txt)">Affiche</div><div style="font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+authEsc(e.titre||"")+'</div></div>'+
+      '<div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:900;color:var(--txt)">Affiche</div><div style="font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span data-noic>'+authEsc(e.titre||"")+'</span></div></div>'+
     '</div>'+
     '<div style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch">'+
       '<div id="af-alerte"></div>'+

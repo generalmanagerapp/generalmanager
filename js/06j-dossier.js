@@ -359,7 +359,7 @@ function dossierFicheHtml(f){
     h+=dossierTitre("Autorisations");
     d.autorisations.forEach(function(a,i){
       h+='<div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px 14px;margin-bottom:8px">'+
-        (a.titre?'<div style="font-size:12.5px;font-weight:800;color:var(--txt);margin-bottom:4px">'+authEsc(a.titre)+'</div>':'')+
+        (a.titre?'<div style="font-size:12.5px;font-weight:800;color:var(--txt);margin-bottom:4px"><span data-noic>'+authEsc(a.titre)+'</span></div>':'')+
         (a.texte?'<div style="font-size:12px;color:var(--txt2);line-height:1.5;margin-bottom:8px">'+authEsc(a.texte)+'</div>':'');
       if(a.type==="lu"){
         h+='<label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--txt)"><input type="checkbox" id="f-daut-'+i+'"'+(av[a.titre]==="lu"?' checked':'')+' style="width:20px;height:20px;accent-color:var(--dkg)"> Lu et approuvé *</label>';

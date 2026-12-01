@@ -83,7 +83,7 @@ function buildMatchList(){
           '<div style="font-size:9px;font-weight:700;color:var(--mut);text-transform:uppercase">'+d.toLocaleDateString("fr-FR",{month:"short"})+'</div>'+
         '</div>'+
         '<div style="flex:1;min-width:0">'+
-          '<div style="font-size:13px;font-weight:700;color:var(--txt)">'+authEsc(e.titre)+'</div>'+
+          '<div style="font-size:13px;font-weight:700;color:var(--txt)"><span data-noic>'+authEsc(e.titre)+'</span></div>'+
           '<div style="font-size:11px;color:var(--mut);margin-top:2px">'+d.toLocaleDateString("fr-FR",{weekday:"long"})+', '+(authEsc(e.heure||"?"))+(authEsc(e.lieu?" · "+e.lieu:""))+'</div>'+
           '<div id="match-counts-'+authEsc(e.id)+'" style="margin-top:8px;display:flex;gap:6px;align-items:center"></div>'+
           (e.lieu?'<button onclick="showWeather(\''+gmJs(e.id)+'\')" style="margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:rgba(232,103,10,.12);color:#E8670A;font-size:10px;font-weight:700;border:none;cursor:pointer"> Météo</button>':'')+
@@ -289,7 +289,7 @@ function buildCalendrier(){
           eventsHtml+='<div style="background:var(--card);border:1px solid var(--bdr);border-left:3px solid '+eventTypeColor(e.type)+';border-radius:var(--rs);padding:9px 12px;margin-bottom:6px">'+
             '<div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0">'+
             '<span style="display:inline-block;font-size:9px;font-weight:800;padding:2px 8px;border-radius:10px;color:#fff;background:'+eventTypeColor(e.type)+';text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px">'+authEsc(eventTypeLabel(e.type))+'</span>'+
-            '<div style="font-size:12px;font-weight:700;color:var(--txt)">'+authEsc(e.titre)+'</div>'+jourTxt+'<div style="font-size:10px;color:var(--mut);margin-top:1px">'+(authEsc(e.heure||""))+(authEsc(e.lieu?" · "+e.lieu:""))+'</div></div>'+(isMatch?'<div id="cal-counts-'+authEsc(e.id)+'" style="display:flex;gap:6px"></div>':"")+'</div>'+
+            '<div style="font-size:12px;font-weight:700;color:var(--txt)"><span data-noic>'+authEsc(e.titre)+'</span></div>'+jourTxt+'<div style="font-size:10px;color:var(--mut);margin-top:1px">'+(authEsc(e.heure||""))+(authEsc(e.lieu?" · "+e.lieu:""))+'</div></div>'+(isMatch?'<div id="cal-counts-'+authEsc(e.id)+'" style="display:flex;gap:6px"></div>':"")+'</div>'+
             '<div style="display:flex;flex-wrap:wrap">'+itinBtn+weatherBtn+icsBtn+carBtn+coachBtns+benBtn+'</div>'+
             (isMatch?'<div id="cal-absences-'+authEsc(e.id)+'"></div><div id="cal-checkin-'+authEsc(e.id)+'" style="margin-top:8px"></div>':"")+
           '</div>';

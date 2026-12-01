@@ -98,7 +98,7 @@ function rjChoisirMatch(l,ouvrir){
   l.forEach(function(e){
     var b=document.createElement("button"); b.type="button"; b.className="gm-plus-choix";
     var jour=(typeof plJourCourt==="function"?plJourCourt(e.date):e.date)+(e.heure?" · "+e.heure:"");
-    b.innerHTML='<span style="display:block;font-weight:800" data-notr>'+authEsc(e.titre||"")+'</span><span style="display:block;font-size:12px;color:var(--mut)">'+authEsc(jour)+'</span>';
+    b.innerHTML='<span style="display:block;font-weight:800" data-notr><span data-noic>'+authEsc(e.titre||"")+'</span></span><span style="display:block;font-size:12px;color:var(--mut)">'+authEsc(jour)+'</span>';
     b.addEventListener("click",function(){ s.modal.remove(); ouvrir(e.id); });
     s.body.appendChild(b);
   });

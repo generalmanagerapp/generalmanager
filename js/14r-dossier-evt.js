@@ -166,7 +166,7 @@ function dosFormPublic(host, p){
     +'<div class="form-group" style="margin-bottom:0"><label class="form-label" for="dos-urg-tel">Téléphone d\'urgence</label><input class="form-input" id="dos-urg-tel" type="tel" maxlength="20" placeholder="0612345678"></div></div>';
   (d.docs||[]).forEach(function(x,i){
     h+='<div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px;margin-bottom:10px">'
-      +'<div style="font-size:13px;font-weight:800;margin-bottom:6px">'+authEsc(x.titre)+'</div>'
+      +'<div style="font-size:13px;font-weight:800;margin-bottom:6px"><span data-noic>'+authEsc(x.titre)+'</span></div>'
       +'<div class="dos-doc-txt" data-i="'+i+'" style="font-size:12px;color:var(--txt2);line-height:1.5;white-space:pre-line;max-height:120px;overflow-y:auto"></div>'
       +'<label style="display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;font-weight:700;cursor:pointer"><input type="checkbox" class="dos-ok" data-id="'+authEsc(x.id)+'" style="width:20px;height:20px;accent-color:var(--dkg)">J\'ai lu et j\'accepte</label></div>';
   });

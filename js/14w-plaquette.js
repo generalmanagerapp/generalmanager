@@ -140,7 +140,7 @@ function plqPeindre(){
     '<div style="display:flex;align-items:center;gap:8px">'+
       '<button type="button" id="plq-x" aria-label="Fermer" style="width:36px;height:36px;min-height:36px;border-radius:50%;background:var(--bdr);color:var(--mut);justify-content:center;padding:0;font-size:15px">✕</button>'+
       '<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:900;color:var(--txt)">Plaquette</div>'+
-        '<div data-notr style="font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+authEsc(s.titre)+'</div></div>'+
+        '<div data-notr style="font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span data-noic>'+authEsc(s.titre)+'</span></div></div>'+
       '<div class="plq-grp"><button type="button" id="plq-vue"></button></div>'+
     '</div>'+
     '<div id="plq-zone" style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center">'+

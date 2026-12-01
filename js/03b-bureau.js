@@ -290,7 +290,7 @@ function gmDeskThemeBuild(){
   Object.keys(GM_DESK_THEMES).forEach(function(k){
     var th=GM_DESK_THEMES[k], b=document.createElement("button");
     b.type="button"; b.className="dt-sw"+(k===cur?" on":""); b.setAttribute("aria-pressed",k===cur?"true":"false");
-    b.innerHTML='<div class="dt-mini" aria-hidden="true"><i style="background:'+authEsc(th.menu)+'"></i><b style="background:'+authEsc(th.fond)+'"></b><i style="width:14%;background:'+authEsc(th.acc)+'"></i></div><span>'+authEsc(th.label)+'</span><small>'+authEsc(th.desc)+'</small>';
+    b.innerHTML='<div class="dt-mini" aria-hidden="true"><i style="background:'+authEsc(th.menu)+'"></i><b style="background:'+authEsc(th.fond)+'"></b><i style="width:14%;background:'+authEsc(th.acc)+'"></i></div><span>'+authEsc(th.label)+'</span><small><span data-noic>'+authEsc(th.desc)+'</span></small>';
     b.addEventListener("click",function(){ gmDeskThemeSet(k); });
     box.appendChild(b);
   });

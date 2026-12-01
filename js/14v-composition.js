@@ -59,7 +59,7 @@ function compoPeindre(){
   var h=document.createElement("div");
   h.style.cssText="display:flex;align-items:center;gap:8px;margin-bottom:8px";
   h.innerHTML='<button type="button" id="compo-x" style="width:32px;height:32px;border-radius:50%;border:0;background:var(--bdr);color:var(--mut);font-size:15px;cursor:pointer">✕</button>'+
-    '<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:900;color:var(--txt)">Composition</div><div style="font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+authEsc(s.titre)+'</div></div>'+
+    '<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:900;color:var(--txt)">Composition</div><div style="font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span data-noic>'+authEsc(s.titre)+'</span></div></div>'+
     '<button type="button" id="compo-lock" style="padding:8px 12px;border-radius:20px;border:0;background:var(--bdr);color:var(--txt);font-size:12px;font-weight:800;cursor:pointer"></button>'+
     '<button type="button" id="compo-ok" style="padding:8px 14px;border-radius:20px;border:0;background:var(--dkg);color:#fff;font-size:12px;font-weight:800;cursor:pointer">Enregistrer</button>';
   o.appendChild(h);
