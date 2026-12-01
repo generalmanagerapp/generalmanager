@@ -33,14 +33,14 @@ function buildRealEventsList(){
     var d=document.createElement("div");d.className="event-card";
     var evCol=eventTypeColor(e.type);
     var evDate=(e.dateFin&&e.dateFin!==e.date?(e.date+" → "+e.dateFin):e.date)+(e.heure?" · "+e.heure:"");
-    var evLieu=e.lieu?"<div style=\"font-size:11px;color:var(--mut);margin-top:2px\">📍 "+authEsc(e.lieu)+"</div>"+(e.adresse?"<div style=\"font-size:11px;color:var(--mut);margin-top:1px;padding-left:16px\">"+authEsc(e.adresse)+"</div>":""):"";
+    var evLieu=e.lieu?"<div style=\"font-size:11px;color:var(--mut);margin-top:2px\">📍 <span data-noic>"+authEsc(e.lieu)+"</span></div>"+(e.adresse?"<div style=\"font-size:11px;color:var(--mut);margin-top:1px;padding-left:16px\">"+authEsc(e.adresse)+"</div>":""):"";
     var evEquipe=e.equipe?"<div style=\"font-size:11px;color:var(--mut);margin-top:1px\">"+authEsc(e.equipe)+"</div>":"";
     var presenceCount=e.presences?Object.keys(e.presences).length:0;
     var presBtn=(e.type==="entrainement"||e.type==="match")?("<button onclick=\"openPresences('"+gmJs(e.id)+"')\" style=\"margin-top:8px;padding:6px 12px;border-radius:20px;background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg);font-size:10px;font-weight:700;border:none;cursor:pointer\">✓ Gerer les présences"+(presenceCount?" ("+presenceCount+")":"")+"</button>"):"";
     var evalBtn=(e.type==="stage"&&e.evaluationEnabled)?("<button onclick=\"openLiveEval('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:20px;background:rgba(27,92,40,.08);color:var(--dkg);font-size:10px;font-weight:700;border:none;cursor:pointer\">Évaluer</button>"):"";
     var editTimeBtn="<button onclick=\"editEventDateTime('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:10px;font-weight:700;border:none;cursor:pointer\"> Modifier</button>";
     var delBtn="<button onclick=\"deleteEvent('"+gmJs(e.id)+"')\" style=\"padding:5px 10px;border-radius:var(--rx);background:rgba(192,57,43,.1);color:var(--red);font-size:10px;font-weight:600;border:none;cursor:pointer;flex-shrink:0;margin-left:8px\">✕</button>";
-    d.innerHTML="<div style=\"display:flex;align-items:flex-start;justify-content:space-between\"><div style=\"flex:1\"><div style=\"display:flex;align-items:center;gap:8px;margin-bottom:4px\"><span style=\"font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:"+evCol+"\">"+authEsc(eventTypeLabel(e.type))+"</span><span style=\"font-size:11px;color:var(--mut)\">"+authEsc(evDate)+"</span></div><div style=\"font-size:13px;font-weight:700;color:var(--txt)\">"+authEsc(e.titre)+"</div>"+evLieu+evEquipe+(typeof evtBoutonCarte==="function"?evtBoutonCarte(e):"")+(typeof trnBoutonCarte==="function"?trnBoutonCarte(e):"")+(typeof plateauBoutonCarte==="function"?plateauBoutonCarte(e):"")+presBtn+evalBtn+editTimeBtn+"</div>"+delBtn+"</div>";
+    d.innerHTML="<div style=\"display:flex;align-items:flex-start;justify-content:space-between\"><div style=\"flex:1\"><div style=\"display:flex;align-items:center;gap:8px;margin-bottom:4px\"><span style=\"font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:"+evCol+"\">"+authEsc(eventTypeLabel(e.type))+"</span><span style=\"font-size:11px;color:var(--mut)\">"+authEsc(evDate)+"</span></div><div style=\"font-size:13px;font-weight:700;color:var(--txt)\"><span data-noic>"+authEsc(e.titre)+"</span></div>"+evLieu+evEquipe+(typeof evtBoutonCarte==="function"?evtBoutonCarte(e):"")+(typeof trnBoutonCarte==="function"?trnBoutonCarte(e):"")+(typeof plateauBoutonCarte==="function"?plateauBoutonCarte(e):"")+presBtn+evalBtn+editTimeBtn+"</div>"+delBtn+"</div>";
     el.appendChild(d);
   });
 }
@@ -1259,15 +1259,15 @@ function matchdayBannerHtml(ev,mini){
   if(mini){
     return '<div onclick="openMatchday(\''+gmJs(ev.id)+'\')" style="cursor:pointer;background:linear-gradient(135deg,#E8670A,#c0560a);border-radius:var(--r);padding:12px 14px;color:#fff;display:flex;align-items:center;gap:12px;box-shadow:0 3px 12px rgba(232,103,10,.28)">'+
       '<div style="font-size:22px">🏀</div>'+
-      '<div style="flex:1;min-width:0"><div style="font-size:9px;font-weight:800;letter-spacing:1px;opacity:.85;text-transform:uppercase">Jour de match</div><div style="font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+authEsc(ev.titre)+'</div></div>'+
+      '<div style="flex:1;min-width:0"><div style="font-size:9px;font-weight:800;letter-spacing:1px;opacity:.85;text-transform:uppercase">Jour de match</div><div style="font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span data-noic>'+authEsc(ev.titre)+'</span></div></div>'+
       '<div style="font-size:20px">›</div></div>';
   }
   return '<div onclick="openMatchday(\''+gmJs(ev.id)+'\')" style="cursor:pointer;min-height:calc(calc(100*var(--vh,1vh)) - 220px);margin:-16px -16px 0;padding:40px 26px;border-radius:0;background:radial-gradient(circle at 85% 0%, rgba(232,103,10,.25) 0%, transparent 50%), var(--hdrgrad);color:#fff;display:flex;flex-direction:column;justify-content:center;text-align:center">'+
     '<div style="font-size:64px;margin-bottom:14px">🏀</div>'+
     '<div style="display:inline-block;margin:0 auto 16px;background:var(--red);font-size:11px;font-weight:800;padding:5px 16px;border-radius:20px;letter-spacing:1px">JOUR DE MATCH</div>'+
-    '<div style="font-size:26px;font-weight:900;line-height:1.2;margin-bottom:10px">'+authEsc(ev.titre)+'</div>'+
+    '<div style="font-size:26px;font-weight:900;line-height:1.2;margin-bottom:10px"><span data-noic>'+authEsc(ev.titre)+'</span></div>'+
     '<div style="font-size:14px;opacity:.85;margin-bottom:6px">'+jour+(authEsc(ev.heure?" · "+ev.heure:""))+'</div>'+
-    (ev.lieu?'<div style="font-size:14px;opacity:.85">📍 '+authEsc(ev.lieu)+'</div>':'')+
+    (ev.lieu?'<div style="font-size:14px;opacity:.85">📍 <span data-noic>'+authEsc(ev.lieu)+'</span></div>':'')+
     (rdv?'<div style="margin:22px auto 0;background:rgba(232,103,10,.2);border:1px solid rgba(232,103,10,.5);border-radius:var(--rs);padding:12px 18px;font-size:15px;font-weight:800">⏰ RDV sur place à '+authEsc(rdv.txt)+'</div>':'')+
     '<div style="margin-top:28px;font-size:13px;font-weight:800;background:#fff;color:#1A2E5A;padding:14px;border-radius:var(--rx)">Appuyer pour voir les details ›</div></div>';
 }
@@ -1302,7 +1302,7 @@ function buildMatchday(eventId){
   el.innerHTML=
     '<div style="padding:22px 18px;background:radial-gradient(circle at 85% 0%, rgba(232,103,10,.22) 0%, transparent 50%), var(--hdrgrad);color:#fff">'+
       '<div style="display:inline-block;background:var(--red);font-size:10px;font-weight:800;padding:4px 12px;border-radius:20px;letter-spacing:.5px">MATCH</div>'+
-      '<div style="font-size:22px;font-weight:900;line-height:1.15;margin-top:12px">'+authEsc(ev.titre)+'</div>'+
+      '<div style="font-size:22px;font-weight:900;line-height:1.15;margin-top:12px"><span data-noic>'+authEsc(ev.titre)+'</span></div>'+
       '<div style="font-size:13px;opacity:.85;margin-top:8px">'+jour+(authEsc(ev.heure?" · "+ev.heure:""))+(authEsc(ev.lieu?" · "+ev.lieu:""))+'</div>'+
       (rdv?'<div style="background:rgba(232,103,10,.18);border:1px solid rgba(232,103,10,.4);border-radius:var(--rs);padding:12px 14px;margin-top:14px;font-size:14px;font-weight:800">⏰ RDV sur place à '+authEsc(rdv.txt)+' ('+rdv.mins+' min avant)</div>':'')+
     '</div>'+
@@ -1441,7 +1441,7 @@ function showWeather(eventId){
         el.innerHTML=weatherIconHtml(code)+
           '<div style="font-size:15px;font-weight:800;color:var(--txt);margin-bottom:4px">'+weatherLabel(code)+'</div>'+
           '<div style="font-size:22px;font-weight:900;color:var(--txt)">'+tmax+'° <span style="font-size:14px;color:var(--mut);font-weight:600">/ '+tmin+'°</span></div>'+
-          '<div style="font-size:11px;color:var(--mut);margin-top:6px">'+authEsc(ev.lieu)+' · '+authEsc(ev.date)+(pos.approx?' · lieu approximatif (ville du club)':'')+'</div>';
+          '<div style="font-size:11px;color:var(--mut);margin-top:6px"><span data-noic>'+authEsc(ev.lieu)+'</span> · '+authEsc(ev.date)+(pos.approx?' · lieu approximatif (ville du club)':'')+'</div>';
       });
   }).catch(function(){
     msg('Impossible de récupérer la météo (vérifiez votre connexion).');

@@ -238,7 +238,7 @@ async function deleteChannel(id,name){
 
 function openChannelDetail(ch){
  currentAdminChannelId=ch.id;
- document.getElementById("chdet-hdr").innerHTML='<div style="display:flex;align-items:center;gap:10px"><div>'+canalIconeHtml(ch.icon,26)+'</div><div><div style="font-size:15px;font-weight:800;color:var(--txt)">'+authEsc(ch.name)+'</div><div style="font-size:11px;color:var(--mut)">'+authEsc(ch.desc||"")+'</div></div></div>';
+ document.getElementById("chdet-hdr").innerHTML='<div style="display:flex;align-items:center;gap:10px"><div>'+canalIconeHtml(ch.icon,26)+'</div><div><div style="font-size:15px;font-weight:800;color:var(--txt)"><span data-noic>'+authEsc(ch.name)+'</span></div><div style="font-size:11px;color:var(--mut)"><span data-noic>'+authEsc(ch.desc||"")+'</span></div></div></div>';
   stack.push("channel-detail");
   showScr("channel-detail");
   renderMembers(ch);
@@ -634,7 +634,7 @@ function renderChannelList(channels){
     }
     var lockBadge=isRestricted?(isMember?'<span style="font-size:10px;color:var(--ltg)"> Membre</span>':'<span style="font-size:10px;color:var(--red)"> Prive</span>'):'';
     var unreadBadge='<span id="badge-'+authEsc(ch.id)+'" style="display:none;position:absolute;top:10px;right:14px;min-width:18px;height:18px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-size:10px;font-weight:700;align-items:center;justify-content:center"></span>';
-    div.innerHTML=unreadBadge+'<div class="ch-icon" style="background:'+canalIconeFond(canalIconeCle(ch.icon))+'">'+canalIconeHtml(ch.icon,26)+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--txt)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(ch.name)+'</span><span style="font-size:10px;font-weight:600;color:var(--mut);flex-shrink:0">'+authEsc(chHeure(ch.lastTs&&ch.lastTs.toMillis?ch.lastTs.toMillis():(lastUsedActivity[ch.id]||0)))+'</span></div><div id="chdesc-'+authEsc(ch.id)+'" style="font-size:11px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+authEsc((isMember&&(lastMsgTxt[ch.id]||(ch.lastMsg?(ch.lastPseudo?ch.lastPseudo+" : ":"")+ch.lastMsg:"")))||ch.desc||"")+'</div>'+(lockBadge?'<div style="margin-top:3px">'+lockBadge+'</div>':'')+'</div><div style="color:var(--mut);font-size:18px">'+(isMember?"›":"")+'</div>';
+    div.innerHTML=unreadBadge+'<div class="ch-icon" style="background:'+canalIconeFond(canalIconeCle(ch.icon))+'">'+canalIconeHtml(ch.icon,26)+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--txt)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span data-noic>'+authEsc(ch.name)+'</span></span><span style="font-size:10px;font-weight:600;color:var(--mut);flex-shrink:0">'+authEsc(chHeure(ch.lastTs&&ch.lastTs.toMillis?ch.lastTs.toMillis():(lastUsedActivity[ch.id]||0)))+'</span></div><div id="chdesc-'+authEsc(ch.id)+'" data-noic style="font-size:11px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+authEsc((isMember&&(lastMsgTxt[ch.id]||(ch.lastMsg?(ch.lastPseudo?ch.lastPseudo+" : ":"")+ch.lastMsg:"")))||ch.desc||"")+'</div>'+(lockBadge?'<div style="margin-top:3px">'+lockBadge+'</div>':'')+'</div><div style="color:var(--mut);font-size:18px">'+(isMember?"›":"")+'</div>';
     el.appendChild(div);
   });
   checkUnreadBadges();
@@ -667,7 +667,7 @@ function chatFilsRendre(ch){
   fils.forEach(function(f){
     var b=document.createElement("button"); b.type="button";
     b.style.cssText="display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 10px;margin-bottom:6px;border-radius:var(--rx);border:1px solid var(--bdr);background:var(--card);cursor:pointer;min-height:44px";
-    var nom=document.createElement("span"); nom.style.cssText="flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"; nom.textContent="📅 "+(f.name||"");
+    var nom=document.createElement("span"); nom.style.cssText="flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"; nom.innerHTML='📅 <span data-noic>'+authEsc(f.name||"")+'</span>';
     var d=document.createElement("span"); d.style.cssText="font-size:11px;color:var(--mut);flex-shrink:0"; d.textContent=(f.debut||"")+(typeof evtCanalVerrouille==="function"&&evtCanalVerrouille(f)?" 🔒":"");
     b.appendChild(nom); b.appendChild(d);
     b.onclick=function(){ openChannel(f,true); };
@@ -1097,7 +1097,7 @@ function showCarpoolCreator(){
   // sur tous les evenements a venir (un canal general peut aussi organiser
   // un covoiturage pour un tournoi multi-equipes).
   sel.innerHTML=events.map(function(e){
-    return '<option value="'+authEsc(e.id)+'">'+authEsc(e.titre)+' · '+authEsc(e.date)+(authEsc(e.lieu?" · "+e.lieu:""))+'</option>';
+    return '<option value="'+authEsc(e.id)+'"><span data-noic>'+authEsc(e.titre)+'</span> · '+authEsc(e.date)+(authEsc(e.lieu?" · "+e.lieu:""))+'</option>';
   }).join("");
   if(!events.length){sel.innerHTML='<option value="">Aucun événement à venir</option>';}
   document.getElementById("carpool-places").value="3";

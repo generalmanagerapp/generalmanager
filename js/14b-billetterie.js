@@ -781,7 +781,7 @@ function evtEntete(p){
       '<div style="min-width:0;font-size:13px;font-weight:800;opacity:.9">'+authEsc(p.nom||"")+'</div>'+
     '</div>'+
     '<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;opacity:.85;margin-top:16px">'+authEsc(eventTypeLabel(p.type))+'</div>'+
-    '<div style="font-size:24px;font-weight:900;line-height:1.15;margin-top:2px">'+authEsc(p.titre||"")+'</div>'+
+    '<div style="font-size:24px;font-weight:900;line-height:1.15;margin-top:2px"><span data-noic>'+authEsc(p.titre||"")+'</span></div>'+
     '<div style="font-size:13px;opacity:.92;margin-top:6px">'+authEsc(evtDateTxt(p))+(p.lieu?'<br>'+authEsc(p.lieu):'')+(p.adresse?'<br><span style="opacity:.85">'+authEsc(p.adresse)+'</span>':'')+'</div>'+
     (places?'<div style="display:inline-block;margin-top:10px;padding:5px 12px;border-radius:20px;background:rgba(255,255,255,.18);font-size:12px;font-weight:800">'+authEsc(places)+'</div>':'')+
   '</div>';
@@ -1037,8 +1037,8 @@ function evtCartesParent(){
     var resa=evtResa(e);
     var lic=resa?null:((e.inscr.tarifs||[]).find(function(x){return x.pour==="lic";})||(e.inscr.tarifs||[])[0]);
     d.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:'+eventTypeColor(e.type)+'">'+authEsc(eventTypeLabel(e.type))+'</span><span style="font-size:11px;color:var(--mut)">'+authEsc(evtDateTxt(e))+'</span></div>'+
-      '<div style="font-size:14px;font-weight:800;color:var(--txt)">'+authEsc(e.titre||"")+'</div>'+
-      (e.lieu?'<div style="font-size:11px;color:var(--mut);margin-top:2px">📍 '+authEsc(e.lieu)+'</div>':'')+
+      '<div style="font-size:14px;font-weight:800;color:var(--txt)"><span data-noic>'+authEsc(e.titre||"")+'</span></div>'+
+      (e.lieu?'<div style="font-size:11px;color:var(--mut);margin-top:2px">📍 <span data-noic>'+authEsc(e.lieu)+'</span></div>':'')+
       (lic?'<div style="font-size:12px;color:var(--dkg);font-weight:800;margin-top:4px">'+authEsc(lic.nom+" : "+(lic.prix?evtPrix(lic.prix)+(e.inscr.parJour?" / jour":""):"gratuit")+((e.inscr.parJour&&Number(lic.forfait)>0)?" · forfait "+evtPrix(lic.forfait):""))+'</div>':'')+
       (e.inscr.parJour?'<div style="font-size:11px;color:var(--mut);margin-top:2px">Choisissez les jours qui vous intéressent</div>':'')+
       (resa?'<div style="font-size:12px;color:var(--dkg);font-weight:800;margin-top:4px">'+authEsc((e.inscr.tarifs||[]).map(function(t){ return t.nom+" : "+(t.prix?evtPrix(t.prix):"gratuit"); }).join(" · "))+'</div>':'');

@@ -1,5 +1,22 @@
 [
  {
+  "v": "1796150679",
+  "semver": "1.34.0",
+  "titre": "Icônes en trait (étape 2)",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Communauté, discussions, calendrier, événements et licences passent aussi aux icônes en trait. Les emojis écrits dans les messages ne changent pas."
+   }
+  ]
+ },
+ {
   "v": "1796128572",
   "semver": "1.33.0",
   "titre": "Icônes en trait à la place des emojis (étape 1)",

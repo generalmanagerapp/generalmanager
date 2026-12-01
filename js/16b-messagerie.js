@@ -345,7 +345,7 @@ function listenMessages(channelId, prevLastRead){
       if(pinnedMsgs.length){
         pinEl.style.display="flex";
         pinEl.innerHTML=pinnedMsgs.map(function(pm){
-          return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span onclick="scrollToMsg(\''+gmJs(pm.id)+'\')" style="cursor:pointer;font-size:11px;color:var(--txt);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📌 '+authEsc(pm.text)+'</span>'+(chatIsAdmin()?'<span onclick="togglePin(\''+gmJs(channelId)+'\',\''+gmJs(pm.id)+'\')" style="cursor:pointer;font-size:10px;color:var(--mut)">✕</span>':"")+'</div>';
+          return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span onclick="scrollToMsg(\''+gmJs(pm.id)+'\')" style="cursor:pointer;font-size:11px;color:var(--txt);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📌 <span data-noic>'+authEsc(pm.text)+'</span></span>'+(chatIsAdmin()?'<span onclick="togglePin(\''+gmJs(channelId)+'\',\''+gmJs(pm.id)+'\')" style="cursor:pointer;font-size:10px;color:var(--mut)">✕</span>':"")+'</div>';
         }).join("");
       } else { pinEl.style.display="none"; pinEl.innerHTML=""; }
     }
