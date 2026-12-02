@@ -366,6 +366,7 @@ function buildTeams(){
         var row=document.createElement("div");row.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--bdr)";
         var info=document.createElement("span");info.style.cssText="font-size:12px;color:var(--txt)";
         info.textContent=p.prenom+" "+p.nom+" ";
+        if(typeof annivGateau==="function"&&annivGateau(p)){ var gt=document.createElement("span"); gt.innerHTML=annivGateau(p); info.appendChild(gt); }
         var poste=document.createElement("span");poste.style.cssText="color:var(--mut);font-size:10px";poste.textContent=posteDe(p);
         info.appendChild(poste);
         // Joue aussi dans une autre équipe (Équipe 1 et Équipe 2 du même niveau, par exemple).
@@ -454,6 +455,7 @@ function openAddTeamMember(teamId){
     var name=document.createElement("span");
     name.style.cssText="font-size:13px;color:var(--txt);font-weight:600;flex:1";
     name.textContent=p.prenom+" "+p.nom;
+    if(typeof annivGateau==="function"&&annivGateau(p)){ var gt2=document.createElement("span"); gt2.innerHTML=annivGateau(p); name.appendChild(gt2); }
     var cat=document.createElement("span");
     cat.style.cssText="font-size:10px;color:var(--mut)";
     cat.textContent=p.cat;

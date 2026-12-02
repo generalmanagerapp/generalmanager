@@ -1,5 +1,26 @@
 [
  {
+  "v": "1796218376",
+  "semver": "1.37.0",
+  "titre": "Anniversaires",
+  "points": [
+   {
+    "roles": [
+     "parent",
+     "joueur"
+    ],
+    "texte": "Le jour de son anniversaire, le joueur (ou son parent) voit un écran de confettis « Joyeux anniversaire » à la première ouverture de l'appli."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Un petit gâteau apparaît à côté du nom du joueur le jour de son anniversaire, dans les listes d'équipe."
+   }
+  ]
+ },
+ {
   "v": "1796199966",
   "semver": "1.36.1",
   "titre": "Météo : emojis conservés",

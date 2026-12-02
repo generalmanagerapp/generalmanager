@@ -14,6 +14,7 @@
     "js/09c-bouton-plus.js",
     "js/09d-recherche.js",
     "js/09e-rappels-jour.js",
+    "js/09f-anniversaire.js",
     "js/10-annuaire-galerie.js",
     "js/14-evenements.js",
     "js/14v-composition.js",
@@ -77,8 +78,8 @@
     "js/18d-securite.js"
   ],
   "exclus": [
-  "15%, transparent)",
-  "color-mix(in srgb,",
+    "15%, transparent)",
+    "color-mix(in srgb,",
     "Imprimé le",
     "Table de marque et arbitrage ·",
     "· generalmanagerapp.fr",
@@ -439,6 +440,9 @@
     "PLT-",
     "Plateau baby basket (Démo)",
     "clubs -",
-    "équipes -"
+    "équipes -",
+    "(prefers-reduced-motion: reduce)",
+    "animation:anvPop .8s cubic-bezier(.3,1.6,.5,1) both",
+    "s linear"
   ]
 }
