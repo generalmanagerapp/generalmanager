@@ -1,5 +1,22 @@
 [
  {
+  "v": "1796199966",
+  "semver": "1.36.1",
+  "titre": "Météo : emojis conservés",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Les nuages de l'animation météo et la fenêtre Météo gardent leurs emojis."
+   }
+  ]
+ },
+ {
   "v": "1796166148",
   "semver": "1.36.0",
   "titre": "Icônes en trait partout",

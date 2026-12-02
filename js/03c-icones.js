@@ -161,7 +161,7 @@ window.gmIcSvg=function(nom,couleur){
   var corps=ICONES[nom]; if(!corps) return "";
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'+(couleur?' style="color:'+couleur+'"':'')+'>'+corps+'</svg>';
 };
-var EXCLU='[data-notr],[data-noic],.notr,.msg-bubble,.msg-pseudo,[data-emo],textarea,input,select,option,script,style,code,pre,[contenteditable="true"],svg,.gm-ic';
+var EXCLU='[data-notr],[data-noic],.ta-cloud,#modal-weather,[data-meteo],.notr,.msg-bubble,.msg-pseudo,[data-emo],textarea,input,select,option,script,style,code,pre,[contenteditable="true"],svg,.gm-ic';
 function exclu(el){ return !el||!el.closest||!!el.closest(EXCLU); }
 function dansPortee(el){
   if(!el||!el.closest) return false;
