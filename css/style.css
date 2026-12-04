@@ -374,11 +374,12 @@ html.gm-desk.gm-chat2 .main>#scr-communaute #channel-list{padding-bottom:24px!im
 html.gm-desk.gm-chat2 .main>#scr-chat.on{flex:1;min-width:0;max-width:none;margin:0;height:100%}
 html.gm-desk.gm-chat2 #chat-input-bar,html.gm-desk.gm-chat2 #chat-reply-bar{left:600px!important}
 html.gm-desk.gm-chat2 #chat-mention-list{left:612px!important}
-/* Écriture d'un message sur téléphone : pas de barre du bas, seulement le champ */
+/* Conversation ouverte sur téléphone : pas de barre du bas, seulement le champ */
 html.gm-saisie:not(.gm-desk) #bnav-main{display:none!important}
 html.gm-saisie:not(.gm-desk) #chat-input-bar{bottom:0!important}
 html.gm-saisie:not(.gm-desk) #chat-reply-bar{bottom:58px!important}
 html.gm-saisie:not(.gm-desk) #chat-mention-list{bottom:70px!important}
+html.gm-saisie:not(.gm-desk) #chat-verrou{bottom:0!important}
 html.gm-desk #chat-input-bar{bottom:0!important}
 html.gm-desk #chat-reply-bar{bottom:58px!important}
 html.gm-desk #chat-mention-list{bottom:70px!important}

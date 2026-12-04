@@ -1324,20 +1324,17 @@ function notifOuvrirConv(id){
   window.addEventListener("gm-push",function(){ setTimeout(verifie,1500); }); // notification reçue appli ouverte : pastille tout de suite
 })();
 
-// Écriture d'un message : la barre du bas (Accueil/Communauté/…) disparaît tant que le clavier est ouvert,
-// il ne reste que le champ de message (classe gm-saisie sur <html>, règles dans css/style.css).
+// Conversation ouverte : la barre du bas (Accueil/Communauté/…) disparaît, il ne reste que le champ de message
+// (classe gm-saisie sur <html> tant que #scr-chat est affiché, règles dans css/style.css).
 (function(){
-  var t=null;
-  document.addEventListener("focusin",function(e){
-    if(!e.target||e.target.id!=="chat-msg") return;
-    clearTimeout(t); document.documentElement.classList.add("gm-saisie");
-  });
-  document.addEventListener("focusout",function(e){
-    if(!e.target||e.target.id!=="chat-msg") return;
-    clearTimeout(t);
-    t=setTimeout(function(){
-      var a=document.activeElement;
-      if(!a||a.id!=="chat-msg") document.documentElement.classList.remove("gm-saisie");
-    },250);
-  });
+  function sync(){
+    var c=document.getElementById("scr-chat");
+    document.documentElement.classList.toggle("gm-saisie",!!(c&&c.classList.contains("on")));
+  }
+  function init(){
+    var c=document.getElementById("scr-chat"); if(!c) return;
+    new MutationObserver(sync).observe(c,{attributes:true,attributeFilter:["class"]});
+    sync();
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init); else init();
 })();

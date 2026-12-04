@@ -1,5 +1,22 @@
 [
  {
+  "v": "1796411162",
+  "semver": "1.39.2",
+  "titre": "Messagerie : conversation plus claire",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Dans une conversation, la barre du bas disparaît pendant toute la discussion : il ne reste que le champ de message, sans saut d'écran à l'ouverture du clavier."
+   }
+  ]
+ },
+ {
   "v": "1796410599",
   "semver": "1.39.1",
   "titre": "Messagerie : écriture plus claire",
