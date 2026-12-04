@@ -1323,3 +1323,21 @@ function notifOuvrirConv(id){
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) setTimeout(verifie,800); });
   window.addEventListener("gm-push",function(){ setTimeout(verifie,1500); }); // notification reçue appli ouverte : pastille tout de suite
 })();
+
+// Écriture d'un message : la barre du bas (Accueil/Communauté/…) disparaît tant que le clavier est ouvert,
+// il ne reste que le champ de message (classe gm-saisie sur <html>, règles dans css/style.css).
+(function(){
+  var t=null;
+  document.addEventListener("focusin",function(e){
+    if(!e.target||e.target.id!=="chat-msg") return;
+    clearTimeout(t); document.documentElement.classList.add("gm-saisie");
+  });
+  document.addEventListener("focusout",function(e){
+    if(!e.target||e.target.id!=="chat-msg") return;
+    clearTimeout(t);
+    t=setTimeout(function(){
+      var a=document.activeElement;
+      if(!a||a.id!=="chat-msg") document.documentElement.classList.remove("gm-saisie");
+    },250);
+  });
+})();

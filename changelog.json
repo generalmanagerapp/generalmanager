@@ -1,5 +1,22 @@
 [
  {
+  "v": "1796410599",
+  "semver": "1.39.1",
+  "titre": "Messagerie : écriture plus claire",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Quand tu écris un message, la barre du bas disparaît : il ne reste que le champ de message."
+   }
+  ]
+ },
+ {
   "v": "1796362287",
   "semver": "1.39.0",
   "titre": "Photos : télécharger, et retour corrigé",
