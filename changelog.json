@@ -1,5 +1,22 @@
 [
  {
+  "v": "1796362012",
+  "semver": "1.38.0",
+  "titre": "Notifications : ouverture directe",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Un appui sur la notification d'un message ouvre directement le canal ou la discussion privée concernée. La pastille de la Communauté se met à jour dès qu'une notification arrive appli ouverte."
+   }
+  ]
+ },
+ {
   "v": "1796218376",
   "semver": "1.37.0",
   "titre": "Anniversaires",

@@ -128,9 +128,12 @@ async function envoyerParLangue(clubId, entrees, fabrique, data, plus) {
     const copie = k.endsWith("|c"), l = k.split("|")[0], g = groupes[k];
     const notification = Object.assign({}, fabrique(l));
     if (copie) notification.title = nomClub + " · " + (notification.title || "");
-    const d = copie ? Object.assign({}, data || {}, { url: "./?club=" + encodeURIComponent(clubId) }) : data;
+    // Notification d'une conversation (data.conv) : le lien ouvre directement ce canal ou ce message privé.
+    const convQ = data && data.conv ? "conv=" + encodeURIComponent(data.conv) : "";
+    const lien = copie ? "./?club=" + encodeURIComponent(clubId) + (convQ ? "&" + convQ : "") : (convQ ? "./?" + convQ : "");
+    const d = lien ? Object.assign({}, data || {}, { url: lien }) : data;
     const w = webpushClub(clubId, plus);
-    if (copie) w.fcmOptions = { link: "./?club=" + encodeURIComponent(clubId) };
+    if (lien) w.fcmOptions = { link: lien };
     for (let i = 0; i < g.length; i += 500) {
       const lot = g.slice(i, i + 500);
       const r = await getMessaging().sendEachForMulticast({ tokens: lot.map((e) => e.token), notification, data: d, webpush: w });

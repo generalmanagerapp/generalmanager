@@ -1262,6 +1262,50 @@ function updateNavBadge(count){
 
 // Pastille « messages non lus » de l'onglet Communauté : contrôlée au démarrage, puis toutes les 3 minutes
 // et au retour sur l'appli, sans qu'il faille ouvrir l'onglet (avant, elle ne se mettait à jour qu'en l'ouvrant).
+// ── Ouvrir la conversation d'une notification ──────────────────────────
+// Le lien de la notification porte ?conv=<id du canal ou du message privé> ; appli déjà ouverte : le service
+// worker envoie {type:"gm-open",conv}. On attend que le compte et la synchro soient prêts, puis on ouvre le chat,
+// la flèche retour menant à la Communauté.
+function notifOuvrirConv(id){
+  id=String(id||""); if(!id) return;
+  var maintenant=Date.now();
+  if(window.__notifConv&&window.__notifConv.id===id&&maintenant-window.__notifConv.t<4000) return;
+  window.__notifConv={id:id,t:maintenant};
+  var essais=0;
+  var iv=setInterval(function(){
+    essais++;
+    if(essais>60){ clearInterval(iv); return; }
+    if(!window.fbReady||!window.fbDb||!window.ASMB_USER||!document.getElementById("scr-communaute")) return;
+    var surAuth=document.querySelector(".scr.on")&&/^scr-(auth|login|connexion|invite)/.test(document.querySelector(".scr.on").id);
+    if(surAuth) return;
+    clearInterval(iv);
+    (async function(){
+      var ch=null;
+      try{ var s=await window.fbGetDoc(window.fbDoc(window.fbDb,"channels",id)); if(s.exists()){ ch=s.data(); ch.id=s.id; } }catch(e){}
+      stack=["portal","communaute"]; showScr("communaute"); try{ buildCommunaute(); }catch(e){}
+      if(ch&&!ch.deleted){ await openChannel(ch); return; }
+      try{
+        var d=await window.fbGetDoc(window.fbDoc(window.fbDb,"dms",id));
+        if(d.exists()&&typeof openDm==="function"){ var dm=d.data(); dm.id=d.id; openDm(dm); }
+      }catch(e){}
+    })();
+  },700);
+}
+(function(){
+  try{
+    var q=new URLSearchParams(location.search), c=q.get("conv");
+    if(c){ q.delete("conv"); var r=q.toString(); history.replaceState(null,"",location.pathname+(r?"?"+r:"")+location.hash); notifOuvrirConv(c); }
+  }catch(e){}
+  try{
+    if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message",function(e){
+      var m=e&&e.data; if(!m) return;
+      if(m.type==="gm-open"&&m.conv) notifOuvrirConv(m.conv);
+      var p=m.firebaseMessaging&&m.firebaseMessaging.payload;
+      if(p&&p.data&&p.data.conv) notifOuvrirConv(p.data.conv);
+    });
+  }catch(e){}
+})();
+
 (function(){
   var essais=0;
   var verifie=function(){
@@ -1277,4 +1321,5 @@ function updateNavBadge(count){
   },1500);
   setInterval(verifie,180000);
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) setTimeout(verifie,800); });
+  window.addEventListener("gm-push",function(){ setTimeout(verifie,1500); }); // notification reçue appli ouverte : pastille tout de suite
 })();

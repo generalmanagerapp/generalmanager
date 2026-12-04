@@ -193,8 +193,9 @@ fbMsgIsSupported().then(function(ok){
       var conv=payload&&payload.data&&payload.data.conv;
       if(conv && window.currentChannelId===conv && document.visibilityState==="visible") return;
       navigator.serviceWorker.ready.then(function(reg){
-        reg.showNotification(n.title,{body:n.body||"",icon:"./icon-192.png",badge:"./badge-96.png",data:{url:"./"}});
+        reg.showNotification(n.title,{body:n.body||"",icon:"./icon-192.png",badge:"./badge-96.png",data:{url:"./",conv:conv||""}});
       });
+      try{ window.dispatchEvent(new Event("gm-push")); }catch(e){}
     }catch(e){}
   });
 }).catch(function(e){ console.log("FCM isSupported:",e); });

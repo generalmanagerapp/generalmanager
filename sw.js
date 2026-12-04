@@ -43,11 +43,19 @@ try{
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  var url = (event.notification.data && event.notification.data.url) || './';
+  var d = event.notification.data || {};
+  var fcm = (d.FCM_MSG && d.FCM_MSG.data) || {};
+  var conv = d.conv || fcm.conv || '';
+  var url = d.url || fcm.url || './';
+  // Notification d'une conversation : on emmène directement dedans (canal ou message privé).
+  if (conv && url.indexOf('conv=') < 0) url += (url.indexOf('?') < 0 ? '?' : '&') + 'conv=' + encodeURIComponent(conv);
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
       for (var i = 0; i < list.length; i++) {
-        if ('focus' in list[i]) return list[i].focus();
+        if ('focus' in list[i]) {
+          if (conv) { try { list[i].postMessage({ type: 'gm-open', conv: conv }); } catch (e) {} }
+          return list[i].focus();
+        }
       }
       if (clients.openWindow) return clients.openWindow(url);
     })
