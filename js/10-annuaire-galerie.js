@@ -671,6 +671,25 @@ function viewChatMedia(url){
   document.getElementById("modal-photo-view").style.display="flex";
 }
 
+// Enregistrer la photo affichée sur l'appareil : fichier téléchargé ; sur téléphone, feuille de partage si elle
+// accepte les fichiers (« Enregistrer l'image »). Repli : ouverture de l'image dans un onglet.
+async function photoTelecharger(){
+  var img=document.getElementById("photo-view-img"), url=img&&img.src; if(!url) return;
+  try{
+    var r=await fetch(url), b=await r.blob();
+    var ext=(b.type.split("/")[1]||"jpg").replace("jpeg","jpg").replace(/[^a-z0-9]/gi,"")||"jpg";
+    var nom="photo-"+new Date().toISOString().slice(0,10)+"."+ext;
+    var f=new File([b],nom,{type:b.type||"image/jpeg"});
+    var mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if(mobile&&navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; }
+    var a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=nom; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  }catch(e){
+    if(e&&e.name==="AbortError") return; // partage annulé
+    window.open(url,"_blank");
+  }
+}
+
 function deleteGalleryPhoto(){
   if(!currentPhotoId||!window.fbReady)return;
   askConfirm("Supprimer cette photo ?", {danger:true, confirmText:"Supprimer"}).then(function(ok){

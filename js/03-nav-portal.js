@@ -797,7 +797,7 @@ function fillTodayHero(eventElId,noEventElId,teamFilter,fallbackLine1,fallbackLi
 //   3. on est sur un onglet du bas → retour à l'Accueil ;
 //   4. à l'Accueil → « Appuyez encore pour quitter », le 2e appui ferme l'appli.
 // Les pages publiques (billet, inscription par lien…) gardent le retour normal.
-var GM_RETOUR={sortie:0};
+var GM_RETOUR={sortie:0,ignore:false};
 function gmFenetresOuvertes(){
   var out=[], W=window.innerWidth, H=window.innerHeight;
   Array.prototype.forEach.call(document.body.children,function(el){
@@ -832,6 +832,16 @@ function gmArmerRetour(){
   if(document.documentElement.classList.contains("gm-public")) return;
   if(!(history.state&&history.state.gmGarde)){ try{ history.pushState({gmGarde:1},""); }catch(e){} }
 }
+// Après un retour traité par l'appli, on remet la personne sur l'entrée de garde. On AVANCE d'un cran
+// (l'entrée existe encore devant) au lieu d'en créer une neuve : sur Android, une entrée créée sans geste
+// de la personne (dans l'événement « retour ») est sautée par le retour suivant, et deux retours rapprochés
+// (fermer une photo puis quitter la conversation) faisaient quitter l'appli.
+function gmRetourReprendre(){
+  if(history.state&&history.state.gmGarde) return;
+  GM_RETOUR.ignore=true;
+  try{ history.forward(); }catch(e){ GM_RETOUR.ignore=false; gmArmerRetour(); return; }
+  setTimeout(function(){ if(GM_RETOUR.ignore){ GM_RETOUR.ignore=false; gmArmerRetour(); } },400); // rien devant : on en pose une
+}
 // Un « retour » : renvoie true si quelque chose a été fait (fenêtre fermée,
 // écran précédent, retour à l'Accueil), false si on est déjà à l'Accueil.
 function gmActionRetour(){
@@ -846,14 +856,15 @@ function gmActionRetour(){
   return false;
 }
 if(window.addEventListener) window.addEventListener("popstate",function(){
-  if(gmActionRetour()){ gmArmerRetour(); return; }
+  if(GM_RETOUR.ignore){ GM_RETOUR.ignore=false; return; } // retour provoqué par gmRetourReprendre
+  if(gmActionRetour()){ gmRetourReprendre(); return; }
   if(document.documentElement.classList.contains("gm-public")) return;
   var now=Date.now();
   if(now-GM_RETOUR.sortie<2500) return; // 2e appui rapproché : on laisse fermer
   GM_RETOUR.sortie=now;
   if(typeof showToast==="function") showToast("Appuyez encore sur retour pour quitter");
   // Le garde n'est pas remis tout de suite : le prochain retour ferme l'appli.
-  setTimeout(function(){ if(Date.now()-GM_RETOUR.sortie>=2400) gmArmerRetour(); },2500);
+  setTimeout(function(){ if(Date.now()-GM_RETOUR.sortie>=2400) gmRetourReprendre(); },2500);
 });
 
 // ── iPhone, appli installée : glisser depuis le bord gauche = retour ──

@@ -1849,6 +1849,7 @@ window.gmReprise=reprise;})();
 
   <!-- ═══ MODAL PHOTO PLEIN ECRAN ═══ -->
   <div id="modal-photo-view" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:200;align-items:center;justify-content:center;flex-direction:column">
+    <button onclick="photoTelecharger()" aria-label="Télécharger" title="Télécharger" style="position:absolute;top:20px;right:66px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/></svg></button>
     <button onclick="closeModal('modal-photo-view')" style="position:absolute;top:20px;right:20px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:18px;cursor:pointer">✕</button>
  <img id="photo-view-img" alt="Photo agrandie" style="max-width:92%;max-height:calc(75*var(--vh,1vh));border-radius:8px">
  <div id="photo-view-caption" style="color:rgba(255,255,255,.7);font-size:12px;margin-top:14px;text-align:center;padding:0 20px"></div>

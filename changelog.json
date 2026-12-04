@@ -1,5 +1,32 @@
 [
  {
+  "v": "1796362287",
+  "semver": "1.39.0",
+  "titre": "Photos : télécharger, et retour corrigé",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Une photo ouverte en grand a un bouton pour la télécharger sur l'appareil, à côté de la croix."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Le bouton retour du téléphone ferme la photo, puis sort de la conversation, au lieu de quitter l'appli."
+   }
+  ]
+ },
+ {
   "v": "1796362012",
   "semver": "1.38.0",
   "titre": "Notifications : ouverture directe",
