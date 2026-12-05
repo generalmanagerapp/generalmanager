@@ -37,7 +37,8 @@ function trnCfg(e){
 function trnInscrNet(i){
   i=i||{ouvert:false,cats:[]};
   var c=i.cats||[];
-  if(c.length===TRN_INSCR_CATS_ANCIEN.length&&c.every(function(x,k){ return x===TRN_INSCR_CATS_ANCIEN[k]; })) return Object.assign({},i,{cats:TRN_INSCR_CATS_DEFAUT.slice()});
+  var ancien=TRN_INSCR_CATS_ANCIENS.some(function(l){ return c.length===l.length&&c.every(function(x,k){ return x===l[k]; }); });
+  if(ancien) return Object.assign({},i,{cats:TRN_INSCR_CATS_DEFAUT.slice()});
   return i;
 }
 // Frais d'inscription par équipe fixés par le staff (0 = gratuit).
@@ -573,8 +574,9 @@ function trnPartager(eid){
   row.appendChild(gmBtn("Copier le lien","soft",function(){ copyToClipboard(url); }));
 }
 // Lien du formulaire d'inscription des équipes (sans compte), distinct de la page poules/planning.
-var TRN_INSCR_CATS_DEFAUT=["Baby","U7","U9","U11 M","U11 F","U13 M","U13 F","U15 M","U15 F","U17 M","U17 F","U21 M","U21 F","Seniors M","Seniors F"];
-var TRN_INSCR_CATS_ANCIEN=["U9","U11","U13","U15","U17","Seniors"]; // liste par défaut de la v1.41.0, remplacée par la liste complète
+var TRN_INSCR_CATS_DEFAUT=["U9","U11 M","U11 F","U13 M","U13 F","U15 M","U15 F","U17 M","U17 F","U21 M","U21 F","Seniors M","Seniors F"];
+// Anciennes listes par défaut (v1.41.0 et v1.41.1), remplacées par la liste complète actuelle.
+var TRN_INSCR_CATS_ANCIENS=[["U9","U11","U13","U15","U17","Seniors"],["Baby","U7","U9","U11 M","U11 F","U13 M","U13 F","U15 M","U15 F","U17 M","U17 F","U21 M","U21 F","Seniors M","Seniors F"]];
 function trnLienInscrire(eid){ return "https://generalmanagerapp.fr/?trn="+encodeURIComponent(trnPageId(eid))+"&inscrire=1"; }
 function trnLienInscription(eid,apres){
   var e=getEvents().find(function(x){ return x.id===eid; })||{}, c=trnCfg(e);

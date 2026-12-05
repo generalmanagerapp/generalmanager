@@ -1,5 +1,20 @@
 [
  {
+  "v": "1796463725",
+  "semver": "1.41.2",
+  "titre": "Tournoi : catégories d'inscription",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach"
+    ],
+    "texte": "Le formulaire d'inscription des équipes ne propose plus Baby ni U7 par défaut (modifiable dans « Journée et format »)."
+   }
+  ]
+ },
+ {
   "v": "1796463336",
   "semver": "1.41.1",
   "titre": "Tournoi : toutes les catégories à l'inscription",
