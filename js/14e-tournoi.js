@@ -30,8 +30,15 @@ function trnCfg(e){
     battement:t.battement!=null?Math.max(0,parseInt(t.battement,10)||0):5, repos:t.repos!==false,
     plan:t.plan||null, topMarqueurs:!!t.topMarqueurs, typesTerrains:trnTypesTerrains(t.typesTerrains,Math.max(1,Math.min(12,parseInt(t.terrains,10)||2))),
     matchs:t.matchs||[], genereLe:t.genereLe||null, publieLe:t.publieLe||null, modifLe:t.modifLe||null,
-    inscr:t.inscr||{ouvert:false,cats:[]}
+    inscr:trnInscrNet(t.inscr)
   };
+}
+// Réglages d'inscription : l'ancienne liste par défaut (v1.41.0) est remplacée par la liste complète.
+function trnInscrNet(i){
+  i=i||{ouvert:false,cats:[]};
+  var c=i.cats||[];
+  if(c.length===TRN_INSCR_CATS_ANCIEN.length&&c.every(function(x,k){ return x===TRN_INSCR_CATS_ANCIEN[k]; })) return Object.assign({},i,{cats:TRN_INSCR_CATS_DEFAUT.slice()});
+  return i;
 }
 // Frais d'inscription par équipe fixés par le staff (0 = gratuit).
 function trnFrais(c){ var f=Number(c&&c.inscr&&c.inscr.frais); return isFinite(f)&&f>0?Math.round(f*100)/100:0; }
@@ -566,7 +573,8 @@ function trnPartager(eid){
   row.appendChild(gmBtn("Copier le lien","soft",function(){ copyToClipboard(url); }));
 }
 // Lien du formulaire d'inscription des équipes (sans compte), distinct de la page poules/planning.
-var TRN_INSCR_CATS_DEFAUT=["U9","U11","U13","U15","U17","Seniors"];
+var TRN_INSCR_CATS_DEFAUT=["Baby","U7","U9","U11 M","U11 F","U13 M","U13 F","U15 M","U15 F","U17 M","U17 F","U21 M","U21 F","Seniors M","Seniors F"];
+var TRN_INSCR_CATS_ANCIEN=["U9","U11","U13","U15","U17","Seniors"]; // liste par défaut de la v1.41.0, remplacée par la liste complète
 function trnLienInscrire(eid){ return "https://generalmanagerapp.fr/?trn="+encodeURIComponent(trnPageId(eid))+"&inscrire=1"; }
 function trnLienInscription(eid,apres){
   var e=getEvents().find(function(x){ return x.id===eid; })||{}, c=trnCfg(e);

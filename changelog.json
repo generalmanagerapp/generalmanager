@@ -1,5 +1,20 @@
 [
  {
+  "v": "1796463336",
+  "semver": "1.41.1",
+  "titre": "Tournoi : toutes les catégories à l'inscription",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach"
+    ],
+    "texte": "Le formulaire d'inscription des équipes propose maintenant toutes les catégories (Baby à Seniors, filles et garçons). Elles restent modifiables dans « Journée et format »."
+   }
+  ]
+ },
+ {
   "v": "1796462758",
   "semver": "1.41.0",
   "titre": "Tournoi : lien d'inscription et frais par équipe",
