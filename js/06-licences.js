@@ -1224,6 +1224,14 @@ function buildInscriptionPublic(){
   var el=document.getElementById("insc-public-content");if(!el)return;
   // Vérifier si code déjà renseigné
   licCurrentCode=null;
+  // Le dirigeant n'a pas de code à taper : l'onglet lui montre ses inscriptions (sauf lien direct avec code).
+  var titre=document.getElementById("insc-titre");
+  if(localStorage.getItem("asmb_profile")==="dirigeant"&&!new URLSearchParams(location.search).get("code")){
+    if(titre) titre.textContent="Inscriptions";
+    inscDirigeantVue(el);
+    return;
+  }
+  if(titre) titre.textContent="Mon inscription";
   el.innerHTML=renderCodeEntry();
   // Lien direct (?inscription=1&code=...) : la fiche s'ouvre sans rien taper.
   var c=new URLSearchParams(location.search).get("code");
@@ -1233,6 +1241,40 @@ function buildInscriptionPublic(){
     inp.value=String(c).trim().toUpperCase().slice(0,20);
     validerCode();
   }
+}
+
+// ── CÔTÉ DIRIGEANT : l'onglet « Inscription » ───────────────────
+function inscDirigeantVue(el){
+  var saison=getCurrentSeason();
+  var lics=getLicences().filter(function(l){ return !l.saison||l.saison>=saison; });
+  var aValider=lics.filter(function(l){return l.statut==="recue";});
+  var impayes=lics.filter(function(l){ var st=licenceStatutPaiement(l); return st==="impaye"||st==="partiel"; });
+  var tuile=function(lib,n){ return '<div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px 14px"><div style="font-size:11px;color:var(--mut)">'+lib+'</div><div style="font-size:24px;font-weight:800;color:var(--txt)">'+n+'</div></div>'; };
+  var h='<div style="padding:16px 16px 24px">'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">'+tuile("Fiches à valider",aValider.length)+tuile("Paiements attendus",impayes.length)+'</div>'+
+    '<div style="display:flex;gap:8px;margin-bottom:18px">'+
+      '<button onclick="showNewLicence()" style="flex:1;padding:12px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:13px;font-weight:700;border:none;cursor:pointer">Nouvelle licence</button>'+
+      '<button onclick="openAdminModule(\'licences\')" style="flex:1;padding:12px;border-radius:var(--rx);background:var(--bdr);color:var(--mut);font-size:13px;font-weight:700;border:none;cursor:pointer">Toutes les licences</button>'+
+    '</div>'+
+    '<div style="font-size:12px;font-weight:700;color:var(--mut);margin-bottom:6px">À valider</div>';
+  if(!aValider.length){
+    h+='<div style="font-size:12px;color:var(--mut);padding:10px 0">Aucune fiche à valider.</div>';
+  } else {
+    aValider.slice(0,5).forEach(function(l){
+      var nom=l.fiche?authEsc(l.fiche.prenom+" "+l.fiche.nom):"Fiche en attente";
+      h+='<div onclick="openLicenceDetail(\''+gmJs(l.code)+'\')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-top:1px solid var(--bdr);cursor:pointer;font-size:13px;color:var(--txt)">'+
+        '<span data-notr>'+nom+(l.categorie?' <span style="color:var(--mut)">'+authEsc(l.categorie)+'</span>':'')+'</span>'+
+        '<span style="font-size:11px;font-weight:700;color:#E8670A">Nouvelle</span></div>';
+    });
+    if(aValider.length>5) h+='<div onclick="openAdminModule(\'licences\')" style="padding:10px 0;font-size:12px;color:var(--dkg);font-weight:700;cursor:pointer;border-top:1px solid var(--bdr)">Voir les '+aValider.length+' fiches</div>';
+  }
+  h+='<div onclick="inscDirigeantCode()" style="margin-top:18px;text-align:center;font-size:12px;color:var(--mut);text-decoration:underline;cursor:pointer">J\'ai un code d\'inscription</div></div>';
+  el.innerHTML=h;
+}
+function inscDirigeantCode(){
+  var el=document.getElementById("insc-public-content"); if(!el) return;
+  var titre=document.getElementById("insc-titre"); if(titre) titre.textContent="Mon inscription";
+  el.innerHTML=renderCodeEntry();
 }
 
 function renderCodeEntry(){

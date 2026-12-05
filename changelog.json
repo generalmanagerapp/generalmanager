@@ -1,5 +1,18 @@
 [
  {
+  "v": "1796431687",
+  "semver": "1.40.0",
+  "titre": "Onglet Inscription du dirigeant",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "L'onglet Inscription affiche maintenant tes inscriptions : fiches à valider, paiements attendus, bouton Nouvelle licence. Le code à taper reste accessible en bas."
+   }
+  ]
+ },
+ {
   "v": "1796411162",
   "semver": "1.39.2",
   "titre": "Messagerie : conversation plus claire",
