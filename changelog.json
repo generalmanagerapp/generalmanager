@@ -1,5 +1,28 @@
 [
  {
+  "v": "1796462758",
+  "semver": "1.41.0",
+  "titre": "Tournoi : lien d'inscription et frais par équipe",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach"
+    ],
+    "texte": "Tournoi : un bouton « Lien d'inscription des équipes » donne un lien et un QR code qui ouvrent directement le formulaire (il ouvre les inscriptions si elles étaient fermées)."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach"
+    ],
+    "texte": "Tournoi : frais d'inscription par équipe fixés dans « Journée et format » avec une consigne de paiement. Ils s'affichent sur le formulaire, et en Premium tu notes chaque équipe payée (ligne de compta créée)."
+   }
+  ]
+ },
+ {
   "v": "1796431687",
   "semver": "1.40.0",
   "titre": "Onglet Inscription du dirigeant",

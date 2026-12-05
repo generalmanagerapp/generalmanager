@@ -527,6 +527,12 @@ function trnInscrireEquipe(p,apres){
   f.innerHTML=champ("ti-nom","Nom de l'équipe *",'maxlength="40" placeholder=""')+champ("ti-club","Club *",'maxlength="50"')+
     '<div class="form-group"><label class="form-label" for="ti-cat">Catégorie *</label><select class="form-select" id="ti-cat">'+cats.map(function(c){ return '<option>'+authEsc(c)+'</option>'; }).join("")+'</select></div>'+
     champ("ti-contact","Responsable *",'maxlength="60" placeholder="Prénom Nom"')+champ("ti-tel","Téléphone *",'type="tel" maxlength="20"')+champ("ti-email","E-mail (facultatif)",'type="email" maxlength="100"');
+  var frais=Number(p.fraisEquipe)||0;
+  if(frais>0){
+    var fr=document.createElement("div"); fr.style.cssText="background:color-mix(in srgb, var(--ltg) 10%, transparent);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:var(--txt);line-height:1.45";
+    fr.innerHTML='<b>Frais d\'inscription : '+authEsc(String(Math.round(frais*100)/100).replace(".",","))+' € par équipe</b>'+(p.infoPaiement?'<div style="margin-top:4px;color:var(--txt2);font-size:12px" data-notr>'+authEsc(p.infoPaiement)+'</div>':'');
+    s.body.appendChild(fr);
+  }
   s.body.appendChild(f);
   // Joueurs : numéro + prénom (modifiables ensuite avec le code « Mon équipe »).
   var ed=null;
@@ -545,6 +551,7 @@ function trnInscrireEquipe(p,apres){
       var lien=d.code?TRN_EQUIPE_URL+d.code:"";
       if(d.code) window.fbSetDoc(window.fbDoc(window.fbDb,"trn_equipes",d.code),{clubId:d.clubId,eventId:d.eventId,inscId:(ref&&ref.id)||"",nom:d.nom,cat:d.cat,joueurs:d.joueurs,majLe:Date.now()}).catch(function(){});
       s.body.innerHTML='<div style="text-align:center;padding:20px 6px"><div style="font-size:18px;font-weight:900;color:var(--txt)">✅ Demande envoyée</div><div style="font-size:13px;color:var(--txt2);margin-top:8px;line-height:1.5">Le club valide les équipes et publie les poules et le planning sur cette page. Vous serez contacté au '+authEsc(d.tel)+' si besoin.</div>'+
+        (frais>0?'<div style="margin-top:12px;font-size:13px;color:var(--txt);line-height:1.5">Frais d\'inscription à régler : <b>'+authEsc(String(Math.round(frais*100)/100).replace(".",","))+' €</b>'+(p.infoPaiement?'<div style="color:var(--txt2);font-size:12px;margin-top:3px" data-notr>'+authEsc(p.infoPaiement)+'</div>':'')+'</div>':'')+
         (d.code?'<div style="margin-top:16px;padding:14px;border-radius:14px;background:var(--card);border:1.5px dashed var(--bdr)"><div style="font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.6px">Code « Mon équipe »</div><div style="font-family:monospace;font-size:28px;font-weight:900;letter-spacing:5px;color:var(--dkg);margin:4px 0">'+authEsc(d.code)+'</div><div style="font-size:12px;color:var(--txt2)">Gardez-le : il sert à modifier vos joueurs jusqu\'au premier match.</div></div>':'')+'</div>';
       if(d.code){
         var r=gmRow(s.body), txt="Tournoi : mon code équipe "+d.nom+" = "+d.code+" ("+lien+")";
