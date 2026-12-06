@@ -90,6 +90,24 @@ window.gmReprise=reprise;})();
 <!-- Écran de démarrage : masque l'appli tant que la connexion n'est pas vérifiée
      (sinon l'accueil du club s'affiche une seconde avant l'écran de connexion). -->
 <div id="gm-boot" aria-label="Chargement"><img src="icon-192.png" alt="" width="72" height="72"><div class="gm-boot-sp"></div></div>
+<script>
+/* Écran de démarrage : un membre d'un club voit le logo de SON club (jamais celui de General Manager).
+   Mémoire de l'appareil : gm_app_club (club avec logo) ; club sans logo : juste le cercle qui tourne. */
+(function(){
+  try{
+    var im=document.querySelector("#gm-boot img"); if(!im) return;
+    if(localStorage.getItem("gm_is_su")==="1"||sessionStorage.getItem("gm_demo")==="1"||/[?&]demo/.test(location.search)) return;
+    var m=JSON.parse(localStorage.getItem("gm_app_club")||"null");
+    if(m&&m.id){
+      im.className="gm-boot-club";
+      im.onerror=function(){ im.style.display="none"; };
+      im.src="https://europe-west1-asmb-app.cloudfunctions.net/iconeClub?c="+encodeURIComponent(m.id)+"&v="+(Number(m.v)||0);
+    } else if(localStorage.getItem("gm_active_club")){
+      im.style.display="none";
+    }
+  }catch(e){}
+})();
+</script>
 
 <!-- LOGO SVG ASMB (template cache) -->
 

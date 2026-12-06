@@ -4,6 +4,7 @@ Allow: /
 Disallow: /buvette/
 Disallow: /fil/
 Disallow: /benevole/
+Disallow: /presentation/
 Disallow: /legal/contrat-sous-traitance.html
 Disallow: /legal/contrat-sous-traitance-independant.html
 

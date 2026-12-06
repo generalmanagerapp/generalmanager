@@ -1523,17 +1523,28 @@ function buildCoachEquipe(){
   var teamCatIdxCoach=CATS_ORD_COACH.indexOf(team.cat);
   var posteEligibleCoach=teamCatIdxCoach>=CATS_ORD_COACH.indexOf("U13");
   el.innerHTML="";
+  var licsNum=null;
+  // N° de licence affiché sous le nom : celui de la fiche joueur, sinon celui de la licence (import du trombinoscope), retrouvée par le nom.
+  function numLicenceAffiche(p){
+    var n=String(p.numLicence||"").trim();
+    if(n.length>2) return n;
+    try{
+      if(!licsNum){ licsNum={}; getLicences().forEach(function(l){ var f=l.fiche||{}; var k=impNorm((f.prenom||"")+(f.nom||"")); var v=String(f.numLicenceFFBB||"").trim(); if(k&&v.length>2&&!licsNum[k]) licsNum[k]=v; }); }
+      return licsNum[impNorm((p.prenom||"")+(p.nom||""))]||"";
+    }catch(e){ return ""; }
+  }
   players.forEach(function(p){
     var initials=(p.prenom||"?")[0].toUpperCase()+(p.nom||"?")[0].toUpperCase();
     var div=document.createElement("div");
     div.className="player-card";
+    var numLic=numLicenceAffiche(p);
     var posteTxt=p.poste&&p.poste!=="---"?p.poste:"Poste non défini";
     var metaTxt=posteEligibleCoach?posteTxt:"";
     var maillotBadge=p.maillot?('<span style="font-size:11px;font-weight:800;color:var(--dkg);background:color-mix(in srgb, var(--ltg) 12%, transparent);padding:2px 8px;border-radius:10px;margin-left:6px">#'+authEsc(p.maillot)+'</span>'):"";
     var maillotBtn='<button onclick="editPlayerMaillot(\''+gmJs(p.id)+'\')" style="padding:5px 10px;border-radius:var(--rx);background:var(--bdr);color:var(--mut);font-size:10px;font-weight:600;border:none;cursor:pointer">Maillot</button>';
     var licenceBtn='<button onclick="editPlayerLicence(\''+gmJs(p.id)+'\')" style="padding:5px 10px;border-radius:var(--rx);background:var(--bdr);color:var(--mut);font-size:10px;font-weight:600;border:none;cursor:pointer;margin-top:4px">Licence</button>';
     var historyBtn='<button onclick="openPlayerHistory(\''+gmJs(p.id)+'\')" style="padding:5px 10px;border-radius:var(--rx);background:rgba(27,92,40,.08);color:var(--dkg);font-size:10px;font-weight:700;border:none;cursor:pointer;margin-top:4px">Historique</button>';
-    div.innerHTML=joueurAvatarHtml(p,"var(--dkg)")+'<div class="player-info"><div class="player-name">'+authEsc(p.prenom)+" "+authEsc(p.nom)+(typeof annivGateau==="function"?annivGateau(p):"")+maillotBadge+'</div><div class="player-meta">'+authEsc(metaTxt)+'</div></div><div style="display:flex;flex-direction:column;gap:4px">'+maillotBtn+licenceBtn+historyBtn+'</div>';
+    div.innerHTML=joueurAvatarHtml(p,"var(--dkg)")+'<div class="player-info"><div class="player-name">'+authEsc(p.prenom)+" "+authEsc(p.nom)+(typeof annivGateau==="function"?annivGateau(p):"")+maillotBadge+'</div><div class="player-meta">'+authEsc(metaTxt)+'</div>'+(numLic?'<div class="player-meta" data-notr style="font-family:monospace;letter-spacing:.5px">'+authEsc(numLic)+'</div>':'')+'</div><div style="display:flex;flex-direction:column;gap:4px">'+maillotBtn+licenceBtn+historyBtn+'</div>';
     el.appendChild(div);
   });
 }

@@ -1,5 +1,40 @@
 [
  {
+  "v": "1796560562",
+  "semver": "1.41.3",
+  "titre": "Tournoi : remise à zéro d'un match + thème sombre",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach"
+    ],
+    "texte": "Un match clôturé peut être remis à zéro (bouton dans « Corriger le score ») : il repasse « À venir »."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Thème Éditorial en mode sombre : boutons, fenêtres d'information, badges et textes colorés à nouveau lisibles."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "bureau",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "L'écran de chargement affiche le logo de ton club."
+   }
+  ]
+ },
+ {
   "v": "1796463725",
   "semver": "1.41.2",
   "titre": "Tournoi : catégories d'inscription",

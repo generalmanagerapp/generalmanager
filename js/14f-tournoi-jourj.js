@@ -348,6 +348,12 @@ function trnCorriger(x,nA,nB){
     if(sa===sb) return askAlert("Pas de match nul au basket : vérifiez le score.");
     window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_matchs",x._code),{sa:sa,sb:sb,statut:"termine",forfait:null,clotureLe:Date.now()}).then(function(){ s.modal.remove(); trnLiveEcrire(x,sa,sb); }).catch(function(err){ askAlert("Enregistrement impossible ("+((err&&err.code)||"réseau")+")."); });
   }));
+  if(x.statut!=="prevu") gmRow(s.body).appendChild(gmBtn("Remettre à zéro (match à venir)","danger",function(){
+    askConfirm("Effacer le score et remettre ce match « À venir » ?").then(function(ok){
+      if(!ok) return;
+      window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_matchs",x._code),{sa:0,sb:0,statut:"prevu",forfait:null,clotureLe:null}).then(function(){ s.modal.remove(); trnLiveRetirer(x); }).catch(function(err){ askAlert("Remise à zéro impossible ("+((err&&err.code)||"réseau")+")."); });
+    });
+  }));
 }
 function trnForfait(x,nA,nB){
   var s=gmSheet("Forfait · "+x.label);

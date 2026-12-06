@@ -55,7 +55,7 @@ function askConfirm(message, opts){
     modal.className="confirm-modal";
     modal.style.cssText="position:fixed;inset:0;background:rgba(10,20,12,.55);z-index:400;display:flex;align-items:center;justify-content:center;padding:24px";
     var box=document.createElement("div");
-    box.style.cssText="background:#fff;border-radius:18px;padding:22px 20px 18px;width:100%;max-width:340px;box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center";
+    box.style.cssText="background:var(--card);border-radius:18px;padding:22px 20px 18px;width:100%;max-width:340px;box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center";
     box.addEventListener("click",function(e){e.stopPropagation();});
     var titleEl=document.createElement("div");
     titleEl.style.cssText="font-size:16px;font-weight:800;color:var(--txt);margin-bottom:6px";
@@ -94,7 +94,7 @@ function askPrompt(title, opts){
     modal.className="prompt-modal";
     modal.style.cssText="position:fixed;inset:0;background:rgba(10,20,12,.55);z-index:400;display:flex;align-items:center;justify-content:center;padding:24px";
     var box=document.createElement("div");
-    box.style.cssText="background:#fff;border-radius:18px;padding:22px 20px 18px;width:100%;max-width:340px;box-shadow:0 10px 30px rgba(0,0,0,.25)";
+    box.style.cssText="background:var(--card);border-radius:18px;padding:22px 20px 18px;width:100%;max-width:340px;box-shadow:0 10px 30px rgba(0,0,0,.25)";
     box.addEventListener("click",function(e){e.stopPropagation();});
     var titleEl=document.createElement("div");
     titleEl.style.cssText="font-size:15px;font-weight:800;color:var(--txt);margin-bottom:14px;text-align:center";
@@ -134,7 +134,7 @@ function askAlert(message, opts){
     modal.className="alert-modal";
     modal.style.cssText="position:fixed;inset:0;background:rgba(10,20,12,.55);z-index:500;display:flex;align-items:center;justify-content:center;padding:24px";
     var box=document.createElement("div");
-    box.style.cssText="background:#fff;border-radius:18px;padding:22px 20px 18px;width:100%;max-width:340px;box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center";
+    box.style.cssText="background:var(--card);border-radius:18px;padding:22px 20px 18px;width:100%;max-width:340px;box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center";
     box.addEventListener("click",function(e){e.stopPropagation();});
     var titleEl=document.createElement("div");
     titleEl.style.cssText="font-size:16px;font-weight:800;color:var(--txt);margin-bottom:6px";
