@@ -336,7 +336,7 @@ service cloud.firestore {
 
     match /plateforme_ping/{id} {
       allow create: if superAdmin() && request.resource.data.keys().hasOnly(['at','type'])
-        && (!('type' in request.resource.data) || request.resource.data.type in ['sauvegarde','comptage']);
+        && (!('type' in request.resource.data) || request.resource.data.type in ['sauvegarde','comptage','ffbb_test']);
       allow read: if superAdmin();
     }
 
