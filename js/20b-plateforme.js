@@ -518,6 +518,20 @@ function pfRecalculerChiffres(btn,list){
     setTimeout(function(){ if(!fini){ fini=true; stop(); rendre(); askAlert("Pas de réponse du serveur pour l'instant. Réessaie dans quelques minutes."); } },120000);
   }).catch(function(e){ rendre(); askAlert("Impossible de lancer le calcul : "+((e&&e.message)||e)); });
 }
+// « Test FFBB » : le serveur essaie vraiment de joindre la FFBB et rend un rapport qu'on peut copier et coller dans le chat.
+function pfTesterFfbb(btn){
+  var lib=btn?btn.textContent:"Test FFBB"; if(btn){ btn.disabled=true; btn.textContent="Test…"; }
+  var rendre=function(){ if(btn){ btn.disabled=false; btn.textContent=lib; } };
+  window.fbAddDoc(window.fbCollection(window.fbDb,"plateforme_ping"),{at:new Date(),type:"ffbb_test"}).then(function(ref){
+    var fini=false, stop=window.fbOnSnapshot(ref,function(sn){
+      var d=sn.data()||{}; if(fini||d.ok===undefined) return; fini=true; stop(); rendre();
+      var rap=d.rapport||d.erreur||"pas de détail";
+      try{ navigator.clipboard.writeText(rap); }catch(e){}
+      askAlert((d.ok?"La FFBB répond.":"La FFBB ne répond pas.")+" Le rapport est copié, colle-le dans le chat.\n\n"+rap);
+    });
+    setTimeout(function(){ if(!fini){ fini=true; stop(); rendre(); askAlert("Pas de réponse du serveur pour l'instant. Réessaie dans quelques minutes."); } },90000);
+  }).catch(function(e){ rendre(); askAlert("Impossible de lancer le test : "+((e&&e.message)||e)); });
+}
 function pfSauvegarderMaintenant(btn){
   var b=btn||document.getElementById("pf-sauv-btn"), lib=b?b.textContent:""; if(b){ b.disabled=true; b.textContent="Sauvegarde…"; }
   window.fbAddDoc(window.fbCollection(window.fbDb,"plateforme_ping"),{at:new Date(),type:"sauvegarde"}).then(function(ref){
@@ -789,7 +803,7 @@ function showPlateformeHome(opts){
   var bSauv=gmBtn("Sauvegarde","ghost",function(){ pfSauvegarderMaintenant(bSauv); }); act.appendChild(bSauv);
   var bChif=gmBtn("Chiffres","ghost",function(){ pfRecalculerChiffres(bChif,list); }); act.appendChild(bChif);
   act.appendChild(gmBtn("Débloquer un compte","ghost",function(){ mfaDebloquer(); }));
-  var bBugs=gmBtn("Bugs","ghost",function(){ var sh=gmSheet("Bugs chez les utilisateurs"), bx=document.createElement("div"); bx.id="pf-bugs"; sh.body.appendChild(bx); pfBugsBox(bx); }); act.appendChild(bBugs);
+  var bBugs=gmBtn("Bugs","ghost",function(){ var sh=gmSheet("Bugs chez les utilisateurs"), bx=document.createElement("div"); bx.id="pf-bugs"; sh.body.appendChild(bx); pfBugsBox(bx); }); act.appendChild(bBugs); var bFfbb=gmBtn("Test FFBB","ghost",function(){ pfTesterFfbb(bFfbb); }); act.appendChild(bFfbb);
   pfChipsEtat(bSauv,bBugs);
   el.appendChild(act);
   list.style.cssText="margin:14px 12px 24px";

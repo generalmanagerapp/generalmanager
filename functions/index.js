@@ -540,6 +540,25 @@ exports.onPlateformePing = onDocumentCreated("plateforme_ping/{id}", async (even
     await ref.update({ ok: r.statut === "en_cours", erreur: r.erreur || "" });
     return;
   }
+  // « Test FFBB » (Plateforme) : lit les jetons puis une recherche Meilisearch, depuis les serveurs Google, et garde le détail à copier.
+  if (event.data.data().type === "ffbb_test") {
+    const etapes = [];
+    let ok = true;
+    try {
+      const tk = await ffbbTokens();
+      etapes.push("jetons : OK");
+      try {
+        const j = await ffbbJson(FFBB_MS, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + tk.ms, "user-agent": FFBB_UA },
+          body: JSON.stringify({ queries: [{ indexUid: "ffbbserver_rencontres", q: "", limit: 1 }] }) });
+        const n = (j && j.results && j.results[0] && j.results[0].hits || []).length;
+        etapes.push("recherche rencontres : OK (" + n + " résultat)");
+      } catch (e) { ok = false; etapes.push("recherche rencontres : ÉCHEC " + String(e.message).slice(0, 400)); }
+    } catch (e) { ok = false; etapes.push("jetons : ÉCHEC " + String(e.message).slice(0, 700)); }
+    const rapport = "Test FFBB du " + new Date().toISOString() + "\n" + etapes.join("\n");
+    await db.collection("plateforme_config").doc("ffbb_test").set({ ok, rapport, maj: Date.now() });
+    await ref.update({ ok, erreur: ok ? "" : "échec", rapport });
+    return;
+  }
   // « Recalculer les chiffres » (Plateforme) : mêmes comptages que la nuit.
   if (event.data.data().type === "comptage") {
     try { const n = await comptageClubs(); await ref.update({ ok: true, erreur: "", clubs: n }); }

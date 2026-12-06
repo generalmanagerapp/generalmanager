@@ -1,5 +1,19 @@
 [
  {
+  "v": "1796579878",
+  "semver": "1.41.4",
+  "titre": "Plateforme : test FFBB",
+  "demo": true,
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Test de la connexion FFBB depuis la Plateforme."
+   }
+  ]
+ },
+ {
   "v": "1796560562",
   "semver": "1.41.3",
   "titre": "Tournoi : remise à zéro d'un match + thème sombre",
