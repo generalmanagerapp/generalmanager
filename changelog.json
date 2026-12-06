@@ -1,5 +1,39 @@
 [
  {
+  "v": "1796596382",
+  "semver": "1.42.0",
+  "titre": "Équipe professionnelle : comptabilité séparée",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Nouvelle question « Avez-vous une équipe professionnelle ? » (accueil et Paramètres › Mon club) : choisissez vos équipes pro et si elles sont dans la même association ou dans une société à part."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "bureau"
+    ],
+    "texte": "Même association : la comptabilité se range en sections Pro, Reste du club et Commun, avec un total par section, des filtres, une pastille sur chaque ligne et un onglet par section dans l'export Excel. Licences, billets et buvette des jours de match pro se rangent tout seuls."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "bureau"
+    ],
+    "texte": "Société à part : deux comptabilités séparées (Association / Société), chacune avec son bilan, ses comptes annuels, son FEC, ses exports et sa propre numérotation des pièces. Pas de reçu fiscal côté société."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "La synchro FFBB de nuit (matchs et classements de la Compétition) est de nouveau active. Si le site de la fédération ne répond pas, un message le dit et les dernières données restent affichées."
+   }
+  ]
+ },
+ {
   "v": "1796579878",
   "semver": "1.41.4",
   "titre": "Plateforme : test FFBB",

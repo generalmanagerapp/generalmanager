@@ -51,8 +51,12 @@ function exportComptaXlsx(){
   if(typeof hasPremium==="function" && !hasPremium()){ askComptaVerrouillee(); return; }
   var lines=comptaFilteredList(true);
   if(!lines.length){ askAlert("Aucune ligne à exporter."); return; }
+  // Équipe pro en sections (js/15i) : colonne « Section » + onglet de synthèse par section.
+  var avecSec=typeof equipeProMode==="function"&&equipeProMode()==="section";
   var ecritures=lines.map(function(l){
-    return [l.date||"",l.type==="depense"?"Dépense":"Recette",Number(l.montant)||0,l.categorie||"",l.motif||"",l.tiers||"",l.moyen||"",comptaLigneCompte(l),l.reference||"",l.pointe?"Oui":"Non"];
+    var r=[l.date||"",l.type==="depense"?"Dépense":"Recette",Number(l.montant)||0,l.categorie||"",l.motif||"",l.tiers||"",l.moyen||"",comptaLigneCompte(l),l.reference||"",l.pointe?"Oui":"Non"];
+    if(avecSec) r.push(eqproLibSection(comptaSectionDe(l)));
+    return r;
   });
   var parCat={};
   lines.forEach(function(l){
@@ -66,10 +70,19 @@ function exportComptaXlsx(){
     return [k,parCat[k].recettes,parCat[k].depenses,parCat[k].recettes-parCat[k].depenses];
   });
   synthese.push(["TOTAL",totR,totD,totR-totD]);
-  exporterXlsx(clubSlug()+"_comptabilite_"+exportDateStr()+".xlsx",[
-    {nom:"Écritures",entetes:["Date","Type","Montant (€)","Catégorie","Motif","Tiers/Membre","Moyen de paiement","Compte","Référence","Pointé"],lignes:ecritures},
+  var entetes=["Date","Type","Montant (€)","Catégorie","Motif","Tiers/Membre","Moyen de paiement","Compte","Référence","Pointé"];
+  if(avecSec) entetes.push("Section");
+  var feuilles=[
+    {nom:"Écritures",entetes:entetes,lignes:ecritures},
     {nom:"Synthèse par catégorie",entetes:["Catégorie","Recettes (€)","Dépenses (€)","Solde (€)"],lignes:synthese}
-  ]);
+  ];
+  if(avecSec){
+    var parSec={pro:[0,0],club:[0,0],commun:[0,0]};
+    lines.forEach(function(l){ var s=comptaSectionDe(l); parSec[s][l.type==="depense"?1:0]+=Number(l.montant)||0; });
+    feuilles.push({nom:"Par section",entetes:["Section","Recettes (€)","Dépenses (€)","Solde (€)"],lignes:["pro","club","commun"].map(function(s){ return [eqproLibSection(s),parSec[s][0],parSec[s][1],parSec[s][0]-parSec[s][1]]; })});
+  }
+  var suffixe=(typeof comptaVueTitre==="function"&&comptaVueTitre())?"_"+comptaVueTitre().toLowerCase().replace(/[^a-z0-9]+/g,"-"):"";
+  exporterXlsx(clubSlug()+"_comptabilite"+suffixe+"_"+exportDateStr()+".xlsx",feuilles);
 }
 
 // ── LICENCES (saison affichée, avec suivi des paiements) ─────────────
@@ -184,7 +197,7 @@ function exportComptaBilanPdf(opts){
   if(typeof hasModulePermission==="function" && !hasModulePermission("comptabilite")){ askAlert("Accès non autorisé."); return; }
   if(!opts.archive && typeof hasPremium==="function" && !hasPremium()){ askComptaVerrouillee(); return; }
   if(typeof window.jspdf==="undefined"){ askAlert("Chargement du générateur PDF, réessayez dans quelques secondes"); return; }
-  var lines=(opts.archive?(hasPremium()?getComptabilite():comptaLignesAvantVerrou()):comptaFilteredList(true)).slice().sort(function(a,b){return (a.date||"")>(b.date||"")?1:-1;});
+  var lines=(opts.archive?((typeof comptaVueLegale==="function")?comptaVueLegale(hasPremium()?getComptabilite():comptaLignesAvantVerrou()):(hasPremium()?getComptabilite():comptaLignesAvantVerrou())):comptaFilteredList(true)).slice().sort(function(a,b){return (a.date||"")>(b.date||"")?1:-1;});
   if(!lines.length){ askAlert("Aucune ligne à exporter."); return; }
   var eur=function(n){ return (Math.round(n*100)/100).toFixed(2).replace(".",",")+" EUR"; };
   var parCat={recette:{},depense:{}}, totR=0, totD=0;
@@ -196,7 +209,7 @@ function exportComptaBilanPdf(opts){
   var doc=new window.jspdf.jsPDF(), rgb=clubPdfRgb(), y=16;
   var du=(!opts.archive&&COMPTA_FILTERS&&COMPTA_FILTERS.du)||lines[0].date, au=(!opts.archive&&COMPTA_FILTERS&&COMPTA_FILTERS.au)||lines[lines.length-1].date;
   doc.setFontSize(16); doc.setTextColor.apply(doc,rgb);
-  doc.text(clubTitle()+(opts.archive?" - Comptabilité (archive complète)":" - Bilan comptable"),14,y); y+=6;
+  doc.text((typeof comptaTitreStructure==="function"?comptaTitreStructure():(clubTitle()||"Association"))+(opts.archive?" - Comptabilité (archive complète)":" - Bilan comptable"),14,y); y+=6;
   doc.setFontSize(9); doc.setTextColor(100,100,100);
   doc.text("Période : "+(du||"")+" au "+(au||"")+" - généré le "+new Date().toLocaleDateString("fr-FR"),14,y); y+=10;
   function bloc(titre,obj,tot){

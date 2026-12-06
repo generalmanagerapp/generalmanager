@@ -1048,10 +1048,9 @@ exports.onFfbbDemande = onDocumentCreated("clubs/{clubId}/ffbb_demandes/{id}", a
 });
 
 // Chaque nuit : relit les poules liées (sauf les clubs suspendus / hors saison, on ne filtre pas ici).
-// EN VEILLE (03/11/2026) : l'API FFBB refuse nos requêtes (403) depuis 9 nuits. On ne la relance plus
-// la nuit tant qu'on n'a pas de solution ; mettre false pour la réactiver. Les classements gardent leurs
-// dernières données et le bandeau d'alerte de la Plateforme est remis à zéro.
-const FFBB_EN_VEILLE = true;
+// Réactivée le 06/12/2026 (test FFBB de la Plateforme : jetons et recherche OK depuis les serveurs Google).
+// En veille du 03/11 au 06/12/2026 après des refus 403. Mettre true pour la remettre en veille.
+const FFBB_EN_VEILLE = false;
 exports.ffbbSyncNuit = onSchedule({ schedule: "every day 05:15", timeoutSeconds: 540 }, async () => {
   if (FFBB_EN_VEILLE) {
     await db.collection("plateforme_config").doc("ffbb_etat").set({ echecs: 0, erreur: "", veille: true, maj: Date.now() });
@@ -1059,6 +1058,7 @@ exports.ffbbSyncNuit = onSchedule({ schedule: "every day 05:15", timeoutSeconds:
   }
   const clubs = await db.collection("clubs").get();
   let tentes = 0, echecs = 0, derniere = "";
+  const erreursDetail = [];
   for (const club of clubs.docs) {
     const champs = await club.ref.collection("championnats").get();
     for (const c of champs.docs) {
@@ -1068,25 +1068,34 @@ exports.ffbbSyncNuit = onSchedule({ schedule: "every day 05:15", timeoutSeconds:
       try { await ffbbSyncChamp(club.id, c.ref, champ, true); }
       catch (e) {
         echecs++; derniere = String((e && e.message) || e).slice(0, 600);
+        erreursDetail.push("- club " + club.id + " · poule " + champ.ffbb.pouleId + " : " + derniere.slice(0, 300));
         await c.ref.update({ "ffbb.erreur": derniere });
       }
     }
   }
   if (!tentes) return;
-  // Alerte Plateforme : tout a échoué 3 nuits de suite → la synchro est probablement cassée.
+  // Alerte Plateforme dès la PREMIÈRE nuit où tout échoue (le super admin veut être prévenu tout de suite) :
+  // notification push + rapport complet à copier depuis la Plateforme et à coller dans le chat pour réparer.
   const etatRef = db.collection("plateforme_config").doc("ffbb_etat");
   const etat = (await etatRef.get()).data() || {};
   const toutKo = echecs === tentes;
   const n = toutKo ? (etat.echecs || 0) + 1 : 0;
-  await etatRef.set({ echecs: n, erreur: toutKo ? derniere : "", maj: Date.now() });
-  if (n === 3) {
+  const rapport = toutKo ? [
+    "Rapport synchro FFBB du " + new Date().toISOString(),
+    "Poules tentées : " + tentes + " · en échec : " + echecs + " · nuits d'affilée : " + n,
+    "Fonction : ffbbSyncNuit → ffbbSyncChamp → ffbbLirePoule (Directus puis Meilisearch)",
+    "Dernière erreur : " + derniere,
+    "Détail par poule :", ...erreursDetail.slice(0, 8)
+  ].join("\n") : "";
+  await etatRef.set({ echecs: n, erreur: toutKo ? derniere : "", rapport, partiel: (!toutKo && echecs) ? echecs + "/" + tentes : "", maj: Date.now() });
+  if (n === 1) {
     const snap = await db.collection("plateforme_push").doc(SUPER_ADMIN_UID).get();
     const token = snap.exists && snap.data() && snap.data().token;
     if (token) {
       try {
         await getMessaging().send({
-          token, notification: { title: "Synchro FFBB en panne", body: "3 nuits sans réponse (" + derniere + "). L'API a peut-être changé." },
-          data: { url: "./" }, webpush: webpushClub(null)
+          token, notification: { title: "Synchro FFBB cassée", body: echecs + " poule(s) sans réponse cette nuit. Rapport à copier dans la Plateforme." },
+          data: { url: "./" }, webpush: webpushClub(null, { headers: { Urgency: "high" } })
         });
       } catch (e) { /* jeton périmé : le bandeau Plateforme reste */ }
     }

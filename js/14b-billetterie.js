@@ -507,7 +507,8 @@ function evtMarquerPaye(x, e, paye){
     var ligne={
       date:new Date().toISOString().slice(0,10), montant:Number(x.montant), type:"recette", categorie:"Événement",
       motif:(e.titre||eventTypeLabel(e.type))+" · "+((x.prenom||"")+" "+(x.nom||"")).trim()+((x.jours&&x.jours.length)?" ("+x.jours.length+" jour"+(x.jours.length>1?"s":"")+")":""),
-      tiers:((x.prenom||"")+" "+(x.nom||"")).trim(), moyen:EVT_MODES_COMPTA[x.mode]||"Espèces", reference:ref
+      tiers:((x.prenom||"")+" "+(x.nom||"")).trim(), moyen:EVT_MODES_COMPTA[x.mode]||"Espèces", reference:ref,
+      eventId:e.id||x.eventId||null
     };
     if(typeof hasPremium==="function" && !hasPremium() && i<0) ligne.horsPremium=true;
     if(i>=0) Object.assign(compta[i],ligne); else { ligne.id=Date.now().toString(); compta.push(ligne); }

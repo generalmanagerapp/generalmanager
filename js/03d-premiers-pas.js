@@ -88,7 +88,7 @@ function ppHtml(){
   return h+'<button class="pp-masquer" onclick="ppMasquer()">Masquer pour l\'instant</button></div>';
 }
 function ppAfficher(){
-  var h=ppHtml();
+  var h=((typeof ppEquipeProHtml==="function")?ppEquipeProHtml():"")+ppHtml();
   var m=document.getElementById("gm-premiers-pas"); if(m){ m.innerHTML=h; m.style.display=h?"block":"none"; }
   var d=document.getElementById("dk-pp"); if(d) d.innerHTML=h;
 }

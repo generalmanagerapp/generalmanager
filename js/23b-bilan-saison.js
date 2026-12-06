@@ -102,8 +102,11 @@ function bilanCompta(saison){
   if(typeof hasModulePermission==="function"&&!hasModulePermission("comptabilite")) return null;
   var ex=(typeof comptaExercice==="function")?comptaExercice(bilanBornes(saison).debut.slice(0,4)+"-09-15"):{debut:bilanBornes(saison).debut,fin:bilanBornes(saison).fin,label:saison};
   var r={}, d={}, tr=0, td=0, n=0;
+  // Équipe pro en société à part (js/15i) : le bilan de saison est celui de l'association.
+  var soc=typeof equipeProMode==="function"&&equipeProMode()==="societe";
   (getComptabilite()||[]).forEach(function(l){
     if(!l.date||l.date<ex.debut||l.date>ex.fin) return;
+    if(soc&&comptaSectionDe(l)==="pro") return;
     var m=Number(l.montant)||0, k=l.categorie||"Autre"; n++;
     if(l.type==="depense"){ d[k]=(d[k]||0)+m; td+=m; } else { r[k]=(r[k]||0)+m; tr+=m; }
   });

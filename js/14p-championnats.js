@@ -287,7 +287,7 @@ function champOuvrir(){
       card.appendChild(d);
       if(c.ffbb&&c.ffbb.pouleId){
         var fs=document.createElement("div"); fs.style.cssText="font-size:11px;color:"+(c.ffbb.erreur?"var(--red,#c0392b)":"var(--mut)")+";margin:-4px 0 8px";
-        fs.textContent=c.ffbb.erreur?"FFBB : dernière actualisation en échec ("+c.ffbb.erreur+") — données précédentes conservées":"Lié à la FFBB · actualisé chaque nuit"+(c.ffbb.maj?" · dernière fois le "+new Date(c.ffbb.maj).toLocaleDateString("fr-FR"):"");
+        fs.textContent=c.ffbb.erreur?"Synchro FFBB indisponible : le problème vient du site de la fédération. Matchs et classement restent ceux de la dernière mise à jour"+(c.ffbb.maj?" ("+new Date(c.ffbb.maj).toLocaleDateString("fr-FR")+")":"")+".":"Lié à la FFBB · actualisé chaque nuit"+(c.ffbb.maj?" · dernière fois le "+new Date(c.ffbb.maj).toLocaleDateString("fr-FR"):"");
         card.appendChild(fs);
       }
       var r=gmRow(card);

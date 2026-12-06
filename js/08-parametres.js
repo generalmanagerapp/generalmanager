@@ -471,7 +471,7 @@ var PARAMS_GROUPES=[
   {id:"compte", ic:"👤", titre:"Mon compte", secs:["@compte","notifications","notesfrais","avis"]},
   {id:"apparence", ic:"🎨", titre:"Langue & apparence", secs:["langue","taille","apparence","themes"]},
   {id:"plus", ic:"➕", titre:"Bouton +", staff:true, secs:["@plus"]},
-  {id:"club", ic:"🏀", titre:"Mon club", dir:true, secs:["identite","couleurs","liens","stats","qr"]},
+  {id:"club", ic:"🏀", titre:"Mon club", dir:true, secs:["identite","couleurs","liens","stats","qr","equipepro"]},
   {id:"argent", ic:"📝", titre:"Inscriptions & licences", dir:true, secs:["dossier","paiement","aides","relances"]},
   {id:"factures", ic:"💶", titre:"Factures & reçus fiscaux", dir:true, secs:["facturation","cerfa"]},
   {id:"abonnement", ic:"🧾", titre:"Abonnement", dir:true, secs:["@abonnement"]},
@@ -578,6 +578,7 @@ function buildParamsAccordeon(){
     var r=grp.querySelector(".pgrp-res"); if(r) r.textContent=paramsResume(g.id);
   });
   if(typeof aboPeindre==="function") aboPeindre();
+  if(typeof equipeProPeindreParams==="function") equipeProPeindreParams();
   if(isStaff&&typeof plusPeindreParam==="function") plusPeindreParam();
   var nf=scr.querySelector('.param-block[data-sec="notesfrais"]'); if(nf) nf.style.display=isStaff?"":"none";
 }

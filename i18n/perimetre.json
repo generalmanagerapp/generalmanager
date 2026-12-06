@@ -75,7 +75,8 @@
   "js/03d-premiers-pas.js",
   "js/25-demo.js",
   "js/12b-planning-alertes.js",
-  "js/18d-securite.js"
+  "js/18d-securite.js",
+  "js/15i-compta-sections.js"
  ],
  "exclus": [
   "15%, transparent)",
@@ -444,6 +445,8 @@
   "(prefers-reduced-motion: reduce)",
   "animation:anvPop .8s cubic-bezier(.3,1.6,.5,1) both",
   "s linear",
-  "Tournoi équipe"
+  "Tournoi équipe",
+  "SASP ...",
+  "- section"
  ]
 }

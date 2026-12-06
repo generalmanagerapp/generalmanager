@@ -41,7 +41,7 @@ function renderDeskHome(){
   if(dir&&premium&&typeof getComptabilite==="function"){
     var exD=(typeof comptaExerciceCourant==="function")?comptaExerciceCourant():null;
     var y=exD?exD.label:new Date().getFullYear().toString(), r=0, d=0;
-    getComptabilite().forEach(function(l){ var dt=l.date||""; if(l.horsPremium||(exD?(dt<exD.debut||dt>exD.fin):dt.indexOf(y)!==0)) return; if(l.type==="depense") d+=l.montant||0; else r+=l.montant||0; });
+    ((typeof comptaVueLegale==="function")?comptaVueLegale(getComptabilite()):getComptabilite()).forEach(function(l){ var dt=l.date||""; if(l.horsPremium||(exD?(dt<exD.debut||dt>exD.fin):dt.indexOf(y)!==0)) return; if(l.type==="depense") d+=l.montant||0; else r+=l.montant||0; });
     k+=deskCarte("Résultat "+y,(r-d).toFixed(0)+" €",(r).toFixed(0)+" € de recettes · "+d.toFixed(0)+" € de dépenses","gmDeskOuvrir('comptabilite')",(r-d)<0?"var(--red)":null);
   }
   k+='</div>';

@@ -114,7 +114,8 @@ function comptaJournal(l){
 // ── N° de pièce : continu par journal et par exercice (BQ26-0001…) ───
 // Donné une fois pour toutes. Une ligne qui change de journal ou d'exercice
 // (date ou caisse modifiée) reçoit un nouveau numéro en fin de séquence.
-function comptaPrefixe(l){ return comptaJournal(l)+comptaExercice(l.date).cle.slice(2)+"-"; }
+// Mode société (js/15i) : les pièces de la société pro ont leur propre suite (préfixe S).
+function comptaPrefixe(l){ var soc=(typeof equipeProMode==="function"&&equipeProMode()==="societe"&&l&&l.section==="pro")?"S":""; return soc+comptaJournal(l)+comptaExercice(l.date).cle.slice(2)+"-"; }
 function comptaNumeroter(lines){
   if(!lines||!lines.length) return 0;
   var maxi={}, a=[];
@@ -283,7 +284,9 @@ var CR_CHARGES=[
   {lib:"Autres charges",re:/^6/}
 ];
 function comptaArrondi(n){ return Math.round((Number(n)||0)*100)/100; }
-function comptaLignesPeriode(lines,ex){
+// La vue de l'équipe pro (js/15i) s'applique, sauf « brut » (documents légaux déjà coupés par comptaVueLegale).
+function comptaLignesPeriode(lines,ex,brut){
+  if(!brut&&typeof comptaVueLignes==="function") lines=comptaVueLignes(lines);
   return (lines||[]).filter(function(l){ var d=l.date||""; return d>=ex.debut&&d<=ex.fin; });
 }
 // Une ligne = une écriture à 2 lignes : recette → débit trésorerie / crédit produit ;
@@ -378,7 +381,7 @@ function comptaCompteResultatPdf(ex){
   function fr(d){ return d.split("-").reverse().join("/"); }
   function eur(n){ return comptaEur(n).replace("€","EUR"); }
   doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.setTextColor.apply(doc,rgb);
-  doc.text(clubTitle()||"Association",14,y); y+=8;
+  doc.text((typeof comptaTitreStructure==="function"?comptaTitreStructure():(clubTitle()||"Association")),14,y); y+=8;
   doc.setFontSize(13); doc.setTextColor(30,30,30); doc.text("Compte de résultat - exercice "+ex.label,14,y); y+=6;
   doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(110,110,110);
   var fi=(typeof clubFacturationInfos==="function")?clubFacturationInfos():null;
@@ -464,7 +467,7 @@ function comptaIso885915(s){
 function comptaExportFec(ex){
   var all=getComptabiliteTout();
   if(comptaDedoublonnerPieces(all)+comptaNumeroter(all)>0) saveComptabilite(all);
-  var lignes=comptaLignesPeriode(all,ex);
+  var lignes=comptaLignesPeriode((typeof comptaVueLegale==="function")?comptaVueLegale(all):all,ex,true);
   if(!lignes.length){ askAlert("Aucune ligne sur l'exercice "+ex.label+"."); return; }
   var f=comptaFecTexte(lignes);
   var fi=(typeof clubFacturationInfos==="function")?clubFacturationInfos():null;

@@ -53,7 +53,7 @@ function comptaBilanSuggestions(ex){
     (typeof getLicences==="function"?getLicences():[]).forEach(function(l){ if(l&&(!l.saison||l.saison>=saison)&&l.montantAttendu!=null&&typeof licenceMontantDu==="function") o.creancesAdh+=licenceMontantDu(l); });
     // Notes de frais reçues mais pas encore en compta + ce que doit le compte « Notes de frais à rembourser ».
     (typeof getNotesFrais==="function"?getNotesFrais():[]).forEach(function(n){ if(n&&n.statut==="soumise"&&!n.comptaId&&(!n.date||n.date<=ex.fin)) o.dettesNdf+=Number(n.montant)||0; });
-    o.dettesNdf-=comptaBilanSolde(getComptabiliteTout(),COMPTA_NDF,ex.fin,null);
+    o.dettesNdf-=comptaBilanSolde((typeof comptaVueLegale==="function")?comptaVueLegale(getComptabiliteTout()):getComptabiliteTout(),COMPTA_NDF,ex.fin,null);
   }catch(e){}
   o.stock=comptaArrondi(o.stock); o.creancesAdh=comptaArrondi(o.creancesAdh); o.dettesNdf=comptaArrondi(o.dettesNdf);
   return o;
@@ -70,12 +70,13 @@ function comptaBilanCalcul(all,ex,sai){
   var init=comptaBilanReglages().soldesInit;
   // Soldes des comptes : avec les virements entre comptes (absents de « all », qui sert au résultat).
   var tout=(typeof getComptabiliteTout==="function")?getComptabiliteTout():all;
+  if(typeof comptaVueLegale==="function"){ tout=comptaVueLegale(tout); all=comptaVueLegale(all); }
   var dispo=comptaBilanComptesTreso(tout).map(function(c){ return {compte:c,num:(comptaReglages().tresorerie[c]||COMPTA_TRESO_DEFAUT[c]||"471"),solde:comptaBilanSolde(tout,c,ex.fin,init[c])}; })
     .filter(function(d){ return d.solde!==0||init[d.compte]; });
   var totDispo=comptaArrondi(dispo.reduce(function(t,d){ return t+d.solde; },0));
   var actif=comptaArrondi(sai.immo+sai.stock+sai.creancesAdh+sai.autresCreances+totDispo);
   var dettes=comptaArrondi(sai.dettesNdf+sai.autresDettes);
-  var resultat=comptaCompteResultat(comptaLignesPeriode(all,ex)).resultat;
+  var resultat=comptaCompteResultat(comptaLignesPeriode(all,ex,true)).resultat;
   var fp=comptaArrondi(actif-dettes), report=comptaArrondi(fp-resultat);
   return {dispo:dispo,totDispo:totDispo,totalActif:actif,dettes:dettes,resultat:resultat,fondsPropres:fp,report:report,totalPassif:comptaArrondi(fp+dettes)};
 }
@@ -179,12 +180,12 @@ function openComptaBilan(ex){
 
 function comptaBilanPdf(ex,sai){
   if(typeof window.jspdf==="undefined"){ askAlert("Chargement du générateur PDF, réessayez dans quelques secondes"); return; }
-  var all=getComptabilite(), c=comptaBilanCalcul(all,ex,sai), cr=comptaCompteResultat(comptaLignesPeriode(all,ex));
+  var all=(typeof comptaVueLegale==="function")?comptaVueLegale(getComptabilite()):getComptabilite(), c=comptaBilanCalcul(all,ex,sai), cr=comptaCompteResultat(comptaLignesPeriode(all,ex,true));
   var doc=new window.jspdf.jsPDF(), rgb=clubPdfRgb(), y=18;
   function fr(d){ return d.split("-").reverse().join("/"); }
   function eur(n){ return comptaEur(n).replace("€","EUR"); }
   function haut(t){
-    doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.setTextColor.apply(doc,rgb); doc.text(clubTitle()||"Association",14,y); y+=8;
+    doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.setTextColor.apply(doc,rgb); doc.text((typeof comptaTitreStructure==="function"?comptaTitreStructure():(clubTitle()||"Association")),14,y); y+=8;
     doc.setFontSize(13); doc.setTextColor(30,30,30); doc.text(t,14,y); y+=6;
     doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(110,110,110);
     var fi=(typeof clubFacturationInfos==="function")?clubFacturationInfos():null;

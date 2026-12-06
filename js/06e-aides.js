@@ -166,7 +166,7 @@ function aidesLigneCompta(lic, aide){
   var l={
     id:aide.comptaId, date:new Date().toISOString().slice(0,10), montant:aide.montant, type:"recette",
     categorie:t.categorie, motif:t.categorie+" n° "+aide.ref+" — "+nom,
-    tiers:t.nom, moyen:"Aide", reference:"Aide "+t.court+" "+aide.ref
+    tiers:t.nom, moyen:"Aide", licCode:lic.code, reference:"Aide "+t.court+" "+aide.ref
   };
   if(typeof hasPremium==="function"&&!hasPremium()) l.horsPremium=true;
   return l;

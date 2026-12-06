@@ -53,6 +53,7 @@ function comptaLigneCompte(l){ return l.compte||compteParDefaut(l.moyen); }
 function comptaFilteredList(sansVirements){
   var lines=(sansVirements?getComptabilite():getComptabiliteTout()).slice().sort(function(a,b){return (b.date||"").localeCompare(a.date||"");});
   return lines.filter(function(l){
+    if(typeof comptaDansVue==="function" && !comptaDansVue(l)) return false;
     if(COMPTA_FILTERS.du && (l.date||"") < COMPTA_FILTERS.du) return false;
     if(COMPTA_FILTERS.au && (l.date||"") > COMPTA_FILTERS.au) return false;
     if(COMPTA_FILTERS.categorie && l.categorie!==COMPTA_FILTERS.categorie) return false;
@@ -78,7 +79,8 @@ function buildComptabilite(){
   if(typeof ndfSynchroCompta==="function") ndfSynchroCompta();
   var all=getComptabiliteTout();
   // Lignes arrivées sans n° de pièce (caisse buvette en ligne, autre appareil) : numérotées ici.
-  if(typeof comptaNumeroter==="function" && (comptaDedoublonnerPieces(all)+comptaNumeroter(all))>0) saveComptabiliteTout(all);
+  var figees=(typeof comptaFigerSections==="function")?comptaFigerSections(all):0;
+  if(typeof comptaNumeroter==="function" && (figees+comptaDedoublonnerPieces(all)+comptaNumeroter(all))>0) saveComptabiliteTout(all);
   if(typeof comptaChargerReglages==="function" && !window.__comptaReglagesLus){
     window.__comptaReglagesLus=true;
     var avantR=localStorage.getItem("asmb_compta_reglages");
@@ -114,6 +116,10 @@ function buildComptabilite(){
   compteSel.addEventListener("change",function(){COMPTA_FILTERS.compte=compteSel.value;buildComptabilite();});
   fEl.appendChild(duInp);fEl.appendChild(auInp);fEl.appendChild(catSel);fEl.appendChild(moyenSel);fEl.appendChild(compteSel);fEl.appendChild(pointeSel);
   if(typeof comptaFiltreExercice==="function") comptaFiltreExercice(fEl,all);
+  if(typeof comptaVueBarre==="function"){
+    var avecPeriode=all.filter(function(l){ return !(COMPTA_FILTERS.du&&(l.date||"")<COMPTA_FILTERS.du)&&!(COMPTA_FILTERS.au&&(l.date||"")>COMPTA_FILTERS.au); });
+    comptaVueBarre(fEl,avecPeriode);
+  }
   if(COMPTA_FILTERS.du||COMPTA_FILTERS.au||COMPTA_FILTERS.categorie||COMPTA_FILTERS.moyen||COMPTA_FILTERS.pointe||COMPTA_FILTERS.compte){
     var clearBtn=document.createElement("button");
     clearBtn.textContent="Réinitialiser";
@@ -193,6 +199,7 @@ function buildComptabilite(){
     var tiersDiv=document.createElement("div");tiersDiv.style.cssText="font-size:11px;color:var(--txt2);margin-top:2px";
     tiersDiv.textContent=[l.tiers,l.moyen,comptaLigneCompte(l)].filter(Boolean).join(" · ");
     left.appendChild(dateSpan);left.appendChild(motifDiv);left.appendChild(tiersDiv);
+    if(typeof comptaSectionBadge==="function"&&typeof equipeProActif==="function"&&equipeProActif()&&comptaVue()==="tout"){ var sb=document.createElement("div"); sb.style.marginTop="4px"; sb.innerHTML=comptaSectionBadge(l); left.appendChild(sb); }
     if(typeof comptaLigneInfos==="function"){
       var pcgDiv=document.createElement("div");pcgDiv.style.cssText="font-size:10.5px;color:var(--mut);margin-top:3px;font-family:monospace";
       pcgDiv.textContent=comptaLigneInfos(l);
@@ -216,7 +223,7 @@ function comptaTableau(listEl,lines){
     h+='<tr data-id="'+authEsc(String(l.id))+'">'+
       '<td style="white-space:nowrap">'+authEsc(fr(l.date))+'</td>'+
       '<td class="mono">'+authEsc(l.piece||"")+'</td>'+
-      '<td><div style="font-weight:700">'+authEsc(l.motif||"(sans motif)")+(l.justificatif?' <span title="Justificatif joint">📎</span>':'')+'</div>'+(l.tiers?'<div class="mut">'+authEsc(l.tiers)+'</div>':'')+'</td>'+
+      '<td><div style="font-weight:700">'+authEsc(l.motif||"(sans motif)")+(l.justificatif?' <span title="Justificatif joint">📎</span>':'')+'</div>'+(l.tiers?'<div class="mut">'+authEsc(l.tiers)+'</div>':'')+((typeof equipeProActif==="function"&&equipeProActif()&&comptaVue()==="tout")?'<div style="margin-top:3px">'+comptaSectionBadge(l)+'</div>':'')+'</td>'+
       '<td>'+authEsc(l.categorie||"")+(n?'<div class="mono">'+authEsc(n+" "+((typeof comptaLibCompte==="function")?comptaLibCompte(n):""))+'</div>':'')+'</td>'+
       '<td class="mut">'+authEsc([l.moyen,comptaLigneCompte(l)].filter(Boolean).join(" · "))+'</td>'+
       '<td style="text-align:center;color:var(--grn);font-weight:800">'+(l.pointe?"✓":"")+'</td>'+
@@ -300,11 +307,14 @@ function showAddComptaLine(editId){
   var justifFile=document.getElementById("cl-justif-file"); if(justifFile) justifFile.value="";
   if(typeof comptaTicketStatut==="function") comptaTicketStatut("");
   setComptaType(existing?existing.type:"recette");
+  if(typeof comptaSectionChamp==="function") comptaSectionChamp(existing);
   if(typeof comptaRemplirCompte==="function") comptaRemplirCompte(existing?(existing.compteNum||""):"");
   var delBtn=document.getElementById("compta-delete-btn");
   if(delBtn) delBtn.style.display=existing?"block":"none";
   var cerfaBtn=document.getElementById("compta-cerfa-btn");
-  if(cerfaBtn) cerfaBtn.style.display=(existing&&existing.type==="recette"&&existing.categorie==="Dons")?"block":"none";
+  // Reçu fiscal (CERFA) : association seulement, jamais pour une ligne de la société pro.
+  var cotSoc=existing&&typeof equipeProMode==="function"&&equipeProMode()==="societe"&&comptaSectionDe(existing)==="pro";
+  if(cerfaBtn) cerfaBtn.style.display=(existing&&existing.type==="recette"&&existing.categorie==="Dons"&&!cotSoc)?"block":"none";
   document.getElementById("modal-compta-line").style.display="flex";
 }
 // Crée une ligne comptable directement depuis un mouvement de stock (buvette)
@@ -341,12 +351,14 @@ function saveComptaLine(){
   };
   var cnEl=document.getElementById("cl-compte-num");
   if(cnEl && cnEl.value) data.compteNum=cnEl.value;
+  var secChoisie=(typeof comptaSectionLue==="function")?comptaSectionLue():null;
+  if(secChoisie) data.section=secChoisie;
   if(comptaEditId){
     var idx=lines.findIndex(function(l){return l.id===comptaEditId;});
     // On garde ce que le formulaire n'affiche pas (n° de pièce, rapprochement bancaire…).
     if(idx>=0){
       var garde={};
-      ["piece","releveId","viaCode"].forEach(function(k){ if(lines[idx][k]!=null) garde[k]=lines[idx][k]; });
+      ["piece","releveId","viaCode","section","eventId","licCode"].forEach(function(k){ if(lines[idx][k]!=null) garde[k]=lines[idx][k]; });
       lines[idx]=Object.assign({id:comptaEditId},garde,data);
     }
   } else {
@@ -501,7 +513,7 @@ function budgetPdf(){
   var doc=new window.jspdf.jsPDF(), rgb=clubPdfRgb(), y=18;
   function eur(n){ return budgetEur(n).replace("€","EUR"); }
   doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.setTextColor.apply(doc,rgb);
-  doc.text(clubTitle()||"Association",14,y); y+=8;
+  doc.text((typeof comptaTitreStructure==="function"?comptaTitreStructure():(clubTitle()||"Association")),14,y); y+=8;
   doc.setFontSize(13); doc.setTextColor(30,30,30); doc.text("Budget prévisionnel - exercice "+ex.label,14,y); y+=6;
   doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(110,110,110);
   doc.text("Du "+ex.debut.split("-").reverse().join("/")+" au "+ex.fin.split("-").reverse().join("/")+"  -  édité le "+new Date().toLocaleDateString("fr-FR"),14,y); y+=10;
@@ -612,7 +624,7 @@ function saveBudgetPrevForm(){
 function openBilanAnnuel(){
   var ex=(typeof comptaExerciceCourant==="function")?comptaExerciceCourant():null;
   var year=ex?ex.label:comptaCurrentYear();
-  var lines=getComptabilite().filter(function(l){ return ex?((l.date||"")>=ex.debut&&(l.date||"")<=ex.fin):(l.date||"").indexOf(year)===0; });
+  var lines=((typeof comptaVueLignes==="function")?comptaVueLignes(getComptabilite()):getComptabilite()).filter(function(l){ return ex?((l.date||"")>=ex.debut&&(l.date||"")<=ex.fin):(l.date||"").indexOf(year)===0; });
   var byCat={recette:{},depense:{}};
   var totR=0,totD=0;
   lines.forEach(function(l){
@@ -693,7 +705,7 @@ function gmBarListHorizontal(dataObj, color){
   return wrap;
 }
 function openComptaDashboard(){
-  var all=getComptabilite();
+  var all=(typeof comptaVueLignes==="function")?comptaVueLignes(getComptabilite()):getComptabilite();
   if(!all.length){askAlert("Aucune ligne comptable pour le moment.");return;}
   var s=gmSheet("📈 Tableau de bord");
 

@@ -1495,6 +1495,13 @@ window.gmReprise=reprise;})();
  <button onclick="enregistrerInfosRelances()" style="width:100%;padding:12px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer">Enregistrer</button>
  </div>
  </div>
+ <div class="param-block" data-sec="equipepro"><div class="sec">Équipe professionnelle</div>
+ <div style="margin:0 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px;box-shadow:0 2px 8px var(--shadow)">
+ <div style="font-size:11px;color:var(--mut);line-height:1.45;margin-bottom:10px">Si le club a une équipe pro, la comptabilité sépare ses recettes et dépenses du reste du club : en sections dans la même association, ou en deux comptabilités si l'équipe pro est une société à part.</div>
+ <div id="eqpro-resume" style="font-size:13px;font-weight:700;color:var(--txt);margin-bottom:12px"></div>
+ <button onclick="equipeProOuvrirReglage()" style="width:100%;padding:12px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer">Régler</button>
+ </div>
+ </div>
  <div class="param-block" data-sec="aides"><div class="sec">Aides Pass'Sport / Pass'Région</div>
  <div style="margin:0 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px;box-shadow:0 2px 8px var(--shadow)">
  <div style="font-size:11px;color:var(--mut);line-height:1.45;margin-bottom:12px">Active les champs correspondants sur la fiche d'inscription. L'aide compte comme une part du paiement : la famille règle la différence, et le club réclame ensuite l'aide (codes à saisir listés dans Licences).</div>
@@ -2099,6 +2106,7 @@ window.gmReprise=reprise;})();
 <script src="js/15c-compta-ticket.js"></script>
 <script src="js/15d-compta-bilan.js"></script>
 <script src="js/15h-compta-virements.js"></script>
+<script src="js/15i-compta-sections.js"></script>
 <script src="js/15e-documents-club.js"></script>
 <script src="js/15f-projets.js"></script>
 <script src="js/16-communaute.js"></script>
