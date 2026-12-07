@@ -124,9 +124,14 @@ function indispJourHtml(date){
     l.map(function(x){ return '<span data-notr>'+authEsc(x.nom)+'</span>'+(x.equipes?' (<span data-notr>'+authEsc(x.equipes)+'</span>)':'')+(x.horaires?' '+authEsc(x.horaires):''); }).join(", ")+'</div>';
 }
 // Bouton « Indisponibilité » du calendrier (staff)
+// Icônes en trait (pas de police d'icônes dans l'appli)
+function indispSvg(k){
+  var d={plus:'<path d="M12 5v14M5 12h14"/>',corbeille:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',absent:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 14l6 5M15 14l-6 5"/>'}[k]||"";
+  return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">'+d+'</svg>';
+}
 function indispBoutonCalendrier(){
   if(!indispStaff()) return "";
-  return '<button type="button" onclick="indispAjouter(function(){ if(typeof buildCalendrier===\'function\') buildCalendrier(); })" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:20px;background:var(--card);border:1.5px solid var(--bdr);color:var(--txt);font-size:12px;font-weight:700;cursor:pointer"><i class="ti ti-calendar-off" aria-hidden="true"></i>Indisponibilité</button>';
+  return '<button type="button" onclick="indispAjouter(function(){ if(typeof buildCalendrier===\'function\') buildCalendrier(); })" class="cat-filter" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px">'+indispSvg("absent")+'<span>Indisponibilité</span></button>';
 }
 // Lignes « À faire » du dirigeant : [couleur, texte, bouton, action]
 function indispAlertesAFaire(){
@@ -254,13 +259,13 @@ function indispAjouter(apres){
       var t=document.createElement("span"); t.style.cssText="font-size:12px;color:var(--mut)"; t.textContent="à";
       var z=document.createElement("input"); z.type="time"; z.className="form-input"; z.style.cssText="flex:1;min-width:0"; z.value=c.a;
       z.addEventListener("change",function(){ c.a=z.value; });
-      var x=document.createElement("button"); x.type="button"; x.setAttribute("aria-label","Retirer ce créneau"); x.style.cssText="width:36px;height:36px;flex:none;border-radius:8px;border:1px solid var(--bdr);background:var(--card);color:var(--mut);cursor:pointer"; x.innerHTML='<i class="ti ti-trash" aria-hidden="true"></i>';
+      var x=document.createElement("button"); x.type="button"; x.setAttribute("aria-label","Retirer ce créneau"); x.style.cssText="width:36px;height:36px;flex:none;border-radius:8px;border:1px solid var(--bdr);background:var(--card);color:var(--mut);cursor:pointer"; x.style.display="flex"; x.style.alignItems="center"; x.style.justifyContent="center"; x.innerHTML=indispSvg("corbeille");
       x.addEventListener("click",function(){ etat.creneaux.splice(k,1); dessiner(); });
       lg.appendChild(a); lg.appendChild(t); lg.appendChild(z); lg.appendChild(x); cw.appendChild(lg);
     });
     if(etat.creneaux.length<4){
       var pl=document.createElement("button"); pl.type="button"; pl.style.cssText="width:100%;padding:10px;border-radius:var(--rx);border:1.5px dashed var(--bdr);background:var(--card);color:var(--txt);font-size:12.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px";
-      pl.innerHTML='<i class="ti ti-plus" aria-hidden="true"></i>'; var pt=document.createElement("span"); pt.textContent="Ajouter un créneau horaire"; pl.appendChild(pt);
+      pl.innerHTML=indispSvg("plus"); var pt=document.createElement("span"); pt.textContent="Ajouter un créneau horaire"; pl.appendChild(pt);
       pl.addEventListener("click",function(){ etat.creneaux.push(etat.creneaux.length?{de:"20:00",a:"21:00"}:{de:"18:00",a:"20:00"}); dessiner(); });
       cw.appendChild(pl);
     }

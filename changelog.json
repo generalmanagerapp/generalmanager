@@ -1,5 +1,18 @@
 [
  {
+  "v": "1796665895",
+  "semver": "1.44.1",
+  "titre": "Correctif indisponibilités",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Calendrier : le bouton « Indisponibilité » prend le même style que Liste et Mois, et les icônes + (ajouter un créneau) et corbeille (retirer un créneau) s'affichent enfin."
+   }
+  ]
+ }, {
   "v": "1796665299",
   "semver": "1.44.0",
   "titre": "Indisponibilités dans le calendrier",
