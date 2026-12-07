@@ -18,8 +18,9 @@ var EQPRO_SECTIONS={pro:"Pro",club:"Reste du club",commun:"Commun"};
 
 function equipeProCfg(){
   var c=(window.CURRENT_CLUB&&window.CURRENT_CLUB.equipePro)||null;
-  if(!c||typeof c!=="object") return {mode:"aucune",equipes:[],societe:""};
-  return {mode:(c.mode==="section"||c.mode==="societe")?c.mode:"aucune", equipes:Array.isArray(c.equipes)?c.equipes.map(String):[], societe:String(c.societe||"")};
+  if(!c||typeof c!=="object") return {mode:"aucune",equipes:[],societe:"",ffbb:[]};
+  return {mode:(c.mode==="section"||c.mode==="societe")?c.mode:"aucune", equipes:Array.isArray(c.equipes)?c.equipes.map(String):[], societe:String(c.societe||""),
+    ffbb:Array.isArray(c.ffbb)?c.ffbb.filter(function(x){ return x&&x.nom; }).map(function(x){ return {nom:String(x.nom),niveau:String(x.niveau||"")}; }):[]};
 }
 function equipeProMode(){ return equipeProCfg().mode; }
 function equipeProActif(){ return equipeProMode()!=="aucune"; }
@@ -33,11 +34,17 @@ function eqproLibSection(s){
 // ── Classement automatique d'une ligne ─────────────────────────────────
 var EQPRO_IDX=null, EQPRO_IDX_T=0;
 function eqproNorm(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim(); }
+// Une équipe (créée ou d'un événement) porte-t-elle le nom d'une équipe pro déclarée ? « LDLC ASVEL » = « ASVEL ».
+function eqproNomPro(nom,liste){
+  var a=" "+eqproNorm(nom)+" "; if(a.trim()==="") return false;
+  return (liste||[]).some(function(f){ var b=" "+eqproNorm(f.nom)+" "; return b.trim()!==""&&(a.indexOf(b)>=0||b.indexOf(a)>=0); });
+}
 function eqproIndex(){
   if(EQPRO_IDX&&Date.now()-EQPRO_IDX_T<3000) return EQPRO_IDX;
   var cfg=equipeProCfg(), teams=(typeof getTeams==="function")?getTeams():[];
-  var pro=teams.filter(function(t){ return cfg.equipes.indexOf(String(t.id))>=0; });
+  var pro=teams.filter(function(t){ return cfg.equipes.indexOf(String(t.id))>=0||eqproNomPro(t.name,cfg.ffbb); });
   var noms={}, membres={};
+  cfg.ffbb.forEach(function(f){ noms[eqproNorm(f.nom)]=1; });
   pro.forEach(function(t){ noms[eqproNorm(t.name)]=1; (t.members||[]).forEach(function(m){ membres[String(m)]=1; }); });
   // Joueurs des équipes pro, retrouvés par leur nom (une licence ne porte pas l'identifiant du joueur).
   var nomsJoueurs={};
@@ -47,7 +54,7 @@ function eqproIndex(){
   var evtPro={}, joursPro={};
   ((typeof getEvents==="function")?getEvents():[]).forEach(function(e){
     var eq=eqproNorm(e.equipe);
-    if(eq&&noms[eq]){ evtPro[String(e.id)]=1; if(e.type==="match"&&e.date&&!e.cancelled) joursPro[e.date]=1; }
+    if(eq&&(noms[eq]||eqproNomPro(e.equipe,cfg.ffbb))){ evtPro[String(e.id)]=1; if(e.type==="match"&&e.date&&!e.cancelled) joursPro[e.date]=1; }
   });
   EQPRO_IDX={licPro:licPro,evtPro:evtPro,joursPro:joursPro};
   EQPRO_IDX_T=Date.now();
@@ -180,7 +187,8 @@ function comptaSectionLue(){
 // ── Réglage du dirigeant ────────────────────────────────────────────────
 function equipeProSauver(cfg){
   var c=window.CURRENT_CLUB||{};
-  var data={mode:cfg.mode, equipes:(cfg.equipes||[]).map(String).slice(0,10), societe:String(cfg.societe||"").slice(0,80), maj:Date.now()};
+  var data={mode:cfg.mode, equipes:(cfg.equipes||[]).map(String).slice(0,10), societe:String(cfg.societe||"").slice(0,80),
+    ffbb:(cfg.ffbb||[]).slice(0,10).map(function(f){ return {nom:String(f.nom).slice(0,80),niveau:String(f.niveau||"").slice(0,60)}; }), maj:Date.now()};
   if(!window.fbUpdateDoc||!window.CURRENT_CLUB_ID){ c.equipePro=data; return Promise.resolve(); }
   return window.fbUpdateDoc(window.fbDoc(window.fbDb,"clubs",window.CURRENT_CLUB_ID),{equipePro:data}).then(function(){
     if(window.CURRENT_CLUB) window.CURRENT_CLUB.equipePro=data;
@@ -192,7 +200,7 @@ function equipeProSauver(cfg){
 function equipeProOuvrirReglage(preset){
   var cfg=equipeProCfg();
   var s=gmSheet("Équipe professionnelle"), b=s.body;
-  var etat={mode:preset||(cfg.mode==="aucune"&&!(window.CURRENT_CLUB||{}).equipePro?"":cfg.mode), equipes:cfg.equipes.slice(), societe:cfg.societe};
+  var etat={mode:preset||(cfg.mode==="aucune"&&!(window.CURRENT_CLUB||{}).equipePro?"":cfg.mode), equipes:cfg.equipes.slice(), societe:cfg.societe, ffbb:cfg.ffbb.slice(), sug:null, sugEtat:"", libre:""};
   function dessiner(){
     b.innerHTML="";
     var q1=document.createElement("div");
@@ -226,7 +234,6 @@ function equipeProOuvrirReglage(preset){
       var q3=document.createElement("div"); q3.style.marginTop="14px";
       q3.innerHTML='<div style="font-size:14px;font-weight:800;margin-bottom:4px">Quelles équipes sont professionnelles ?</div><div style="font-size:11.5px;color:var(--mut);margin-bottom:8px">Leurs licences, billets, inscriptions et la buvette de leurs jours de match se rangent tout seuls côté pro.</div>';
       var teams=(typeof getTeams==="function")?getTeams():[];
-      if(!teams.length) q3.innerHTML+='<div style="font-size:12px;color:var(--mut)">Aucune équipe créée pour l\'instant. Vous pourrez les cocher ici plus tard.</div>';
       teams.forEach(function(t){
         var l=document.createElement("label"); l.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid var(--bdr);font-size:13px;cursor:pointer";
         var ck=document.createElement("input"); ck.type="checkbox"; ck.style.cssText="width:20px;height:20px"; ck.checked=etat.equipes.indexOf(String(t.id))>=0;
@@ -234,6 +241,50 @@ function equipeProOuvrirReglage(preset){
         var sp=document.createElement("span"); sp.setAttribute("data-notr",""); sp.textContent=t.name||"";
         l.appendChild(ck); l.appendChild(sp); q3.appendChild(l);
       });
+      // Équipes pro trouvées à la FFBB d'après le nom du club, ou tapées à la main (elles n'ont pas besoin d'exister dans l'appli).
+      var nomClub=String((window.CURRENT_CLUB||{}).name||"").trim();
+      var ligneFfbb=function(f){
+        var l=document.createElement("label"); l.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid var(--bdr);font-size:13px;cursor:pointer";
+        var ck=document.createElement("input"); ck.type="checkbox"; ck.style.cssText="width:20px;height:20px";
+        ck.checked=etat.ffbb.some(function(x){ return x.nom===f.nom; });
+        ck.addEventListener("change",function(){
+          etat.ffbb=etat.ffbb.filter(function(x){ return x.nom!==f.nom; });
+          if(ck.checked) etat.ffbb.push({nom:f.nom,niveau:f.niveau||""});
+        });
+        var sp=document.createElement("span"); sp.setAttribute("data-notr",""); sp.textContent=f.nom+(f.niveau?" · "+f.niveau:"");
+        l.appendChild(ck); l.appendChild(sp); return l;
+      };
+      var vus={};
+      // Déjà choisies (gardées même si la recherche ne les retrouve plus).
+      etat.ffbb.forEach(function(f){ vus[f.nom]=1; q3.appendChild(ligneFfbb(f)); });
+      if(etat.sug){
+        (etat.sug.equipes.length?etat.sug.equipes:etat.sug.autres).forEach(function(f){ if(vus[f.nom]) return; vus[f.nom]=1; q3.appendChild(ligneFfbb(f)); });
+      }
+      var info=document.createElement("div"); info.style.cssText="font-size:12px;color:var(--mut);margin:6px 0";
+      if(etat.sugEtat==="charge") info.textContent="Recherche de l'équipe pro de votre club à la FFBB…";
+      else if(etat.sugEtat==="erreur") info.textContent="La FFBB ne répond pas pour l'instant. Tapez le nom de l'équipe ci-dessous.";
+      else if(etat.sugEtat==="vide") info.textContent="Aucune équipe pro trouvée à la FFBB pour votre club. Tapez son nom ci-dessous si vous en avez une.";
+      else if(etat.sugEtat==="autres") info.textContent="Pas d'équipe de niveau pro reconnue : voici les équipes trouvées pour votre club.";
+      else if(!teams.length&&!etat.ffbb.length) info.textContent="Aucune équipe créée pour l'instant.";
+      if(info.textContent) q3.appendChild(info);
+      var rl=document.createElement("div"); rl.style.cssText="display:flex;gap:8px;margin-top:6px";
+      var inl=document.createElement("input"); inl.className="form-input"; inl.style.flex="1"; inl.maxLength=80; inl.placeholder="Nom de l'équipe pro"; inl.value=etat.libre;
+      inl.addEventListener("input",function(){ etat.libre=inl.value; });
+      var ajoute=gmBtn("Ajouter","secondary",function(){
+        var t=String(etat.libre||"").trim();
+        if(!t){ askAlert("Entrez un nom."); return; }
+        if(!etat.ffbb.some(function(x){ return x.nom===t; })&&etat.ffbb.length<10) etat.ffbb.push({nom:t,niveau:""});
+        etat.libre=""; dessiner();
+      });
+      rl.appendChild(inl); rl.appendChild(ajoute); q3.appendChild(rl);
+      if(nomClub&&etat.sugEtat===""&&typeof champDemande==="function"){
+        etat.sugEtat="charge";
+        champDemande({action:"equipes_pro",nom:nomClub}).then(function(r){
+          etat.sug={equipes:r.equipes||[],autres:r.autres||[]};
+          etat.sugEtat=etat.sug.equipes.length?"ok":(etat.sug.autres.length?"autres":"vide");
+          if(document.body.contains(b)) dessiner();
+        }).catch(function(){ etat.sugEtat="erreur"; if(document.body.contains(b)) dessiner(); });
+      }
       var q4=document.createElement("div"); q4.style.cssText="margin-top:10px;font-size:11.5px;color:var(--mut);line-height:1.45";
       q4.textContent="Matchs et classement de l'équipe pro : dans Compétition, liez son championnat à la FFBB en choisissant cette équipe. Ils arrivent alors tout seuls chaque nuit dans le planning.";
       b.appendChild(q3); b.appendChild(q4);
@@ -242,7 +293,7 @@ function equipeProOuvrirReglage(preset){
       if(!etat.mode){ askAlert("Répondez d'abord à la première question."); return; }
       var avant=equipeProMode();
       var suite=function(){
-        equipeProSauver({mode:etat.mode,equipes:etat.mode==="aucune"?[]:etat.equipes,societe:etat.mode==="societe"?etat.societe.trim():""})
+        equipeProSauver({mode:etat.mode,equipes:etat.mode==="aucune"?[]:etat.equipes,ffbb:etat.mode==="aucune"?[]:etat.ffbb,societe:etat.mode==="societe"?etat.societe.trim():""})
           .then(function(){ s.modal.remove(); showToast("Réglage enregistré"); if(typeof buildComptabilite==="function"&&document.querySelector("#scr-comptabilite.on")) buildComptabilite(); })
           .catch(function(e){ askAlert("Enregistrement impossible ("+((e&&e.code)||"réseau")+")."); });
       };
@@ -261,7 +312,7 @@ function equipeProPeindreParams(){
   if(!c){ el.textContent="Pas encore renseigné."; return; }
   if(cfg.mode==="aucune"){ el.textContent="Pas d'équipe professionnelle."; return; }
   var teams=(typeof getTeams==="function")?getTeams():[];
-  var noms=teams.filter(function(t){ return cfg.equipes.indexOf(String(t.id))>=0; }).map(function(t){ return t.name; });
+  var noms=teams.filter(function(t){ return cfg.equipes.indexOf(String(t.id))>=0; }).map(function(t){ return t.name; }).concat(cfg.ffbb.map(function(f){ return f.nom; }));
   el.textContent=(cfg.mode==="societe"?"Société à part ("+equipeProNomSociete()+") : deux comptabilités":"Même association : comptabilité en sections")+" · "+(noms.length?noms.join(", "):"aucune équipe cochée");
 }
 

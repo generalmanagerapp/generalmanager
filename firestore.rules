@@ -1016,7 +1016,7 @@ service cloud.firestore {
 
       // Demandes de synchro FFBB (écran Championnats) : le staff crée, la Function répond (ok, poules, erreur).
       match /ffbb_demandes/{id} {
-        allow create: if staff(clubId) && request.resource.data.keys().hasOnly(['action','numeros','champId','pouleId','at','uid'])
+        allow create: if staff(clubId) && request.resource.data.keys().hasOnly(['action','numeros','champId','pouleId','nom','at','uid'])
           && request.resource.data.uid == request.auth.uid;
         allow read: if staff(clubId) && resource.data.get('uid', '') == request.auth.uid;
       }

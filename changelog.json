@@ -1,5 +1,18 @@
 [
  {
+  "v": "1796636100",
+  "semver": "1.42.1",
+  "titre": "Équipe pro : suggestions FFBB",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Équipe professionnelle : l'appli cherche à la FFBB l'équipe pro de votre club d'après son nom et la propose. Vous pouvez aussi taper son nom à la main, sans qu'elle soit déjà créée dans l'appli : elle est reconnue dès que vous la créez ou liez son championnat."
+   }
+  ]
+ },
+ {
   "v": "1796596382",
   "semver": "1.42.0",
   "titre": "Équipe professionnelle : comptabilité séparée",

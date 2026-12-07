@@ -739,6 +739,40 @@ async function ffbbTrouverPoule(numeros) {
   }
   return Object.keys(votes).sort((a, b) => votes[b] - votes[a]).map((id) => ({ id, votes: votes[id] }));
 }
+// Équipes d'un club à la FFBB d'après son nom (écran « Équipe professionnelle ») : {equipes:[pro], autres:[...]}.
+// Recherche dans les rencontres (même index que la synchro) : on garde les équipes dont le nom contient les mots du club,
+// et on reconnaît le niveau pro (Betclic Élite, Pro B, Ligue Féminine, NM1…) d'après le nom de la poule / compétition.
+async function ffbbEquipesPro(nomClub) {
+  const tk = await ffbbTokens();
+  const bruit = ["basket", "basketball", "club", "association", "sportive", "section", "union", "saint", "sainte"];
+  const mots = ffbbNomNorm(nomClub).split(" ").filter((w) => w.length >= 3 && bruit.indexOf(w) < 0);
+  if (!mots.length) throw new Error("nom du club trop court pour la recherche");
+  const j = await ffbbJson(FFBB_MS, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: "Bearer " + tk.ms, "user-agent": FFBB_UA },
+    body: JSON.stringify({ queries: [{ indexUid: "ffbbserver_rencontres", q: mots.join(" "), limit: 300 }] })
+  });
+  const hits = (j && j.results && j.results[0] && j.results[0].hits) || [];
+  const pro = /betclic|\belite\b|\bpro ?[ab]\b|ligue f|\blf ?[12]\b|\bnm ?1\b|nationale masculine 1|liga/i;
+  const groupes = {};
+  hits.forEach((h) => {
+    const comp = [h.idPoule, h.competitionId, h.competition, h.nomCompetition, h.idCompetition];
+    const txt = JSON.stringify(comp);
+    let niveau = "";
+    const n = (o) => (o && typeof o === "object" ? (o.nom || o.libelle || "") : (typeof o === "string" ? o : ""));
+    niveau = n(h.idPoule) || n(h.competitionId) || n(h.competition) || n(h.nomCompetition) || "";
+    [h.nomEquipe1, h.nomEquipe2].forEach((brut) => {
+      const e = ffbbEquipe(brut), nn = ffbbNomNorm(e.nom);
+      if (!nn || !mots.every((w) => nn.indexOf(w) >= 0)) return;
+      const g = (groupes[nn] = groupes[nn] || { nom: e.nom, niveau: "", pro: false });
+      if (pro.test(txt)) { g.pro = true; if (niveau) g.niveau = String(niveau).slice(0, 60); }
+      else if (!g.niveau && niveau) g.niveau = String(niveau).slice(0, 60);
+    });
+  });
+  const liste = Object.keys(groupes).map((k) => groupes[k]);
+  const fmt = (g) => ({ nom: String(g.nom).slice(0, 80), niveau: g.niveau });
+  return { equipes: liste.filter((g) => g.pro).slice(0, 8).map(fmt), autres: liste.filter((g) => !g.pro).slice(0, 8).map(fmt) };
+}
 // Lit la poule : {nom, rencontres:[...], classement:[...]} au format de l'appli.
 // Deux appels, comme le fait le client open source de l'API : la poule (avec son classement)
 // puis ses rencontres. Demander des champs de rencontres imbriqués dans la poule est refusé (403).
@@ -1030,6 +1064,9 @@ exports.onFfbbDemande = onDocumentCreated("clubs/{clubId}/ffbb_demandes/{id}", a
     if (d.action === "trouver") {
       const poules = await ffbbTrouverPoule((d.numeros || []).map(String));
       await ref.update({ ok: true, poules });
+    } else if (d.action === "equipes_pro") {
+      const r = await ffbbEquipesPro(String(d.nom || "").slice(0, 120));
+      await ref.update({ ok: true, equipes: r.equipes, autres: r.autres });
     } else if (d.action === "actualiser") {
       const cref = db.collection("clubs").doc(clubId).collection("championnats").doc(String(d.champId));
       const snap = await cref.get();
