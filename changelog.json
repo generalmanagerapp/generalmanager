@@ -1,5 +1,17 @@
 [
  {
+  "v": "1796670862",
+  "semver": "1.44.3",
+  "titre": "Correctif copie dans le presse-papiers",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Quand l'appareil refuse de copier dans le presse-papiers (code d'invitation, lien bénévole, rapport FFBB), l'appli affiche maintenant le texte à copier à la main au lieu de signaler une erreur."
+   }
+  ]
+ }, {
   "v": "1796666278",
   "semver": "1.44.2",
   "titre": "Correctif horaires des indisponibilités",

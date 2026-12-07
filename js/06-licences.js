@@ -1212,7 +1212,7 @@ function saveEditedFiche(){
 }
 
 function copyCode(code){
-  if(navigator.clipboard){navigator.clipboard.writeText(code).then(function(){askAlert("Code copié : "+code);});}
+  if(navigator.clipboard){navigator.clipboard.writeText(code).then(function(){askAlert("Code copié : "+code);}).catch(function(){askAlert("Code : "+code);});}
   else{var t=document.createElement("textarea");t.value=code;document.body.appendChild(t);t.select();document.execCommand("copy");document.body.removeChild(t);askAlert("Code copié : "+code);}
 }
 

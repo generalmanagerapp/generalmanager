@@ -276,7 +276,7 @@ function benPassOuvrir(x){
   if(typeof QRCode!=="undefined"){ try{ new QRCode(qr,{text:url,width:200,height:200,colorDark:"#0b1630",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M}); }catch(e){} }
   var u=document.createElement("div"); u.style.cssText="font-size:11.5px;word-break:break-all;color:var(--mut);text-align:center;margin-bottom:8px"; u.textContent=url; s.body.appendChild(u);
   var row=gmRow(s.body);
-  row.appendChild(gmBtn("Copier le lien","soft",function(){ try{ navigator.clipboard.writeText(url); showToast("Lien copié"); }catch(e){ askAlert(url); } }));
+  row.appendChild(gmBtn("Copier le lien","soft",function(){ try{ navigator.clipboard.writeText(url).then(function(){ showToast("Lien copié"); },function(){ askAlert(url); }); }catch(e){ askAlert(url); } }));
   row.appendChild(gmBtn("Partager","primary",function(){
     var txt=(clubLabel("")?clubLabel("")+" : ":"")+"voici ton pass bénévole, tu y vois tes missions et tu confirmes ta venue : "+url;
     if(navigator.share) navigator.share({text:txt}).catch(function(){});

@@ -526,7 +526,7 @@ function pfTesterFfbb(btn){
     var fini=false, stop=window.fbOnSnapshot(ref,function(sn){
       var d=sn.data()||{}; if(fini||d.ok===undefined) return; fini=true; stop(); rendre();
       var rap=d.rapport||d.erreur||"pas de détail";
-      try{ navigator.clipboard.writeText(rap); }catch(e){}
+      try{ navigator.clipboard.writeText(rap).catch(function(){}); }catch(e){}
       askAlert((d.ok?"La FFBB répond.":"La FFBB ne répond pas.")+" Le rapport est copié, colle-le dans le chat.\n\n"+rap);
     });
     setTimeout(function(){ if(!fini){ fini=true; stop(); rendre(); askAlert("Pas de réponse du serveur pour l'instant. Réessaie dans quelques minutes."); } },90000);
