@@ -60,6 +60,9 @@ export async function seed() {
 
     await set("users/dirA", { clubId: "A", roles: ["dirigeant"], phone: "0600000001" });
     await set("users/coachA", { clubId: "A", roles: ["coach"], phone: "0600000002" });
+    await set("users/coach2A", { clubId: "A", roles: ["coach"], phone: "0600000003" });
+    await set("clubs/A/indispos/i1", { uid: "coachA", nom: "Coach A", debut: "2026-12-10", fin: "2026-12-12", jours: [], eq: ["t1"], par: "coachA", creeLe: 1 });
+    await set("clubs/A/indispos_motifs/i1", { uid: "coachA", motif: "Rendez-vous médical" });
     await set("users/parentA", { clubId: "A", roles: ["parent"], phone: "0611111111" });
     await set("users/parent2A", { clubId: "A", roles: ["parent"], phone: "0622222222" });
     await set("users/joueurA", { clubId: "A", roles: ["joueur"], linkedPlayerIds: ["p1"] });

@@ -1021,6 +1021,28 @@ service cloud.firestore {
         allow read: if staff(clubId) && resource.data.get('uid', '') == request.auth.uid;
       }
 
+      // Indisponibilités des coachs et responsables : le staff voit les dates (sans motif), chacun écrit les siennes,
+      // le dirigeant écrit pour tous. Le motif est dans indispos_motifs : lu par la personne et les dirigeants seulement
+      // (un coach lit donc sa collection avec where uid == son uid).
+      match /indispos/{id} {
+        allow read: if staff(clubId);
+        allow create: if staff(clubId) && request.resource.data.keys().hasOnly(['uid','nom','debut','fin','jours','eq','par','creeLe'])
+          && (dirigeant(clubId) || request.resource.data.uid == request.auth.uid);
+        allow update: if staff(clubId) && request.resource.data.keys().hasOnly(['uid','nom','debut','fin','jours','eq','par','creeLe'])
+          && request.resource.data.uid == resource.data.uid
+          && (dirigeant(clubId) || resource.data.uid == request.auth.uid);
+        allow delete: if staff(clubId) && (dirigeant(clubId) || resource.data.uid == request.auth.uid);
+      }
+      match /indispos_motifs/{id} {
+        allow read: if staff(clubId) && (dirigeant(clubId) || resource.data.uid == request.auth.uid);
+        allow create: if staff(clubId) && request.resource.data.keys().hasOnly(['uid','motif'])
+          && (dirigeant(clubId) || request.resource.data.uid == request.auth.uid);
+        allow update: if staff(clubId) && request.resource.data.keys().hasOnly(['uid','motif'])
+          && request.resource.data.uid == resource.data.uid
+          && (dirigeant(clubId) || resource.data.uid == request.auth.uid);
+        allow delete: if staff(clubId) && (dirigeant(clubId) || resource.data.uid == request.auth.uid);
+      }
+
       // ── Discussions privées (2 personnes : un membre du staff et un adulte du
       // club). Ouvertes par le staff seulement ; personne d'autre ne les lit,
       // pas même le dirigeant s'il n'en fait pas partie.

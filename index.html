@@ -1495,7 +1495,14 @@ window.gmReprise=reprise;})();
  <button onclick="enregistrerInfosRelances()" style="width:100%;padding:12px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer">Enregistrer</button>
  </div>
  </div>
- <div class="param-block" data-sec="equipepro"><div class="sec">Équipe professionnelle</div>
+ <div class="param-block" data-sec="indispos"><div class="sec">Mes indisponibilités</div>
+<div style="margin:0 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px;box-shadow:0 2px 8px var(--shadow)">
+<div style="font-size:11px;color:var(--mut);line-height:1.45;margin-bottom:10px">Signalez vos absences, à des dates précises ou chaque semaine. Les dirigeants et les autres coachs voient les dates, seuls vous et les dirigeants voient le motif.</div>
+<div id="ind-resume" style="font-size:13px;font-weight:700;color:var(--txt);margin-bottom:12px"></div>
+<button onclick="indOuvrir()" style="width:100%;padding:12px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer">Gérer mes indisponibilités</button>
+</div>
+</div>
+<div class="param-block" data-sec="equipepro"><div class="sec">Équipe professionnelle</div>
  <div style="margin:0 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px;box-shadow:0 2px 8px var(--shadow)">
  <div style="font-size:11px;color:var(--mut);line-height:1.45;margin-bottom:10px">Si le club a une équipe pro, la comptabilité sépare ses recettes et dépenses du reste du club : en sections dans la même association, ou en deux comptabilités si l'équipe pro est une société à part.</div>
  <div id="eqpro-resume" style="font-size:13px;font-weight:700;color:var(--txt);margin-bottom:12px"></div>
@@ -2075,6 +2082,7 @@ window.gmReprise=reprise;})();
 <script src="js/11-admin.js"></script>
 <script src="js/12-equipes-planning.js"></script>
 <script src="js/12b-planning-alertes.js"></script>
+<script src="js/12c-indispos.js"></script>
 <script src="js/13-firestore-sync.js"></script>
 <script src="js/14-evenements.js"></script>
 <script src="js/14b-billetterie.js"></script>

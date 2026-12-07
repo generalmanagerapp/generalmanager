@@ -1780,3 +1780,34 @@ describe("Fiches d'observation EAD (observateurs/{uid}/matchs)", () => {
     await assertSucceeds(deleteDoc(doc(await as("parentA"), "observateurs/parentA/matchs/m1")));
   });
 });
+
+describe("Indisponibilités des coachs", () => {
+  const fiche = (uid) => ({ uid, nom: "X", debut: "2026-12-20", fin: "2026-12-21", jours: [], eq: [], par: uid, creeLe: 2 });
+  it("le staff voit les dates, pas un parent ni un autre club", async () => {
+    await assertSucceeds(getDoc(doc(await as("coach2A"), "clubs/A/indispos/i1")));
+    await assertSucceeds(getDoc(doc(await as("dirA"), "clubs/A/indispos/i1")));
+    await assertFails(getDoc(doc(await as("parentA"), "clubs/A/indispos/i1")));
+    await assertFails(getDoc(doc(await as("dirB"), "clubs/A/indispos/i1")));
+  });
+  it("chacun écrit les siennes, le dirigeant écrit pour tous", async () => {
+    await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/indispos/i2"), fiche("coachA")));
+    await assertFails(setDoc(doc(await as("coachA"), "clubs/A/indispos/i3"), fiche("coach2A")));
+    await assertSucceeds(setDoc(doc(await as("dirA"), "clubs/A/indispos/i4"), fiche("coach2A")));
+    await assertFails(setDoc(doc(await as("parentA"), "clubs/A/indispos/i5"), fiche("parentA")));
+    await assertFails(setDoc(doc(await as("coachA"), "clubs/A/indispos/i6"), { ...fiche("coachA"), motif: "secret" }));
+  });
+  it("un coach ne modifie ni ne supprime celles d'un autre", async () => {
+    await assertFails(updateDoc(doc(await as("coach2A"), "clubs/A/indispos/i1"), { fin: "2026-12-30" }));
+    await assertFails(deleteDoc(doc(await as("coach2A"), "clubs/A/indispos/i1")));
+    await assertSucceeds(updateDoc(doc(await as("coachA"), "clubs/A/indispos/i1"), { fin: "2026-12-13" }));
+    await assertSucceeds(deleteDoc(doc(await as("dirA"), "clubs/A/indispos/i1")));
+  });
+  it("le motif reste à la personne et au dirigeant", async () => {
+    await assertSucceeds(getDoc(doc(await as("coachA"), "clubs/A/indispos_motifs/i1")));
+    await assertSucceeds(getDoc(doc(await as("dirA"), "clubs/A/indispos_motifs/i1")));
+    await assertFails(getDoc(doc(await as("coach2A"), "clubs/A/indispos_motifs/i1")));
+    await assertFails(getDoc(doc(await as("parentA"), "clubs/A/indispos_motifs/i1")));
+    await assertSucceeds(setDoc(doc(await as("coach2A"), "clubs/A/indispos_motifs/i7"), { uid: "coach2A", motif: "Famille" }));
+    await assertFails(setDoc(doc(await as("coach2A"), "clubs/A/indispos_motifs/i8"), { uid: "coachA", motif: "Faux" }));
+  });
+});

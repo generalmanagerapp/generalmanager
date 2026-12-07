@@ -1,5 +1,31 @@
 [
  {
+  "v": "1796663524",
+  "semver": "1.43.0",
+  "titre": "Indisponibilités des coachs",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Nouveau : Paramètres › Mes indisponibilités. Signalez vos absences à des dates précises ou chaque semaine (certains jours, sur une période), avec un motif facultatif visible seulement de vous et des dirigeants."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Le planning signale « Indisponible » sur un rendez-vous dont le coach de l'équipe est absent, et l'accueil liste les absents de la semaine. Vous pouvez saisir une indisponibilité pour un autre membre du staff. Rien n'est bloqué."
+   },
+   {
+    "roles": [
+     "coach"
+    ],
+    "texte": "Vous voyez les dates des indisponibilités des autres coachs (pour vous remplacer), jamais leurs motifs."
+   }
+  ]
+ },
+ {
   "v": "1796636100",
   "semver": "1.42.1",
   "titre": "Équipe pro : suggestions FFBB",

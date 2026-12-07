@@ -82,6 +82,7 @@ function plAlertesAFaire(){
     var a=c[0][0], b=c[0][1];
     t.push(["#C0392B",(c.length>1?c.length+" conflits de salle, dont ":"Conflit de salle ")+plJourCourt(a.date)+" : "+(a.titre||"")+" / "+(b.titre||""),"Voir","plOuvrirPlanning()"]);
   }
+  if(typeof indAlertesAFaire==="function") t=t.concat(indAlertesAFaire());
   return t;
 }
 function plOuvrirPlanning(){

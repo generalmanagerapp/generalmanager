@@ -471,6 +471,7 @@ var PARAMS_GROUPES=[
   {id:"compte", ic:"👤", titre:"Mon compte", secs:["@compte","notifications","notesfrais","avis"]},
   {id:"apparence", ic:"🎨", titre:"Langue & apparence", secs:["langue","taille","apparence","themes"]},
   {id:"plus", ic:"➕", titre:"Bouton +", staff:true, secs:["@plus"]},
+  {id:"indispos", ic:"🗓️", titre:"Mes indisponibilités", staff:true, secs:["indispos"]},
   {id:"club", ic:"🏀", titre:"Mon club", dir:true, secs:["identite","couleurs","liens","stats","qr","equipepro"]},
   {id:"argent", ic:"📝", titre:"Inscriptions & licences", dir:true, secs:["dossier","paiement","aides","relances"]},
   {id:"factures", ic:"💶", titre:"Factures & reçus fiscaux", dir:true, secs:["facturation","cerfa"]},
@@ -488,6 +489,7 @@ function paramsResume(id){
     return (ln?ln.nom+" · ":"")+"Thème "+(noms[vt]||vt)+" · mode "+(document.documentElement.getAttribute("data-theme")==="dark"?"sombre":"clair");
   }
   if(id==="club") return "Logo · "+(clubCouleur()?(clubCouleur2()?"2 couleurs":"1 couleur"):"couleurs GM")+" · "+(clubLiens().length?clubLiens().length+" lien"+(clubLiens().length>1?"s":""):"réseaux")+" · QR codes";
+  if(id==="indispos") return (typeof indResume==="function")?indResume():"";
   if(id==="plus") return (typeof plusResume==="function")?plusResume():"";
   if(id==="argent") return "Dossier d'inscription · paiement · Pass'Sport · relances";
   if(id==="factures") return "Factures sponsors · reçus fiscaux (CERFA)";
@@ -579,6 +581,7 @@ function buildParamsAccordeon(){
   });
   if(typeof aboPeindre==="function") aboPeindre();
   if(typeof equipeProPeindreParams==="function") equipeProPeindreParams();
+  if(typeof indPeindreParams==="function") indPeindreParams();
   if(isStaff&&typeof plusPeindreParam==="function") plusPeindreParam();
   var nf=scr.querySelector('.param-block[data-sec="notesfrais"]'); if(nf) nf.style.display=isStaff?"":"none";
 }

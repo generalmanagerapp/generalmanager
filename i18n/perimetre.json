@@ -76,9 +76,13 @@
   "js/25-demo.js",
   "js/12b-planning-alertes.js",
   "js/18d-securite.js",
-  "js/15i-compta-sections.js"
+  "js/15i-compta-sections.js",
+  "js/12c-indispos.js"
  ],
  "exclus": [
+  "Chaque",
+  "· du",
+  "indisponibilité",
   "15%, transparent)",
   "color-mix(in srgb,",
   "Imprimé le",
