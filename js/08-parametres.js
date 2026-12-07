@@ -489,7 +489,7 @@ function paramsResume(id){
     return (ln?ln.nom+" · ":"")+"Thème "+(noms[vt]||vt)+" · mode "+(document.documentElement.getAttribute("data-theme")==="dark"?"sombre":"clair");
   }
   if(id==="club") return "Logo · "+(clubCouleur()?(clubCouleur2()?"2 couleurs":"1 couleur"):"couleurs GM")+" · "+(clubLiens().length?clubLiens().length+" lien"+(clubLiens().length>1?"s":""):"réseaux")+" · QR codes";
-  if(id==="indispos") return (typeof indResume==="function")?indResume():"";
+  if(id==="indispos") return (typeof indispResume==="function")?indispResume():"";
   if(id==="plus") return (typeof plusResume==="function")?plusResume():"";
   if(id==="argent") return "Dossier d'inscription · paiement · Pass'Sport · relances";
   if(id==="factures") return "Factures sponsors · reçus fiscaux (CERFA)";
@@ -581,7 +581,7 @@ function buildParamsAccordeon(){
   });
   if(typeof aboPeindre==="function") aboPeindre();
   if(typeof equipeProPeindreParams==="function") equipeProPeindreParams();
-  if(typeof indPeindreParams==="function") indPeindreParams();
+  if(typeof indispPeindreParams==="function") indispPeindreParams();
   if(isStaff&&typeof plusPeindreParam==="function") plusPeindreParam();
   var nf=scr.querySelector('.param-block[data-sec="notesfrais"]'); if(nf) nf.style.display=isStaff?"":"none";
 }

@@ -16,22 +16,22 @@ const ind = (o = {}) => ({ id: "i1", uid: "c1", nom: "Sam B.", debut: "2026-12-1
 describe("Indisponibilités : jours couverts", () => {
   it("période : du début à la fin inclus", () => {
     const c = app([], []);
-    assert.equal(c.indCouvre(ind(), "2026-12-09"), false);
-    assert.equal(c.indCouvre(ind(), "2026-12-10"), true);
-    assert.equal(c.indCouvre(ind(), "2026-12-12"), true);
-    assert.equal(c.indCouvre(ind(), "2026-12-13"), false);
+    assert.equal(c.indispCouvre(ind(), "2026-12-09"), false);
+    assert.equal(c.indispCouvre(ind(), "2026-12-10"), true);
+    assert.equal(c.indispCouvre(ind(), "2026-12-12"), true);
+    assert.equal(c.indispCouvre(ind(), "2026-12-13"), false);
   });
   it("chaque semaine : seulement les jours choisis (0 = lundi) dans la période", () => {
     const c = app([], []);
     const mardis = ind({ debut: "2026-12-01", fin: "2027-06-30", jours: [1] });
-    assert.equal(c.indCouvre(mardis, "2026-12-08"), true);   // mardi
-    assert.equal(c.indCouvre(mardis, "2026-12-09"), false);  // mercredi
-    assert.equal(c.indCouvre(mardis, "2027-07-06"), false);  // après la fin
+    assert.equal(c.indispCouvre(mardis, "2026-12-08"), true);   // mardi
+    assert.equal(c.indispCouvre(mardis, "2026-12-09"), false);  // mercredi
+    assert.equal(c.indispCouvre(mardis, "2027-07-06"), false);  // après la fin
   });
   it("libellés lisibles", () => {
     const c = app([], []);
-    assert.match(c.indLibelle(ind({ debut: "2026-12-10", fin: "2026-12-10" })), /^Le /);
-    assert.match(c.indLibelle(ind({ jours: [1, 3] })), /Chaque mar\., jeu\./);
+    assert.match(c.indispLibelle(ind({ debut: "2026-12-10", fin: "2026-12-10" })), /^Le /);
+    assert.match(c.indispLibelle(ind({ jours: [1, 3] })), /Chaque mar\., jeu\./);
   });
 });
 
@@ -41,17 +41,32 @@ describe("Indisponibilités : séances touchées", () => {
     const liste = [ind(), ind({ id: "i2", uid: "c2", nom: "Léa D.", eq: ["t2"] })];
     const c = app(liste, teams);
     const ev = { id: "e1", date: "2026-12-11", equipe: "U13 Féminin" };
-    assert.equal(c.indAbsentsEvenement(ev, liste, teams).map((x) => x.nom).join(","), "Sam B.");
+    assert.equal(c.indispAbsentsEvenement(ev, liste, teams).map((x) => x.nom).join(","), "Sam B.");
   });
   it("rien si le jour n'est pas couvert, si l'événement est annulé ou l'équipe inconnue", () => {
     const liste = [ind()];
     const c = app(liste, teams);
-    assert.equal(c.indAbsentsEvenement({ date: "2026-12-20", equipe: "U13 Féminin" }, liste, teams).length, 0);
-    assert.equal(c.indAbsentsEvenement({ date: "2026-12-11", equipe: "U13 Féminin", cancelled: true }, liste, teams).length, 0);
-    assert.equal(c.indAbsentsEvenement({ date: "2026-12-11", equipe: "Autre" }, liste, teams).length, 0);
+    assert.equal(c.indispAbsentsEvenement({ date: "2026-12-20", equipe: "U13 Féminin" }, liste, teams).length, 0);
+    assert.equal(c.indispAbsentsEvenement({ date: "2026-12-11", equipe: "U13 Féminin", cancelled: true }, liste, teams).length, 0);
+    assert.equal(c.indispAbsentsEvenement({ date: "2026-12-11", equipe: "Autre" }, liste, teams).length, 0);
   });
   it("un parent ne voit aucun badge", () => {
     const c = app([ind()], teams, ["parent"]);
-    assert.equal(c.indBadge({ date: "2026-12-11", equipe: "U13 Féminin" }), "");
+    assert.equal(c.indispBadge({ date: "2026-12-11", equipe: "U13 Féminin" }), "");
+  });
+});
+
+describe("Indisponibilités : noms globaux", () => {
+  it("aucun nom global de js/12c-indispos.js n'existe déjà dans un autre fichier (un doublon écrasait indEcouter en 1.43.0)", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const racine = new URL("../../js/", import.meta.url);
+    const src = readFileSync(new URL("12c-indispos.js", racine), "utf8");
+    const noms = [...src.matchAll(/^(?:function|var) ([A-Za-z_$][\w$]*)/gm)].map((m) => m[1]);
+    for (const m of src.matchAll(/^var [^;\n]*?,\s*([A-Za-z_$][\w$]*)\s*=/gm)) noms.push(m[1]);
+    const autres = readdirSync(racine).filter((f) => f.endsWith(".js") && f !== "12c-indispos.js");
+    for (const f of autres) {
+      const t = readFileSync(new URL(f, racine), "utf8");
+      for (const n of noms) assert.ok(!new RegExp("^(?:function|var|let|const) " + n.replace(/\$/g, "\\$") + "\\b", "m").test(t), n + " est aussi défini dans " + f);
+    }
   });
 });

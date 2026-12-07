@@ -1,5 +1,19 @@
 [
  {
+  "v": "1796664418",
+  "semver": "1.43.1",
+  "titre": "Correctif indisponibilités",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Corrige une erreur « Cannot read properties of null » qui s'affichait à l'ouverture de l'accueil et empêchait les indisponibilités de s'afficher."
+   }
+  ]
+ },
+ {
   "v": "1796663524",
   "semver": "1.43.0",
   "titre": "Indisponibilités des coachs",
