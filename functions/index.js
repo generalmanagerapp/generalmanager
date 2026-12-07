@@ -546,7 +546,7 @@ exports.onPlateformePing = onDocumentCreated("plateforme_ping/{id}", async (even
     let ok = true;
     try {
       const tk = await ffbbTokens();
-      etapes.push("jetons : OK");
+      etapes.push(tk.cache ? "jetons : refusés par la FFBB, derniers jetons connus utilisés (du " + new Date(tk.cache).toISOString() + ")" : "jetons : OK");
       try {
         const j = await ffbbJson(FFBB_MS, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + tk.ms, "user-agent": FFBB_UA },
           body: JSON.stringify({ queries: [{ indexUid: "ffbbserver_rencontres", q: "", limit: 1 }] }) });
@@ -705,11 +705,22 @@ async function ffbbApi(chemin, opt) {
   }
   throw new Error(chemin.split("?")[0] + " -> " + erreurs.join(" | "));
 }
+// Jetons publics de l'API : lus chez la FFBB, puis gardés (plateforme_config/ffbb_jetons). Quand la FFBB refuse la lecture
+// (403 selon l'adresse du serveur Google), on réutilise les derniers jetons connus : la recherche (Meilisearch) répond encore.
 async function ffbbTokens() {
-  const j = await ffbbApi("items/configuration", { headers: { "user-agent": FFBB_UA } });
-  const d = (j && j.data) || j || {};
-  if (!d.key_dh || !d.key_ms) throw new Error("jetons FFBB introuvables");
-  return { dh: d.key_dh, ms: d.key_ms };
+  const ref = db.collection("plateforme_config").doc("ffbb_jetons");
+  try {
+    const j = await ffbbApi("items/configuration", { headers: { "user-agent": FFBB_UA } });
+    const d = (j && j.data) || j || {};
+    if (!d.key_dh || !d.key_ms) throw new Error("jetons FFBB introuvables");
+    try { await ref.set({ dh: d.key_dh, ms: d.key_ms, maj: Date.now() }); } catch (e) { /* le cache est facultatif */ }
+    return { dh: d.key_dh, ms: d.key_ms };
+  } catch (e) {
+    let c = null;
+    try { const sn = await ref.get(); c = sn.exists ? sn.data() : null; } catch (e2) { /* ignoré */ }
+    if (c && c.dh && c.ms) return { dh: c.dh, ms: c.ms, cache: c.maj || 0 };
+    throw e;
+  }
 }
 // « ASSOCIATION SPORTIVE MAGIQUE BASKET (6) » → {nom, num}
 function ffbbEquipe(s) {
