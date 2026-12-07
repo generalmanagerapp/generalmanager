@@ -61,7 +61,23 @@ function indispCouvre(i,date){
   return !(i.jours&&i.jours.length)||i.jours.indexOf(indispJourSemaine(date))>=0;
 }
 function indispCourt(date){ try{ return new Date(date+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"}); }catch(e){ return date; } }
+// Créneaux horaires facultatifs : [{de:"18:00",a:"20:00"}] ; vide = toute la journée
+function indispHeureTxt(h){ var m=String(h||"").match(/^(\d{1,2}):(\d{2})$/); return m?(parseInt(m[1],10)+"h"+(m[2]==="00"?"":m[2])):String(h||""); }
+function indispCreneauxTxt(i){
+  return ((i&&i.creneaux)||[]).map(function(c){ return indispHeureTxt(c.de)+"–"+indispHeureTxt(c.a); }).join(", ");
+}
+function indispMinutes(h){ var m=String(h||"").match(/^(\d{1,2}):(\d{2})/); return m?parseInt(m[1],10)*60+parseInt(m[2],10):null; }
+// Cette indisponibilité touche-t-elle ce rendez-vous (durée supposée 2 h) ? Sans créneau ou sans heure : oui.
+function indispTouche(i,e){
+  var cr=(i&&i.creneaux)||[]; if(!cr.length) return true;
+  var h=indispMinutes(e&&e.heure); if(h===null) return true;
+  return cr.some(function(c){ var a=indispMinutes(c.de), b=indispMinutes(c.a); return a===null||b===null||(h<b&&h+120>a); });
+}
 function indispLibelle(i){
+  var base=indispLibelleJours(i), c=indispCreneauxTxt(i);
+  return c?base+" · "+c:base;
+}
+function indispLibelleJours(i){
   if(i.jours&&i.jours.length){
     var j=i.jours.slice().sort(function(a,b){return a-b;}).map(function(n){return INDISP_JOURS[n];}).join(", ");
     return "Chaque "+j+" · du "+indispCourt(i.debut)+" au "+indispCourt(i.fin);
@@ -81,7 +97,7 @@ function indispAbsentsEvenement(e,liste,teams){
   var t=indispEquipeDe(e,teams); if(!t) return [];
   var vus={}, r=[];
   indispAbsentsLe(e.date,liste).forEach(function(i){
-    if(i.eq.indexOf(String(t.id))<0||vus[i.uid]) return;
+    if(i.eq.indexOf(String(t.id))<0||vus[i.uid]||!indispTouche(i,e)) return;
     vus[i.uid]=1; r.push({nom:i.nom});
   });
   return r;
@@ -90,6 +106,27 @@ function indispBadge(e){
   if(!indispStaff()) return "";
   var a=indispAbsentsEvenement(e); if(!a.length) return "";
   return '<div style="margin-top:6px;font-size:11px;font-weight:700;color:#b45309;background:rgba(180,83,9,.1);border-radius:8px;padding:5px 8px;display:inline-block">Indisponible : '+authEsc(a.map(function(x){return x.nom;}).join(", "))+'</div>';
+}
+// Calendrier : staff indisponible ce jour-là (toutes équipes confondues), sans motif
+function indispJourListe(date,liste){
+  if(!indispStaff()) return [];
+  var teams=getTeams(), vus={}, r=[];
+  indispAbsentsLe(date,liste).forEach(function(i){
+    var noms=(i.eq||[]).map(function(id){ var t=teams.filter(function(x){return String(x.id)===String(id);})[0]; return t&&t.name; }).filter(Boolean);
+    var cle=i.uid+"|"+indispCreneauxTxt(i); if(vus[cle]) return; vus[cle]=1;
+    r.push({nom:i.nom,equipes:noms.join(", "),horaires:indispCreneauxTxt(i)});
+  });
+  return r;
+}
+function indispJourHtml(date){
+  var l=indispJourListe(date); if(!l.length) return "";
+  return '<div style="margin:0 0 6px;font-size:11px;font-weight:700;color:#b45309;background:rgba(180,83,9,.1);border-radius:8px;padding:6px 10px">Indisponible : '+
+    l.map(function(x){ return '<span data-notr>'+authEsc(x.nom)+'</span>'+(x.equipes?' (<span data-notr>'+authEsc(x.equipes)+'</span>)':'')+(x.horaires?' '+authEsc(x.horaires):''); }).join(", ")+'</div>';
+}
+// Bouton « Indisponibilité » du calendrier (staff)
+function indispBoutonCalendrier(){
+  if(!indispStaff()) return "";
+  return '<button type="button" onclick="indispAjouter(function(){ if(typeof buildCalendrier===\'function\') buildCalendrier(); })" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:20px;background:var(--card);border:1.5px solid var(--bdr);color:var(--txt);font-size:12px;font-weight:700;cursor:pointer"><i class="ti ti-calendar-off" aria-hidden="true"></i>Indisponibilité</button>';
 }
 // Lignes « À faire » du dirigeant : [couleur, texte, bouton, action]
 function indispAlertesAFaire(){
@@ -170,7 +207,7 @@ function indispFinSaison(){
 function indispAjouter(apres){
   var s=gmSheet("Nouvelle indisponibilité"), b=s.body;
   var cibles=[{uid:indispMoi(),nom:indispNomMoi(),eq:(window.ASMB_USER&&window.ASMB_USER.linkedTeamIds)||[]}];
-  var etat={cible:0,mode:"dates",jours:[],debut:indispAujourdhui(),fin:indispAujourdhui(),motif:""};
+  var etat={cible:0,mode:"dates",jours:[],debut:indispAujourdhui(),fin:indispAujourdhui(),motif:"",creneaux:[]};
   function champ(lib,el){ var w=document.createElement("div"); w.style.cssText="margin-bottom:12px"; var l=document.createElement("div"); l.style.cssText="font-size:12px;font-weight:700;color:var(--mut);margin-bottom:4px"; l.textContent=lib; w.appendChild(l); w.appendChild(el); return w; }
   function dessiner(){
     b.innerHTML="";
@@ -208,6 +245,26 @@ function indispAjouter(apres){
     var d2=document.createElement("input"); d2.type="date"; d2.className="form-input"; d2.style.width="100%"; d2.value=etat.fin;
     d2.addEventListener("change",function(){ etat.fin=d2.value; });
     b.appendChild(champ(etat.mode==="semaine"?"À partir du":"Du",d1)); b.appendChild(champ(etat.mode==="semaine"?"Jusqu'au":"Au",d2));
+    var cw=document.createElement("div");
+    if(!etat.creneaux.length){ var tj=document.createElement("div"); tj.style.cssText="padding:10px;border-radius:8px;background:var(--bdr);font-size:13px;color:var(--mut);margin-bottom:6px"; tj.textContent="Toute la journée"; cw.appendChild(tj); }
+    etat.creneaux.forEach(function(c,k){
+      var lg=document.createElement("div"); lg.style.cssText="display:flex;align-items:center;gap:8px;margin-bottom:6px";
+      var a=document.createElement("input"); a.type="time"; a.className="form-input"; a.style.cssText="flex:1;min-width:0"; a.value=c.de;
+      a.addEventListener("change",function(){ c.de=a.value; });
+      var t=document.createElement("span"); t.style.cssText="font-size:12px;color:var(--mut)"; t.textContent="à";
+      var z=document.createElement("input"); z.type="time"; z.className="form-input"; z.style.cssText="flex:1;min-width:0"; z.value=c.a;
+      z.addEventListener("change",function(){ c.a=z.value; });
+      var x=document.createElement("button"); x.type="button"; x.setAttribute("aria-label","Retirer ce créneau"); x.style.cssText="width:36px;height:36px;flex:none;border-radius:8px;border:1px solid var(--bdr);background:var(--card);color:var(--mut);cursor:pointer"; x.innerHTML='<i class="ti ti-trash" aria-hidden="true"></i>';
+      x.addEventListener("click",function(){ etat.creneaux.splice(k,1); dessiner(); });
+      lg.appendChild(a); lg.appendChild(t); lg.appendChild(z); lg.appendChild(x); cw.appendChild(lg);
+    });
+    if(etat.creneaux.length<4){
+      var pl=document.createElement("button"); pl.type="button"; pl.style.cssText="width:100%;padding:10px;border-radius:var(--rx);border:1.5px dashed var(--bdr);background:var(--card);color:var(--txt);font-size:12.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px";
+      pl.innerHTML='<i class="ti ti-plus" aria-hidden="true"></i>'; var pt=document.createElement("span"); pt.textContent="Ajouter un créneau horaire"; pl.appendChild(pt);
+      pl.addEventListener("click",function(){ etat.creneaux.push(etat.creneaux.length?{de:"20:00",a:"21:00"}:{de:"18:00",a:"20:00"}); dessiner(); });
+      cw.appendChild(pl);
+    }
+    b.appendChild(champ("Horaires",cw));
     var mo=document.createElement("input"); mo.className="form-input"; mo.style.width="100%"; mo.maxLength=120; mo.value=etat.motif;
     mo.placeholder="Facultatif";
     mo.addEventListener("input",function(){ etat.motif=mo.value; });
@@ -217,8 +274,10 @@ function indispAjouter(apres){
       if(!debut){ askAlert("Choisissez une date de début."); return; }
       if(fin<debut){ askAlert("La date de fin est avant le début."); return; }
       if(etat.mode==="semaine"&&!etat.jours.length){ askAlert("Choisissez au moins un jour."); return; }
+      for(var q=0;q<etat.creneaux.length;q++){ var cq=etat.creneaux[q]; if(!cq.de||!cq.a||cq.a<=cq.de){ askAlert("Un créneau horaire est incomplet : l'heure de fin doit suivre le début."); return; } }
       var id=indispIdNouveau(), motif=String(etat.motif||"").trim().slice(0,120);
       var data={uid:c.uid,nom:String(c.nom).slice(0,60),debut:debut,fin:fin,jours:etat.mode==="semaine"?etat.jours.slice().sort(function(x,y){return x-y;}):[],eq:(c.eq||[]).map(String).slice(0,12),par:indispMoi(),creeLe:Date.now()};
+      if(etat.creneaux.length) data.creneaux=etat.creneaux.map(function(x){ return {de:x.de,a:x.a}; });
       window.fbSetDoc(window.fbDoc(window.fbDb,"indispos",id),data).then(function(){
         return motif?window.fbSetDoc(window.fbDoc(window.fbDb,"indispos_motifs",id),{uid:c.uid,motif:motif}):null;
       }).then(function(){ s.modal.remove(); showToast("Indisponibilité enregistrée"); if(apres) apres(); })

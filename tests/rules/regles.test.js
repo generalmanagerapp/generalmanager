@@ -1796,6 +1796,11 @@ describe("Indisponibilités des coachs", () => {
     await assertFails(setDoc(doc(await as("parentA"), "clubs/A/indispos/i5"), fiche("parentA")));
     await assertFails(setDoc(doc(await as("coachA"), "clubs/A/indispos/i6"), { ...fiche("coachA"), motif: "secret" }));
   });
+  it("créneaux horaires : 4 au plus", async () => {
+    const cr = (n) => Array.from({ length: n }, (_, k) => ({ de: "1" + k + ":00", a: "1" + k + ":30" }));
+    await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/indispos/i9"), { ...fiche("coachA"), creneaux: cr(4) }));
+    await assertFails(setDoc(doc(await as("coachA"), "clubs/A/indispos/i10"), { ...fiche("coachA"), creneaux: cr(5) }));
+  });
   it("un coach ne modifie ni ne supprime celles d'un autre", async () => {
     await assertFails(updateDoc(doc(await as("coach2A"), "clubs/A/indispos/i1"), { fin: "2026-12-30" }));
     await assertFails(deleteDoc(doc(await as("coach2A"), "clubs/A/indispos/i1")));

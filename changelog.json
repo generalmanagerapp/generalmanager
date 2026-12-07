@@ -1,5 +1,25 @@
 [
  {
+  "v": "1796665299",
+  "semver": "1.44.0",
+  "titre": "Indisponibilités dans le calendrier",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Calendrier : nouveau bouton « Indisponibilité » pour déclarer une absence sans passer par les Paramètres. Les jours où un membre du staff est indisponible sont marqués d'une barre grise, avec son nom et son équipe (sans le motif)."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Indisponibilités : possibilité d'ajouter un ou plusieurs créneaux horaires (jusqu'à 4) avec le bouton +. Sans créneau, c'est toute la journée. Seules les séances qui chevauchent le créneau sont signalées."
+   }
+  ]
+ }, {
   "v": "1796664418",
   "semver": "1.43.1",
   "titre": "Correctif indisponibilités",

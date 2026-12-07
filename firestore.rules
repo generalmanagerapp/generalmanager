@@ -1026,9 +1026,11 @@ service cloud.firestore {
       // (un coach lit donc sa collection avec where uid == son uid).
       match /indispos/{id} {
         allow read: if staff(clubId);
-        allow create: if staff(clubId) && request.resource.data.keys().hasOnly(['uid','nom','debut','fin','jours','eq','par','creeLe'])
+        allow create: if staff(clubId) && request.resource.data.keys().hasOnly(['uid','nom','debut','fin','jours','creneaux','eq','par','creeLe'])
+          && (!('creneaux' in request.resource.data) || request.resource.data.creneaux.size() <= 4)
           && (dirigeant(clubId) || request.resource.data.uid == request.auth.uid);
-        allow update: if staff(clubId) && request.resource.data.keys().hasOnly(['uid','nom','debut','fin','jours','eq','par','creeLe'])
+        allow update: if staff(clubId) && request.resource.data.keys().hasOnly(['uid','nom','debut','fin','jours','creneaux','eq','par','creeLe'])
+          && (!('creneaux' in request.resource.data) || request.resource.data.creneaux.size() <= 4)
           && request.resource.data.uid == resource.data.uid
           && (dirigeant(clubId) || resource.data.uid == request.auth.uid);
         allow delete: if staff(clubId) && (dirigeant(clubId) || resource.data.uid == request.auth.uid);

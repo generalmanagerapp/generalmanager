@@ -172,6 +172,8 @@ function buildCalendrier(){
   var days=[], moisPremier=null;
   var gridEl=document.getElementById("cal-month-grid");
   var bL=document.getElementById("cal-vue-liste"), bM=document.getElementById("cal-vue-mois");
+  var bI=document.getElementById("cal-indispo-btn");
+  if(bI){ var hi=(typeof indispBoutonCalendrier==="function")?indispBoutonCalendrier():""; bI.innerHTML=hi; bI.style.display=hi?"flex":"none"; }
   if(bL)bL.classList.toggle("on",calVue!=="mois");
   if(bM)bM.classList.toggle("on",calVue==="mois");
   if(calVue==="mois"){
@@ -243,6 +245,7 @@ function buildCalendrier(){
         var pts="";
         evs.slice(0,3).forEach(function(e){pts+='<span style="width:6px;height:6px;border-radius:50%;background:'+eventTypeColor(e.type)+'"></span>';});
         var sel=cs===calJourSel, auj=cs===todayStr;
+        if(typeof indispJourListe==="function"&&indispJourListe(cs).length) pts+='<span title="Staff indisponible" style="width:14px;height:4px;border-radius:2px;background:var(--mut);align-self:center"></span>';
         h+='<button onclick="calChoisirJour(\''+cs+'\')" style="min-height:48px;border-radius:10px;border:'+(sel?'2px solid var(--dkg)':'1px solid var(--bdr)')+';background:'+(auj?'color-mix(in srgb, var(--dkg) 14%, var(--card))':'var(--card)')+';opacity:'+(hors?.4:1)+';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:4px 0">'+
           '<span style="font-size:12px;font-weight:'+(auj||sel?800:600)+';color:'+(auj?'var(--dkg)':'var(--txt)')+'">'+cd.getDate()+'</span>'+
           '<span style="display:flex;gap:2px;height:6px">'+pts+'</span></button>';
@@ -296,7 +299,7 @@ function buildCalendrier(){
         });
       }
 
-      dayBlock.innerHTML=dayHeader+eventsHtml;
+      dayBlock.innerHTML=dayHeader+(typeof indispJourHtml==="function"?indispJourHtml(dStr):"")+eventsHtml;
       content.appendChild(dayBlock);
     });
 
