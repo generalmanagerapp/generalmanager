@@ -1,5 +1,18 @@
 [
  {
+  "v": "1796666278",
+  "semver": "1.44.2",
+  "titre": "Correctif horaires des indisponibilités",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Un créneau horaire d'indisponibilité est maintenant bien comparé aux séances dont l'heure est écrite « 19h30 » (et pas seulement « 19:30 »)."
+   }
+  ]
+ }, {
   "v": "1796665895",
   "semver": "1.44.1",
   "titre": "Correctif indisponibilités",

@@ -66,7 +66,7 @@ function indispHeureTxt(h){ var m=String(h||"").match(/^(\d{1,2}):(\d{2})$/); re
 function indispCreneauxTxt(i){
   return ((i&&i.creneaux)||[]).map(function(c){ return indispHeureTxt(c.de)+"–"+indispHeureTxt(c.a); }).join(", ");
 }
-function indispMinutes(h){ var m=String(h||"").match(/^(\d{1,2}):(\d{2})/); return m?parseInt(m[1],10)*60+parseInt(m[2],10):null; }
+function indispMinutes(h){ var m=String(h||"").trim().match(/^(\d{1,2})\s*[:hH]\s*(\d{2})?/); return m?parseInt(m[1],10)*60+(m[2]?parseInt(m[2],10):0):null; }   // « 18:30 », « 18h30 », « 18h »
 // Cette indisponibilité touche-t-elle ce rendez-vous (durée supposée 2 h) ? Sans créneau ou sans heure : oui.
 function indispTouche(i,e){
   var cr=(i&&i.creneaux)||[]; if(!cr.length) return true;

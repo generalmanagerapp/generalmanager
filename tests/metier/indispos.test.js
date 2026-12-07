@@ -86,6 +86,8 @@ describe("Indisponibilités : créneaux horaires et calendrier", () => {
     assert.equal(c.indispAbsentsEvenement(e("14:00"), [soir], teams).length, 0);
     assert.equal(c.indispAbsentsEvenement(e("20:30"), [soir], teams).length, 0);
     assert.equal(c.indispAbsentsEvenement(e(""), [soir], teams).length, 1);
+    assert.equal(c.indispAbsentsEvenement(e("19h30"), [soir], teams).length, 1);
+    assert.equal(c.indispAbsentsEvenement(e("14h"), [soir], teams).length, 0);
   });
   it("calendrier : staff voit l'absent du jour, sans motif ; un parent ne voit rien", () => {
     const l = app([soir], teams).indispJourListe;
