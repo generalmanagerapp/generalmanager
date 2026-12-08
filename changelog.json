@@ -1,5 +1,17 @@
 [
  {
+  "v": "1796724300",
+  "semver": "1.46.0",
+  "titre": "Visite guidée pour les coachs",
+  "points": [
+   {
+    "roles": [
+     "coach"
+    ],
+    "texte": "Nouveau : au premier passage sur Mon équipe, Formation, Compétition, Événements et Communauté, une visite guidée montre les boutons un par un avec une bulle d'explication. « Passer » l'arrête, le « ? » en haut de l'écran la relance."
+   }
+  ]
+ }, {
   "v": "1796716208",
   "semver": "1.45.1",
   "titre": "Visite guidée plus nette",

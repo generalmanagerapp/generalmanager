@@ -1,8 +1,8 @@
-/* ===== 09g-visite.js — Visite guidée des écrans (dirigeant) =====
+/* ===== 09g-visite.js — Visite guidée des écrans (dirigeant, coach) =====
    Au premier passage sur un écran, une visite montre ses vrais éléments un par un : l'élément est
    éclairé (le reste de l'écran assombri) et une bulle centrée dessus, avec sa flèche, l'explique.
    « Passer » arrête, le « ? » de l'en-tête (#hdr-aide-btn) la relance quand on veut.
-   Contenu : VISITES (clé = id de l'écran sans « scr- »). Une étape dont l'élément n'est pas affiché
+   Contenu : VISITES (dirigeant), VISITES_COACH… réunies dans VISITES_ROLES (clé = id de l'écran sans « scr- »). Une étape dont l'élément n'est pas affiché
    est sautée. Sélecteurs sans texte (la langue change les libellés) : id, onclick, data-grp.
    Mémoire par appareil : localStorage gm_visites (écrans déjà vus). Jamais pendant Jarvis (__gmRobot) ;
    attend qu'aucune fenêtre (« À faire aujourd'hui », Nouveautés…) ne soit ouverte.
@@ -99,14 +99,48 @@ var VISITES={
 };
 
 // ── Qui, quand ───────────────────────────────────────────────────────
-function visiteAutorise(){
+// Visites par profil (le profil actif, asmb_profile). Les écrans communs réutilisent celles du dirigeant.
+var VISITES_COACH={
+  "coach-equipe":[
+    {sel:"#home-hero-coach", t:"Votre équipe", d:"Le nom de votre équipe et la date du jour. La roue ouvre vos réglages."},
+    {sel:"#coach-convoc-zone", t:"La convocation", d:"Le prochain match : qui vient, qui est absent, qui n'a pas répondu. Vous pouvez la modifier ici."},
+    {sel:"#coach-presence-summary", t:"Le prochain entraînement", d:"Les réponses de chaque joueur. Relancez d'un geste ceux qui n'ont pas répondu."},
+    {sel:"#coach-eq-members", t:"Vos joueurs", d:"Numéro de maillot, licence et historique des présences de chaque joueur."},
+    {sel:"#gm-plus-fab", g:1, t:"Le bouton +", d:"Le raccourci pour aller vite : une convocation, une séance, un message à l'équipe…"},
+    {sel:"#bni-c-formation", g:1, t:"Formation", d:"Des séances et des exercices prêts à l'emploi pour chaque catégorie."},
+    {sel:"#bni-c-communaute", g:1, t:"Communauté", d:"Les discussions avec les familles de votre équipe et avec le club."}
+  ],
+  elite:[
+    {sel:"#eliteCards", t:"Les programmes", d:"Pour chaque catégorie, des cycles de séances prêtes à l'emploi. Touchez une catégorie pour les voir."},
+    {sel:"#pole-equipe-formation", t:"Les coachs du pôle", d:"Les coachs qui s'occupent de la formation au club."}
+  ],
+  "pole-competition":[
+    {sel:"button[onclick='champOuvrir()']", t:"Championnats", d:"Les classements et les résultats des championnats de vos équipes."},
+    {sel:"button[onclick=\"showAddPoleItem('competition','match')\"]", t:"Ajouter un match", d:"Un match amical ou de championnat : date, lieu et adversaire."},
+    {sel:"#competition-list", t:"Le pôle compétition", d:"Les équipes, les joueurs et les matchs suivis par le pôle."}
+  ],
+  "pole-evenement":[
+    {sel:"button[onclick='showAddEvent()']", t:"Nouvel événement", d:"Un loto, une soirée, un stage : avec inscriptions, billets et bénévoles si besoin."},
+    {sel:"#real-events-list", t:"Vos rendez-vous", d:"Entraînements, matchs, événements : touchez Gérer les présences pour faire l'appel."}
+  ],
+  communaute:VISITES.communaute
+};
+var VISITES_ROLES={dirigeant:VISITES, coach:VISITES_COACH};
+function visiteRole(){
   var r=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
-  if(r.indexOf("dirigeant")<0) return false;
-  var p=localStorage.getItem("asmb_profile"); if(p&&p!=="dirigeant") return false;
+  var p=localStorage.getItem("asmb_profile")||(r.indexOf("dirigeant")>=0?"dirigeant":(r.indexOf("coach")>=0?"coach":""));
+  return (VISITES_ROLES[p]&&r.indexOf(p)>=0)?p:"";
+}
+function visitesDuRole(){ return VISITES_ROLES[visiteRole()]||{}; }
+function visiteAutorise(){
+  if(!visiteRole()) return false;
   return !(window.CURRENT_CLUB&&window.CURRENT_CLUB.type==="independant");
 }
+// Clé de mémoire : l'écran seul pour le dirigeant (comme avant), « profil:écran » pour les autres.
+function visiteCleVue(id){ var r=visiteRole(); return r==="dirigeant"?id:r+":"+id; }
 function visiteVues(){ try{ return JSON.parse(localStorage.getItem("gm_visites")||"{}")||{}; }catch(e){ return {}; } }
-function visiteMarquer(id){ var v=visiteVues(); v[id]=1; try{ localStorage.setItem("gm_visites",JSON.stringify(v)); }catch(e){} }
+function visiteDejaVue(id){ return !!visiteVues()[visiteCleVue(id)]; }
+function visiteMarquer(id){ var v=visiteVues(); v[visiteCleVue(id)]=1; try{ localStorage.setItem("gm_visites",JSON.stringify(v)); }catch(e){} }
 // Une fenêtre couvre l'écran (feuille, dialogue, « À faire aujourd'hui ») : on attend qu'elle se ferme.
 function visiteBloquee(){
   var W=innerWidth, H=innerHeight;
@@ -122,17 +156,17 @@ var VISITE_ECRAN="", VISITE_MINUTEUR=null, VISITE=null;
 function visiteEcran(id){
   VISITE_ECRAN=id;
   var b=document.getElementById("hdr-aide-btn");
-  var ok=!!VISITES[id]&&visiteAutorise();
+  var ok=visiteAutorise()&&!!visitesDuRole()[id];
   if(b) b.style.display=ok?"flex":"none";
   clearTimeout(VISITE_MINUTEUR);
   if(VISITE&&VISITE.id!==id) visiteFermer();
-  if(!ok||window.__gmRobot||visiteVues()[id]) return;
+  if(!ok||window.__gmRobot||visiteDejaVue(id)) return;
   // Après la fenêtre « À faire aujourd'hui » (RJ_DELAI, js/09e) ; puis l'écran doit rester libre 2 vérifications de suite.
   var d=Math.max(1300,((typeof RJ_DELAI==="number")?RJ_DELAI:0)+700);
   VISITE_MINUTEUR=setTimeout(function(){ visiteAuto(id,0,0); },d);
 }
 function visiteAuto(id,n,calme){
-  if(VISITE_ECRAN!==id||VISITE||visiteVues()[id]) return;
+  if(VISITE_ECRAN!==id||VISITE||visiteDejaVue(id)) return;
   if(visiteBloquee()) calme=0; else calme++;
   if(calme<2){ if(n<60) VISITE_MINUTEUR=setTimeout(function(){ visiteAuto(id,n+1,calme); },1200); return; }
   visiteLancer(id,true);
@@ -202,8 +236,8 @@ function visiteZone(el,glob,hb){
 // ── Affichage ────────────────────────────────────────────────────────
 function visiteLancer(id,auto){
   id=id||VISITE_ECRAN;
-  if(!VISITES[id]) return;
-  var etapes=VISITES[id].filter(function(e){ return !!visiteElement(id,e); });
+  var liste=visitesDuRole()[id]; if(!liste) return;
+  var etapes=liste.filter(function(e){ return !!visiteElement(id,e); });
   if(!etapes.length){ if(!auto&&typeof showToast==="function") showToast("Rien à montrer sur cet écran pour l'instant"); return; }
   visiteFermer();
   visiteMarquer(id);

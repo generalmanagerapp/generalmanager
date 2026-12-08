@@ -172,13 +172,21 @@ const VISITE_OUVRIR = {
   parametres: () => { window.stack = ["portal"]; window.openParametres(); }, "pole-evenement": () => { window.stack = ["portal"]; window.openPole("evenement"); },
   "admin-comm": () => { window.stack = ["admin"]; window.openAdminModule("communaute"); },
 };
+const VISITE_OUVRIR_COACH = {
+  "coach-equipe": () => window.navToCoach("equipe"), elite: () => window.navToCoach("formation"),
+  "pole-competition": () => window.navToCoach("competition"), "pole-evenement": () => window.navToCoach("evenements"),
+  communaute: () => window.navToCoach("communaute"),
+};
 async function visites(page, journal, ou, libTaille) {
-  const ecrans = await page.evaluate(() => Object.keys(window.VISITES || {}));
+  const role = await page.evaluate(() => window.visiteRole ? window.visiteRole() : "");
+  const ecrans = await page.evaluate(() => Object.keys(window.visitesDuRole ? window.visitesDuRole() : {}));
+  const OUV = role === "coach" ? VISITE_OUVRIR_COACH : VISITE_OUVRIR;
   if (!ecrans.length) { await echec(page, ou, "visite guidée absente"); return; }
   let vues = 0;
   for (const id of ecrans) {
     if (libTaille === "ordinateur" && (id === "admin" || id === "admin-comm")) continue; // pas d'Espace Admin sur ordinateur (menu latéral)
-    const ouvrir = VISITE_OUVRIR[id] ? VISITE_OUVRIR[id].toString() : `() => { window.stack = ["admin"]; window.openAdminModule(${JSON.stringify(id)}); }`;
+    if (role === "coach" && !OUV[id]) { await echec(page, ou, "visite « " + id + " » : écran coach inconnu de Jarvis (VISITE_OUVRIR_COACH)"); continue; }
+    const ouvrir = OUV[id] ? OUV[id].toString() : `() => { window.stack = ["admin"]; window.openAdminModule(${JSON.stringify(id)}); }`;
     await page.evaluate((f) => { (0, eval)("(" + f + ")")(); }, ouvrir).catch(() => {});
     await page.waitForTimeout(500);
     const n = await page.evaluate((k) => { window.visiteLancer(k); return window.VISITE ? window.VISITE.etapes.length : 0; }, id);
@@ -229,7 +237,7 @@ async function profil(navigateur, base, nom, taille, libTaille) {
         await action(page, journal, ou + " › paramètres", () => { window.stack = ["portal"]; window.openParametres(); });
       }
     }
-    if (nom === "dirigeant") await visites(page, journal, ou, libTaille);
+    if (nom === "dirigeant" || nom === "coach") await visites(page, journal, ou, libTaille);
     // Fenêtres du jour : « À faire aujourd'hui » (dirigeant), « Match demain » (parent).
     await action(page, journal, ou + " › fenêtre du jour", () => {
       const p = localStorage.getItem("asmb_profile");

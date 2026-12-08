@@ -35,7 +35,7 @@ describe("Visite guidée : placement de la bulle", () => {
 
 describe("Visite guidée : contenu", () => {
   it("chaque écran a 2 à 10 étapes courtes, sans texte dans les sélecteurs", () => {
-    for (const [id, l] of Object.entries(c.VISITES)) {
+    for (const [id, l] of Object.entries(c.VISITES_ROLES).flatMap(([r, m]) => Object.entries(m).map(([k, v]) => [r + ":" + k, v]))) {
       assert.ok(l.length >= 2 && l.length <= 10, id + " : " + l.length + " étapes");
       for (const e of l) {
         assert.ok(e.sel && e.t && e.d, id + " : étape incomplète");
@@ -44,6 +44,10 @@ describe("Visite guidée : contenu", () => {
         assert.doesNotMatch(e.sel, /:contains|has-text/, id + " : sélecteur basé sur un texte");
       }
     }
+  });
+  it("chaque profil a ses visites, le coach compris", () => {
+    assert.ok(Object.keys(c.VISITES_ROLES.coach).includes("coach-equipe"));
+    assert.ok(Object.keys(c.VISITES_ROLES.dirigeant).includes("licences"));
   });
   it("le bouton « ? » existe dans l'en-tête et showScr prévient la visite", () => {
     assert.match(readFileSync(new URL("../../index.html", import.meta.url), "utf8"), /id="hdr-aide-btn"[^>]*onclick="visiteLancer\(\)"/);
