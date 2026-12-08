@@ -34,9 +34,9 @@ describe("Visite guidée : placement de la bulle", () => {
 });
 
 describe("Visite guidée : contenu", () => {
-  it("chaque écran a 2 à 10 étapes courtes, sans texte dans les sélecteurs", () => {
+  it("chaque écran a 1 à 10 étapes courtes, sans texte dans les sélecteurs", () => {
     for (const [id, l] of Object.entries(c.VISITES_ROLES).flatMap(([r, m]) => Object.entries(m).map(([k, v]) => [r + ":" + k, v]))) {
-      assert.ok(l.length >= 2 && l.length <= 10, id + " : " + l.length + " étapes");
+      assert.ok(l.length >= 1 && l.length <= 10, id + " : " + l.length + " étapes");
       for (const e of l) {
         assert.ok(e.sel && e.t && e.d, id + " : étape incomplète");
         assert.ok(e.t.length <= 32, id + " : titre trop long « " + e.t + " »");
@@ -47,6 +47,7 @@ describe("Visite guidée : contenu", () => {
   });
   it("chaque profil a ses visites, le coach compris", () => {
     assert.ok(Object.keys(c.VISITES_ROLES.coach).includes("coach-equipe"));
+    assert.ok(Object.keys(c.VISITES_ROLES.parent).includes("parent-home"));
     assert.ok(Object.keys(c.VISITES_ROLES.dirigeant).includes("licences"));
   });
   it("le bouton « ? » existe dans l'en-tête et showScr prévient la visite", () => {

@@ -125,7 +125,29 @@ var VISITES_COACH={
   ],
   communaute:VISITES.communaute
 };
-var VISITES_ROLES={dirigeant:VISITES, coach:VISITES_COACH};
+var VISITES_PARENT={
+  "parent-home":[
+    {sel:"#home-hero-parent", t:"L'équipe de votre enfant", d:"Le prochain rendez-vous en grand. La roue, en haut à droite, ouvre vos réglages."},
+    {sel:"#parent-summary-row", t:"En un coup d'œil", d:"Les matchs joués et l'état de la licence de votre enfant."},
+    {sel:"#parent-next-event", t:"Le prochain événement", d:"Date, heure et lieu. Répondez « présent » ou « absent » pour prévenir le coach."},
+    {sel:"button[onclick='exportSeasonIcs()']", t:"Dans votre agenda", d:"Ajoutez toute la saison à votre agenda téléphone en un geste."},
+    {sel:"#parent-last-matches", t:"Les derniers matchs", d:"Les scores des dernières rencontres de l'équipe."},
+    {sel:"#parent-stats", t:"Bilan de présence", d:"L'assiduité de votre enfant : présences et séances."},
+    {sel:"#bni-eq", g:1, t:"Équipe", d:"Les joueurs et le staff de l'équipe."},
+    {sel:"#bni-p-communaute", g:1, t:"Communauté", d:"Les messages du club et de l'équipe : covoiturage, informations, photos."}
+  ],
+  "parent-equipe":[
+    {sel:"#parent-eq-members", t:"Les membres de l'équipe", d:"Les joueurs et le staff. Touchez un nom pour voir sa fiche."}
+  ],
+  "parent-stats":[
+    {sel:"#parent-stats-content > :first-child", t:"Les présences", d:"Le taux d'assiduité, les présences et les absences de votre enfant sur la saison."}
+  ],
+  "parent-events":[
+    {sel:"#parent-events-list .event-card", t:"Les rendez-vous", d:"Entraînements et matchs à venir. Touchez-en un pour voir le détail et répondre."}
+  ],
+  communaute:VISITES.communaute
+};
+var VISITES_ROLES={dirigeant:VISITES, coach:VISITES_COACH, parent:VISITES_PARENT};
 function visiteRole(){
   var r=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
   var p=localStorage.getItem("asmb_profile")||(r.indexOf("dirigeant")>=0?"dirigeant":(r.indexOf("coach")>=0?"coach":""));

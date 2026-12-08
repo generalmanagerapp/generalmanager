@@ -1,5 +1,18 @@
 [
  {
+  "v": "1796760817",
+  "semver": "1.47.0",
+  "titre": "Visite guidée pour les parents",
+  "points": [
+   {
+    "roles": [
+     "parent"
+    ],
+    "texte": "Nouveau : au premier passage sur l'accueil, l'équipe, les stats, les événements et la communauté, une visite guidée montre chaque bouton avec une bulle d'explication. « Passer » l'arrête, le « ? » en haut de l'écran la relance."
+   }
+  ]
+ },
+ {
   "v": "1796724300",
   "semver": "1.46.0",
   "titre": "Visite guidée pour les coachs",
@@ -11,7 +24,8 @@
     "texte": "Nouveau : au premier passage sur Mon équipe, Formation, Compétition, Événements et Communauté, une visite guidée montre les boutons un par un avec une bulle d'explication. « Passer » l'arrête, le « ? » en haut de l'écran la relance."
    }
   ]
- }, {
+ },
+ {
   "v": "1796716208",
   "semver": "1.45.1",
   "titre": "Visite guidée plus nette",
@@ -23,7 +37,8 @@
     "texte": "Visite guidée : un bloc trop grand pour l'écran (premiers pas, tableau de bord, listes) n'est plus coupé au milieu d'une ligne. La zone éclairée s'arrête sous une ligne entière et la bulle se place juste à côté."
    }
   ]
- }, {
+ },
+ {
   "v": "1796714519",
   "semver": "1.45.0",
   "titre": "Visite guidée des écrans",
@@ -35,7 +50,8 @@
     "texte": "Nouveau : au premier passage sur un écran (accueil, licences, planning, comptabilité, paramètres…), une visite guidée montre ses boutons un par un avec une bulle d'explication. « Passer » l'arrête, et le « ? » en haut de l'écran la relance quand vous voulez."
    }
   ]
- }, {
+ },
+ {
   "v": "1796670862",
   "semver": "1.44.3",
   "titre": "Correctif copie dans le presse-papiers",
@@ -47,7 +63,8 @@
     "texte": "Quand l'appareil refuse de copier dans le presse-papiers (code d'invitation, lien bénévole, rapport FFBB), l'appli affiche maintenant le texte à copier à la main au lieu de signaler une erreur."
    }
   ]
- }, {
+ },
+ {
   "v": "1796666278",
   "semver": "1.44.2",
   "titre": "Correctif horaires des indisponibilités",
@@ -60,7 +77,8 @@
     "texte": "Un créneau horaire d'indisponibilité est maintenant bien comparé aux séances dont l'heure est écrite « 19h30 » (et pas seulement « 19:30 »)."
    }
   ]
- }, {
+ },
+ {
   "v": "1796665895",
   "semver": "1.44.1",
   "titre": "Correctif indisponibilités",
@@ -73,7 +91,8 @@
     "texte": "Calendrier : le bouton « Indisponibilité » prend le même style que Liste et Mois, et les icônes + (ajouter un créneau) et corbeille (retirer un créneau) s'affichent enfin."
    }
   ]
- }, {
+ },
+ {
   "v": "1796665299",
   "semver": "1.44.0",
   "titre": "Indisponibilités dans le calendrier",
@@ -93,7 +112,8 @@
     "texte": "Indisponibilités : possibilité d'ajouter un ou plusieurs créneaux horaires (jusqu'à 4) avec le bouton +. Sans créneau, c'est toute la journée. Seules les séances qui chevauchent le créneau sont signalées."
    }
   ]
- }, {
+ },
+ {
   "v": "1796664418",
   "semver": "1.43.1",
   "titre": "Correctif indisponibilités",
