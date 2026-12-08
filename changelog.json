@@ -1,5 +1,17 @@
 [
  {
+  "v": "1796716208",
+  "semver": "1.45.1",
+  "titre": "Visite guidée plus nette",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Visite guidée : un bloc trop grand pour l'écran (premiers pas, tableau de bord, listes) n'est plus coupé au milieu d'une ligne. La zone éclairée s'arrête sous une ligne entière et la bulle se place juste à côté."
+   }
+  ]
+ }, {
   "v": "1796714519",
   "semver": "1.45.0",
   "titre": "Visite guidée des écrans",

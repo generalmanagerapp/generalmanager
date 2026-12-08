@@ -445,6 +445,14 @@ try {
     await profil(navigateur, base, nom, TELEPHONE, "téléphone");
     await profil(navigateur, base, nom, ORDI, "ordinateur");
   }
+  // Visite guidée sur des écrans plus petits (petit téléphone, fenêtre basse d'ordinateur) : rien coupé au milieu.
+  for (const [taille, lib] of [[{ width: 375, height: 667 }, "petit téléphone"], [{ width: 800, height: 600 }, "fenêtre basse"]]) {
+    const ou = "dirigeant (" + lib + ")";
+    console.log("• " + ou + " · visite guidée");
+    const { ctx, page, journal } = await nouvelOnglet(navigateur, base, taille);
+    try { await ouvrirDemo(page, journal, base, "dirigeant", ou); await fermer(page); await visites(page, journal, ou, "téléphone"); }
+    finally { await ctx.close(); }
+  }
   await pagesPubliques(navigateur, base);
   await reseauCoupe(navigateur, base);
 } finally {

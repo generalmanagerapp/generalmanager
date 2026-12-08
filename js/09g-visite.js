@@ -13,7 +13,7 @@ var VISITES={
     {sel:"#home-hero-portal", t:"Le prochain rendez-vous", d:"En haut de l'accueil : le prochain match, entraînement ou événement du club, avec l'heure et le lieu."},
     {sel:".gs-nav", g:1, t:"Le menu", d:"Tous les outils du club, rangés par thème. Repliez une rubrique avec sa petite flèche."},
     {sel:".dk-head-act", t:"Créer en un clic", d:"Ajoutez un événement ou une fiche d'inscription sans passer par le menu."},
-    {sel:"#gm-premiers-pas, #dk-pp", t:"Les premiers pas", d:"Les étapes pour lancer votre club. Chacune se coche toute seule quand c'est fait."},
+    {sel:"#gm-premiers-pas > .pp-card:last-child, #dk-pp > .pp-card:last-child", t:"Les premiers pas", d:"Les étapes pour lancer votre club. Chacune se coche toute seule quand c'est fait."},
     {sel:"#dashboard-dirigeant", t:"Le tableau de bord", d:"Licences en attente, paiements à relancer, prochains matchs : ce qui demande votre attention."},
     {sel:".dk-kpis", t:"Les chiffres clés", d:"Licenciés, paiements en attente, semaine, résultat : touchez un chiffre pour voir le détail."},
     {sel:".dk-col-a .dk-card", t:"À faire", d:"Ce qui attend une action de votre part, avec le bouton pour s'en occuper."},
@@ -174,14 +174,29 @@ function visiteBords(){
   var nv=document.getElementById("bnav-main"); if(nv&&nv.offsetParent!==null){ var q=nv.getBoundingClientRect(); if(q.height&&q.top/z>b*0.6) b=q.top/z; }
   return {haut:h,bas:b};
 }
-// Zone éclairée : la partie visible de l'élément, au plus 40 % de l'écran (une longue liste → son début).
-function visiteZone(el,glob){
-  var z=(typeof gmZoom==="function")?gmZoom():1, r=el.getBoundingClientRect(), bd=glob?{haut:0,bas:innerHeight/z}:visiteBords();
+// Zone éclairée. Un élément trop haut pour laisser la place à la bulle n'est jamais coupé au milieu d'une ligne :
+// on éclaire ses premiers enfants entiers (en-tête + premières lignes d'une carte, premières fiches d'une liste),
+// ou on descend dans son premier enfant s'il est seul trop grand. lim = hauteur disponible (px d'écran).
+function visiteRect(el,lim,z){
+  var r=el.getBoundingClientRect(), top=r.top/z, bot=r.bottom/z, g=r.left/z, d=r.right/z, n=0, rad=el, partiel=false;
+  while(bot-top>lim&&n<5){
+    var kids=[].filter.call(el.children,function(k){ return k.getBoundingClientRect().height>2&&visiteVisible(k); });
+    if(!kids.length) break;
+    var fin=top;
+    for(var i=0;i<kids.length;i++){ var q=kids[i].getBoundingClientRect(); if(q.bottom/z-top<=lim) fin=q.bottom/z; else break; }
+    if(fin>top+24){ bot=fin; partiel=true; break; } // coupé pile sous une ligne entière
+    el=kids[0]; r=el.getBoundingClientRect(); top=r.top/z; bot=r.bottom/z; g=r.left/z; d=r.right/z; rad=el; n++;
+  }
+  return {top:top,bot:bot,g:g,d:d,partiel:partiel,coupe:bot-top>lim+1,rayon:parseFloat(getComputedStyle(rad).borderTopLeftRadius)||0};
+}
+function visiteZone(el,glob,hb){
+  var z=(typeof gmZoom==="function")?gmZoom():1, bd=glob?{haut:0,bas:innerHeight/z}:visiteBords();
   var vw=innerWidth/z, vh=innerHeight/z, P=6;
-  var top=Math.max(r.top/z,bd.haut+2,4), bot=Math.min(r.bottom/z,bd.bas-2,vh-4), x=Math.max(r.left/z,4), x2=Math.min(r.right/z,vw-4);
-  if(bot-top>vh*0.4) bot=top+vh*0.4;
+  var lim=Math.max(60,(bd.bas-bd.haut)-(hb||180)-50);
+  var R=visiteRect(el,lim,z);
+  var top=Math.max(R.top,bd.haut+2,4), bot=Math.min(R.bot,bd.bas-2,vh-4), x=Math.max(R.g,4), x2=Math.min(R.d,vw-4);
   var gx=Math.max(x-P,3), dx=Math.min(x2+P,vw-3);
-  return {x:gx,y:top-P,w:dx-gx,h:bot-top+2*P,vw:vw,vh:vh};
+  return {x:gx,y:top-P,w:dx-gx,h:bot-top+(R.partiel&&bot===R.bot?P:2*P),vw:vw,vh:vh,rayon:R.rayon?R.rayon+P:12,coupe:R.coupe};
 }
 
 // ── Affichage ────────────────────────────────────────────────────────
@@ -235,9 +250,12 @@ function visiteReplacer(){
   var V=VISITE; if(!V) return;
   var e=V.etapes[V.i], el=visiteElement(V.id,e);
   if(!el) return;
-  var c=visiteZone(el,e.g), sp=V.ov.querySelector(".gv-spot"), bu=V.ov.querySelector(".gv-bulle"), fl=V.ov.querySelector(".gv-fleche");
+  var bu0=V.ov.querySelector(".gv-bulle"), z0=(typeof gmZoom==="function")?gmZoom():1;
+  bu0.style.width=Math.min(330,innerWidth/z0-24)+"px";
+  var c=visiteZone(el,e.g,bu0.offsetHeight), sp=V.ov.querySelector(".gv-spot"), bu=V.ov.querySelector(".gv-bulle"), fl=V.ov.querySelector(".gv-fleche");
   sp.style.left=c.x+"px"; sp.style.top=c.y+"px"; sp.style.width=c.w+"px"; sp.style.height=c.h+"px";
-  sp.style.borderRadius=Math.min(16,c.h/2)+"px";
+  sp.style.borderRadius=Math.min(c.rayon,c.h/2,22)+"px";
+  V.coupe=c.coupe;
   var w=Math.min(330,c.vw-24); bu.style.width=w+"px";
   var haut=visiteBords().haut+8;
   if(c.y<haut) haut=0; // l'élément est lui-même dans l'en-tête
@@ -259,6 +277,7 @@ function visiteVerifier(){
   var B={l:b.left/z,t:b.top/z,r:b.right/z,b:b.bottom/z}, S={l:s.left/z,t:s.top/z,r:s.right/z,b:s.bottom/z};
   var e=V.etapes[V.i], qui="étape "+(V.i+1)+" « "+e.t+" »";
   if(B.l<2||B.t<2||B.r>vw-2||B.b>vh-2) return qui+" : bulle hors de l'écran";
+  if(V.coupe) return qui+" : l'élément montré est coupé au milieu";
   var cote=V.ov.querySelector(".gv-fleche").className;
   if(/gv-(bas|haut)/.test(cote)){
     if(B.t<S.b-1&&B.b>S.t+1) return qui+" : la bulle cache l'élément montré";
