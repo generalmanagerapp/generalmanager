@@ -80,6 +80,7 @@ function showScr(id){
  if(typeof mcMajEntete==="function") mcMajEntete(id);
  if(typeof rjVerifier==="function") rjVerifier(id);
  if(typeof plusMaj==="function") plusMaj(id);
+ if(typeof visiteEcran==="function") visiteEcran(id);
 }
 // Nom du club actif : jamais de nom de club écrit en dur dans l'interface,
 // sinon un autre club verrait « ASMB » dans son propre header.

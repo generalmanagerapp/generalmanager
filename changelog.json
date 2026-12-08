@@ -1,5 +1,17 @@
 [
  {
+  "v": "1796714519",
+  "semver": "1.45.0",
+  "titre": "Visite guidée des écrans",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Nouveau : au premier passage sur un écran (accueil, licences, planning, comptabilité, paramètres…), une visite guidée montre ses boutons un par un avec une bulle d'explication. « Passer » l'arrête, et le « ? » en haut de l'écran la relance quand vous voulez."
+   }
+  ]
+ }, {
   "v": "1796670862",
   "semver": "1.44.3",
   "titre": "Correctif copie dans le presse-papiers",

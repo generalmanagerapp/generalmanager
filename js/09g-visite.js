@@ -1,0 +1,269 @@
+/* ===== 09g-visite.js — Visite guidée des écrans (dirigeant) =====
+   Au premier passage sur un écran, une visite montre ses vrais éléments un par un : l'élément est
+   éclairé (le reste de l'écran assombri) et une bulle centrée dessus, avec sa flèche, l'explique.
+   « Passer » arrête, le « ? » de l'en-tête (#hdr-aide-btn) la relance quand on veut.
+   Contenu : VISITES (clé = id de l'écran sans « scr- »). Une étape dont l'élément n'est pas affiché
+   est sautée. Sélecteurs sans texte (la langue change les libellés) : id, onclick, data-grp.
+   Mémoire par appareil : localStorage gm_visites (écrans déjà vus). Jamais pendant Jarvis (__gmRobot) ;
+   attend qu'aucune fenêtre (« À faire aujourd'hui », Nouveautés…) ne soit ouverte.
+   Placement de la bulle : visitePlacer() (calcul pur, testé dans tests/metier/visite.test.js). */
+
+var VISITES={
+  portal:[
+    {sel:"#home-hero-portal", t:"Le prochain rendez-vous", d:"En haut de l'accueil : le prochain match, entraînement ou événement du club, avec l'heure et le lieu."},
+    {sel:".gs-nav", g:1, t:"Le menu", d:"Tous les outils du club, rangés par thème. Repliez une rubrique avec sa petite flèche."},
+    {sel:".dk-head-act", t:"Créer en un clic", d:"Ajoutez un événement ou une fiche d'inscription sans passer par le menu."},
+    {sel:"#gm-premiers-pas, #dk-pp", t:"Les premiers pas", d:"Les étapes pour lancer votre club. Chacune se coche toute seule quand c'est fait."},
+    {sel:"#dashboard-dirigeant", t:"Le tableau de bord", d:"Licences en attente, paiements à relancer, prochains matchs : ce qui demande votre attention."},
+    {sel:".dk-kpis", t:"Les chiffres clés", d:"Licenciés, paiements en attente, semaine, résultat : touchez un chiffre pour voir le détail."},
+    {sel:".dk-col-a .dk-card", t:"À faire", d:"Ce qui attend une action de votre part, avec le bouton pour s'en occuper."},
+    {sel:"#gm-plus-fab", g:1, t:"Le bouton +", d:"Le raccourci pour créer vite : une licence, une convocation, une dépense…"},
+    {sel:"#hdr-search-btn", g:1, t:"La recherche", d:"Retrouvez un licencié, une équipe ou un événement en tapant quelques lettres."},
+    {sel:"#bni-admin", g:1, t:"L'Espace Admin", d:"Tous les outils de gestion du club : licences, équipes, planning, comptabilité…"}
+  ],
+  admin:[
+    {sel:"#adminCards", t:"Vos modules", d:"Chaque carte ouvre un outil de gestion. Touchez-en une pour commencer."},
+    {sel:"#admin-edit-toggle", t:"Organiser", d:"Rangez les cartes dans l'ordre qui vous arrange et masquez celles dont vous ne vous servez pas."},
+    {sel:"#season-banner", t:"Les alertes", d:"Ce qui demande une action apparaît ici : stock bas, saison à préparer…"}
+  ],
+  licences:[
+    {sel:"button[onclick='showNewLicence()']", t:"Nouvelle fiche", d:"Créez la fiche d'un licencié à la main, ou envoyez un lien pour que la famille la remplisse."},
+    {sel:"button[onclick='impOuvrir()']", t:"Importer", d:"Récupérez tous vos licenciés d'un coup depuis un fichier Excel ou l'extraction FBI."},
+    {sel:"#lic-counter-box", t:"Validées et en attente", d:"Le point par catégorie : combien de licences sont validées et combien attendent encore."},
+    {sel:"#lic-impayes-toggle", t:"Les impayés", d:"Les licences pas encore réglées, à relancer par SMS ou e-mail. La validation n'attend jamais le paiement."},
+    {sel:"#licenceList", t:"Les fiches", d:"Touchez une fiche pour la compléter, la valider ou contacter la famille."}
+  ],
+  inscriptions:[
+    {sel:"button[onclick='showAddPlayer()']", t:"Ajouter un joueur", d:"Créez la fiche d'un joueur : identité, contacts et équipe."},
+    {sel:"#insc-search", t:"Rechercher", d:"Retrouvez un joueur en tapant son nom."},
+    {sel:"#playerList", t:"Les fiches joueurs", d:"Touchez une fiche pour la modifier."}
+  ],
+  equipes:[
+    {sel:"button[onclick='showAddTeam()']", t:"Créer une équipe", d:"Une équipe par catégorie : nom, catégorie, coachs et créneaux."},
+    {sel:"#teamList", t:"Vos équipes", d:"Touchez une équipe pour voir ses joueurs, son staff et les numéros de maillot."}
+  ],
+  planning:[
+    {sel:"button[onclick='showAddCreneau()']", t:"Les créneaux", d:"Les entraînements qui reviennent chaque semaine : jour, heure, salle et équipe."},
+    {sel:"button[onclick='showAddEvent()']", t:"Un événement", d:"Un match, un tournoi, un stage ou une soirée. Les familles le voient tout de suite."},
+    {sel:"#plan-view-toggle", t:"Liste ou calendrier", d:"Passez de la liste à la vue du mois entier."},
+    {sel:"#planningList .plan-type-chips", t:"Trier par type", d:"N'affichez que les matchs, les entraînements ou les tournois."}
+  ],
+  calendrier:[
+    {sel:"#caltab-semaine", par:1, t:"Trois vues", d:"Les rendez-vous de la semaine, les matchs, et le classement des championnats."},
+    {sel:"#cal-vue-mois", par:1, t:"Liste ou mois", d:"Affichez la semaine en liste ou tout le mois d'un coup d'œil."},
+    {sel:"#cal-indispo-btn button", t:"Indisponibilité", d:"Signalez vos absences. Les jours concernés sont marqués d'une barre grise dans le calendrier."},
+    {sel:"#cal-week-content", t:"Le détail", d:"Chaque rendez-vous avec l'itinéraire, la météo, la convocation et les présences."}
+  ],
+  comptabilite:[
+    {sel:"button[onclick='showAddComptaLine()']", t:"Ajouter une ligne", d:"Une recette ou une dépense : date, montant, catégorie et moyen de paiement."},
+    {sel:"button[onclick='comptaTicketNouveau()']", t:"Photo d'un ticket", d:"Prenez le ticket de caisse en photo : la dépense se remplit toute seule."},
+    {sel:"#compta-filters", t:"Les filtres", d:"Choisissez l'exercice, la période, la catégorie ou le compte."},
+    {sel:"#compta-totals", t:"Les totaux", d:"Recettes, dépenses et solde selon vos filtres, avec les graphiques, le budget et le bilan d'AG."}
+  ],
+  inventaire:[
+    {sel:"#inv-tab-buvette", par:1, t:"Buvette ou matériel", d:"Deux stocks séparés : ce qui se vend à la buvette et le matériel du club."},
+    {sel:"button[onclick='showAddInvItem()']", t:"Ajouter un article", d:"Le nom, la quantité en stock et le seuil d'alerte."},
+    {sel:"#inv-list", t:"Entrées et sorties", d:"Achat ajoute du stock, Vente en retire. Une alerte s'affiche quand il en reste peu."},
+    {sel:"#inv-btn-buvette-access", t:"Accès caisse", d:"Ouvrez la caisse de la buvette aux bénévoles, sans qu'ils aient besoin d'un compte."}
+  ],
+  sponsors:[
+    {sel:"button[onclick='showAddSponsor()']", t:"Ajouter un partenaire", d:"Un prospect ou un sponsor : contact, montant et contreparties."},
+    {sel:"#sp-tab-tous", par:1, t:"Suivre les statuts", d:"Prospects, actifs, expirés : voyez où en est chaque partenaire."},
+    {sel:"button[onclick='factOuvrir()']", t:"Factures et reçus", d:"Faites la facture d'un sponsor ou le reçu fiscal d'un mécène."}
+  ],
+  documents:[
+    {sel:"button[onclick='showAddDoc()']", t:"Ajouter un document", d:"Règlement, autorisation, formulaire : déposez un fichier pour le partager avec les familles."},
+    {sel:"#doccat-all", par:1, t:"Les catégories", d:"Filtrez les documents par type."},
+    {sel:"#docList", t:"Vos documents", d:"Touchez un document pour l'ouvrir ou le retirer."}
+  ],
+  communaute:[
+    {sel:"#dm-list", t:"Discussions privées", d:"Écrivez à une seule personne avec le bouton Nouvelle."},
+    {sel:"#channel-list", t:"Les canaux", d:"Un canal par équipe, plus Général et Événements. Les familles y reçoivent vos messages."},
+    {sel:"button[onclick='openCommSettings()']", t:"Réglages", d:"Votre pseudo, les notifications et la taille du texte des discussions."}
+  ],
+  "admin-comm":[
+    {sel:"button[onclick='showAddChannel()']", t:"Créer un canal", d:"Un canal pour une équipe ou un groupe, avec les membres de votre choix."},
+    {sel:"#admcomm-list", t:"Gérer les canaux", d:"Touchez un canal pour changer son nom, ses membres ou qui peut écrire."}
+  ],
+  parametres:[
+    {sel:"[data-grp='compte'] > button", t:"Mon compte", d:"Vos informations, votre mot de passe et vos notifications."},
+    {sel:"[data-grp='club'] > button", t:"Mon club", d:"Le logo, les couleurs, les réseaux sociaux et les QR codes du club."},
+    {sel:"[data-grp='argent'] > button", t:"Inscriptions et licences", d:"Le dossier d'inscription, les tarifs et les aides comme le Pass'Sport."},
+    {sel:"[data-grp='abonnement'] > button", t:"Abonnement", d:"Votre formule General Manager : vous pouvez la geler ou la résilier vous-même."}
+  ],
+  "pole-evenement":[
+    {sel:"button[onclick='showAddEvent()']", t:"Nouvel événement", d:"Un loto, une soirée, un stage : avec inscriptions, billets et bénévoles si besoin."},
+    {sel:"button[onclick=\"showAddEvent('tournoi')\"]", t:"Un tournoi", d:"Équipes, poules, planning des matchs et une page publique pour suivre les résultats."},
+    {sel:"#real-events-list", t:"Vos événements", d:"Touchez un événement pour le modifier ou gérer les présences."}
+  ]
+};
+
+// ── Qui, quand ───────────────────────────────────────────────────────
+function visiteAutorise(){
+  var r=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
+  if(r.indexOf("dirigeant")<0) return false;
+  var p=localStorage.getItem("asmb_profile"); if(p&&p!=="dirigeant") return false;
+  return !(window.CURRENT_CLUB&&window.CURRENT_CLUB.type==="independant");
+}
+function visiteVues(){ try{ return JSON.parse(localStorage.getItem("gm_visites")||"{}")||{}; }catch(e){ return {}; } }
+function visiteMarquer(id){ var v=visiteVues(); v[id]=1; try{ localStorage.setItem("gm_visites",JSON.stringify(v)); }catch(e){} }
+// Une fenêtre couvre l'écran (feuille, dialogue, « À faire aujourd'hui ») : on attend qu'elle se ferme.
+function visiteBloquee(){
+  var W=innerWidth, H=innerHeight;
+  return [].slice.call(document.body.children).some(function(n){
+    if(n.id==="gm-visite"||n.tagName==="SCRIPT") return false;
+    var s=getComputedStyle(n); if(s.position!=="fixed"||s.display==="none"||s.visibility==="hidden") return false;
+    var r=n.getBoundingClientRect(); return r.width>=W*0.8&&r.height>=H*0.55;
+  });
+}
+
+var VISITE_ECRAN="", VISITE_MINUTEUR=null, VISITE=null;
+// Appelé par showScr (js/03-nav-portal.js) à chaque changement d'écran.
+function visiteEcran(id){
+  VISITE_ECRAN=id;
+  var b=document.getElementById("hdr-aide-btn");
+  var ok=!!VISITES[id]&&visiteAutorise();
+  if(b) b.style.display=ok?"flex":"none";
+  clearTimeout(VISITE_MINUTEUR);
+  if(VISITE&&VISITE.id!==id) visiteFermer();
+  if(!ok||window.__gmRobot||visiteVues()[id]) return;
+  // Après la fenêtre « À faire aujourd'hui » (RJ_DELAI, js/09e) ; puis l'écran doit rester libre 2 vérifications de suite.
+  var d=Math.max(1300,((typeof RJ_DELAI==="number")?RJ_DELAI:0)+700);
+  VISITE_MINUTEUR=setTimeout(function(){ visiteAuto(id,0,0); },d);
+}
+function visiteAuto(id,n,calme){
+  if(VISITE_ECRAN!==id||VISITE||visiteVues()[id]) return;
+  if(visiteBloquee()) calme=0; else calme++;
+  if(calme<2){ if(n<60) VISITE_MINUTEUR=setTimeout(function(){ visiteAuto(id,n+1,calme); },1200); return; }
+  visiteLancer(id,true);
+}
+
+// ── Trouver les éléments ─────────────────────────────────────────────
+function visiteVisible(el){
+  if(!el) return false;
+  var r=el.getBoundingClientRect(); if(r.width<4||r.height<4) return false;
+  var s=getComputedStyle(el); if(s.visibility==="hidden"||parseFloat(s.opacity)===0) return false;
+  return el.offsetParent!==null||s.position==="fixed";
+}
+function visiteElement(id,e){
+  var zone=e.g?document:document.getElementById("scr-"+id); if(!zone) return null;
+  var l=zone.querySelectorAll(e.sel);
+  for(var i=0;i<l.length;i++){ var el=e.par?l[i].parentElement:l[i]; if(visiteVisible(el)) return el; }
+  return null;
+}
+
+// ── Placement de la bulle (calcul pur) ───────────────────────────────
+// c = zone éclairée {x,y,w,h}, b = taille de la bulle {w,h}, v = écran {w,h}, haut = hauteur réservée en haut (en-tête).
+// Rend {x,y,cote:"bas"|"haut"|"", fl} : la bulle sous la zone si elle tient, sinon au-dessus, sinon du côté le plus grand ;
+// centrée sur la zone, jamais hors de l'écran ; fl = position de la flèche dans la bulle (pointe sur le centre de la zone).
+function visitePlacer(c,b,v,haut){
+  var M=12, G=14, H0=Math.max(M,haut||0);
+  var bas=v.h-M-(c.y+c.h), dessus=c.y-H0, cote;
+  if(bas>=b.h+G) cote="bas"; else if(dessus>=b.h+G) cote="haut"; else cote=bas>=dessus?"bas":"haut";
+  var y=cote==="bas"?c.y+c.h+G:c.y-G-b.h;
+  y=Math.max(H0,Math.min(y,v.h-M-b.h));
+  var x=c.x+c.w/2-b.w/2; x=Math.max(M,Math.min(x,v.w-M-b.w));
+  var fl=Math.max(22,Math.min(c.x+c.w/2-x,b.w-22));
+  var recouvre=y<c.y+c.h&&y+b.h>c.y;
+  return {x:Math.round(x),y:Math.round(y),cote:recouvre?"":cote,fl:Math.round(fl)};
+}
+// Bas de l'en-tête et haut de la barre du bas (px d'écran) : la zone éclairée et le défilement les évitent.
+function visiteBords(){
+  var z=(typeof gmZoom==="function")?gmZoom():1, h=0, b=innerHeight/z;
+  var hd=document.querySelector(".hdr"); if(hd&&hd.offsetParent!==null){ var r=hd.getBoundingClientRect(); if(r.height&&r.top<=1) h=r.bottom/z; }
+  var nv=document.getElementById("bnav-main"); if(nv&&nv.offsetParent!==null){ var q=nv.getBoundingClientRect(); if(q.height&&q.top/z>b*0.6) b=q.top/z; }
+  return {haut:h,bas:b};
+}
+// Zone éclairée : la partie visible de l'élément, au plus 40 % de l'écran (une longue liste → son début).
+function visiteZone(el,glob){
+  var z=(typeof gmZoom==="function")?gmZoom():1, r=el.getBoundingClientRect(), bd=glob?{haut:0,bas:innerHeight/z}:visiteBords();
+  var vw=innerWidth/z, vh=innerHeight/z, P=6;
+  var top=Math.max(r.top/z,bd.haut+2,4), bot=Math.min(r.bottom/z,bd.bas-2,vh-4), x=Math.max(r.left/z,4), x2=Math.min(r.right/z,vw-4);
+  if(bot-top>vh*0.4) bot=top+vh*0.4;
+  var gx=Math.max(x-P,3), dx=Math.min(x2+P,vw-3);
+  return {x:gx,y:top-P,w:dx-gx,h:bot-top+2*P,vw:vw,vh:vh};
+}
+
+// ── Affichage ────────────────────────────────────────────────────────
+function visiteLancer(id,auto){
+  id=id||VISITE_ECRAN;
+  if(!VISITES[id]) return;
+  var etapes=VISITES[id].filter(function(e){ return !!visiteElement(id,e); });
+  if(!etapes.length){ if(!auto&&typeof showToast==="function") showToast("Rien à montrer sur cet écran pour l'instant"); return; }
+  visiteFermer();
+  visiteMarquer(id);
+  var ov=document.createElement("div"); ov.id="gm-visite"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true"); ov.setAttribute("aria-labelledby","gv-tit");
+  ov.innerHTML='<div class="gv-spot"></div><div class="gv-bulle"><div class="gv-fleche"></div>'+
+    '<div class="gv-tete"><div class="gv-pts"></div><button type="button" class="gv-passer">Passer</button></div>'+
+    '<div class="gv-tit" id="gv-tit"></div><div class="gv-txt"></div>'+
+    '<div class="gv-btns"><button type="button" class="gv-prec">Précédent</button><button type="button" class="gv-suiv">Suivant</button></div></div>';
+  document.body.appendChild(ov);
+  VISITE={id:id,etapes:etapes,i:0,ov:ov};
+  ov.querySelector(".gv-passer").onclick=visiteFermer;
+  ov.querySelector(".gv-prec").onclick=function(){ visiteAller(VISITE.i-1); };
+  ov.querySelector(".gv-suiv").onclick=function(){ if(VISITE.i>=VISITE.etapes.length-1) visiteFermer(); else visiteAller(VISITE.i+1); };
+  addEventListener("resize",visiteReplacer); addEventListener("keydown",visiteClavier,true);
+  visiteAller(0);
+}
+function visiteClavier(ev){
+  if(!VISITE) return;
+  if(ev.key==="Escape"){ ev.preventDefault(); visiteFermer(); }
+  else if(ev.key==="ArrowRight"){ ev.preventDefault(); VISITE.ov.querySelector(".gv-suiv").click(); }
+  else if(ev.key==="ArrowLeft"&&VISITE.i>0){ ev.preventDefault(); visiteAller(VISITE.i-1); }
+}
+function visiteAller(i){
+  var V=VISITE; if(!V||i<0||i>=V.etapes.length) return;
+  V.i=i;
+  var e=V.etapes[i], el=visiteElement(V.id,e), ov=V.ov, n=V.etapes.length;
+  ov.querySelector(".gv-tit").textContent=e.t;
+  ov.querySelector(".gv-txt").textContent=e.d;
+  ov.querySelector(".gv-pts").innerHTML=V.etapes.map(function(_,k){ return '<span class="'+(k===i?"on":"")+'"></span>'; }).join("");
+  ov.querySelector(".gv-prec").style.display=i?"":"none";
+  ov.querySelector(".gv-suiv").textContent=i===n-1?"Terminé":"Suivant";
+  ov.classList.add("gv-bouge");
+  if(el&&!e.g){
+    var r=el.getBoundingClientRect(), z=(typeof gmZoom==="function")?gmZoom():1, bd=visiteBords();
+    el.style.scrollMarginTop=(bd.haut+14)+"px"; el.style.scrollMarginBottom=(innerHeight/z-bd.bas+14)+"px";
+    el.scrollIntoView({block:(r.height/z>(bd.bas-bd.haut)*0.5)?"start":"center",inline:"nearest"});
+    el.style.scrollMarginTop=""; el.style.scrollMarginBottom="";
+  }
+  // On place après le défilement (deux images), puis une seconde fois quand tout est posé.
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ visiteReplacer(); ov.classList.remove("gv-bouge"); setTimeout(visiteReplacer,260); }); });
+  setTimeout(function(){ var s=ov.querySelector(".gv-suiv"); if(s&&VISITE===V) try{ s.focus({preventScroll:true}); }catch(x){} },60);
+}
+function visiteReplacer(){
+  var V=VISITE; if(!V) return;
+  var e=V.etapes[V.i], el=visiteElement(V.id,e);
+  if(!el) return;
+  var c=visiteZone(el,e.g), sp=V.ov.querySelector(".gv-spot"), bu=V.ov.querySelector(".gv-bulle"), fl=V.ov.querySelector(".gv-fleche");
+  sp.style.left=c.x+"px"; sp.style.top=c.y+"px"; sp.style.width=c.w+"px"; sp.style.height=c.h+"px";
+  sp.style.borderRadius=Math.min(16,c.h/2)+"px";
+  var w=Math.min(330,c.vw-24); bu.style.width=w+"px";
+  var haut=visiteBords().haut+8;
+  if(c.y<haut) haut=0; // l'élément est lui-même dans l'en-tête
+  var p=visitePlacer(c,{w:w,h:bu.offsetHeight},{w:c.vw,h:c.vh},haut);
+  bu.style.left=p.x+"px"; bu.style.top=p.y+"px";
+  fl.className="gv-fleche"+(p.cote?" gv-"+p.cote:""); fl.style.left=(p.fl-8)+"px";
+}
+function visiteFermer(){
+  if(!VISITE) return;
+  removeEventListener("resize",visiteReplacer); removeEventListener("keydown",visiteClavier,true);
+  var ov=VISITE.ov; VISITE=null;
+  ov.classList.add("gv-fin"); setTimeout(function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); },180);
+}
+// Pour Jarvis : la bulle est-elle dans l'écran, à côté de la zone éclairée (sans la couvrir), flèche dessus ?
+function visiteVerifier(){
+  var V=VISITE; if(!V) return "aucune visite ouverte";
+  var z=(typeof gmZoom==="function")?gmZoom():1, vw=innerWidth/z, vh=innerHeight/z;
+  var b=V.ov.querySelector(".gv-bulle").getBoundingClientRect(), s=V.ov.querySelector(".gv-spot").getBoundingClientRect();
+  var B={l:b.left/z,t:b.top/z,r:b.right/z,b:b.bottom/z}, S={l:s.left/z,t:s.top/z,r:s.right/z,b:s.bottom/z};
+  var e=V.etapes[V.i], qui="étape "+(V.i+1)+" « "+e.t+" »";
+  if(B.l<2||B.t<2||B.r>vw-2||B.b>vh-2) return qui+" : bulle hors de l'écran";
+  var cote=V.ov.querySelector(".gv-fleche").className;
+  if(/gv-(bas|haut)/.test(cote)){
+    if(B.t<S.b-1&&B.b>S.t+1) return qui+" : la bulle cache l'élément montré";
+    var cx=(S.l+S.r)/2, f=V.ov.querySelector(".gv-fleche").getBoundingClientRect(), fx=(f.left+f.right)/2/z;
+    if(Math.abs(fx-Math.max(B.l+22,Math.min(cx,B.r-22)))>3) return qui+" : la flèche ne pointe pas sur l'élément";
+  }
+  return "";
+}

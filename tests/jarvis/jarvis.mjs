@@ -164,6 +164,39 @@ async function action(page, journal, ou, code, arg) {
   await fermer(page);
 }
 
+// Visite guidée (js/09g-visite.js) : sur chaque écran du dirigeant, chaque bulle doit tenir dans l'écran,
+// à côté de l'élément montré (sans le cacher), flèche pointée dessus.
+const VISITE_OUVRIR = {
+  portal: () => { window.stack = ["portal"]; window.navTo("portal"); }, admin: () => { window.stack = ["portal"]; window.navTo("admin"); },
+  calendrier: () => { window.stack = ["portal"]; window.openCalendrier(); }, communaute: () => { window.stack = ["portal"]; window.navTo("communaute"); },
+  parametres: () => { window.stack = ["portal"]; window.openParametres(); }, "pole-evenement": () => { window.stack = ["portal"]; window.openPole("evenement"); },
+  "admin-comm": () => { window.stack = ["admin"]; window.openAdminModule("communaute"); },
+};
+async function visites(page, journal, ou, libTaille) {
+  const ecrans = await page.evaluate(() => Object.keys(window.VISITES || {}));
+  if (!ecrans.length) { await echec(page, ou, "visite guidée absente"); return; }
+  let vues = 0;
+  for (const id of ecrans) {
+    if (libTaille === "ordinateur" && (id === "admin" || id === "admin-comm")) continue; // pas d'Espace Admin sur ordinateur (menu latéral)
+    const ouvrir = VISITE_OUVRIR[id] ? VISITE_OUVRIR[id].toString() : `() => { window.stack = ["admin"]; window.openAdminModule(${JSON.stringify(id)}); }`;
+    await page.evaluate((f) => { (0, eval)("(" + f + ")")(); }, ouvrir).catch(() => {});
+    await page.waitForTimeout(500);
+    const n = await page.evaluate((k) => { window.visiteLancer(k); return window.VISITE ? window.VISITE.etapes.length : 0; }, id);
+    if (!n) { notes.push(ou + " : visite « " + id + " » sans élément à montrer"); continue; }
+    for (let i = 0; i < n; i++) {
+      await page.waitForTimeout(450);
+      const pb = await page.evaluate(() => window.visiteVerifier());
+      if (pb) await echec(page, ou + " › visite " + id, pb);
+      await page.evaluate(() => { const b = document.querySelector("#gm-visite .gv-suiv"); if (b) b.click(); });
+      vues++;
+    }
+    await page.waitForTimeout(250);
+    if (await page.evaluate(() => !!window.VISITE)) await echec(page, ou + " › visite " + id, "« Terminé » ne ferme pas la visite");
+  }
+  nVerifs += vues;
+  for (const e of journal.erreurs.splice(0)) await echec(page, ou + " › visite guidée", "erreur « " + e + " »");
+}
+
 async function profil(navigateur, base, nom, taille, libTaille) {
   const ou = nom + " (" + libTaille + ")";
   console.log("• " + ou);
@@ -196,6 +229,7 @@ async function profil(navigateur, base, nom, taille, libTaille) {
         await action(page, journal, ou + " › paramètres", () => { window.stack = ["portal"]; window.openParametres(); });
       }
     }
+    if (nom === "dirigeant") await visites(page, journal, ou, libTaille);
     // Fenêtres du jour : « À faire aujourd'hui » (dirigeant), « Match demain » (parent).
     await action(page, journal, ou + " › fenêtre du jour", () => {
       const p = localStorage.getItem("asmb_profile");

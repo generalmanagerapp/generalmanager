@@ -26,6 +26,8 @@ peu d'explications, et on **présente l'idée avant de coder** les fonctionnalit
    tests métier → Jarvis → GitHub Pages) : s'il échoue, le site n'est pas publié ; captures dans
    l'artefact « captures-jarvis ». Un nouvel écran ou module = l'ajouter au parcours de Jarvis s'il
    n'est pas atteint par la barre du bas, `ADMIN_MODULES` ou `GM_DESK_ITEMS`.
+   Nouvel écran du dirigeant = lui donner sa visite guidée dans `VISITES` (js/09g-visite.js, sélecteurs sans texte,
+   textes traduits) ; Jarvis vérifie que chaque bulle tient dans l'écran et pointe sur son élément.
 
 ## Traductions (à chaque mise à jour)
 

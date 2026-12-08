@@ -934,3 +934,29 @@ html[dir="rtl"] .gm-undo-barre{transform-origin:right center}
 [data-theme="dark"] [style*="color:#8E44AD" i]:not([style*="background:#fff" i]){color:#d2a0ea!important}
 [data-theme="dark"] [style*="color:#C0392B" i]:not([style*="background:#fff" i]){color:#f08a7e!important}
 [data-theme="dark"] .status-badge{filter:brightness(1.45)}
+/* Visite guidée (js/09g-visite.js) : zone éclairée + bulle centrée dessus avec sa flèche */
+#gm-visite{position:fixed;inset:0;z-index:10050;animation:gvIn .2s ease-out}
+#gm-visite.gv-fin{opacity:0;transition:opacity .18s}
+@keyframes gvIn{from{opacity:0}to{opacity:1}}
+#gm-visite .gv-spot{position:absolute;border:2px solid #fff;box-shadow:0 0 0 200vmax rgba(8,8,18,.62);pointer-events:none;transition:left .28s cubic-bezier(.2,.8,.2,1),top .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1),height .28s cubic-bezier(.2,.8,.2,1),border-radius .28s}
+#gm-visite .gv-bulle{position:absolute;box-sizing:border-box;background:var(--card);color:var(--txt);border-radius:18px;padding:14px 16px 14px;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:left .28s cubic-bezier(.2,.8,.2,1),top .28s cubic-bezier(.2,.8,.2,1),opacity .15s}
+#gm-visite.gv-bouge .gv-bulle{opacity:.0}
+#gm-visite .gv-fleche{position:absolute;width:16px;height:16px;background:inherit;transform:rotate(45deg);display:none;border-radius:3px}
+#gm-visite .gv-fleche.gv-bas{display:block;top:-7px}
+#gm-visite .gv-fleche.gv-haut{display:block;bottom:-7px}
+#gm-visite .gv-tete{position:relative;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#gm-visite .gv-pts{display:flex;gap:5px}
+#gm-visite .gv-pts span{width:6px;height:6px;border-radius:3px;background:var(--bdr);transition:width .2s}
+#gm-visite .gv-pts span.on{width:18px;background:var(--dkg)}
+#gm-visite .gv-passer{background:none;border:none;color:var(--mut);font-size:12px;font-weight:700;cursor:pointer;padding:4px 0}
+#gm-visite .gv-tit{position:relative;font-size:16px;font-weight:800;margin-bottom:4px}
+#gm-visite .gv-txt{position:relative;font-size:13.5px;line-height:1.5;color:var(--txt2)}
+#gm-visite .gv-btns{position:relative;display:flex;gap:8px;margin-top:12px}
+#gm-visite .gv-btns button{flex:1;padding:11px;border-radius:14px;border:none;font-size:13px;font-weight:800;cursor:pointer}
+#gm-visite .gv-prec{background:var(--bg);color:var(--txt2)}
+#gm-visite .gv-suiv{background:var(--dkg);color:#fff}
+[data-visual-theme="bento"] #gm-visite .gv-bulle{background:#2a1f5c}
+[data-visual-theme="epure"] #gm-visite .gv-bulle,[data-visual-theme="feuille"] #gm-visite .gv-bulle{border:1.5px solid var(--txt)}
+html.gm-club-clair #gm-visite .gv-suiv{color:#fff}
+#gm-visite button:focus{outline:none}
+#gm-visite button:focus-visible{outline:2px solid var(--dkg);outline-offset:2px}
