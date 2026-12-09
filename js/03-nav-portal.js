@@ -295,6 +295,10 @@ function applyClubColor(){
     var fond=c && typeof clubFondClair==="function" ? clubFondClair() : null;
     document.documentElement.classList.toggle("gm-club-clair",!!fond);
     if(fond) document.documentElement.style.setProperty("--club-fond",fond); else document.documentElement.style.removeProperty("--club-fond");
+    // Texte secondaire (sous-titres) sur le fond du club : le gris ardoise si il reste lisible (blanc, couleurs très claires), sinon l'encre foncée (vert, jaune, orange…).
+    var sub2="#5b6578";
+    if(fond && typeof gmLuminance==="function"){ var lf=gmLuminance(fond), ls=gmLuminance("#5b6578"); if((Math.max(lf,ls)+0.05)/(Math.min(lf,ls)+0.05)<4.5) sub2="#14141f"; }
+    if(fond) document.documentElement.style.setProperty("--club-sub",sub2); else document.documentElement.style.removeProperty("--club-sub");
     // Version teintée pour les thèmes ordinateur sombres (même idée que le mode sombre des thèmes).
     if(c) document.documentElement.style.setProperty("--club-dk",gmMix(c,0.3)); else document.documentElement.style.removeProperty("--club-dk");
     if(!c){ if(old) old.remove(); return; }

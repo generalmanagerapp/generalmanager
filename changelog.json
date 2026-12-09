@@ -1,5 +1,20 @@
 [
  {
+  "v": "1796843301",
+  "semver": "1.47.1",
+  "titre": "Sous-titres lisibles sur la couleur du club",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent"
+    ],
+    "texte": "Quand la couleur du club est vive (vert, jaune, orange…), les sous-titres de l'en-tête et du bandeau (ex. « Responsables ») étaient gris sur couleur, presque invisibles : ils passent en texte foncé quand le gris ne se lit pas."
+   }
+  ]
+ },
+ {
   "v": "1796760817",
   "semver": "1.47.0",
   "titre": "Visite guidée pour les parents",
