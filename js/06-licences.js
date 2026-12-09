@@ -229,6 +229,29 @@ function creerAccesParentDepuisLicence(code){
     showInviteResult(code2,"parent",(typeof clubLabel==="function"?clubLabel(""):""));
   }).catch(function(e){ askAlert(e&&e.message?e.message:"Erreur : "+((e&&e.code)||e)); });
 }
+// Joueur majeur : le dirigeant ouvre un compte au joueur lui-même (invitation « majeur », règles Firestore).
+function playerIdDeLicence(lic){
+  var f=lic&&lic.fiche; if(!f) return null;
+  var p=((typeof getPlayers==="function")?getPlayers():[]).find(function(x){ return normNomPrenom(x.prenom)===normNomPrenom(f.prenom)&&normNomPrenom(x.nom)===normNomPrenom(f.nom); });
+  return p?String(p.id):null;
+}
+function creerAccesJoueurMajeur(code){
+  var lic=getLicences().find(function(l){return l.code===code;});
+  if(!lic||!lic.fiche){ askAlert("Fiche introuvable."); return; }
+  if(ficheAge(lic.fiche.naissance)<18){ askAlert("Ce joueur est mineur : l'accès passe par son parent."); return; }
+  var pid=playerIdDeLicence(lic);
+  if(!pid){ askAlert("Fiche joueur introuvable : validez d'abord la licence."); return; }
+  if(!window.fbSetDoc||!window.CURRENT_CLUB_ID){ askAlert("Connexion en cours, réessayez."); return; }
+  var code2=genSecureCode(3,4);
+  window.fbSetDoc(window.fbDoc(window.fbDb,"club_invites",code2),{
+    clubId:window.CURRENT_CLUB_ID, clubName:(typeof clubLabel==="function"?clubLabel(""):""),
+    role:"joueur", majeur:true, playerId:pid, usedBy:null,
+    createdBy:window.ASMB_USER.uid, createdAt:window.fbServerTimestamp(),
+    expiresAt:new Date(Date.now()+7*86400000)
+  }).then(function(){
+    showInviteResult(code2,"joueur",(typeof clubLabel==="function"?clubLabel(""):""));
+  }).catch(function(e){ askAlert("Erreur : "+((e&&e.code)||e)); });
+}
 // Cree l'invitation parent d'une licence validee ; renvoie le code (promesse).
 function creerInvitationParent(lic){
   if(!lic||!lic.fiche) return Promise.reject(new Error("Fiche introuvable."));
@@ -710,6 +733,11 @@ function renderLicenceDetail(lic){
   if(lic.statut==="validee"){
     if(lic.accesEnvoyeLe) actions+='<div style="font-size:11px;color:var(--grn);font-weight:700;text-align:center;margin-top:10px">✓ Accès famille envoyé le '+new Date(lic.accesEnvoyeLe).toLocaleDateString("fr-FR")+'</div>';
     actions+='<button onclick="proposerAccesFamille(getLicences().find(function(l){return l.code===\''+gmJs(lic.code)+'\';}),true)" style="width:100%;padding:11px;border-radius:var(--rx);background:rgba(39,142,84,.12);color:var(--grn);font-size:12px;font-weight:700;border:none;cursor:pointer;margin-top:8px">'+(lic.accesEnvoyeLe?"Renvoyer l'accès à la famille":"Envoyer l'accès à la famille")+'</button>';
+    // Joueur majeur (18 ans et plus) : son propre compte, sans parent (dirigeant seul).
+    if(lic.fiche&&lic.fiche.naissance&&ficheAge(lic.fiche.naissance)>=18&&((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")>=0){
+      actions+='<button onclick="creerAccesJoueurMajeur(\''+gmJs(lic.code)+'\')" style="width:100%;padding:11px;border-radius:var(--rx);background:rgba(26,46,90,.1);color:#1A2E5A;font-size:12px;font-weight:700;border:none;cursor:pointer;margin-top:8px">Accès joueur majeur (son propre compte)</button>'
+        +'<div style="font-size:10.5px;color:var(--mut);line-height:1.45;margin-top:4px">Un joueur de 18 ans et plus crée son compte lui-même, sans parent : il écrit partout dans la Communauté, comme un adulte.</div>';
+    }
   }
 
   el.innerHTML=

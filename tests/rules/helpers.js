@@ -66,6 +66,9 @@ export async function seed() {
     await set("users/parentA", { clubId: "A", roles: ["parent"], phone: "0611111111" });
     await set("users/parent2A", { clubId: "A", roles: ["parent"], phone: "0622222222" });
     await set("users/joueurA", { clubId: "A", roles: ["joueur"], linkedPlayerIds: ["p1"] });
+    // Joueur majeur (compte ouvert par le dirigeant, majeur:true) : droits d'un adulte dans la Communauté.
+    await set("users/joueurMajeurA", { clubId: "A", roles: ["joueur"], majeur: true, linkedPlayerIds: ["p1"] });
+    await set("club_invites/INVMAJ", { clubId: "A", role: "joueur", majeur: true, playerId: "p1", usedBy: null, expiresAt: futur(), createdBy: "dirA" });
     await set("users/tresorierA", { clubId: "A", roles: ["bureau"], permissions: { comptabilite: true } });
     await set("users/parentPermA", { clubId: "A", roles: ["parent"], permissions: { comptabilite: true } });
     await set("users/dirB", { clubId: "B", roles: ["dirigeant"] });

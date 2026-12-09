@@ -151,7 +151,7 @@ var VISITES_JOUEUR={
   joueur:[
     {sel:"#joueur-content > div:first-child", t:"Ton espace", d:"Ton nom et ton équipe. Ici, tu vois ce qui t'attend aujourd'hui."},
     {sel:"button[onclick^='repRepondre']", par:1, t:"Présent ou absent", d:"Réponds avant l'entraînement ou le match : ton coach le voit tout de suite."},
-    {sel:"#bni-j-communaute", g:1, t:"Communauté", d:"Le canal de ton équipe : tu peux y écrire. Ailleurs, tu réagis avec un emoji."},
+    {sel:"#bni-j-communaute", g:1, t:"Communauté", d:"Les discussions de ton équipe et du club."},
     {sel:"#bni-j-params", g:1, t:"Paramètres", d:"Ta langue, la taille du texte et ta déconnexion."}
   ],
   communaute:VISITES.communaute

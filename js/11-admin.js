@@ -873,6 +873,22 @@ function renderAccesList(list,users,phoneToName){
       canBtn.addEventListener("click",function(e){ e.stopPropagation(); benevCanauxModifier(u._uid,u.canaux||[],function(ids){ u.canaux=ids; }); });
       card.appendChild(canBtn);
     }
+    // Compte joueur : le dirigeant le passe en « majeur » (droits d'un adulte) ou le remet mineur.
+    if((u.roles||[]).length===1&&u.roles[0]==="joueur"){
+      var majBtn=document.createElement("button"); majBtn.type="button";
+      function paintMaj(){ majBtn.textContent=u.majeur===true?"Joueur majeur (droits d'adulte) : retirer":"Passer en joueur majeur (18 ans et plus)"; }
+      paintMaj();
+      majBtn.style.cssText="width:100%;min-height:44px;margin-bottom:10px;border-radius:var(--rx);border:1.5px solid var(--bdr);background:var(--card);color:var(--txt);font:inherit;font-weight:800;cursor:pointer";
+      majBtn.addEventListener("click",function(e){
+        e.stopPropagation();
+        var vers=u.majeur!==true;
+        askConfirm(vers?"Passer ce compte en joueur majeur ? Il pourra écrire partout dans la Communauté, comme un adulte.":"Remettre ce compte en joueur mineur ? Il n'écrira plus que dans le canal de son équipe.",{confirmText:vers?"Passer en majeur":"Remettre mineur"}).then(function(ok){
+          if(!ok) return;
+          window.fbUpdateDoc(window.fbDoc(window.fbDb,"users",u._uid),{majeur:vers}).then(function(){ u.majeur=vers; paintMaj(); showToast(vers?"Compte passé en joueur majeur.":"Compte remis en joueur mineur."); }).catch(function(er){ askAlert("Erreur : "+((er&&er.code)||er)); });
+        });
+      });
+      card.appendChild(majBtn);
+    }
     // ── Bloc "Accès bureau" : regroupe titre + permissions + suggestion.
     // Réservé aux comptes coach et/ou "bureau" — jamais à un simple parent,
     // qui a son propre espace restreint (voir aussi hasModulePermission et

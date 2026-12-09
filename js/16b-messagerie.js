@@ -718,7 +718,7 @@ function chatForward(msgId){
 
 // ═══ DISCUSSIONS PRIVÉES ═══════════════════════════════════════════
 // Ouvertes par le staff (dirigeant, coach) avec un adulte du club. Jamais
-// avec un compte joueur : pas de discussion privée adulte ↔ mineur.
+// avec un compte joueur mineur : pas de discussion privée adulte ↔ mineur (un joueur majeur est un adulte).
 var dmUnsub=null;
 function dmOtherLabel(dm){
   var me=myUid();
@@ -888,9 +888,9 @@ function dmStartPicker(){
     snap.forEach(function(d){
       var u=d.data()||{}; if(gmUidDoc(d)===me) return;
       var roles=u.roles||[];
-      if(roles.indexOf("joueur")>=0) return;
+      if(roles.indexOf("joueur")>=0 && u.majeur!==true) return; // compte enfant : jamais ; joueur majeur : oui
       var label=(typeof compteNom==="function"&&compteNom(u))||names[String(u.phone||"").replace(/\s+/g,"")]||u.email||u.phone||"Compte";
-      var role=roles.indexOf("dirigeant")>=0?"Dirigeant":roles.indexOf("coach")>=0?"Coach":roles.indexOf("bureau")>=0?"Bureau":"Parent";
+      var role=roles.indexOf("dirigeant")>=0?"Dirigeant":roles.indexOf("coach")>=0?"Coach":roles.indexOf("bureau")>=0?"Bureau":roles.indexOf("joueur")>=0?"Joueur":"Parent";
       list.push({uid:gmUidDoc(d),label:label,role:role});
     });
     list.sort(function(a,b){ return a.label.localeCompare(b.label); });
@@ -901,7 +901,7 @@ function dmStartPicker(){
       h+='<button type="button" data-p="'+i+'" data-q="'+authEsc((p.label+" "+p.role).toLowerCase())+'" style="display:flex;justify-content:space-between;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bdr);background:none;padding:12px 4px;min-height:44px;font-size:14px;color:var(--txt);cursor:pointer"><span>'+authEsc(p.label)+'</span><span style="font-size:11px;color:var(--mut)">'+authEsc(p.role)+'</span></button>';
     });
     if(!list.length) h+='<div style="font-size:12px;color:var(--mut);padding:10px 0">Aucun compte dans le club.</div>';
-    h+='</div><div style="font-size:10.5px;color:var(--mut);margin-top:10px">Les comptes joueurs ne sont pas proposés : pas de discussion privée avec un mineur.</div>'+
+    h+='</div><div style="font-size:10.5px;color:var(--mut);margin-top:10px">Les comptes joueurs mineurs ne sont pas proposés : pas de discussion privée avec un mineur.</div>'+
       '<button type="button" onclick="chatCloseMenu()" style="margin-top:12px;width:100%;min-height:44px;border:0;border-radius:12px;background:var(--bdr);color:var(--txt);font-weight:800;cursor:pointer">Annuler</button>';
     s.innerHTML=h;
     document.getElementById("dm-search").addEventListener("input",function(){

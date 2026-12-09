@@ -497,6 +497,29 @@ describe("Invitations", () => {
     await assertSucceeds(setDoc(doc(db, "club_invites/J1"), { ...base, playerId: "p1" }));
     await assertFails(setDoc(doc(db, "club_invites/J2"), { ...base, playerId: "p2" }));
   });
+  it("joueur majeur : seul le dirigeant ouvre son compte ; un parent ne peut pas poser majeur:true", async () => {
+    const base = { clubId: "A", role: "joueur", majeur: true, playerId: "p1", usedBy: null, expiresAt: futur() };
+    await assertSucceeds(setDoc(doc(await as("dirA"), "club_invites/MAJ1"), { ...base, createdBy: "dirA" }));
+    await assertFails(setDoc(doc(await as("parentA"), "club_invites/MAJ2"), { ...base, createdBy: "parentA" }));
+    await assertFails(setDoc(doc(await as("coachA"), "club_invites/MAJ3"), { ...base, createdBy: "coachA" }));
+    await assertFails(setDoc(doc(await as("dirB"), "club_invites/MAJ4"), { ...base, clubId: "A", createdBy: "dirB" }));
+  });
+  it("le compte joueur majeur reprend le champ de l'invitation, et personne ne se le donne", async () => {
+    const creer = async (uid, code, plus) => {
+      const db = await as(uid);
+      const b = writeBatch(db);
+      b.set(doc(db, `users/${uid}`), { clubId: "A", roles: ["joueur"], inviteCode: code, linkedPlayerIds: ["p1"], ...plus });
+      b.update(doc(db, `club_invites/${code}`), { usedBy: uid, usedAt: Timestamp.now() });
+      return b.commit();
+    };
+    await assertFails(creer("malin1", "INVMAJ", {}));                      // invitation majeure : le champ doit être posé
+    await assertSucceeds(creer("adulte1", "INVMAJ", { majeur: true }));
+    await assertFails(creer("malin2", "INVMAJ", { majeur: false }));
+  });
+  it("un compte enfant ne peut pas se passer en majeur ; le dirigeant le peut", async () => {
+    await assertFails(updateDoc(doc(await as("joueurA"), "users/joueurA"), { majeur: true }));
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "users/joueurA"), { majeur: true }));
+  });
 });
 
 describe("Stats de match", () => {
@@ -1708,6 +1731,9 @@ describe("Joueur mineur (compte enfant) dans la Communauté", () => {
   });
   it("un parent écrit toujours dans le Général", async () => {
     await assertSucceeds(addDoc(collection(await as("parentA"), "clubs/A/channels/general/messages"), msg("parentA")));
+  });
+  it("joueur majeur : écrit dans le Général comme un adulte", async () => {
+    await assertSucceeds(addDoc(collection(await as("joueurMajeurA"), "clubs/A/channels/general/messages"), msg("joueurMajeurA")));
   });
 });
 

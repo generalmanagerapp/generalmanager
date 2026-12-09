@@ -224,6 +224,8 @@ service cloud.firestore {
         // sur l'invitation elle-même (grantedPermissions), jamais autre chose.
         && request.resource.data.get('permissions', {}) == get(invitePath(request.resource.data.inviteCode)).data.get('grantedPermissions', {})
         && request.resource.data.get('titre', null) == null
+        // Compte joueur majeur : le champ vient de l'invitation (posée par le dirigeant), jamais du compte.
+        && request.resource.data.get('majeur', false) == get(invitePath(request.resource.data.inviteCode)).data.get('majeur', false)
         // Canaux de la Communauté ouverts à un bénévole : ceux que le dirigeant a posés sur l'invitation, jamais d'autres.
         && request.resource.data.get('canaux', []) == get(invitePath(request.resource.data.inviteCode)).data.get('canauxIds', [])
         // Le numero rattache le compte aux enfants (rattachements/{tel}) : c'est
@@ -263,7 +265,7 @@ service cloud.firestore {
       // rattachement unique du compte bootstrap (clubId absent -> club d'origine)
       // est autorisé, exactement ce que fait applyAuthedUser() au premier login.
       // Tout autre club se rejoint via une invitation (branche b ci-dessus).
-      allow update: if (signedIn() && request.auth.uid == uid && !changes(['roles','clubId','inviteCode','linkedPlayerIds','linkedTeamIds','permissions','titre','phone','copie','copieDe','canaux']))
+      allow update: if (signedIn() && request.auth.uid == uid && !changes(['roles','clubId','inviteCode','linkedPlayerIds','linkedTeamIds','permissions','titre','phone','copie','copieDe','canaux','majeur']))
         // Un dirigeant ne quitte SON rôle que si un autre dirigeant du club est déjà en place (remplacePar).
         // Copie d'un compte (users/{uid}__{clubId}, personne qui a plusieurs clubs) : le dirigeant de ce
         // club y change les accès comme sur une fiche normale, jamais les marques de copie.
@@ -410,7 +412,14 @@ service cloud.firestore {
             // Un parent ouvre l'acces de SON enfant. C'est le club qui dit lesquels
             // sont les siens, via le rattachement : le compte ne peut pas se
             // l'attribuer lui-meme, et ne peut donc pas viser l'enfant d'un autre.
+            // Joueur MAJEUR : le dirigeant seul ouvre son compte (champ majeur:true sur l'invitation),
+            // sans passer par un parent. Il vise une fiche joueur précise.
+            || (dirigeant(request.resource.data.clubId)
+                && request.resource.data.role == 'joueur'
+                && request.resource.data.get('majeur', false) == true
+                && request.resource.data.get('playerId', null) is string)
             || (request.resource.data.role == 'joueur'
+                && request.resource.data.get('majeur', false) == false
                 && member(request.resource.data.clubId)
                 && request.resource.data.createdBy == request.auth.uid
                 && request.resource.data.playerId in
@@ -831,11 +840,11 @@ service cloud.firestore {
       match /joinRequests/{id} { allow read: if readMember(clubId); allow write: if member(clubId); }
 
       // ── Communauté ──
-      // Joueur mineur (compte enfant : rôle joueur seul) : il n'écrit que dans le canal de SON équipe
+      // Joueur mineur (compte enfant : rôle joueur seul, sans majeur:true) : il n'écrit que dans le canal de SON équipe
       // (canal lié à l'équipe par teamId, ou dont l'identifiant est celui de l'équipe) et dans un fil
       // d'événement où il est inscrit. Ailleurs : réactions et sondages seulement (mise à jour partagée).
       function enfantSeul() {
-        return hasRole('joueur') && !hasRole('parent') && !hasRole('coach') && !hasRole('dirigeant') && !hasRole('bureau');
+        return hasRole('joueur') && me().get('majeur', false) != true && !hasRole('parent') && !hasRole('coach') && !hasRole('dirigeant') && !hasRole('bureau');
       }
       function canalDeMonEquipe(clubId, chanId) {
         let ch = get(/databases/$(database)/documents/clubs/$(clubId)/channels/$(chanId)).data;

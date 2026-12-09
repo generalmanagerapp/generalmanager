@@ -181,7 +181,7 @@ function showInviteResult(code, role, clubName){
   var s=gmSheet("Invitation créée");
   var info=document.createElement("div");
   info.style.cssText="font-size:13px;color:var(--txt2);line-height:1.5;margin-bottom:12px";
-  info.textContent="Envoyez ce lien "+(role==="independant"?"à l'indépendant":role==="dirigeant"?"au dirigeant":role==="coach"?"au coach":role==="parent"?"au parent":role==="benevole"?"au bénévole":"à la personne")+(clubName?(role==="independant"?" (« "+clubName+" »)":" de "+clubName):"")
+  info.textContent="Envoyez ce lien "+(role==="independant"?"à l'indépendant":role==="dirigeant"?"au dirigeant":role==="coach"?"au coach":role==="parent"?"au parent":role==="benevole"?"au bénévole":role==="joueur"?"au joueur":"à la personne")+(clubName?(role==="independant"?" (« "+clubName+" »)":" de "+clubName):"")
     +". Il/elle crée son compte en l'ouvrant. Valable 7 jours, utilisable une seule fois.";
   var box=document.createElement("div");
   box.style.cssText="background:var(--card);border:1.5px dashed var(--bdr);border-radius:var(--rs);padding:12px;font-size:12px;word-break:break-all;color:var(--txt);font-family:monospace";
@@ -414,6 +414,22 @@ function acceptInviteExistant(code, inv){
 // L'enfant ne saisit qu'un mot de passe : aucune donnee de contact ne lui est
 // demandee, et le club n'en stocke donc aucune le concernant.
 function renderInviteJoueur(el, code, inv){
+  // Joueur majeur : compte d'adulte, avec sa propre adresse e-mail (mot de passe oublié compris).
+  if(inv.majeur===true){
+    el.innerHTML=authHero(authEsc(inv.clubName||"Ton club"),"Espace joueur",inv.clubId)
+      +'<div style="padding:22px 18px 26px;display:flex;flex-direction:column;flex:1">'
+      +'<p style="font-size:13px;color:var(--txt2);text-align:center;line-height:1.45;margin-bottom:4px">Ton club t\'a ouvert un accès joueur. Crée ton compte avec ton e-mail et un mot de passe.</p>'
+      +'<label style="'+AUTH_LBL+'">E-mail</label>'
+      +'<input id="auth-email" type="email" inputmode="email" autocapitalize="off" autocomplete="email" style="'+AUTH_INP+'" placeholder="mail@gmail.com">'
+      +'<label style="'+AUTH_LBL+'">Mot de passe</label>'
+      +authPassField("auth-pass","6 caractères minimum")
+      +'<div id="auth-err" style="display:none;color:var(--red);font-size:12px;font-weight:600;margin-top:12px;text-align:center"></div>'
+      +'<button id="invite-accept-btn" style="'+AUTH_BTN+'">Créer mon accès</button>'
+      +'</div>';
+    authWirePassToggles();
+    document.getElementById("invite-accept-btn").addEventListener("click",function(){ acceptInvite(code, inv); });
+    return;
+  }
   el.innerHTML=authHero(authEsc(inv.clubName||"Ton club"),"Espace joueur",inv.clubId)
     +'<div style="padding:22px 18px 26px;display:flex;flex-direction:column;flex:1">'
     +'<p style="font-size:13px;color:var(--txt2);text-align:center;line-height:1.45;margin-bottom:4px">Ton parent t\'a ouvert un accès. Choisis un mot de passe : c\'est lui qui te servira à te connecter.</p>'
@@ -429,12 +445,13 @@ function renderInviteJoueur(el, code, inv){
 
 function acceptInvite(code, inv){
   var estJoueur=(inv.role==="joueur");
-  var email=estJoueur?identifiantJoueur():((document.getElementById("auth-email")||{}).value||"").trim();
+  var enfant=estJoueur&&inv.majeur!==true; // le joueur majeur a un compte d'adulte, avec son e-mail
+  var email=enfant?identifiantJoueur():((document.getElementById("auth-email")||{}).value||"").trim();
   var pass=(document.getElementById("auth-pass")||{}).value||"";
   var prenom=((document.getElementById("auth-prenom")||{}).value||"").trim().slice(0,40);
   var nom=((document.getElementById("auth-nom")||{}).value||"").trim().slice(0,40);
   if(!estJoueur && !inviteIndep(inv) && (!prenom||!nom)){ authErr("Prénom et nom obligatoires"); return; }
-  if(!estJoueur && email.indexOf("@")<1){ authErr("E-mail invalide"); return; }
+  if(!enfant && email.indexOf("@")<1){ authErr("E-mail invalide"); return; }
   if(pass.length<6){ authErr("Mot de passe : 6 caractères minimum"); return; }
   var btn=document.getElementById("invite-accept-btn");
   if(btn){ btn.disabled=true; btn.textContent="Création du compte…"; }
@@ -451,6 +468,8 @@ function acceptInvite(code, inv){
       // modifier ce qu'elle reçoit.
       permissions:(inv.grantedPermissions||{}), titre:null, canaux:(inv.canauxIds||[]),
       linkedPlayerIds:(inv.playerIds||(inv.playerId?[String(inv.playerId)]:[])), linkedTeamIds:[],
+      // Joueur majeur : repris de l'invitation du dirigeant (les règles refusent tout autre cas).
+      ...(inv.majeur===true?{majeur:true}:{}),
       // Preuve horodatee de l'acceptation du contrat de sous-traitance RGPD,
       // lu (defilement force) juste avant cet ecran quand inv.role==="dirigeant".
       dpaAcceptedAt:(inv.role==="dirigeant"?window.fbServerTimestamp():null),

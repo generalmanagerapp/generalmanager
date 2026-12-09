@@ -1,5 +1,24 @@
 [
  {
+  "v": "1796848591",
+  "semver": "1.49.0",
+  "titre": "Comptes joueurs mineurs et majeurs séparés",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Un joueur de 18 ans et plus peut avoir son propre compte, sans parent : sur sa fiche licence, bouton « Accès joueur majeur ». Il écrit partout dans la Communauté et peut recevoir des discussions privées, comme un adulte. Un compte joueur déjà créé peut être passé en majeur dans Accès coach. Les comptes enfants ne changent pas."
+   },
+   {
+    "roles": [
+     "joueur"
+    ],
+    "texte": "Joueur majeur : tu as les mêmes droits qu'un adulte dans la Communauté (tu peux écrire partout)."
+   }
+  ]
+ },
+ {
   "v": "1796847176",
   "semver": "1.48.0",
   "titre": "Visite guidée pour les joueurs",

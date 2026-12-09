@@ -682,10 +682,11 @@ function chatRetourFil(){
 }
 
 // Canal d'événement terminé : lecture seule pour tout le monde sauf dirigeant et coachs.
-// Joueur mineur (compte enfant) : il n'écrit que dans le canal de son équipe. Ailleurs (Général…),
+// Joueur mineur (compte enfant, sans `majeur`) : il n'écrit que dans le canal de son équipe. Ailleurs (Général…),
 // il réagit avec un emoji et répond aux sondages. Même règle côté serveur (firestore.rules).
 function chatEnfantLectureSeule(ch){
   if(localStorage.getItem("asmb_profile")!=="joueur"||!ch||ch.evt) return false;
+  if(window.ASMB_USER&&window.ASMB_USER.majeur) return false; // joueur majeur : droits d'un adulte
   return joueurMesEquipes().indexOf(ch.teamId||ch.id)<0;
 }
 function chatAppliquerVerrou(ch){
