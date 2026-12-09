@@ -70,6 +70,8 @@ export async function seed() {
     await set("users/joueurMajeurA", { clubId: "A", roles: ["joueur"], majeur: true, linkedPlayerIds: ["p1"] });
     await set("club_invites/INVMAJ", { clubId: "A", role: "joueur", majeur: true, playerId: "p1", usedBy: null, expiresAt: futur(), createdBy: "dirA" });
     await set("users/tresorierA", { clubId: "A", roles: ["bureau"], permissions: { comptabilite: true } });
+    await set("users/secretaireA", { clubId: "A", roles: ["bureau"], titre: "secretaire" });
+    await set("users/bureauA", { clubId: "A", roles: ["bureau"], titre: "bureau" });
     await set("users/parentPermA", { clubId: "A", roles: ["parent"], permissions: { comptabilite: true } });
     await set("users/dirB", { clubId: "B", roles: ["dirigeant"] });
     await set("users/dirS", { clubId: "S", roles: ["dirigeant"] });

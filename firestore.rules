@@ -84,6 +84,9 @@ service cloud.firestore {
     function hasRole(r) { return me().get('roles', []).hasAny([r]); }
     function staff(clubId)     { return member(clubId) && (hasRole('dirigeant') || hasRole('coach')); }
     function dirigeant(clubId) { return member(clubId) && hasRole('dirigeant'); }
+    // Secrétaire du club (users/{uid}.titre, posé par le dirigeant seul) : importe les championnats
+    // (export FBI, lien FFBB) et gère les matchs du planning, comme le staff.
+    function secretaire(clubId) { return member(clubId) && (hasRole('bureau') || hasRole('coach')) && me().get('titre', null) == 'secretaire'; }
     // Accès "bureau" accordé individuellement par le dirigeant (ex. trésorier) à
     // un module précis, en dehors du dirigeant/coach classique. Réservé aux
     // comptes coach ou "bureau" (membre du bureau sans équipe) : jamais à un
@@ -770,9 +773,9 @@ service cloud.firestore {
         allow write: if staff(clubId);
       }
       match /teams/{id}        { allow read: if readMember(clubId); allow write: if staff(clubId); }
-      match /events/{id}       { allow read: if readMember(clubId); allow write: if staff(clubId); }
+      match /events/{id}       { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
       // Championnats suivis (import FBI : rencontres, équipe du club, classement calculé) : tout le club lit, le staff écrit.
-      match /championnats/{id} { allow read: if readMember(clubId); allow write: if staff(clubId); }
+      match /championnats/{id} { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
       match /benevoles/{id}    { allow read: if readStaff(clubId); allow write: if staff(clubId); }
       match /evaluations/{id}  { allow read: if readMember(clubId); allow write: if staff(clubId); }
       // Documents du club (règlement, charte…). Le dirigeant, ou un compte à qui il a donné
@@ -1025,9 +1028,9 @@ service cloud.firestore {
 
       // Demandes de synchro FFBB (écran Championnats) : le staff crée, la Function répond (ok, poules, erreur).
       match /ffbb_demandes/{id} {
-        allow create: if staff(clubId) && request.resource.data.keys().hasOnly(['action','numeros','champId','pouleId','nom','at','uid'])
+        allow create: if (staff(clubId) || secretaire(clubId)) && request.resource.data.keys().hasOnly(['action','numeros','champId','pouleId','nom','at','uid'])
           && request.resource.data.uid == request.auth.uid;
-        allow read: if staff(clubId) && resource.data.get('uid', '') == request.auth.uid;
+        allow read: if (staff(clubId) || secretaire(clubId)) && resource.data.get('uid', '') == request.auth.uid;
       }
 
       // Indisponibilités des coachs et responsables : le staff voit les dates (sans motif), chacun écrit les siennes,

@@ -99,6 +99,14 @@ describe("Rôles à l'intérieur d'un club", () => {
     await assertSucceeds(getDoc(doc(await as("parentA"), "clubs/A/championnats/c2")));
     await assertFails(setDoc(doc(await as("parentA"), "clubs/A/championnats/c3"), { division: "X" }));
   });
+  it("secrétaire : importe les championnats et écrit les matchs, pas un simple membre du bureau", async () => {
+    const sec = await as("secretaireA");
+    await assertSucceeds(setDoc(doc(sec, "clubs/A/championnats/c4"), { division: "DM3", phase: "Phase 2" }));
+    await assertSucceeds(setDoc(doc(sec, "clubs/A/events/amical1"), { type: "match", amical: true, equipe: "U15" }));
+    const bur = await as("bureauA");
+    await assertFails(setDoc(doc(bur, "clubs/A/championnats/c5"), { division: "X" }));
+    await assertFails(setDoc(doc(bur, "clubs/A/events/amical2"), { type: "match" }));
+  });
   it("trésorier (bureau + accès compta) : compta oui, sponsors non", async () => {
     const db = await as("tresorierA");
     await assertSucceeds(getDoc(doc(db, "clubs/A/comptabilite/c1")));
@@ -1206,9 +1214,10 @@ describe("Plateau baby : inscription des clubs par le lien", () => {
   it("seul le staff retire une inscription et rend les places", async () => {
     await inscrire(await as(null), "PLT-60001-ABCD", insc(), 2);
     await assertFails(deleteDoc(doc(await as(null), "plateau_inscriptions/PLT-60001-ABCD")));
-    const b = writeBatch(await as("dirA"));
-    b.delete(doc(await as("dirA"), "plateau_inscriptions/PLT-60001-ABCD"));
-    b.update(doc(await as("dirA"), "plateau_pages/A__p1"), { nb: 0 });
+    const dirA = await as("dirA");   // une seule connexion : un lot ne mélange pas deux instances Firestore
+    const b = writeBatch(dirA);
+    b.delete(doc(dirA, "plateau_inscriptions/PLT-60001-ABCD"));
+    b.update(doc(dirA, "plateau_pages/A__p1"), { nb: 0 });
     await assertSucceeds(b.commit());
   });
 });

@@ -841,13 +841,12 @@ window.gmReprise=reprise;})();
   <!-- ═══ COMPETITION 5x5 ═══ -->
   <div class="scr" id="scr-pole-competition">
     <div style="padding:14px 16px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between">
-      <div><div style="font-size:16px;font-weight:800;color:var(--txt)">Compétition 5x5</div><div style="font-size:11px;color:var(--mut)" id="competition-count">0 équipe</div></div>
+      <div><div style="font-size:16px;font-weight:800;color:var(--txt)">Compétition 5x5</div><div style="font-size:11px;color:var(--mut)" id="competition-count"></div></div>
     </div>
-    <div style="padding:12px 12px 8px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--bdr)">
-      <button onclick="champOuvrir()" style="padding:8px 16px;border-radius:20px;background:#C0392B;border:1.5px solid #C0392B;color:#fff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0">🏆 Championnats</button>
-      <button onclick="showAddPoleItem('competition','equipe')" style="padding:8px 16px;border-radius:20px;background:var(--card);border:1.5px solid #C0392B;color:#C0392B;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0">+ Équipe</button>
-      <button onclick="showAddPoleItem('competition','joueur')" style="padding:8px 16px;border-radius:20px;background:var(--card);border:1.5px solid var(--bdr);color:var(--mut);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0">+ Joueur</button>
-      <button onclick="showAddPoleItem('competition','match')" style="padding:8px 16px;border-radius:20px;background:var(--card);border:1.5px solid var(--bdr);color:var(--mut);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0">+ Match</button>
+    <div class="comp-actions">
+      <button id="comp-btn-import" class="comp-btn" onclick="compImporter()">Importer FBI</button>
+      <button id="comp-btn-amical" class="comp-btn comp-btn-doux" onclick="compAmical()">+ Match amical</button>
+      <button id="comp-btn-gerer" class="comp-btn comp-btn-lien" onclick="champOuvrir()">Gérer les championnats</button>
     </div>
     <div id="competition-list" style="padding:8px 0 80px"></div>
   </div>

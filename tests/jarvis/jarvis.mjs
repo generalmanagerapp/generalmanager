@@ -170,6 +170,7 @@ const VISITE_OUVRIR = {
   portal: () => { window.stack = ["portal"]; window.navTo("portal"); }, admin: () => { window.stack = ["portal"]; window.navTo("admin"); },
   calendrier: () => { window.stack = ["portal"]; window.openCalendrier(); }, communaute: () => { window.stack = ["portal"]; window.navTo("communaute"); },
   parametres: () => { window.stack = ["portal"]; window.openParametres(); }, "pole-evenement": () => { window.stack = ["portal"]; window.openPole("evenement"); },
+  "pole-competition": () => { window.stack = ["portal"]; window.openPole("competition"); },
   "admin-comm": () => { window.stack = ["admin"]; window.openAdminModule("communaute"); },
 };
 const VISITE_OUVRIR_PARENT = {

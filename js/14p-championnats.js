@@ -243,7 +243,31 @@ function champParentBloc(el,team){
 // ── Écrans ──────────────────────────────────────────────────────────────
 function champPeutEcrire(){
   var u=window.ASMB_USER, roles=(u&&u.roles)||[];
-  return roles.indexOf("dirigeant")>=0||roles.indexOf("coach")>=0;
+  return roles.indexOf("dirigeant")>=0||roles.indexOf("coach")>=0||champPeutImporter();
+}
+// Import FBI et gestion des championnats : dirigeant et secrétaire seulement (règles : secretaire()).
+function champPeutImporter(){
+  var u=window.ASMB_USER||{}, roles=u.roles||[];
+  return roles.indexOf("dirigeant")>=0||(u.titre==="secretaire"&&(roles.indexOf("bureau")>=0||roles.indexOf("coach")>=0));
+}
+// Enregistre un export FBI lu (champLireFbi) pour une équipe GM et une phase.
+// Un réimport garde la liaison FFBB, et la phase si on n'en donne pas.
+function champImporterDonnees(res,nous,equipeGm,phase){
+  var saison=(typeof getCurrentSeason==="function")?getCurrentSeason():"";
+  var id=champId(res.division,saison), tous=getChampionnats();
+  // Deux équipes du club dans la même division : un championnat chacune.
+  if(equipeGm&&tous.some(function(x){ return x.id===id&&x.equipe&&x.equipe!==equipeGm; })) id+="_"+String(equipeGm).replace(/[^A-Za-z0-9]+/g,"-");
+  var ancien=tous.filter(function(x){ return x.id===id; })[0]||{};
+  var mn=res.rencontres.map(function(m){ return champMatchNous(m,{nom:nous.nom,num:nous.num}); }).filter(Boolean);
+  var f=champFusionner(getEvents(),id,mn,equipeGm);
+  saveEvents(f.events);
+  var c={id:id,division:res.division,saison:saison,equipe:equipeGm||"",nous:{nom:nous.nom,num:nous.num},rencontres:res.rencontres,maj:Date.now()};
+  if(phase||ancien.phase) c.phase=phase||ancien.phase;
+  if(ancien.ffbb) c.ffbb=ancien.ffbb;
+  if(ancien.classementFfbb) c.classementFfbb=ancien.classementFfbb;
+  saveChampionnats(tous.filter(function(x){ return x.id!==id; }).concat([c]));
+  try{ buildPlanning(); }catch(e){}
+  return f;
 }
 function champLireFichier(file){
   return new Promise(function(resolve,reject){
@@ -262,7 +286,7 @@ function champLireFichier(file){
   });
 }
 function champOuvrir(){
-  if(!champPeutEcrire()){ askAlert("Réservé au dirigeant et aux coachs."); return; }
+  if(!champPeutImporter()){ askAlert("Réservé au dirigeant et à la secrétaire."); return; }
   var s=gmSheet("Championnats · v"+String(typeof APP_VERSION!=="undefined"?APP_VERSION:"?").slice(-5));
   dessiner();
   function dessiner(){
@@ -281,7 +305,7 @@ function champOuvrir(){
       var b=champBilan(mn), apres=mn.filter(function(m){ return !m.joue&&m.date&&m.date>=new Date().toISOString().slice(0,10); }).sort(function(x,y){ return x.date<y.date?-1:1; })[0];
       var sans=mn.filter(function(m){ return !m.date; }).length;
       var t=document.createElement("div"); t.style.cssText="font-size:14px;font-weight:800;color:var(--txt)";
-      t.textContent=c.division+(c.equipe?" · "+c.equipe:""); card.appendChild(t);
+      t.textContent=c.division+(c.equipe?" · "+c.equipe:"")+(c.phase?" · "+c.phase:""); card.appendChild(t);
       var d=document.createElement("div"); d.style.cssText="font-size:12px;color:var(--mut);margin:4px 0 8px;line-height:1.5";
       d.textContent=mn.length+" match(s) · "+b.j+" joué(s) : "+b.g+" gagné(s), "+b.p+" perdu(s)"+(apres?" · prochain : "+apres.date.split("-").reverse().join("/")+(apres.heure?" à "+apres.heure:"")+" vs "+apres.advNom:"")+(sans?" · "+sans+" sans date":"")+" · mis à jour le "+new Date(c.maj||Date.now()).toLocaleDateString("fr-FR");
       card.appendChild(d);
@@ -381,20 +405,13 @@ function champOuvrir(){
     }
     sel.onchange=maj; maj();
     var r=gmRow(s.body);
-    r.appendChild(gmBtn("Importer","primary",function(){ importer(res,res.candidats[+sel.value],sg.value); }));
+    r.appendChild(gmBtn("Importer","primary",function(){ importer(res,res.candidats[+sel.value],sg.value,cible&&cible.phase); }));
     r.appendChild(gmBtn("Annuler","ghost",dessiner));
   }
-  function importer(res,nous,equipeGm){
-    var saison=(typeof getCurrentSeason==="function")?getCurrentSeason():"";
-    var id=champId(res.division,saison);
-    var mn=res.rencontres.map(function(m){ return champMatchNous(m,{nom:nous.nom,num:nous.num}); }).filter(Boolean);
-    var f=champFusionner(getEvents(),id,mn,equipeGm);
-    saveEvents(f.events);
-    var liste=getChampionnats().filter(function(x){ return x.id!==id; });
-    liste.push({id:id,division:res.division,saison:saison,equipe:equipeGm||"",nous:{nom:nous.nom,num:nous.num},rencontres:res.rencontres,maj:Date.now()});
-    saveChampionnats(liste);
-    try{ buildPlanning(); }catch(e){}
+  function importer(res,nous,equipeGm,phase){
+    var f=champImporterDonnees(res,nous,equipeGm,phase);
     showToast(f.ajoutes+" match(s) ajouté(s), "+f.majs+" mis à jour"+(f.gardes?", "+f.gardes+" date(s) corrigée(s) conservée(s)":"")+(f.sansDate.length?", "+f.sansDate.length+" sans date":""));
+    if(typeof compRendre==="function") compRendre();
     dessiner();
   }
   function afficherClassement(c,cl,officiel){
@@ -436,4 +453,317 @@ function champOuvrir(){
     }));
     r.appendChild(gmBtn("Retour","ghost",dessiner));
   }
+}
+
+// ══ Écran du pôle Compétition (refonte 1.50.0) ═════════════════════════════
+// Prochains matchs (bandeau qui défile tout seul en boucle ; dès qu'on le touche, il a un début
+// et une fin), derniers résultats, une carte par équipe avec ses phases et son classement.
+// Import FBI une équipe et une phase à la fois (dirigeant, secrétaire). Match amical : staff.
+// Les anciennes saisies manuelles du pôle (asmb_pole_competition) sont supprimées.
+var COMP_PHASES=["Phase 1","Phase 2","Phase 3","Phases finales","Championnat"];
+var COMP_ETAT={sel:{},ouvert:{},complet:{}};
+function compIso(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+function compHeureTri(h){ var m=String(h||"").match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); return m?("0"+m[1]).slice(-2)+":"+(("0"+(m[2]||"0")).slice(-2)):"99:99"; }
+function compAdv(ev){
+  if(ev.adversaire) return String(ev.adversaire);
+  if(ev.score&&ev.score.adversaire) return String(ev.score.adversaire);
+  var m=String(ev.titre||"").replace(/\s*\(Démo\)\s*$/,"").match(/\s(?:vs|à|contre)\s+(.+)$/);
+  return m?m[1]:"";
+}
+// "dom", "ext" ou "" (inconnu)
+function compLieu(ev){
+  if(ev.domicile===true) return "dom";
+  if(ev.domicile===false) return "ext";
+  if(/^ext/i.test(String(ev.lieu||""))) return "ext";
+  return ev.lieu?"dom":"";
+}
+function compMatchs(){ return (getEvents()||[]).filter(function(e){ return e&&e.type==="match"&&e.date; }); }
+function compTriDate(a,b){ return a.date<b.date?-1:(a.date>b.date?1:(compHeureTri(a.heure)<compHeureTri(b.heure)?-1:1)); }
+function compDateTxt(ev){
+  var d=new Date(ev.date+"T12:00:00");
+  return d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})+(ev.heure?" · "+ev.heure:"");
+}
+function compPhaseRang(c){ var i=COMP_PHASES.indexOf(c.phase||""); return i<0?COMP_PHASES.length-1:i; }
+// Championnats regroupés par équipe GM (ordre de l'onglet Équipes), phases dans l'ordre.
+function compGroupes(){
+  var teams=getTeams()||[], g={}, ordre=[];
+  getChampionnats().forEach(function(c){
+    var k=c.equipe||("~"+((c.nous&&c.nous.nom)||c.division));
+    if(!g[k]){ g[k]={cle:k,nom:c.equipe||((c.nous&&c.nous.nom)||c.division),champs:[]}; ordre.push(k); }
+    g[k].champs.push(c);
+  });
+  ordre.sort(function(a,b){
+    var ia=teams.findIndex(function(t){ return t.name===a; }), ib=teams.findIndex(function(t){ return t.name===b; });
+    return (ia<0?999:ia)-(ib<0?999:ib)||a.localeCompare(b);
+  });
+  return ordre.map(function(k){ var x=g[k]; x.champs.sort(function(a,b){ return compPhaseRang(a)-compPhaseRang(b)||(a.maj||0)-(b.maj||0); }); return x; });
+}
+// Phase en cours : la dernière dont un match a déjà eu lieu (sinon la première).
+function compPhaseEnCours(champs){
+  var auj=compIso(new Date()), sel=0;
+  champs.forEach(function(c,i){
+    var debut=(c.rencontres||[]).map(function(m){ return champMatchNous(m,c.nous); }).filter(function(m){ return m&&m.date; }).map(function(m){ return m.date; }).sort()[0];
+    if(debut&&debut<=auj) sel=i;
+  });
+  return sel;
+}
+function compNotreLigne(c,liste){ return (liste||[]).filter(function(t){ return c.nous&&t.nom===c.nous.nom&&t.num===c.nous.num; })[0]||null; }
+
+function compRendre(){
+  try{ localStorage.removeItem("asmb_pole_competition"); }catch(e){}   // anciennes saisies manuelles : abandonnées
+  var el=document.getElementById("competition-list"); if(!el) return;
+  var imp=champPeutImporter(), amical=champPeutEcrire();
+  var bi=document.getElementById("comp-btn-import"), ba=document.getElementById("comp-btn-amical"), bg=document.getElementById("comp-btn-gerer");
+  if(bi) bi.style.display=imp?"":"none";
+  if(bg) bg.style.display=imp&&getChampionnats().length?"":"none";
+  if(ba) ba.style.display=amical?"":"none";
+  var groupes=compGroupes(), cnt=document.getElementById("competition-count");
+  if(cnt) cnt.innerHTML='<span data-notr>'+groupes.length+'</span> <span>'+(groupes.length>1?"équipes en compétition":"équipe en compétition")+'</span>';
+  var auj=compIso(new Date()), tous=compMatchs();
+  var avenir=tous.filter(function(e){ return e.date>=auj; }).sort(compTriDate).slice(0,12);
+  var joues=tous.filter(function(e){ return e.date<=auj&&e.score&&e.score.asmb!=null&&e.score.adv!=null; }).sort(compTriDate).reverse().slice(0,5);
+  var h='<div class="comp-sec">Prochains matchs</div>';
+  h+=avenir.length?'<div class="comp-bandeau" id="comp-prochains" dir="ltr"></div>':'<div class="comp-vide">Aucun match à venir au planning.</div>';
+  h+='<div class="comp-sec">Derniers résultats</div>';
+  if(joues.length){
+    h+='<div class="comp-liste" id="comp-resultats">'+joues.map(function(e){
+      var v=e.score.asmb>e.score.adv?"v":(e.score.asmb<e.score.adv?"d":"n");
+      return '<div class="comp-res" onclick="openMatchday(\''+gmJs(e.id)+'\')"><span class="comp-vd comp-'+v+'">'+(v==="v"?"V":(v==="d"?"D":"N"))+'</span>'
+        +'<div class="comp-res-m"><b>'+authEsc((e.equipe||"")+(compAdv(e)?" · "+compAdv(e):""))+'</b><span>'+authEsc(compDateTxt(e))+'</span></div>'
+        +'<span class="comp-score">'+authEsc(e.score.asmb+" - "+e.score.adv)+'</span></div>';
+    }).join("")+'</div>';
+  } else h+='<div class="comp-vide">Pas encore de score enregistré.</div>';
+  h+='<div class="comp-sec">Mes équipes en compétition</div><div id="comp-equipes">';
+  if(!groupes.length){
+    h+=gmVide({icone:"equipe",titre:"Aucun championnat importé",
+      texte:"Importez l'export FBI de chaque équipe et de chaque phase : calendrier, scores et classement arrivent tout seuls.",
+      bouton:imp?{label:"Importer depuis FBI",action:"compImporter()"}:null});
+  } else h+=groupes.map(compCarteHtml).join("");
+  h+='</div>';
+  if(imp&&groupes.length){
+    var faits={}; groupes.forEach(function(g){ faits[g.nom]=1; });
+    var sans=(getTeams()||[]).filter(function(t){ return t.name&&!faits[t.name]; }).map(function(t){ return t.name; });
+    if(sans.length) h+='<div class="comp-sans"><span>Sans championnat importé : </span><span data-notr>'+authEsc(sans.join(", "))+'</span></div>';
+  }
+  h+='<div id="comp-pied"></div>';
+  el.innerHTML=h;
+  if(typeof poleRendreEquipe==="function") poleRendreEquipe("competition",document.getElementById("comp-pied"));
+  compBandeau(avenir);
+}
+
+function compCarteHtml(g){
+  var k=g.cle, sel=COMP_ETAT.sel[k]; if(sel==null||sel>=g.champs.length) sel=compPhaseEnCours(g.champs);
+  var c=g.champs[sel], aff=champClassementAffiche(c);
+  if(aff&&!aff.liste.some(function(t){ return t.j>0; })) aff=null;   // phase pas encore commencée : pas de classement
+  var moi=aff?compNotreLigne(c,aff.liste):null;
+  var auj=compIso(new Date()), prochain=compMatchs().filter(function(e){ return e.equipe===g.nom&&e.date>=auj; }).sort(compTriDate)[0];
+  var ouvert=!!COMP_ETAT.ouvert[k], kj=gmJs(k);
+  var h='<div class="comp-eq'+(ouvert?" ouvert":"")+'" onclick="compBascule(\''+kj+'\')">'
+    +'<div class="comp-eq-haut"><div style="min-width:0"><div class="comp-eq-n" data-notr>'+authEsc(g.nom)+'</div>'
+    +'<div class="comp-eq-d"><span>'+authEsc(c.phase||"Championnat")+'</span><span data-notr>'+authEsc(" · "+c.division)+'</span></div></div>'
+    +(moi?'<div class="comp-rang">'+moi.rang+(moi.rang===1?"er":"e")+'</div>':'')+'</div>'
+    +'<div class="comp-eq-p"><span>Prochain match : </span><span>'+(prochain?authEsc(compDateTxt(prochain)+(compAdv(prochain)?" · "+compAdv(prochain):"")):"aucun match prévu")+'</span></div>';
+  if(ouvert){
+    h+='<div class="comp-eq-det" onclick="event.stopPropagation()">';
+    if(g.champs.length>1||champPeutImporter()){
+      h+='<div class="comp-phases">'+g.champs.map(function(x,i){
+        return '<button type="button" class="comp-ph'+(i===sel?" on":"")+'" onclick="compPhase(\''+kj+'\','+i+')">'+authEsc(x.phase||x.division)+'</button>';
+      }).join("")+(champPeutImporter()?'<button type="button" class="comp-ph comp-ph-plus" onclick="compImporter(\''+gmJs(g.nom)+'\')">+ Phase</button>':'')+'</div>';
+    }
+    if(aff&&aff.liste.length){
+      var complet=!!COMP_ETAT.complet[k+"|"+c.id];
+      var lignes=complet||!moi?aff.liste:aff.liste.filter(function(t){ return Math.abs(t.rang-moi.rang)<=1; });
+      h+='<div style="overflow-x:auto;margin-top:8px">'+champTableHtml(c,lignes)+'</div>'
+        +'<button type="button" class="comp-chev" aria-label="'+(complet?"Réduire le classement":"Voir le classement complet")+'" onclick="compComplet(\''+kj+'\',\''+gmJs(c.id)+'\')">'
+        +'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+(complet?"M6 15l6-6 6 6":"M6 9l6 6 6-6")+'"/></svg></button>'
+        +'<div class="comp-note">'+(aff.officiel?"Classement FFBB":"Calculé par General Manager")+'</div>';
+    } else {
+      var mn=(c.rencontres||[]).map(function(m){ return champMatchNous(m,c.nous); }).filter(Boolean), b=champBilan(mn);
+      h+=b.j?'<div class="comp-note" style="margin-top:8px">'+authEsc(b.j+" joué(s) : "+b.g+" gagné(s), "+b.p+" perdu(s)")+'</div>'
+        +'<div class="comp-note">Le classement apparaît quand le fichier contient toute la poule.</div>'
+        :'<div class="comp-note" style="margin-top:8px">Cette phase n\'a pas encore commencé.</div>';
+    }
+    if(prochain&&champPeutEcrire()&&typeof showConvocation==="function")
+      h+='<button type="button" class="comp-btn comp-btn-doux" onclick="showConvocation(\''+gmJs(prochain.id)+'\')">Convoquer pour le prochain match</button>';
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+function compBascule(k){ COMP_ETAT.ouvert[k]=!COMP_ETAT.ouvert[k]; compRendre(); }
+function compPhase(k,i){ COMP_ETAT.sel[k]=i; COMP_ETAT.ouvert[k]=true; compRendre(); }
+function compComplet(k,id){ COMP_ETAT.complet[k+"|"+id]=!COMP_ETAT.complet[k+"|"+id]; compRendre(); }
+
+// ── Bandeau des prochains matchs ──
+// Au repos : défilement continu en boucle (3 copies de la liste). Au toucher : les copies
+// s'effacent, la liste a un début et une fin. 4 s sans toucher : la boucle reprend.
+var COMP_BD=null;
+function compBandeau(avenir,essai){
+  var row=document.getElementById("comp-prochains"); if(!row) return;
+  // Écran construit avant d'être affiché : on attend qu'il soit visible pour mesurer.
+  if(!row.clientWidth){ if((essai||0)<40) setTimeout(function(){ if(row.isConnected) compBandeau(avenir,(essai||0)+1); },150); return; }
+  var carte=function(e){
+    var l=compLieu(e), tag=e.amical?"Amical":(l==="dom"?"Domicile":(l==="ext"?"Extérieur":""));
+    return '<div class="comp-mc" dir="auto" onclick="openMatchday(\''+gmJs(e.id)+'\')"><div class="comp-mc-d">'+authEsc(compDateTxt(e))+'</div>'
+      +'<div class="comp-mc-t" data-notr>'+authEsc(e.equipe||"")+'</div>'
+      +'<div class="comp-mc-a"><span>'+(l==="ext"?"à":"vs")+'</span> <span data-notr>'+authEsc(compAdv(e)||"?")+'</span></div>'
+      +(tag?'<span class="comp-tag comp-tag-'+(e.amical?"am":l)+'">'+tag+'</span>':'')+'</div>';
+  };
+  var un=avenir.map(carte).join("");
+  row.innerHTML=un;
+  var reduit=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(row.scrollWidth<=row.clientWidth+4||reduit){ COMP_BD=null; return; }   // tout tient à l'écran : rien à faire défiler
+  row.innerHTML=un+un+un;
+  var n=avenir.length, bd={row:row,n:n,pos:0,pause:0,fin:0,manuel:false,dernier:0};
+  var mesurer=function(){
+    var c0=row.children[0], cn=row.children[n], cf=row.children[2*n-1];
+    bd.moitie=cn.offsetLeft-c0.offsetLeft;
+    bd.max=Math.max(bd.moitie,cf.offsetLeft+cf.offsetWidth+12-row.clientWidth);
+  };
+  mesurer(); bd.pos=bd.moitie; row.scrollLeft=bd.moitie;
+  var manuel=function(on){
+    if(on===bd.manuel) return; bd.manuel=on;
+    for(var i=0;i<row.children.length;i++) row.children[i].classList.toggle("comp-clone",on&&(i<n||i>=2*n));
+    if(on){ var s=row.scrollLeft; if(s>=2*bd.moitie) s-=bd.moitie; row.scrollLeft=Math.max(bd.moitie,Math.min(bd.max,s)); }
+  };
+  var touche=function(){ var t=Date.now(); bd.pause=t+3000; bd.fin=t+4000; manuel(true); };
+  ["pointerdown","touchstart","wheel"].forEach(function(ev){ row.addEventListener(ev,touche,{passive:true}); });
+  row.addEventListener("mouseenter",function(){ bd.pause=Date.now()+3000; });
+  row.addEventListener("scroll",function(){
+    if(!bd.manuel) return; bd.fin=Date.now()+4000;
+    var s=row.scrollLeft; if(s<bd.moitie) row.scrollLeft=bd.moitie; else if(s>bd.max) row.scrollLeft=bd.max;
+  },{passive:true});
+  COMP_BD=bd;
+  var pas=function(t){
+    if(COMP_BD!==bd||!row.isConnected) return;               // écran redessiné : cette boucle s'arrête
+    if(!row.offsetParent||document.hidden){ bd.dernier=0; setTimeout(function(){ requestAnimationFrame(pas); },500); return; }
+    var dt=bd.dernier?Math.min(64,t-bd.dernier):16; bd.dernier=t;
+    if(bd.manuel&&Date.now()>bd.fin) manuel(false);
+    if(bd.manuel||Date.now()<bd.pause||document.querySelector(".gm-sheet,#gm-visite")){ bd.pos=row.scrollLeft; }
+    else{
+      bd.pos+=dt*0.035; row.scrollLeft=bd.pos;
+      if(row.scrollLeft>=2*bd.moitie){ bd.pos=row.scrollLeft-bd.moitie; row.scrollLeft=bd.pos; }
+    }
+    requestAnimationFrame(pas);
+  };
+  requestAnimationFrame(pas);
+}
+
+// ── Import FBI : une équipe et une phase à la fois ──
+function compImporter(equipe,phase){
+  if(!champPeutImporter()){ askAlert("Réservé au dirigeant et à la secrétaire."); return; }
+  var teams=(getTeams()||[]).filter(function(t){ return t.name; });
+  if(!teams.length){ askAlert("Créez d'abord vos équipes (Admin › Équipes)."); return; }
+  var s=gmSheet("Importer depuis FBI");
+  var eq=equipe||teams[0].name, ph=phase||"";
+  dessiner();
+  function phasesFaites(nom){ return getChampionnats().filter(function(c){ return c.equipe===nom; }).map(function(c){ return c.phase||"Championnat"; }); }
+  function dessiner(){
+    s.body.innerHTML="";
+    gmSection(s.body,"Une équipe et une phase à la fois","FBI donne un fichier par équipe et par phase : choisissez l'équipe et la phase, puis le fichier exporté (« Rechercher rencontre »).");
+    var c1=gmCard(), st="width:100%;padding:10px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:13px;margin-bottom:10px";
+    var l1=document.createElement("div"); l1.className="comp-lab"; l1.textContent="Équipe"; c1.appendChild(l1);
+    var se=document.createElement("select"); se.style.cssText=st; se.setAttribute("data-notr","");
+    teams.forEach(function(t){ var o=document.createElement("option"); o.value=t.name; o.textContent=t.name; if(t.name===eq) o.selected=true; se.appendChild(o); });
+    se.onchange=function(){ eq=se.value; ph=""; dessiner(); };
+    c1.appendChild(se);
+    var faites=phasesFaites(eq);
+    if(!ph){ ph=COMP_PHASES.filter(function(p){ return faites.indexOf(p)<0; })[0]||COMP_PHASES[0]; }
+    var l2=document.createElement("div"); l2.className="comp-lab"; l2.textContent="Phase"; c1.appendChild(l2);
+    var sp=document.createElement("select"); sp.style.cssText=st;
+    COMP_PHASES.forEach(function(p){ var o=document.createElement("option"); o.value=p; o.textContent=p+(faites.indexOf(p)>=0?" ✓":""); if(p===ph) o.selected=true; sp.appendChild(o); });
+    sp.onchange=function(){ ph=sp.value; };
+    c1.appendChild(sp);
+    var r=gmRow(c1); r.appendChild(gmBtn("Choisir le fichier FBI","primary",choisir));
+    s.body.appendChild(c1);
+    // Suivi : ce qui est déjà importé, équipe par équipe.
+    var faitsTxt=teams.map(function(t){ var f=phasesFaites(t.name); return f.length?{n:t.name,f:f}:null; }).filter(Boolean);
+    if(faitsTxt.length){
+      gmSection(s.body,"Déjà importé","");
+      var c2=gmCard();
+      faitsTxt.forEach(function(x){
+        var d=document.createElement("div"); d.style.cssText="font-size:12px;color:var(--txt2);padding:3px 0";
+        var b=document.createElement("b"); b.textContent=x.n; b.setAttribute("data-notr","");
+        var sp2=document.createElement("span"); sp2.textContent=" : "+x.f.sort(function(a,b){ return COMP_PHASES.indexOf(a)-COMP_PHASES.indexOf(b); }).join(", ");
+        d.appendChild(b); d.appendChild(sp2); c2.appendChild(d);
+      });
+      s.body.appendChild(c2);
+    }
+  }
+  function choisir(){
+    var inp=document.createElement("input"); inp.type="file"; /* pas de filtre : sur Android, le fichier FBI serait grisé */
+    inp.onchange=function(){
+      var f=inp.files&&inp.files[0]; if(!f) return;
+      s.body.innerHTML='<div style="font-size:12px;color:var(--mut)">Lecture du fichier…</div>';
+      champLireFichier(f).then(function(rows){
+        var res=champLireFbi(rows);
+        if(!res.ok){ askAlert(res.erreur); dessiner(); return; }
+        apercu(res);
+      }).catch(function(e){ askAlert("Erreur : "+((e&&e.message)||e)); dessiner(); });
+    };
+    inp.click();
+  }
+  function apercu(res){
+    s.body.innerHTML="";
+    gmSection(s.body,eq+" · "+ph,"Division "+res.division+" · "+res.rencontres.length+" rencontre(s) dans le fichier.");
+    var c1=gmCard();
+    var l1=document.createElement("div"); l1.className="comp-lab"; l1.textContent="Votre équipe dans ce fichier"; c1.appendChild(l1);
+    var sel=document.createElement("select"); sel.setAttribute("data-notr","");
+    sel.style.cssText="width:100%;padding:10px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:13px;margin-bottom:10px";
+    // Par défaut : la même équipe FBI qu'aux phases déjà importées, sinon la plus présente du fichier.
+    var deja=getChampionnats().filter(function(c){ return c.equipe===eq&&c.nous; })[0], def=0;
+    if(deja) res.candidats.forEach(function(c,i){ if(c.nom===deja.nous.nom&&c.num===deja.nous.num) def=i; });
+    res.candidats.forEach(function(c,i){ var o=document.createElement("option"); o.value=String(i); o.textContent=c.nom+(c.num!=null?" ("+c.num+")":"")+" — "+c.n; if(i===def) o.selected=true; sel.appendChild(o); });
+    c1.appendChild(sel);
+    var info=document.createElement("div"); info.style.cssText="font-size:12px;color:var(--mut);line-height:1.5"; c1.appendChild(info);
+    var maj=function(){
+      var mn=res.rencontres.map(function(m){ return champMatchNous(m,res.candidats[+sel.value]); }).filter(Boolean), b=champBilan(mn);
+      info.textContent=mn.length+" match(s) · "+b.j+" joué(s) · "+(mn.length-b.j)+" à venir.";
+    };
+    sel.onchange=maj; maj();
+    s.body.appendChild(c1);
+    var r=gmRow(s.body);
+    r.appendChild(gmBtn("Importer","primary",function(){
+      var f=champImporterDonnees(res,res.candidats[+sel.value],eq,ph);
+      showToast(eq+" · "+ph+" : "+f.ajoutes+" match(s) ajouté(s), "+f.majs+" mis à jour");
+      compRendre();
+      // On enchaîne sur l'équipe suivante, même phase.
+      var i=teams.findIndex(function(t){ return t.name===eq; });
+      if(i>=0&&i<teams.length-1){ eq=teams[i+1].name; } dessiner();
+    }));
+    r.appendChild(gmBtn("Annuler","ghost",dessiner));
+  }
+}
+
+// ── Match amical : au planning et dans le bandeau, hors classement ──
+function compAmical(){
+  if(!champPeutEcrire()){ askAlert("Réservé au staff du club."); return; }
+  var u=window.ASMB_USER||{}, roles=u.roles||[], tous=(getTeams()||[]).filter(function(t){ return t.name; });
+  var teams=(roles.indexOf("dirigeant")>=0||champPeutImporter())?tous:tous.filter(function(t){ return (u.linkedTeamIds||[]).indexOf(t.id)>=0; });
+  if(!teams.length) teams=tous;
+  if(!teams.length){ askAlert("Créez d'abord vos équipes (Admin › Équipes)."); return; }
+  var s=gmSheet("Match amical"), c=gmCard(), st="width:100%;padding:10px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:13px;margin-bottom:10px;box-sizing:border-box";
+  var lab=function(t){ var d=document.createElement("div"); d.className="comp-lab"; d.textContent=t; c.appendChild(d); };
+  var mk=function(tag,type){ var x=document.createElement(tag); if(type) x.type=type; x.style.cssText=st; c.appendChild(x); return x; };
+  var p=document.createElement("div"); p.style.cssText="font-size:12px;color:var(--txt2);margin-bottom:10px"; p.textContent="Il apparaît au planning et dans les prochains matchs, hors classement."; c.appendChild(p);
+  lab("Équipe"); var se=mk("select"); se.setAttribute("data-notr","");
+  teams.forEach(function(t){ var o=document.createElement("option"); o.value=t.name; o.textContent=t.name; se.appendChild(o); });
+  lab("Adversaire"); var ad=mk("input","text"); ad.maxLength=60;
+  lab("Date"); var da=mk("input","date"); da.value=compIso(new Date());
+  lab("Heure"); var he=mk("input","time");
+  lab("Lieu"); var li=mk("select");
+  [["dom","Domicile"],["ext","Extérieur"]].forEach(function(x){ var o=document.createElement("option"); o.value=x[0]; o.textContent=x[1]; li.appendChild(o); });
+  lab("Salle (facultatif)"); var sa=mk("input","text"); sa.maxLength=80;
+  s.body.appendChild(c);
+  var r=gmRow(s.body);
+  r.appendChild(gmBtn("Ajouter","primary",function(){
+    var adv=ad.value.trim();
+    if(!adv||!da.value){ askAlert("Indiquez l'adversaire et la date."); return; }
+    var dom=li.value==="dom", ev={id:"amical-"+Date.now(),type:"match",amical:true,
+      titre:"Match amical · "+se.value+" "+(dom?"vs ":"à ")+adv,date:da.value,heure:he.value||"",
+      lieu:sa.value.trim()||(dom?"Domicile":"Extérieur"),equipe:se.value,domicile:dom,adversaire:adv,presences:{}};
+    var evs=getEvents(); evs.push(ev); saveEvents(evs);
+    try{ buildPlanning(); }catch(e){}
+    s.modal.remove(); showToast("Match amical ajouté au planning"); compRendre();
+  }));
+  r.appendChild(gmBtn("Annuler","ghost",function(){ s.modal.remove(); }));
 }

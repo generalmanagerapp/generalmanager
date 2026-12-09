@@ -137,3 +137,47 @@ describe("Synchro FFBB (côté appli)", () => {
     assert.equal(c.champClassementAffiche({ rencontres: [] }), null);
   });
 });
+
+describe("Pôle compétition : phases et import par équipe", () => {
+  const ctx = () => {
+    const x = charger(["js/14p-championnats.js"], { fsWriteCollection() {}, buildPlanning() {} });
+    x.evts = []; x.getEvents = () => x.evts; x.saveEvents = (e) => { x.evts = e; };
+    return x;
+  };
+  it("seuls le dirigeant et la secrétaire importent", () => {
+    const x = ctx();
+    x.ASMB_USER = { roles: ["dirigeant"] }; assert.equal(x.champPeutImporter(), true);
+    x.ASMB_USER = { roles: ["bureau"], titre: "secretaire" }; assert.equal(x.champPeutImporter(), true);
+    x.ASMB_USER = { roles: ["coach"] }; assert.equal(x.champPeutImporter(), false);
+    x.ASMB_USER = { roles: ["bureau"], titre: "tresorier" }; assert.equal(x.champPeutImporter(), false);
+    x.ASMB_USER = { roles: ["parent"], titre: "secretaire" }; assert.equal(x.champPeutImporter(), false);
+  });
+  it("l'import garde la phase et la liaison FFBB d'un réimport", () => {
+    const x = ctx();
+    const r = x.champLireFbi(lignes()), nous = r.candidats[0];
+    x.champImporterDonnees(r, nous, "U18 Filles", "Phase 1");
+    const id = x.getChampionnats()[0].id;
+    x.saveChampionnats(x.getChampionnats().map((c) => Object.assign({}, c, { ffbb: { pouleId: "123" } })));
+    x.champImporterDonnees(r, nous, "U18 Filles");
+    const c = x.getChampionnats();
+    assert.equal(c.length, 1);
+    assert.equal(c[0].id, id);
+    assert.equal(c[0].phase, "Phase 1");
+    assert.equal(c[0].ffbb.pouleId, "123");
+  });
+  it("même division pour deux équipes du club : un championnat chacune", () => {
+    const x = ctx();
+    const r = x.champLireFbi(lignes()), nous = r.candidats[0];
+    x.champImporterDonnees(r, nous, "U18 Filles 1", "Phase 1");
+    x.champImporterDonnees(r, nous, "U18 Filles 2", "Phase 1");
+    assert.equal(x.getChampionnats().length, 2);
+  });
+  it("phase en cours : la dernière déjà commencée", () => {
+    const x = ctx();
+    const nous = { nom: "A", num: null }, m = (d) => ({ e1: "A", n1: null, e2: "B", n2: null, date: d, key: d });
+    const p1 = { phase: "Phase 1", nous, rencontres: [m("2020-09-10")] }, p2 = { phase: "Phase 2", nous, rencontres: [m("2099-01-10")] };
+    assert.equal(x.compPhaseEnCours([p1, p2]), 0);
+    p2.rencontres = [m("2021-01-10")];
+    assert.equal(x.compPhaseEnCours([p1, p2]), 1);
+  });
+});

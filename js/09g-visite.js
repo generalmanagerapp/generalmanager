@@ -91,6 +91,13 @@ var VISITES={
     {sel:"[data-grp='argent'] > button", t:"Inscriptions et licences", d:"Le dossier d'inscription, les tarifs et les aides comme le Pass'Sport."},
     {sel:"[data-grp='abonnement'] > button", t:"Abonnement", d:"Votre formule General Manager : vous pouvez la geler ou la résilier vous-même."}
   ],
+  "pole-competition":[
+    {sel:"#comp-btn-import", t:"Importer depuis FBI", d:"Un fichier par équipe et par phase : calendrier, scores et classement arrivent seuls."},
+    {sel:"#comp-prochains", t:"Prochains matchs", d:"Tous les matchs à venir du club. Le bandeau défile seul : touchez-le pour le parcourir."},
+    {sel:"#comp-resultats", t:"Derniers résultats", d:"Les derniers scores. Touchez un match pour ouvrir sa fiche."},
+    {sel:"#comp-equipes .comp-eq", t:"Vos équipes", d:"Phase, classement et prochain match. Touchez une équipe pour voir le classement."},
+    {sel:"#comp-btn-amical", t:"Match amical", d:"Un amical s'ajoute au planning et aux prochains matchs, hors classement."}
+  ],
   "pole-evenement":[
     {sel:"button[onclick='showAddEvent()']", t:"Nouvel événement", d:"Un loto, une soirée, un stage : avec inscriptions, billets et bénévoles si besoin."},
     {sel:"button[onclick=\"showAddEvent('tournoi')\"]", t:"Un tournoi", d:"Équipes, poules, planning des matchs et une page publique pour suivre les résultats."},
@@ -115,9 +122,10 @@ var VISITES_COACH={
     {sel:"#pole-equipe-formation", t:"Les coachs du pôle", d:"Les coachs qui s'occupent de la formation au club."}
   ],
   "pole-competition":[
-    {sel:"button[onclick='champOuvrir()']", t:"Championnats", d:"Les classements et les résultats des championnats de vos équipes."},
-    {sel:"button[onclick=\"showAddPoleItem('competition','match')\"]", t:"Ajouter un match", d:"Un match amical ou de championnat : date, lieu et adversaire."},
-    {sel:"#competition-list", t:"Le pôle compétition", d:"Les équipes, les joueurs et les matchs suivis par le pôle."}
+    {sel:"#comp-prochains", t:"Prochains matchs", d:"Tous les matchs à venir du club. Le bandeau défile seul : touchez-le pour le parcourir."},
+    {sel:"#comp-resultats", t:"Derniers résultats", d:"Les derniers scores. Touchez un match pour ouvrir sa fiche."},
+    {sel:"#comp-equipes .comp-eq", t:"Vos équipes", d:"Phase, classement et prochain match. Touchez une équipe pour voir le classement."},
+    {sel:"#comp-btn-amical", t:"Match amical", d:"Un amical s'ajoute au planning et aux prochains matchs, hors classement."}
   ],
   "pole-evenement":[
     {sel:"button[onclick='showAddEvent()']", t:"Nouvel événement", d:"Un loto, une soirée, un stage : avec inscriptions, billets et bénévoles si besoin."},

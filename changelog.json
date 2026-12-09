@@ -1,5 +1,38 @@
 [
  {
+  "v": "1796853106",
+  "semver": "1.50.0",
+  "titre": "Nouveau pôle Compétition",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Le pôle Compétition est refait : les prochains matchs défilent en bandeau (touchez-le pour le parcourir), les derniers résultats, et une carte par équipe avec sa phase, son classement (complet d'un geste) et son prochain match."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Import FBI une équipe et une phase à la fois (Phase 1, 2, 3, phases finales), avec le suivi de ce qui est déjà importé. Réservé au dirigeant et à la secrétaire. Les anciennes saisies manuelles du pôle (équipes, joueurs) sont supprimées : les équipes viennent de l'onglet Équipes."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Bouton « + Match amical » : le match arrive au planning et dans les prochains matchs, hors classement."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Les accès donnés aux comptes du bureau (secrétaire, trésorier…) s'appliquent maintenant bien dans l'appli."
+   }
+  ]
+ },
+ {
   "v": "1796848591",
   "semver": "1.49.0",
   "titre": "Comptes joueurs mineurs et majeurs séparés",

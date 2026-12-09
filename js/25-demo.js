@@ -346,6 +346,29 @@ function demoDonnees(){
   localStorage.setItem("asmb_players",JSON.stringify(players));
   localStorage.setItem("asmb_roster",JSON.stringify(players.map(function(p){ return {id:p.id,prenom:p.prenom,nom:p.nom,cat:p.cat,genre:p.genre,maillot:p.maillot,poste:p.poste}; })));
   localStorage.setItem("asmb_licences",JSON.stringify(lics));
+  // Championnats (pôle Compétition) : 2 phases par équipe (avant / après le 1er janvier), poule complète
+  // (nos matchs + ceux des adversaires entre eux) pour que le classement se calcule.
+  var champs=[], fin1=iso(new Date(saisonDebut+1,0,1));
+  teams.forEach(function(t){
+    [["Phase 1",function(d){ return d<fin1; }],["Phase 2",function(d){ return d>=fin1; }]].forEach(function(P,pi){
+      var div="DEMO-"+t.cat+"-P"+(pi+1)+"-"+t.id.replace(/[^a-z0-9]/gi,""), nous="ASMB (Démo)", rc=[], opps=[];
+      events.filter(function(e){ return e.type==="match"&&e.equipe===t.name&&P[1](e.date); }).forEach(function(e,k){
+        var a=e.score?e.score.adversaire:e.titre.replace(t.name+" vs ","").replace(" (Démo)",""), dom=e.lieu!=="Extérieur";
+        if(opps.indexOf(a)<0) opps.push(a);
+        var s1=e.score?(dom?e.score.asmb:e.score.adv):null, s2=e.score?(dom?e.score.adv:e.score.asmb):null;
+        rc.push({key:div+"|"+(k+1),division:div,num:String(k+1),e1:dom?nous:a,n1:null,e2:dom?a:nous,n2:null,date:e.date,heure:"",salle:e.lieu,emarque:"",s1:s1,s2:s2,f1:false,f2:false});
+      });
+      if(!rc.length) return;
+      var n=rc.length, nb=rc.length;
+      opps.forEach(function(a,i){ opps.forEach(function(b,j){
+        if(j<=i) return; var r=rc[(i+j)%nb], joue=r.s1!=null;
+        var x=joue?40+Math.floor(alea()*35):null, y=joue?40+Math.floor(alea()*35):null; if(joue&&x===y) y++;
+        n++; rc.push({key:div+"|"+n,division:div,num:String(n),e1:a,n1:null,e2:b,n2:null,date:r.date,heure:"",salle:"",emarque:"",s1:x,s2:y,f1:false,f2:false});
+      }); });
+      champs.push({id:div,division:div,saison:getCurrentSeason(),equipe:t.name,phase:P[0],nous:{nom:nous,num:null},rencontres:rc,maj:Date.now(),demo:true});
+    });
+  });
+  localStorage.setItem("asmb_championnats",JSON.stringify(champs));
   localStorage.setItem("asmb_events",JSON.stringify(events));
   localStorage.setItem("asmb_comptabilite",JSON.stringify(compta));
   localStorage.setItem("asmb_sponsors",JSON.stringify(sponsors));
