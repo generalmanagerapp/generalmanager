@@ -147,7 +147,16 @@ var VISITES_PARENT={
   ],
   communaute:VISITES.communaute
 };
-var VISITES_ROLES={dirigeant:VISITES, coach:VISITES_COACH, parent:VISITES_PARENT};
+var VISITES_JOUEUR={
+  joueur:[
+    {sel:"#joueur-content > div:first-child", t:"Ton espace", d:"Ton nom et ton équipe. Ici, tu vois ce qui t'attend aujourd'hui."},
+    {sel:"button[onclick^='repRepondre']", par:1, t:"Présent ou absent", d:"Réponds avant l'entraînement ou le match : ton coach le voit tout de suite."},
+    {sel:"#bni-j-communaute", g:1, t:"Communauté", d:"Le canal de ton équipe : tu peux y écrire. Ailleurs, tu réagis avec un emoji."},
+    {sel:"#bni-j-params", g:1, t:"Paramètres", d:"Ta langue, la taille du texte et ta déconnexion."}
+  ],
+  communaute:VISITES.communaute
+};
+var VISITES_ROLES={dirigeant:VISITES, coach:VISITES_COACH, parent:VISITES_PARENT, joueur:VISITES_JOUEUR};
 function visiteRole(){
   var r=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
   var p=localStorage.getItem("asmb_profile")||(r.indexOf("dirigeant")>=0?"dirigeant":(r.indexOf("coach")>=0?"coach":""));

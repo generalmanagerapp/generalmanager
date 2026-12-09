@@ -48,6 +48,7 @@ describe("Visite guidée : contenu", () => {
   it("chaque profil a ses visites, le coach compris", () => {
     assert.ok(Object.keys(c.VISITES_ROLES.coach).includes("coach-equipe"));
     assert.ok(Object.keys(c.VISITES_ROLES.parent).includes("parent-home"));
+    assert.ok(Object.keys(c.VISITES_ROLES.joueur).includes("joueur"));
     assert.ok(Object.keys(c.VISITES_ROLES.dirigeant).includes("licences"));
   });
   it("le bouton « ? » existe dans l'en-tête et showScr prévient la visite", () => {

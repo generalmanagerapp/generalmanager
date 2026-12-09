@@ -177,6 +177,9 @@ const VISITE_OUVRIR_PARENT = {
   "parent-stats": () => window.navToParent("stats"), "parent-events": () => window.navToParent("events"),
   communaute: () => window.navToParent("communaute"),
 };
+const VISITE_OUVRIR_JOUEUR = {
+  joueur: () => window.navToJoueur("home"), communaute: () => window.navToJoueur("communaute"),
+};
 const VISITE_OUVRIR_COACH = {
   "coach-equipe": () => window.navToCoach("equipe"), elite: () => window.navToCoach("formation"),
   "pole-competition": () => window.navToCoach("competition"), "pole-evenement": () => window.navToCoach("evenements"),
@@ -185,7 +188,7 @@ const VISITE_OUVRIR_COACH = {
 async function visites(page, journal, ou, libTaille) {
   const role = await page.evaluate(() => window.visiteRole ? window.visiteRole() : "");
   const ecrans = await page.evaluate(() => Object.keys(window.visitesDuRole ? window.visitesDuRole() : {}));
-  const OUV = role === "coach" ? VISITE_OUVRIR_COACH : role === "parent" ? VISITE_OUVRIR_PARENT : VISITE_OUVRIR;
+  const OUV = role === "coach" ? VISITE_OUVRIR_COACH : role === "parent" ? VISITE_OUVRIR_PARENT : role === "joueur" ? VISITE_OUVRIR_JOUEUR : VISITE_OUVRIR;
   if (!ecrans.length) { await echec(page, ou, "visite guidée absente"); return; }
   let vues = 0;
   for (const id of ecrans) {
@@ -242,7 +245,7 @@ async function profil(navigateur, base, nom, taille, libTaille) {
         await action(page, journal, ou + " › paramètres", () => { window.stack = ["portal"]; window.openParametres(); });
       }
     }
-    if (nom === "dirigeant" || nom === "coach" || nom === "parent") await visites(page, journal, ou, libTaille);
+    if (nom === "dirigeant" || nom === "coach" || nom === "parent" || nom === "joueur") await visites(page, journal, ou, libTaille);
     // Fenêtres du jour : « À faire aujourd'hui » (dirigeant), « Match demain » (parent).
     await action(page, journal, ou + " › fenêtre du jour", () => {
       const p = localStorage.getItem("asmb_profile");

@@ -1,5 +1,18 @@
 [
  {
+  "v": "1796847176",
+  "semver": "1.48.0",
+  "titre": "Visite guidée pour les joueurs",
+  "points": [
+   {
+    "roles": [
+     "joueur"
+    ],
+    "texte": "Nouveau : au premier passage sur ton espace et sur la Communauté, une visite guidée montre les boutons un par un avec une bulle d'explication. « Passer » l'arrête, le « ? » en haut de l'écran la relance."
+   }
+  ]
+ },
+ {
   "v": "1796843301",
   "semver": "1.47.1",
   "titre": "Sous-titres lisibles sur la couleur du club",
