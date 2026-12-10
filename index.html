@@ -484,6 +484,7 @@ window.gmReprise=reprise;})();
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto">
         <button onclick="openBilanSaison()" title="Bilan de saison pour les subventions" style="padding:9px 12px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12px;font-weight:700;border:none;cursor:pointer">📊 Bilan</button>
         <button onclick="impOuvrir()" title="Importer des licences depuis un fichier CSV ou Excel (dont FBI)" style="padding:9px 12px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12px;font-weight:700;border:none;cursor:pointer">Importer</button>
+        <button id="pap-btn" onclick="papOuvrir()" title="Rentrer les fiches papier signées : scan, lecture automatique, vérification" style="position:relative;padding:9px 12px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12px;font-weight:700;border:none;cursor:pointer">Papiers<span id="pap-btn-badge" class="pap-badge" style="display:none;position:absolute;top:-6px;right:-6px"></span></button>
         <button onclick="phoOuvrir()" title="Importer des photos (trombinoscope) : images ou ZIP" style="padding:9px 12px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12px;font-weight:700;border:none;cursor:pointer">Photos</button>
         <button onclick="exportLicencesXlsx()" style="padding:9px 12px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12px;font-weight:700;border:none;cursor:pointer">Excel</button>
         <button onclick="showNewLicence()" style="padding:9px 16px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer">+ Nouvelle fiche</button>
@@ -518,6 +519,16 @@ window.gmReprise=reprise;})();
   </div>
 
   <!-- ═══ DETAIL LICENCE (admin) ═══ -->
+  <!-- ═══ REPRISE DES PAPIERS (js/06k-papiers.js) ═══ -->
+  <div class="scr" id="scr-papiers">
+    <div style="padding:14px 16px;border-bottom:1px solid var(--bdr)">
+      <div style="font-size:16px;font-weight:800;color:var(--txt)">Reprise des papiers</div>
+      <div style="font-size:11px;color:var(--mut)">Fiches papier signées : scan, lecture, vérification, validation</div>
+    </div>
+    <div id="pap-onglets" class="pap-onglets"></div>
+    <div id="pap-contenu" style="padding:12px 12px 90px"></div>
+  </div>
+
   <div class="scr" id="scr-licence-detail">
     <div style="padding:14px 16px;border-bottom:1px solid var(--bdr)">
       <div style="font-size:16px;font-weight:800;color:var(--txt)">Détail de la fiche</div>
@@ -2069,6 +2080,7 @@ window.gmReprise=reprise;})();
 <script src="js/06h-roles.js"></script>
 <script src="js/06i-trombi-pdf.js"></script>
 <script src="js/06j-dossier.js"></script>
+<script src="js/06k-papiers.js"></script>
 <script src="js/07-presences.js"></script>
 <script src="js/08-parametres.js"></script>
 <script src="js/08c-couleur-roue.js"></script>

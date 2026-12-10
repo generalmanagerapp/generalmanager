@@ -107,6 +107,24 @@ describe("Rôles à l'intérieur d'un club", () => {
     await assertFails(setDoc(doc(bur, "clubs/A/championnats/c5"), { division: "X" }));
     await assertFails(setDoc(doc(bur, "clubs/A/events/amical2"), { type: "match" }));
   });
+  it("reprise des papiers : la secrétaire saisit, seul le dirigeant valide, un parent ne voit rien", async () => {
+    const sec = await as("secretaireA");
+    await assertSucceeds(setDoc(doc(sec, "clubs/A/papiers_scans/p1_1"), { id: "p1_1", dossier: "p1", page: 1, data: "data:image/jpeg;base64,AAAA" }));
+    await assertSucceeds(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "lu", scans: ["p1_1"], champs: { nom: "X" } }));
+    await assertSucceeds(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "saisi", scans: ["p1_1"], champs: { nom: "X" } }));
+    await assertFails(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "valide", scans: ["p1_1"] }));
+    await assertFails(setDoc(doc(sec, "clubs/A/papiers_scans/p1_1"), { id: "p1_1", dossier: "p1", data: "autre" }));
+    const dirA = await as("dirA");
+    await assertSucceeds(setDoc(doc(dirA, "clubs/A/papiers/p1"), { id: "p1", etat: "valide", scans: ["p1_1"] }));
+    // Validé : la secrétaire ne peut plus ni le modifier, ni le supprimer, ni effacer son scan.
+    await assertFails(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "lu" }));
+    await assertFails(deleteDoc(doc(sec, "clubs/A/papiers/p1")));
+    await assertFails(deleteDoc(doc(sec, "clubs/A/papiers_scans/p1_1")));
+    const par = await as("parentA");
+    await assertFails(getDoc(doc(par, "clubs/A/papiers/p1")));
+    await assertFails(getDoc(doc(par, "clubs/A/papiers_scans/p1_1")));
+    await assertFails(setDoc(doc(await as("bureauA"), "clubs/A/papiers/p2"), { id: "p2", etat: "lu" }));
+  });
   it("trésorier (bureau + accès compta) : compta oui, sponsors non", async () => {
     const db = await as("tresorierA");
     await assertSucceeds(getDoc(doc(db, "clubs/A/comptabilite/c1")));

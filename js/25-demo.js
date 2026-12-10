@@ -369,6 +369,15 @@ function demoDonnees(){
     });
   });
   localStorage.setItem("asmb_championnats",JSON.stringify(champs));
+  // Reprise des papiers : un papier lu à vérifier, un vérifié par la secrétaire à valider (scans dessinés, js/06k-papiers.js).
+  localStorage.setItem("asmb_papiers",JSON.stringify([
+    {id:"demo-pap1",etat:"lu",scans:["demo-pap1_1","demo-pap1_2"],creeLe:Date.now()-3600000,creeParNom:"Nadia Secrétaire",lecture:"ok",charte:true,
+      champs:{nom:"MARCHAND",prenom:"Léna",naissance:"2014-03-12",genre:"F",adresse:"8 rue Victor Hugo, 42000 Saint-Étienne",telephone:"06 12 34 56 78",email:"",respNom:"Sophie Marchand",respTel:"06 12 34 56 78",respEmail:"s.marchand@exemple.fr",resp2Nom:"",resp2Tel:""},
+      doute:["telephone","charte"]},
+    {id:"demo-pap2",etat:"saisi",scans:["demo-pap2_1","demo-pap2_2"],creeLe:Date.now()-7200000,creeParNom:"Nadia Secrétaire",saisiParNom:"Nadia Secrétaire",saisiLe:Date.now()-1800000,lecture:"ok",charte:true,
+      champs:{nom:"BENALI",prenom:"Yanis",naissance:"2011-09-02",genre:"M",adresse:"3 place Jean Jaurès, 42000 Saint-Étienne",telephone:"06 98 76 54 32",email:"",respNom:"Karim Benali",respTel:"06 98 76 54 32",respEmail:"",resp2Nom:"",resp2Tel:""},
+      doute:[]}
+  ]));
   localStorage.setItem("asmb_events",JSON.stringify(events));
   localStorage.setItem("asmb_comptabilite",JSON.stringify(compta));
   localStorage.setItem("asmb_sponsors",JSON.stringify(sponsors));

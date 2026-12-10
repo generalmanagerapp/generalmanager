@@ -87,6 +87,8 @@ service cloud.firestore {
     // Secrétaire du club (users/{uid}.titre, posé par le dirigeant seul) : importe les championnats
     // (export FBI, lien FFBB) et gère les matchs du planning, comme le staff.
     function secretaire(clubId) { return member(clubId) && (hasRole('bureau') || hasRole('coach')) && me().get('titre', null) == 'secretaire'; }
+    // Reprise des papiers (js/06k-papiers.js) : scan, vérification et saisie des fiches papier.
+    function papSaisie(clubId) { return staff(clubId) || secretaire(clubId) || hasPermission(clubId, 'licences'); }
     // Accès "bureau" accordé individuellement par le dirigeant (ex. trésorier) à
     // un module précis, en dehors du dirigeant/coach classique. Réservé aux
     // comptes coach ou "bureau" (membre du bureau sans équipe) : jamais à un
@@ -816,6 +818,24 @@ service cloud.firestore {
       // legaux, le certificat medical et la photo d'un mineur. Elle ne regarde que
       // le staff : jusqu'ici tout membre du club pouvait lire toutes les fiches.
       match /licences/{id}     { allow read: if readStaff(clubId);  allow write: if staff(clubId); }
+      // Reprise des papiers : dossiers (état, champs lus, qui a saisi). Seul le dirigeant passe un dossier
+      // en « validé » (la licence est créée à ce moment-là) ou touche un dossier déjà validé.
+      match /papiers/{id} {
+        allow read: if papSaisie(clubId) || supportActive(clubId);
+        allow create, update: if dirigeant(clubId) || (papSaisie(clubId)
+          && request.resource.data.get('etat', '') != 'valide'
+          && (resource == null || resource.data.get('etat', '') != 'valide'));
+        allow delete: if dirigeant(clubId) || (papSaisie(clubId) && resource.data.get('etat', '') != 'valide');
+      }
+      // Scans des papiers (une page par document, preuve de la charte signée) : jamais modifiés ;
+      // supprimés seulement tant que leur dossier n'est pas validé (sauf par le dirigeant).
+      match /papiers_scans/{id} {
+        allow read: if papSaisie(clubId) || supportActive(clubId);
+        allow create: if papSaisie(clubId) && request.resource.data.data is string && request.resource.data.data.size() < 1000000;
+        allow delete: if dirigeant(clubId) || (papSaisie(clubId)
+          && !(exists(/databases/$(database)/documents/clubs/$(clubId)/papiers/$(resource.data.dossier))
+               && get(/databases/$(database)/documents/clubs/$(clubId)/papiers/$(resource.data.dossier)).data.get('etat', '') == 'valide'));
+      }
       // Présent / absent (checkins/{eventId}_{playerId}) : le staff pour tous ; un parent ou un joueur
       // seulement pour SES enfants / lui-même (linkedPlayerIds ou rattachement par numéro) ; un bénévole
       // seulement pour ses propres réponses (eventId_ben_<uid>_<mission>, eventId_refus_<uid>_<mission>).

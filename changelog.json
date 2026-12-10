@@ -1,5 +1,31 @@
 [
  {
+  "v": "1796898694",
+  "semver": "1.51.0",
+  "titre": "Reprise des fiches papier",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Licences › « Papiers » : rentrez les fiches papier signées du club. Photo au téléphone ou fichiers scannés (images, PDF) sur ordinateur, l'appli lit la fiche toute seule, quelqu'un vérifie à côté du scan (cases en jaune à confirmer, charte signée toujours), puis le dirigeant valide."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "À la validation, la licence est créée (ou la fiche existante complétée, sans doublon), avec le scan joint comme preuve et « charte signée sur papier ». La secrétaire peut scanner et vérifier, seul le dirigeant valide."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Quand la limite de lecture automatique du jour est atteinte (papiers ou tickets de caisse), une fenêtre le dit : les papiers restants sont gardés pour le lendemain ou se saisissent à la main."
+   }
+  ]
+ },
+ {
   "v": "1796853106",
   "semver": "1.50.0",
   "titre": "Nouveau pôle Compétition",

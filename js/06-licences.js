@@ -425,6 +425,7 @@ function reconstruireRattachements(){
 }
 
 function buildLicences(){
+ if(typeof papBadge==="function") papBadge();
  reconstruireRattachements();
  var season=getCurrentSeason();
  var allLics=getLicences();
@@ -681,6 +682,7 @@ function renderLicenceDetail(lic){
       ficheHtml+='<div style="padding:10px 14px;border-bottom:1px solid var(--bdr);display:flex;gap:10px"><span style="font-size:11px;font-weight:600;color:var(--mut);width:120px;flex-shrink:0">'+authEsc(r[0])+'</span><span style="font-size:12px;color:var(--txt)">'+authEsc(String(r[1]))+'</span></div>';
     });
     ficheHtml+='</div>';
+    if(typeof papFicheHtml==="function") ficheHtml+=papFicheHtml(lic);
   }
 
   // Paiement
@@ -1142,10 +1144,19 @@ function validerLicence(){
     askAlert("Surclassement coché sur cette fiche : le certificat médical (fichier + date) est obligatoire avant de valider.");
     return;
   }
-  lics[idx].statut="validee";
-  saveLicences(lics);
+  licValiderCoeur(lics,idx);
   renderLicenceDetail(lics[idx]);
   buildLicences();
+  if(!licEstJoueur(lics[idx])){ showToast("Licence validée"); return; }
+  showToast("Licence validée, joueur ajouté aux inscriptions");
+  proposerAccesFamille(lics[idx]);
+}
+
+// Validation sans écran (aussi utilisée par la reprise des papiers, js/06k-papiers.js) :
+// statut validée, joueur ajouté aux inscriptions s'il n'y est pas, placé dans son équipe.
+function licValiderCoeur(lics,idx){
+  lics[idx].statut="validee";
+  saveLicences(lics);
   // Ajouter dans les joueurs si pas déjà là (jamais pour un coach / autre)
   var f=lics[idx].fiche;
   if(f && licEstJoueur(lics[idx])){
@@ -1156,14 +1167,11 @@ function validerLicence(){
       return nn(p.nom)===nn(f.nom)&&nn(p.prenom)===nn(f.prenom)&&(p.naissance||"")===(f.naissance||"");
     });
     if(!exists){
-      players.push({id:Date.now().toString(),prenom:f.prenom,nom:f.nom,naissance:f.naissance,cat:lics[idx].categorie,poste:"---",licence:"ok",contact:f.telephone,respTel:f.respTel||"",resp2Tel:f.resp2Tel||"",notes:f.notes||"",photo:f.photo||null,photoAutorisee:f.photoAutorisee===true});
+      players.push({id:Date.now().toString()+Math.floor(Math.random()*1000),prenom:f.prenom,nom:f.nom,naissance:f.naissance,cat:lics[idx].categorie,poste:"---",licence:"ok",contact:f.telephone,respTel:f.respTel||"",resp2Tel:f.resp2Tel||"",notes:f.notes||"",photo:f.photo||null,photoAutorisee:f.photoAutorisee===true});
       savePlayers(players);
     }
   }
   if(typeof licEquipePlacer==="function") licEquipePlacer(lics[idx]);
-  if(!licEstJoueur(lics[idx])){ showToast("Licence validée"); return; }
-  showToast("Licence validée, joueur ajouté aux inscriptions");
-  proposerAccesFamille(lics[idx]);
 }
 
 function resendLicMail(){

@@ -104,12 +104,19 @@ function gmTicketIA(file,statut){
   },1500); });
   return comptaTicketReduire(file,1024,0.6).then(function(petite){ return comptaTicketServeur(petite); });
 }
+// Limite de lecture du jour atteinte (quota du compte ou limite gratuite du service) : fenêtre.
+function gmIaLimite(quoi){
+  askAlert(quoi==="papiers"
+    ?"Les papiers pas encore lus sont gardés. Relance la lecture demain, ou saisis-les à la main maintenant, à côté du scan."
+    :"La photo est jointe : complète la ligne à la main. La lecture automatique revient demain.",
+    {title:"Limite de lecture du jour atteinte"});
+}
 function gmTicketMsgErreur(e){
   var m=e&&e.message;
   return m==="image"?"⚠️ Photo illisible. Réessaie ou complète à la main.":
     m==="hors-ligne"?"⚠️ Pas de connexion : photo jointe, complète à la main.":
     (e&&e.name==="AbortError")?"⏱ Lecture trop longue : photo jointe, complète à la main.":
-    (e&&e.detail==="quota")?"⚠️ Limite de 40 lectures par jour atteinte : photo jointe, complète à la main.":
+    (e&&e.detail==="quota")?"⚠️ Limite de lecture du jour atteinte : photo jointe, complète à la main.":
     (e&&e.detail==="démo")?"Démo : la lecture du ticket marche avec un vrai compte. Complète à la main.":
     "⚠️ Lecture impossible : photo jointe, complète à la main."+(e&&e.detail?"\n("+e.detail+")":"");
 }
@@ -129,6 +136,7 @@ function comptaTicketLire(file){
     comptaTicketStatut(manque.length?"⚠️ Ticket lu en partie : vérifie "+manque.join(" et ")+".":"✓ Ticket lu : vérifie puis enregistre.",manque.length?"var(--org,#c77700)":"var(--grn)");
   }).catch(function(e){
     comptaTicketStatut(gmTicketMsgErreur(e),"var(--red)");
+    if(e&&e.detail==="quota") gmIaLimite("ticket");
   }).then(function(){ if(btn) btn.disabled=false; });
 }
 function comptaTicketRemplir(r){

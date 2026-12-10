@@ -171,6 +171,7 @@ const VISITE_OUVRIR = {
   calendrier: () => { window.stack = ["portal"]; window.openCalendrier(); }, communaute: () => { window.stack = ["portal"]; window.navTo("communaute"); },
   parametres: () => { window.stack = ["portal"]; window.openParametres(); }, "pole-evenement": () => { window.stack = ["portal"]; window.openPole("evenement"); },
   "pole-competition": () => { window.stack = ["portal"]; window.openPole("competition"); },
+  papiers: () => { window.stack = ["admin", "licences"]; window.papOuvrir(); },
   "admin-comm": () => { window.stack = ["admin"]; window.openAdminModule("communaute"); },
 };
 const VISITE_OUVRIR_PARENT = {
@@ -245,6 +246,17 @@ async function profil(navigateur, base, nom, taille, libTaille) {
           await action(page, journal, ou + " › pôle " + pole, (p) => { window.stack = ["portal"]; window.openPole(p); }, pole);
         await action(page, journal, ou + " › paramètres", () => { window.stack = ["portal"]; window.openParametres(); });
       }
+      // Reprise des papiers : chaque onglet s'affiche (données de la démo : un papier à vérifier, un à valider).
+      await action(page, journal, ou + " › reprise des papiers", () => {
+        window.stack = ["admin", "licences"]; window.papOuvrir();
+        for (const o of ["scan", "verif", "valid", "suivi"]) {
+          window.papOnglet(o);
+          if (!document.querySelector(".pap-tab[data-tab='" + o + "'].on")) throw new Error("onglet « " + o + " » absent");
+        }
+        window.papOnglet("verif");
+        if (!document.querySelector("#pap-form .pap-f.doute")) throw new Error("papier de la démo sans case en jaune");
+        if (!document.getElementById("pap-go").disabled) throw new Error("bouton de validation actif malgré les cases en jaune");
+      });
     }
     if (nom === "dirigeant" || nom === "coach" || nom === "parent" || nom === "joueur") await visites(page, journal, ou, libTaille);
     // Fenêtres du jour : « À faire aujourd'hui » (dirigeant), « Match demain » (parent).

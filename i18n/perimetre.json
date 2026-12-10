@@ -38,6 +38,7 @@
   "js/06h-roles.js",
   "js/06i-activation.js",
   "js/06j-adherent.js",
+  "js/06k-papiers.js",
   "js/15-compta-inventaire.js",
   "js/15b-compta-plan.js",
   "js/15c-compta-ticket.js",
@@ -463,6 +464,22 @@
   "- section",
   "ASMB (Démo)",
   "DEMO-",
-  "Match amical ·"
+  "Match amical ·",
+  "3 place Jean Jaurès, 42000 Saint-Étienne",
+  "8 rue Victor Hugo, 42000 Saint-Étienne",
+  "12 rue des Lilas, 42000 Saint-Étienne",
+  "Karim Benali",
+  "Léna",
+  "Nadia Secrétaire",
+  "Sophie Marchand",
+  "Claire Durand",
+  "papiers page",
+  "papiers scans",
+  "scan introuvable",
+  "FICHE D'ADHÉSION",
+  "Né(e) le",
+  "Tél. resp.",
+  "Responsable",
+  "☑ J'ai lu et j'approuve la charte"
  ]
 }

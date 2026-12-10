@@ -150,6 +150,8 @@ function initFirestoreSync(){
   // Reserve au staff : ces fiches contiennent des donnees de sante et des
   // photos de mineurs, elles n'ont pas a descendre sur l'appareil d'un parent.
   if(typeof isStaffUser==="function" && isStaffUser()) fsStartSync("licences","asmb_licences");
+  // Reprise des papiers (js/06k-papiers.js) : dirigeant, coachs, secrétaire, accès « licences ».
+  if(typeof papPeutSaisir==="function" && papPeutSaisir()) fsStartSync("papiers","asmb_papiers");
   // Stats de match : réservées au staff (chaque parent ne verra plus tard que celles de son enfant).
   if(typeof isStaffUser==="function" && isStaffUser()) fsStartSync("match_stats","asmb_match_stats");
   fsStartSync("events","asmb_events");

@@ -1932,7 +1932,22 @@ function ticketPrompt(cats) {
     (cats.length ? "categorie parmi : " + cats.join(" | ") + ". " : "") +
     "Utilise null si une information est illisible.";
 }
-exports.lireTicket = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB", timeoutSeconds: 120, secrets: [OPENROUTER_KEY] }, async (req, res) => {
+// Fiche d'adhésion papier (reprise des papiers du club, js/06k-papiers.js) : même mécanique,
+// question adaptée, quota à part (ia_quota/{uid}_fiche) pour ne pas manger celui des tickets.
+const FICHE_QUOTA_JOUR = 40;
+function fichePrompt() {
+  return "Photo d'une fiche d'adhésion papier d'un club de basket français, remplie à la main. " +
+    "Réponds UNIQUEMENT avec un objet JSON brut, sans markdown ni explication :\n" +
+    '{"nom":"","prenom":"","naissance":"AAAA-MM-JJ","genre":"M ou F","adresse":"rue, code postal, ville","telephone":"","email":"",' +
+    '"respNom":"responsable légal 1","respTel":"","respEmail":"","resp2Nom":"responsable légal 2","resp2Tel":"",' +
+    '"charte":true,"doute":["noms des champs mal lus"]}\n' +
+    "nom et prenom = ceux de l'adhérent (le joueur ou la joueuse), pas du parent. " +
+    "charte = true si la case de la charte est cochée ou si une signature est présente, false si vide, null si on ne voit pas. " +
+    "doute = liste des champs dont l'écriture est difficile à lire. Utilise null si une information est absente ou illisible.";
+}
+// Lecture d'une image par un modèle gratuit d'OpenRouter. Quota par compte (ia_quota/{uid}{suffixe}).
+// La limite du jour d'OpenRouter (compte entier, 50 lectures gratuites) renvoie aussi 429 « quota_ia ».
+async function iaLireImage(req, res, o) {
   if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
   let uid;
   try {
@@ -1942,25 +1957,23 @@ exports.lireTicket = onRequest({ cors: ["https://generalmanagerapp.fr", "https:/
   const corps = req.body || {};
   const image = String(corps.image || "");
   if (!/^[A-Za-z0-9+/=]+$/.test(image) || image.length < 1000 || image.length > 2000000) { res.status(400).json({ erreur: "image" }); return; }
-  const cats = (Array.isArray(corps.categories) ? corps.categories : []).slice(0, 40)
-    .map((c) => String(c || "").replace(/[\r\n|]/g, " ").trim().slice(0, 60)).filter(Boolean);
   try {
     const u = await db.collection("users").doc(uid).get();
     if (!u.exists) { res.status(403).json({ erreur: "compte" }); return; }
     // Quota du jour (heure de Paris), compté avant l'appel.
     const jour = new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
-    const qRef = db.collection("ia_quota").doc(uid);
+    const qRef = db.collection("ia_quota").doc(uid + o.suffixe);
     const ok = await db.runTransaction(async (t) => {
       const q = await t.get(qRef), d = q.exists ? q.data() : {};
       const n = d.jour === jour ? (d.n || 0) : 0;
-      if (n >= TICKET_QUOTA_JOUR) return false;
+      if (n >= o.quota) return false;
       t.set(qRef, { jour, n: n + 1, maj: FieldValue.serverTimestamp() });
       return true;
     });
-    if (!ok) { res.status(429).json({ erreur: "quota" }); return; }
-  } catch (e) { console.error("lireTicket quota", e); res.status(500).json({ erreur: "serveur" }); return; }
+    if (!ok) { res.status(429).json({ erreur: "quota", quota: o.quota }); return; }
+  } catch (e) { console.error(o.nom + " quota", e); res.status(500).json({ erreur: "serveur" }); return; }
   const messages = [{ role: "user", content: [
-    { type: "text", text: ticketPrompt(cats) },
+    { type: "text", text: o.prompt(corps) },
     { type: "image_url", image_url: { url: "data:image/jpeg;base64," + image } },
   ] }];
   const debut = Date.now();
@@ -1984,11 +1997,27 @@ exports.lireTicket = onRequest({ cors: ["https://generalmanagerapp.fr", "https:/
         res.json({ ok: true, texte: texte.slice(0, 4000), modele });
         return;
       }
-      derniere = modele + " " + r.status + " " + String((j && j.error && j.error.message) || texte || "").slice(0, 80);
+      const msg = String((j && j.error && j.error.message) || texte || "");
+      // Limite du jour d'OpenRouter : inutile d'essayer les autres modèles (même compte).
+      if (r.status === 429 && /per.?day|free-models-per-day/i.test(msg)) {
+        console.warn(o.nom + " limite du jour OpenRouter");
+        res.status(429).json({ erreur: "quota_ia" });
+        return;
+      }
+      derniere = modele + " " + r.status + " " + msg.slice(0, 80);
     } catch (e) {
       derniere = modele + " " + (e && e.name === "AbortError" ? "trop long" : String(e && e.message || e).slice(0, 80));
     } finally { clearTimeout(minuteur); }
   }
-  console.warn("lireTicket échec", derniere);
+  console.warn(o.nom + " échec", derniere);
   res.status(502).json({ erreur: "ia", detail: derniere.slice(0, 160) });
-});
+}
+const IA_CORS = ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"];
+exports.lireTicket = onRequest({ cors: IA_CORS, memory: "256MiB", timeoutSeconds: 120, secrets: [OPENROUTER_KEY] }, (req, res) =>
+  iaLireImage(req, res, {
+    nom: "lireTicket", suffixe: "", quota: TICKET_QUOTA_JOUR,
+    prompt: (corps) => ticketPrompt((Array.isArray(corps.categories) ? corps.categories : []).slice(0, 40)
+      .map((c) => String(c || "").replace(/[\r\n|]/g, " ").trim().slice(0, 60)).filter(Boolean)),
+  }));
+exports.lireFiche = onRequest({ cors: IA_CORS, memory: "256MiB", timeoutSeconds: 120, secrets: [OPENROUTER_KEY] }, (req, res) =>
+  iaLireImage(req, res, { nom: "lireFiche", suffixe: "_fiche", quota: FICHE_QUOTA_JOUR, prompt: fichePrompt }));

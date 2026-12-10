@@ -445,6 +445,7 @@ function dossierDetailLignes(f){
   (f.infosPlus||[]).forEach(function(x){ l.push([x.l,x.v]); });
   if(f.optionsTarif&&f.optionsTarif.length) l.push(["Options",f.optionsTarif.join(", ")]);
   if(f.charteLue) l.push(["Charte","Lue et approuvée"]);
+  else if(f.chartePapier) l.push(["Charte","Signée sur papier"]);
   (f.autorisations||[]).forEach(function(a){ l.push([a.t,a.v==="oui"?"Autorise":a.v==="non"?"Refuse":"Lu et approuvé"]); });
   return l;
 }

@@ -137,7 +137,7 @@ function adminModuleOuvertLimite(id){
 // le club en accès limité peut saisir, modifier et supprimer des licences.
 // comptabilite : seulement les écritures automatiques cachées (horsPremium)
 // d'un mouvement de stock, le module Comptabilité restant fermé.
-var GM_LIMITE_ECRITURE={licences:"licences",players:"licences",roster:"licences",inventaire:"inventaire",sponsors:"sponsors",facturation_compteur:"sponsors",factures:"sponsors",sponsor_formules:"sponsors",comptabilite:"inventaire"};
+var GM_LIMITE_ECRITURE={licences:"licences",players:"licences",roster:"licences",papiers:"licences",inventaire:"inventaire",sponsors:"sponsors",facturation_compteur:"sponsors",factures:"sponsors",sponsor_formules:"sponsors",comptabilite:"inventaire"};
 function limiteEcritureAutorisee(coll){
   if(!isLimite()) return true;
   var k=GM_LIMITE_ECRITURE[coll];
@@ -1681,7 +1681,7 @@ function noteFraisLireTicket(file){
     if(r.categorie&&!c.value.trim()) c.value=r.categorie;
     var manque=[]; if(!r.date) manque.push("la date"); if(!r.montant) manque.push("le montant");
     statut(manque.length?"⚠️ Ticket lu en partie : vérifie "+manque.join(" et ")+".":"✓ Ticket lu : vérifie puis enregistre.",manque.length?"var(--org,#c77700)":"var(--grn)");
-  }).catch(function(e){ statut(gmTicketMsgErreur(e),"var(--red)"); });
+  }).catch(function(e){ statut(gmTicketMsgErreur(e),"var(--red)"); if(e&&e.detail==="quota") gmIaLimite("ticket"); });
 }
 function saveNoteFrais(modal,parentModal){
   var date=document.getElementById("nf-date").value;

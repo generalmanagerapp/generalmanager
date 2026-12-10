@@ -29,6 +29,7 @@ var VISITES={
   licences:[
     {sel:"button[onclick='showNewLicence()']", t:"Nouvelle fiche", d:"Créez la fiche d'un licencié à la main, ou envoyez un lien pour que la famille la remplisse."},
     {sel:"button[onclick='impOuvrir()']", t:"Importer", d:"Récupérez tous vos licenciés d'un coup depuis un fichier Excel ou l'extraction FBI."},
+    {sel:"#pap-btn", t:"Les fiches papier", d:"Rentrez les fiches papier signées : scan, lecture automatique, vérification, puis votre validation."},
     {sel:"#lic-counter-box", t:"Validées et en attente", d:"Le point par catégorie : combien de licences sont validées et combien attendent encore."},
     {sel:"#lic-impayes-toggle", t:"Les impayés", d:"Les licences pas encore réglées, à relancer par SMS ou e-mail. La validation n'attend jamais le paiement."},
     {sel:"#licenceList", t:"Les fiches", d:"Touchez une fiche pour la compléter, la valider ou contacter la famille."}
@@ -90,6 +91,12 @@ var VISITES={
     {sel:"[data-grp='club'] > button", t:"Mon club", d:"Le logo, les couleurs, les réseaux sociaux et les QR codes du club."},
     {sel:"[data-grp='argent'] > button", t:"Inscriptions et licences", d:"Le dossier d'inscription, les tarifs et les aides comme le Pass'Sport."},
     {sel:"[data-grp='abonnement'] > button", t:"Abonnement", d:"Votre formule General Manager : vous pouvez la geler ou la résilier vous-même."}
+  ],
+  papiers:[
+    {sel:".pap-tab[data-tab='scan']", t:"1 · Scanner", d:"Photographiez les fiches papier, ou déposez les fichiers scannés : la fiche est lue toute seule."},
+    {sel:".pap-tab[data-tab='verif']", t:"2 · Vérifier", d:"Comparez avec le scan. Les cases en jaune sont à confirmer, la charte signée toujours."},
+    {sel:".pap-tab[data-tab='valid']", t:"3 · Valider", d:"Vous relisez les papiers vérifiés : la licence est créée, avec le scan joint comme preuve."},
+    {sel:".pap-tab[data-tab='suivi']", t:"Le suivi", d:"Où en est la reprise : papiers à lire, à vérifier, à valider, et qui a fait quoi."}
   ],
   "pole-competition":[
     {sel:"#comp-btn-import", t:"Importer depuis FBI", d:"Un fichier par équipe et par phase : calendrier, scores et classement arrivent seuls."},
