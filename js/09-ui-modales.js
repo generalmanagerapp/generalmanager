@@ -76,7 +76,8 @@ function askConfirm(message, opts){
     okBtn.addEventListener("click",function(){finish(true);});
     modal.addEventListener("click",function(){finish(false);});
     btnRow.appendChild(cancelBtn);btnRow.appendChild(okBtn);
-    box.appendChild(titleEl);box.appendChild(subEl);box.appendChild(btnRow);
+    box.appendChild(titleEl); if(opts.avant) box.appendChild(opts.avant); // opts.avant : un élément (aperçu) au-dessus du texte
+    box.appendChild(subEl);box.appendChild(btnRow);
     modal.appendChild(box);
     document.body.appendChild(modal);
   });

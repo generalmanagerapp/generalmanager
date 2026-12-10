@@ -1,5 +1,34 @@
 [
  {
+  "v": "1796926127",
+  "semver": "1.53.0",
+  "titre": "Les couleurs de votre logo",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Paramètres › Couleurs du club : l'appli lit les couleurs de votre logo et les propose. Un bouton les applique d'un coup, ou touchez une couleur pour la mettre en principale ou en 2e couleur. Quand vous envoyez un nouveau logo, l'appli propose aussi d'utiliser ses couleurs."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Le bandeau de mise à jour prend la couleur principale du club (il restait gris avec une 2e couleur blanche)."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Pôle Compétition : les blocs « Coachs du pôle » et « Joueurs du pôle » sont retirés, les équipes suffisent."
+   }
+  ]
+ },
+ {
   "v": "1796922237",
   "semver": "1.52.0",
   "titre": "Affiche libre et fête des 18 ans",

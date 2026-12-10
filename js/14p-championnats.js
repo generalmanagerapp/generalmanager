@@ -545,9 +545,8 @@ function compRendre(){
     var sans=(getTeams()||[]).filter(function(t){ return t.name&&!faits[t.name]; }).map(function(t){ return t.name; });
     if(sans.length) h+='<div class="comp-sans"><span>Sans championnat importé : </span><span data-notr>'+authEsc(sans.join(", "))+'</span></div>';
   }
-  h+='<div id="comp-pied"></div>';
   el.innerHTML=h;
-  if(typeof poleRendreEquipe==="function") poleRendreEquipe("competition",document.getElementById("comp-pied"));
+  var vieux=document.getElementById("pole-equipe-competition"); if(vieux) vieux.remove();
   compBandeau(avenir);
 }
 

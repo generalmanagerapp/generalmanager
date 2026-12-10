@@ -112,6 +112,7 @@ function buildPaletteClub(){
   var rs=document.getElementById("club-couleur-reset");
   if(rs) rs.style.display=c1?"block":"none";
   if(typeof majBoutonPalette==="function") majBoutonPalette();
+  if(typeof couleursLogoBloc==="function") couleursLogoBloc();
 }
 function toucherCouleurClub(hex){
   var c1=clubCouleurBrute(), c2=clubCouleur2Brute(), n1=c1, n2=c2, msg=null;
@@ -168,9 +169,14 @@ function televerserLogoClub(input,opts){
         if(window.CURRENT_CLUB) window.CURRENT_CLUB.logo=dataUrl;
         if(typeof applyClubLogo==="function") applyClubLogo();
         majApercuLogo();
-        // Premier réglage avant l'installation (logoPremierPas) : rien à réinstaller.
-        if(opts&&opts.apres) opts.apres();
-        else if(typeof iconeReinstallerTuto==="function") iconeReinstallerTuto();
+        if(typeof couleursLogoBloc==="function") couleursLogoBloc();
+        // Puis : proposer les couleurs du logo (js/08c-couleur-roue.js), et ensuite seulement
+        // l'installation (premier réglage, logoPremierPas) ou le tuto pour changer l'icône.
+        var suite=function(){
+          if(opts&&opts.apres) opts.apres();
+          else if(typeof iconeReinstallerTuto==="function") iconeReinstallerTuto();
+        };
+        if(typeof couleursLogoProposer==="function") couleursLogoProposer(suite); else suite();
       });
   }).catch(function(e){ askAlert("Erreur : "+((e&&(e.message||e.code))||e)); });
 }
