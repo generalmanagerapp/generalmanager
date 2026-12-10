@@ -1,5 +1,31 @@
 [
  {
+  "v": "1796922237",
+  "semver": "1.52.0",
+  "titre": "Affiche libre et fête des 18 ans",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Affiche d'un événement : nouveau modèle « Libre ». Partez d'un fond uni ou de votre propre affiche (« Mon image »), puis ajoutez par-dessus ce que vous voulez : QR code (inscription, page du tournoi ou un lien au choix), photos, textes, logo du club, logo d'un sponsor, tampon « COMPLET » automatique. Chaque élément se déplace au doigt et s'agrandit avec la poignée du coin. Format « Comme mon image », et l'affiche est la même sur tous vos appareils."
+   },
+   {
+    "roles": [
+     "joueur"
+    ],
+    "texte": "À 18 ans, ton compte passe tout seul en compte d'adulte, avec un cadeau à ouvrir la première fois que tu ouvres l'appli."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Les comptes joueurs passent automatiquement en « majeur » la nuit de leurs 18 ans (date de naissance de la fiche joueur). Vous êtes prévenu par une notification ; le bouton dans Accès coach reste là pour corriger à la main."
+   }
+  ]
+ },
+ {
   "v": "1796898694",
   "semver": "1.51.0",
   "titre": "Reprise des fiches papier",

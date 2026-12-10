@@ -54,6 +54,10 @@ const NOTIF_TXT = {
   "Un parent refuse une inscription": ["A parent declined a sign-up", "ولي أمر رفض تسجيلاً", "Un padre rechaza una inscripción", "Un genitore rifiuta un'iscrizione", "Ein Elternteil lehnt eine Anmeldung ab"],
   "Rappel bénévole": ["Volunteer reminder", "تذكير للمتطوع", "Recordatorio de voluntario", "Promemoria volontario", "Helfer-Erinnerung"],
   "Nouveau message": ["New message", "رسالة جديدة", "Nuevo mensaje", "Nuovo messaggio", "Neue Nachricht"],
+  "Joyeux anniversaire !": ["Happy birthday!", "عيد ميلاد سعيد!", "¡Feliz cumpleaños!", "Buon compleanno!", "Alles Gute zum Geburtstag!"],
+  "Tu as 18 ans : ton compte passe en adulte. Ouvre l'appli, une surprise t'attend.": ["You're 18: your account is now an adult account. Open the app, a surprise is waiting for you.", "أصبح عمرك 18 سنة: حسابك صار حساب بالغ. افتح التطبيق، مفاجأة بانتظارك.", "Tienes 18 años: tu cuenta pasa a adulta. Abre la app, te espera una sorpresa.", "Hai 18 anni: il tuo account diventa da adulto. Apri l'app, ti aspetta una sorpresa.", "Du bist 18: dein Konto ist jetzt ein Erwachsenenkonto. Öffne die App, eine Überraschung wartet auf dich."],
+  "Joueur passé majeur": ["Player now an adult", "لاعب أصبح بالغًا", "Jugador ya mayor de edad", "Giocatore diventato maggiorenne", "Spieler jetzt volljährig"],
+  "a 18 ans : son compte a maintenant les droits d'un adulte.": ["is 18: their account now has adult rights.", "بلغ 18 سنة: حسابه صار له صلاحيات البالغ.", "tiene 18 años: su cuenta tiene ahora los derechos de un adulto.", "ha 18 anni: il suo account ha ora i diritti di un adulto.", "ist 18: das Konto hat jetzt die Rechte eines Erwachsenen."],
   "Communauté": ["Community", "المجتمع", "Comunidad", "Community", "Community"],
   "Message privé": ["Private message", "رسالة خاصة", "Mensaje privado", "Messaggio privato", "Private Nachricht"],
   "message privé": ["private message", "رسالة خاصة", "mensaje privado", "messaggio privato", "private Nachricht"],
@@ -1526,6 +1530,46 @@ async function comptageClubs() {
   }
   return fait;
 }
+// ── Passage à 18 ans ──────────────────────────────────────────────────────
+// Chaque nuit, un compte joueur encore mineur (compte enfant) dont le joueur lié a 18 ans passe en
+// « majeur » : droits d'un adulte dans la Communauté (règles Firestore enfantSeul()). L'appli lui fait
+// une fête à la prochaine ouverture (majeurFete, js/18e-majeur.js) ; lui et les dirigeants sont prévenus.
+// Jamais de retour automatique en mineur (le dirigeant garde la main dans Accès coach).
+function aDixHuitAns(naissance, jour) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(naissance || ""));
+  if (!m) return false;
+  return (Number(m[1]) + 18) + "-" + m[2] + "-" + m[3] <= jour; // né un 29 février : passe le 1er mars
+}
+async function passerMajeurs() {
+  const jour = new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
+  const joueurs = await db.collection("users").where("roles", "array-contains", "joueur").get();
+  let n = 0;
+  for (const d of joueurs.docs) {
+    const u = d.data() || {};
+    if (u.majeur === true || u.copie || !u.clubId) continue;
+    const roles = u.roles || [];
+    if (roles.some((r) => r === "dirigeant" || r === "coach" || r === "parent" || r === "bureau")) continue;
+    const pid = (u.linkedPlayerIds || [])[0];
+    if (!pid) continue;
+    try {
+      const p = await db.collection("clubs").doc(u.clubId).collection("players").doc(String(pid)).get();
+      const j = p.exists ? (p.data() || {}) : {};
+      if (!aDixHuitAns(j.naissance, jour)) continue;
+      await d.ref.update({ majeur: true, majeurLe: jour, majeurFete: true });
+      n++;
+      await notifierCompte(u.clubId, d.id, (l) => ({ titre: tn(l, "Joyeux anniversaire !"), corps: tn(l, "Tu as 18 ans : ton compte passe en adulte. Ouvre l'appli, une surprise t'attend.") }), u.langue);
+      const nom = [j.prenom, j.nom].filter(Boolean).join(" ").slice(0, 60) || "Un joueur";
+      const dirs = await db.collection("users").where("clubId", "==", u.clubId).where("roles", "array-contains", "dirigeant").get();
+      for (const dd of dirs.docs) {
+        await notifierCompte(u.clubId, dd.id, (l) => ({ titre: tn(l, "Joueur passé majeur"), corps: nom + " " + tn(l, "a 18 ans : son compte a maintenant les droits d'un adulte.") }), (dd.data() || {}).langue);
+      }
+    } catch (e) { console.error("passerMajeurs", d.id, e); }
+  }
+  return n;
+}
+exports.majeursNuit = onSchedule({ schedule: "every day 03:40", timeZone: "Europe/Paris", timeoutSeconds: 300 }, async () => {
+  console.log("majeursNuit : comptes passés majeurs", await passerMajeurs());
+});
 exports.comptageClubsNuit = onSchedule({ schedule: "every day 03:20", timeZone: "Europe/Paris", timeoutSeconds: 540, memory: "512MiB" }, async () => {
   console.log("comptageClubsNuit : clubs comptés", await comptageClubs());
 });

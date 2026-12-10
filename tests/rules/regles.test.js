@@ -107,6 +107,14 @@ describe("Rôles à l'intérieur d'un club", () => {
     await assertFails(setDoc(doc(bur, "clubs/A/championnats/c5"), { division: "X" }));
     await assertFails(setDoc(doc(bur, "clubs/A/events/amical2"), { type: "match" }));
   });
+  it("images des affiches : le staff et la secrétaire les gardent, un parent ne les voit pas", async () => {
+    const dirA = await as("dirA");
+    await assertSucceeds(setDoc(doc(dirA, "clubs/A/affiche_images/af1"), { id: "af1", eid: "e1", data: "data:image/jpeg;base64,AAAA" }));
+    await assertSucceeds(setDoc(doc(await as("secretaireA"), "clubs/A/affiche_images/af2"), { id: "af2", data: "data:image/jpeg;base64,AAAA" }));
+    await assertFails(getDoc(doc(await as("parentA"), "clubs/A/affiche_images/af1")));
+    await assertFails(setDoc(doc(await as("parentA"), "clubs/A/affiche_images/af3"), { id: "af3", data: "x" }));
+    await assertFails(setDoc(doc(dirA, "clubs/A/affiche_images/af4"), { id: "af4", data: 12 }));
+  });
   it("reprise des papiers : la secrétaire saisit, seul le dirigeant valide, un parent ne voit rien", async () => {
     const sec = await as("secretaireA");
     await assertSucceeds(setDoc(doc(sec, "clubs/A/papiers_scans/p1_1"), { id: "p1_1", dossier: "p1", page: 1, data: "data:image/jpeg;base64,AAAA" }));

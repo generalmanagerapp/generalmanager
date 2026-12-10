@@ -79,7 +79,9 @@
   "js/12b-planning-alertes.js",
   "js/18d-securite.js",
   "js/15i-compta-sections.js",
-  "js/12c-indispos.js"
+  "js/12c-indispos.js",
+  "js/14y-affiche-libre.js",
+  "js/18e-majeur.js"
  ],
  "exclus": [
   ": bulle hors de l'écran",
@@ -480,6 +482,11 @@
   "Né(e) le",
   "Tél. resp.",
   "Responsable",
-  "☑ J'ai lu et j'approuve la charte"
+  "☑ J'ai lu et j'approuve la charte",
+  "'Plus Jakarta Sans', system-ui, sans-serif",
+  "EN SAVOIR PLUS",
+  "Lien à choisir",
+  "Photo à choisir",
+  "Choisissez votre image"
  ]
 }

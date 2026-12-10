@@ -818,6 +818,11 @@ service cloud.firestore {
       // legaux, le certificat medical et la photo d'un mineur. Elle ne regarde que
       // le staff : jusqu'ici tout membre du club pouvait lire toutes les fiches.
       match /licences/{id}     { allow read: if readStaff(clubId);  allow write: if staff(clubId); }
+      // Images des affiches « Libre » (js/14y-affiche-libre.js) : fond et photos, une image par document.
+      match /affiche_images/{id} {
+        allow read, delete: if staff(clubId) || secretaire(clubId);
+        allow create, update: if (staff(clubId) || secretaire(clubId)) && request.resource.data.data is string && request.resource.data.data.size() < 1000000;
+      }
       // Reprise des papiers : dossiers (état, champs lus, qui a saisi). Seul le dirigeant passe un dossier
       // en « validé » (la licence est créée à ce moment-là) ou touche un dossier déjà validé.
       match /papiers/{id} {

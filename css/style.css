@@ -1077,3 +1077,31 @@ html.gm-club-clair #gm-visite .gv-suiv{color:#fff}
   .pap-scan img{max-height:calc(75*var(--vh,1vh))}
   .pap-zoom img{width:min(1400px,100%)}
 }
+
+/* ═══ La fête des 18 ans (js/18e-majeur.js) ═══ */
+.gm-fete18{position:fixed;inset:0;z-index:900;background:radial-gradient(circle at 50% 40%,rgba(30,52,100,.98),rgba(8,10,20,.99));display:flex;align-items:center;justify-content:center;padding:20px;transition:opacity .3s}
+.gm-fete18.fin{opacity:0}
+.f18-confettis{position:absolute;inset:0;pointer-events:none}
+.f18-carte{position:relative;max-width:360px;width:100%;text-align:center;color:#fff}
+.f18-cadeau{position:relative;width:150px;height:150px;margin:0 auto 22px;cursor:pointer;outline:none;animation:f18-saut 1.6s ease-in-out infinite}
+.f18-boite{position:absolute;left:12px;right:12px;bottom:0;height:100px;border-radius:10px;background:var(--club,#E8670A);background:linear-gradient(160deg,#F5C542,#E8670A);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.f18-boite i,.f18-couvercle i{position:absolute;left:50%;top:0;bottom:0;width:18px;margin-left:-9px;background:#fff;opacity:.9}
+.f18-couvercle{position:absolute;left:2px;right:2px;top:22px;height:32px;border-radius:8px;background:linear-gradient(160deg,#ffd76a,#f08a24);z-index:2;transition:transform .7s cubic-bezier(.3,1.6,.5,1),opacity .7s}
+.f18-couvercle::before,.f18-couvercle::after{content:"";position:absolute;top:-22px;width:34px;height:26px;border:6px solid #fff;border-radius:50% 50% 0 50%;opacity:.95}
+.f18-couvercle::before{left:calc(50% - 38px);transform:rotate(-20deg)}
+.f18-couvercle::after{right:calc(50% - 38px);transform:rotate(110deg)}
+.f18-chiffre{position:absolute;left:0;right:0;top:40px;font-size:64px;font-weight:900;line-height:1;color:#fff;text-shadow:0 4px 18px rgba(245,197,66,.8);opacity:0;transform:scale(.3) translateY(30px);transition:transform .6s .15s cubic-bezier(.3,1.6,.5,1),opacity .4s .15s;z-index:3}
+.ouvert .f18-cadeau{animation:none;cursor:default}
+.ouvert .f18-couvercle{transform:translate(40px,-90px) rotate(35deg);opacity:0}
+.ouvert .f18-chiffre{opacity:1;transform:scale(1) translateY(-40px)}
+.f18-titre{font-size:22px;font-weight:900;margin-bottom:8px}
+.f18-p{font-size:14px;opacity:.85;line-height:1.5}
+.f18-apres{display:none}
+.ouvert .f18-avant{display:none}
+.ouvert .f18-apres{display:block;animation:f18-entree .5s .3s both}
+.f18-liste{text-align:left;margin:16px 0 20px;padding:0 0 0 20px;font-size:14px;line-height:1.55}
+.f18-liste li{margin-bottom:6px}
+.f18-btn{width:100%;padding:14px;border-radius:14px;border:none;background:#F5C542;color:#1a1a1a;font-size:15px;font-weight:900;cursor:pointer}
+@keyframes f18-saut{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-10px) rotate(-3deg)}60%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes f18-entree{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.f18-cadeau{animation:none}.f18-couvercle,.f18-chiffre{transition:none}.ouvert .f18-apres{animation:none}}

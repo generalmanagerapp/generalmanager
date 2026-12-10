@@ -1,13 +1,13 @@
 /* ===== 14d-affiche.js — Éditeur d'affiche d'un événement (réseaux et impression) ===== */
 // Dessinée en Canvas 2D (pas de capture HTML) : le même rendu sert d'aperçu,
 // d'image PNG (post carré 1080×1080, story 1080×1917) et de PDF A4.
-// 6 modèles, infos à cocher, logo et couleurs du club, intervenants avec photo,
+// 6 modèles + « Libre » (fond uni ou mon image, éléments posés à la main, js/14y-affiche-libre.js), infos à cocher, logo et couleurs du club, intervenants avec photo,
 // sponsors dans un bandeau SOUS l'affiche (jamais dessus), QR code d'inscription,
 // places restantes en temps réel (à 5 places : proposition de republier ;
 // à 0 : tampon « COMPLET »). Réglages gardés dans l'événement (e.affiche) ;
 // la photo de fond reste sur l'appareil (trop lourde pour la base).
 
-var AF_MODELES=[["degrade","Dégradé"],["plein","Couleur pleine"],["sport","Sport"],["photo","Photo plein écran"],["epure","Épurée"],["calendrier","Calendrier"]];
+var AF_MODELES=[["degrade","Dégradé"],["plein","Couleur pleine"],["sport","Sport"],["photo","Photo plein écran"],["epure","Épurée"],["calendrier","Calendrier"],["libre","Libre"]];
 var AF_FORMATS={
   carre:{nom:"Post carré",bw:520,bh:520,W:1080,H:1080},
   story:{nom:"Story",bw:338,bh:600,W:1080,H:1917},
@@ -423,11 +423,13 @@ var AF_DESSIN={degrade:function(D,C,L,k){return afModeleSimple(D,C,L,k,false);},
 
 // Rendu complet : bandeau places (haut), affiche, tampon complet, bandeau sponsors (bas).
 function afRendre(canvas, C){
-  var F=AF_FORMATS[C.format]||AF_FORMATS.carre;
+  var F=typeof afFormatDe==="function"?afFormatDe(C.format,C.ratio):(AF_FORMATS[C.format]||AF_FORMATS.carre);
   canvas.width=F.W; canvas.height=F.H;
   var c=canvas.getContext("2d"), u=F.W/F.bw;
   c.setTransform(u,0,0,u,0,0); c.textBaseline="top"; c.clearRect(0,0,F.bw,F.bh);
   var D={ctx:c,dry:false}, top=0, bot=F.bh;
+  // Modèle « Libre » (js/14y-affiche-libre.js) : fond + éléments posés à la main, rien d'automatique.
+  if(C.modele==="libre"&&C.libre&&typeof afLibreRendre==="function"){ afLibreRendre(D,C,F); return; }
   if(C.placesBandeau){
     afRect(D,0,0,F.bw,30,0,"#facc15");
     afTexte(D,afPlacesTxt(C.restant),F.bw/2,9,{size:13,weight:800,ls:1,color:"#111827",align:"center",lh:1});
@@ -481,7 +483,12 @@ function afContenu(e, st, page, imgs){
   if(trn&&typeof trnCatsDe==="function"){ var lc=(trn.inscr&&trn.inscr.ouvert&&trn.inscr.cats&&trn.inscr.cats.length)?trn.inscr.cats:trnCatsDe(trn.equipes||[]); if(lc.length) trnCats="Catégories : "+lc.join(" · "); }
   var txt=[trnCats,(st.show.texte?(st.texte||""):"").replace(/^\n+|\s+$/g,""),prog].filter(Boolean).join("\n");
   var qrLibre=!!(st.qrPos&&st.show.qr&&imgs.qr);
+  var fondLibre=st.libre&&st.libre.fond&&st.libre.fond.mode==="img"&&st.libre.fond.img&&typeof AF_LIBRE_IMG!=="undefined"?AF_LIBRE_IMG[st.libre.fond.img]:null;
+  var lienTrn=e.type==="tournoi"&&e.trn&&typeof trnLien==="function"?trnLien(e.id):"", lienEvt=e.inscr&&typeof evtLien==="function"?evtLien(e.id):"";
   return {
+    libre:st.modele==="libre"?st.libre:null, ratio:fondLibre?fondLibre.height/fondLibre.width:1.5,
+    liens:{evt:lienEvt,trn:lienTrn},
+    lienQr:lienTrn?{lien:"trn",label:(trn&&trn.inscr&&trn.inscr.ouvert)?"S'INSCRIRE":"RÉSULTATS"}:(lienEvt?{lien:"evt",label:"S'INSCRIRE"}:null),
     modele:st.modele, format:st.format, carre:st.format==="carre", show:Object.assign({},st.show,{texte:!!txt}),
     c1:c1, c2:c2, club:club.name||"", initiales:afInitiales(club.name), logo:imgs.logo,
     tag:tag, accrocheEpure:!tag?"":(st.accroche?st.accroche.trim():(e.type==="soiree"?"la ":"le ")+tag.toLowerCase()),
@@ -504,6 +511,7 @@ function afReglagesDefaut(e){
     modele:a.modele||"degrade", format:a.format||"carre",
     show:Object.assign({accroche:true,dates:true,horaires:true,lieu:true,prix:true,places:true,texte:true,programme:true,intervenants:true,qr:true,sponsors:false},a.show||{}),
     titre:a.titre||"", accroche:a.accroche||"", texte:a.texte||"", qrPos:a.qrPos||null,
+    libre:a.libre?JSON.parse(JSON.stringify(a.libre)):null,
     intervenants:(a.intervenants||[]).map(function(x){return Object.assign({},x);})
   };
 }
@@ -564,9 +572,13 @@ function evtAffiche(eid){
   var estTrn=e.type==="tournoi"&&!!e.trn&&typeof trnLien==="function";
   function lien(){ return estTrn?trnLien(e.id):(e.inscr?evtLien(e.id):""); }
   if(estTrn&&typeof trnPublier==="function") trnPublier(e.id).catch(function(){});
-  var redessinT=null;
-    function redessiner(){
-    clearTimeout(redessinT); redessinT=setTimeout(function(){ afRendre(cv,afContenu(e,st,page,imgs)); alerte(); },30);
+  var redessinT=null, libreSel=null, libreBoites=[];
+  function dessinerVite(){
+    var C=afContenu(e,st,page,imgs); C.edition=true; C.sel=libreSel;
+    afRendre(cv,C); libreBoites=C.boites||[];
+  }
+  function redessiner(){
+    clearTimeout(redessinT); redessinT=setTimeout(function(){ dessinerVite(); alerte(); },30);
   }
   function alerte(){
     var a=document.getElementById("af-alerte"); if(!a) return;
@@ -651,6 +663,7 @@ function evtAffiche(eid){
   function garder(){
     var evs=getEvents(), i=evs.findIndex(function(x){return x.id===eid;}); if(i<0) return;
     var a={modele:st.modele,format:st.format,show:st.show,titre:st.titre,accroche:st.accroche,texte:st.texte,qrPos:st.qrPos||null,
+      libre:st.libre?JSON.parse(JSON.stringify(st.libre)):null,
       intervenants:st.intervenants.filter(function(x){return x.nom;}).slice(0,4)};
     if(JSON.stringify(evs[i].affiche||null)===JSON.stringify(a)) return;
     evs[i].affiche=a; e.affiche=a; saveEvents(evs);
@@ -666,7 +679,12 @@ function evtAffiche(eid){
       b.addEventListener("click",function(){ set(m[0]); p(); peindrePhoto(); redessiner(); }); box.appendChild(b); }); }
     p();
   }
-  chips(bloc("Modèle"),AF_MODELES,function(){return st.modele;},function(v){st.modele=v;});
+  chips(bloc("Modèle"),AF_MODELES,function(){return st.modele;},function(v){
+    st.modele=v;
+    if(v==="libre"&&!st.libre) st.libre=afLibreDefaut(e,afContenu(e,st,page,imgs));
+    if(v!=="libre"&&st.format==="image") st.format="story";
+    majModele();
+  });
   var photoBox=document.createElement("div"); photoBox.style.cssText="margin-top:10px"; ctrl.lastChild.appendChild(photoBox);
   function peindrePhoto(){
     photoBox.innerHTML=""; if(st.modele!=="photo") return;
@@ -677,9 +695,38 @@ function evtAffiche(eid){
     photoBox.appendChild(b); photoBox.appendChild(n);
   }
   peindrePhoto();
-  chips(bloc("Format"),Object.keys(AF_FORMATS).map(function(k){return [k,AF_FORMATS[k].nom];}),function(){return st.format;},function(v){st.format=v; majDl();});
-  function majDl(){ document.getElementById("af-dl").textContent=st.format==="a4"?"Télécharger le PDF":"Télécharger"; }
-  majDl();
+  var formatBox=bloc("Format");
+  function peindreFormat(){
+    while(formatBox.childNodes.length>1) formatBox.removeChild(formatBox.lastChild);
+    var l=Object.keys(AF_FORMATS).map(function(k){return [k,AF_FORMATS[k].nom];});
+    if(st.modele==="libre"&&st.libre&&st.libre.fond.mode==="img"&&st.libre.fond.img) l.unshift(["image","Comme mon image"]);
+    else if(st.format==="image") st.format="story";
+    chips(formatBox,l,function(){return st.format;},function(v){st.format=v; majDl();});
+    majDl();
+  }
+  function majDl(){ var b=document.getElementById("af-dl"); if(b) b.textContent=st.format==="a4"?"Télécharger le PDF":"Télécharger"; }
+  peindreFormat();
+  // Modèle Libre : ses propres réglages (fond, éléments) à la place des blocs des autres modèles.
+  var libreBox=document.createElement("div"); libreBox.id="af-libre"; libreBox.style.cssText="display:flex;flex-direction:column;gap:16px"; ctrl.appendChild(libreBox);
+  var debutClassiques=ctrl.children.length;
+  var X={e:e,st:st,sponsors:[],liens:{},lienQr:null,
+    sel:function(){ return libreSel; }, choisir:function(id){ libreSel=id; },
+    redessiner:redessiner, dessinerVite:dessinerVite, boites:function(){ return libreBoites; },
+    format:function(){ return afFormatDe(st.format,afContenu(e,st,page,imgs).ratio); },
+    ratio:function(){}, peindreFormat:function(){ peindreFormat(); },
+    panneau:function(){ afLibrePanneau(libreBox,X); }};
+  function majModele(){
+    var libre=st.modele==="libre";
+    for(var i=debutClassiques;i<ctrl.children.length;i++) ctrl.children[i].style.display=libre?"none":"";
+    libreBox.style.display=libre?"flex":"none";
+    if(libre){
+      var C0=afContenu(e,st,page,imgs); X.liens=C0.liens; X.lienQr=C0.lienQr;
+      X.sponsors=(imgs.sponsors||[]).filter(function(x){return x.nom;});
+      afLibrePanneau(libreBox,X);
+      cv.style.touchAction="none"; cv.style.cursor="grab";
+    } else { libreSel=null; cv.style.touchAction=st.qrPos?"none":"auto"; cv.style.cursor=st.qrPos?"grab":"default"; }
+    peindreFormat();
+  }
   var infos=bloc("Ce qui s'affiche");
   AF_INFOS.forEach(function(it){
     if(it[0]==="qr"&&!lien()) return;
@@ -717,7 +764,7 @@ function evtAffiche(eid){
     var drag=null;
     var pt=function(ev){ var r=cv.getBoundingClientRect(); return {x:(ev.clientX-r.left)/r.width, y:(ev.clientY-r.top)/r.height}; };
     cv.addEventListener("pointerdown",function(ev){
-      if(!st.qrPos) return;
+      if(!st.qrPos||st.modele==="libre") return;
       var F=AF_FORMATS[st.format]||AF_FORMATS.carre, p0=pt(ev), q=st.qrPos, hq=q.s*F.bw/F.bh*1.2;
       if(p0.x<q.x||p0.x>q.x+q.s||p0.y<q.y||p0.y>q.y+hq) return;
       drag={dx:p0.x-q.x, dy:p0.y-q.y, hq:hq}; cv.setPointerCapture(ev.pointerId); cv.style.cursor="grabbing"; ev.preventDefault();
@@ -775,6 +822,8 @@ function evtAffiche(eid){
     }
   }
   peindreInterv();
+  afLibreBrancher(cv,X);
+  majModele();
 
   // Chargements : polices, logo, QR, photos, sponsors, compteur en direct
   var club=window.CURRENT_CLUB||{};
@@ -785,8 +834,9 @@ function evtAffiche(eid){
     afImage(typeof club.logo==="string"&&/^data:image\//.test(club.logo)?club.logo:null).then(function(i){ imgs.logo=i; }),
     afImage(photoSrc).then(function(i){ imgs.photo=i; }),
     Promise.all(st.intervenants.map(function(x){ return afImage(x.photo); })).then(function(l){ imgs.interv=l; }),
-    Promise.all(sponsors.map(function(s){ return afImage(s.logo).then(function(i){ return {img:i,nom:s.nom||s.name||""}; }); })).then(function(l){ imgs.sponsors=l; })
-  ]).then(redessiner);
+    Promise.all(sponsors.map(function(s){ return afImage(s.logo).then(function(i){ return {img:i,nom:s.nom||s.name||""}; }); })).then(function(l){ imgs.sponsors=l; }),
+    afLibreCharger(st.libre)
+  ]).then(function(){ if(!document.body.contains(o)) return; if(st.modele==="libre"){ majModele(); } redessiner(); });
   redessiner();
   if(e.inscr&&window.fbDoc){
     var ref=window.fbDoc(window.fbDb,"evt_pages",evtPageId(eid));

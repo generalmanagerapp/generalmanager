@@ -246,6 +246,29 @@ async function profil(navigateur, base, nom, taille, libTaille) {
           await action(page, journal, ou + " › pôle " + pole, (p) => { window.stack = ["portal"]; window.openPole(p); }, pole);
         await action(page, journal, ou + " › paramètres", () => { window.stack = ["portal"]; window.openParametres(); });
       }
+      // La fête des 18 ans : le cadeau s'ouvre, « Merci » ferme.
+      await action(page, journal, ou + " › fête des 18 ans", () => {
+        window.gmFeteMajeur();
+        document.getElementById("f18-cadeau").click();
+        if (!document.querySelector("#gm-fete18.ouvert")) throw new Error("le cadeau ne s'ouvre pas");
+        document.getElementById("f18-ok").click();
+      });
+      // Affiche « Libre » : fond uni, éléments ajoutés et choisis, puis « Mon image » sans image.
+      await action(page, journal, ou + " › affiche libre", () => {
+        const ev = window.getEvents().find((x) => x.inscr) || window.getEvents()[0];
+        if (!ev) throw new Error("aucun événement dans la démo");
+        window.evtAffiche(ev.id);
+        const b = [...document.querySelectorAll("#af-ctrl button")].find((x) => x.textContent === "Libre");
+        if (!b) throw new Error("modèle « Libre » absent");
+        b.click();
+        if (document.getElementById("af-libre").style.display === "none") throw new Error("réglages du modèle Libre cachés");
+        for (const t of ["qr", "photo", "txt", "logo", "stamp", "sponsor"]) document.querySelector("#af-libre [data-ajout='" + t + "']").click();
+        if (!document.getElementById("af-libre-el")) throw new Error("réglages de l'élément choisi absents");
+        [...document.querySelectorAll("#af-libre button")].find((x) => x.textContent === "Mon image").click();
+        const cv = document.getElementById("af-cv");
+        if (!cv || !cv.width) throw new Error("l'affiche ne se dessine pas");
+        document.getElementById("af-x").click();
+      });
       // Reprise des papiers : chaque onglet s'affiche (données de la démo : un papier à vérifier, un à valider).
       await action(page, journal, ou + " › reprise des papiers", () => {
         window.stack = ["admin", "licences"]; window.papOuvrir();
