@@ -71,6 +71,7 @@
   "js/17b-factures.js",
   "js/08b-abonnement.js",
   "js/08c-couleur-roue.js",
+  "js/08d-corbeille.js",
   "tournoi/index.html",
   "buvette/index.html",
   "benevole/index.html",

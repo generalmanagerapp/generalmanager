@@ -484,7 +484,7 @@ function afContenu(e, st, page, imgs){
   var txt=[trnCats,(st.show.texte?(st.texte||""):"").replace(/^\n+|\s+$/g,""),prog].filter(Boolean).join("\n");
   var qrLibre=!!(st.qrPos&&st.show.qr&&imgs.qr);
   var fondLibre=st.libre&&st.libre.fond&&st.libre.fond.mode==="img"&&st.libre.fond.img&&typeof AF_LIBRE_IMG!=="undefined"?AF_LIBRE_IMG[st.libre.fond.img]:null;
-  var lienTrn=e.type==="tournoi"&&e.trn&&typeof trnLien==="function"?trnLien(e.id):"", lienEvt=e.inscr&&typeof evtLien==="function"?evtLien(e.id):"";
+  var lienTrn=e.type==="tournoi"&&typeof trnLien==="function"?trnLien(e.id):"", lienEvt=e.inscr&&typeof evtLien==="function"?evtLien(e.id):"";
   return {
     libre:st.modele==="libre"?st.libre:null, ratio:fondLibre?fondLibre.height/fondLibre.width:1.5,
     liens:{evt:lienEvt,trn:lienTrn},
@@ -569,7 +569,7 @@ function evtAffiche(eid){
   document.body.appendChild(o);
   var cv=document.getElementById("af-cv"), ctrl=document.getElementById("af-ctrl");
   // Tournoi : le QR mène à la page du tournoi (inscription des équipes, poules, planning, résultats).
-  var estTrn=e.type==="tournoi"&&!!e.trn&&typeof trnLien==="function";
+  var estTrn=e.type==="tournoi"&&typeof trnLien==="function";
   function lien(){ return estTrn?trnLien(e.id):(e.inscr?evtLien(e.id):""); }
   if(estTrn&&typeof trnPublier==="function") trnPublier(e.id).catch(function(){});
   var redessinT=null, libreSel=null, libreBoites=[];
@@ -636,6 +636,11 @@ function evtAffiche(eid){
   }
   function fichierOuAlerte(){
     garder();
+    // Modèle Libre : un QR code sans lien ne se scanne pas → on le montre au lieu de sortir l'affiche.
+    if(st.modele==="libre"&&st.libre&&typeof afLibreLien==="function"){
+      var C0=afContenu(e,st,page,imgs), vide=(st.libre.els||[]).find(function(x){ return x.t==="qr"&&!afLibreLien(x,C0); });
+      if(vide){ libreSel=vide.id; majModele(); redessiner(); askAlert("Ce QR code n'a pas encore de lien : il ne pourrait pas être scanné. Choisissez où il mène (dans « QR code », juste sous l'affiche), puis recommencez."); var r=document.getElementById("af-libre-el"); if(r) r.scrollIntoView({block:"center"}); return null; }
+    }
     var f=null; try{ f=fichierSync(); }catch(err){}
     if(!f) askAlert("L'affiche n'a pas pu être créée.");
     return f;

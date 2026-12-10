@@ -437,7 +437,7 @@ function renderInviteJoueur(el, code, inv){
     +authPassField("auth-pass","6 caractères minimum")
     +'<div id="auth-err" style="display:none;color:var(--red);font-size:12px;font-weight:600;margin-top:12px;text-align:center"></div>'
     +'<button id="invite-accept-btn" style="'+AUTH_BTN+'">Créer mon accès</button>'
-    +'<p style="font-size:11px;color:var(--mut);line-height:1.5;margin-top:16px;padding:12px;background:#e8edf5;border-radius:var(--rx)">Si tu oublies ton mot de passe, demande à ton parent : il peut t\'en ouvrir un nouveau.</p>'
+    +'<p style="font-size:11px;color:var(--mut);line-height:1.5;margin-top:16px;padding:12px;background:rgba(255,255,255,.1);border-radius:var(--rx)">Si tu oublies ton mot de passe, demande à ton parent : il peut t\'en ouvrir un nouveau.</p>'
     +'</div>';
   authWirePassToggles();
   document.getElementById("invite-accept-btn").addEventListener("click",function(){ acceptInvite(code, inv); });
@@ -974,6 +974,7 @@ function renderClubCard(c, list){
       .catch(function(e){ askAlert("Erreur : "+((e&&e.code)||e)); });
   }));
   if(!own){ row.appendChild(gmBtn("Accès support","soft",function(){ enterSupportFlow(c); })); }
+  if(!supprime){ row.appendChild(gmBtn("Renommer","soft",function(){ renommerClubPlateforme(c, list); })); }
   if(!supprime && typeof pfcFacturerClub==="function"){ row.appendChild(gmBtn("Facturer","soft",function(){ pfcFacturerClub(c); })); }
   if(!supprime && c.plan==="trial"){
     row.appendChild(gmBtn("Passer en payant","soft",function(){ passerEnPayant(c, list); }));
@@ -1587,6 +1588,18 @@ function passerEnPayant(c, list){
 // Prolonge l'essai d'un club à partir d'aujourd'hui (et non de l'ancienne
 // échéance) : un club déjà expiré repart bien pour N jours pleins, pas N jours
 // comptés depuis une date passée.
+// Super admin : renommer un club depuis sa carte.
+function renommerClubPlateforme(c, list){
+  askPrompt("Nouveau nom du club",{defaultValue:c.name||"",confirmText:"Renommer"}).then(function(v){
+    var nom=String(v||"").replace(/\s+/g," ").trim();
+    if(!v||nom===c.name) return;
+    if(nom.length<2||nom.length>60){ askAlert("Entre 2 et 60 caractères."); return; }
+    window.fbUpdateDoc(window.fbDoc(window.fbDb,"clubs",c.id),{name:nom}).then(function(){
+      if(window.CURRENT_CLUB_ID===c.id&&window.CURRENT_CLUB){ window.CURRENT_CLUB.name=nom; if(typeof applyClubLabels==="function") applyClubLabels(); }
+      showToast("Club renommé"); loadClubsList(list);
+    }).catch(function(e){ askAlert("Erreur : "+((e&&e.code)||e)); });
+  });
+}
 function prolongerEssai(c, list){
   askPrompt("Prolonger l'essai de combien de jours ?",{defaultValue:"15",confirmText:"Prolonger"}).then(function(v){
     var n=parseInt(v,10);

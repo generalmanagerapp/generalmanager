@@ -1,5 +1,40 @@
 [
  {
+  "v": "1796929717",
+  "semver": "1.54.0",
+  "titre": "Nouvelle page de connexion et corbeille",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Nouvelle page de connexion : aux couleurs et avec le logo de votre club, sur un demi-terrain de basket. Pendant un chargement un peu long, le logo du club et un ballon qui dribble : touchez l'écran, il dribble plus vite."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Corbeille : ce qui est supprimé (événements, licences, joueurs, équipes, sponsors, compta…) est gardé 30 jours. Paramètres › Données & saison › Corbeille, puis « Restaurer »."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Le nom du club se change dans Paramètres › Mon club."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Affiche d'un tournoi : le QR code peut mener directement à la page du tournoi, même avant de l'avoir préparé. Un QR code sans lien est signalé avant le téléchargement ou le partage."
+   }
+  ]
+ },
+ {
   "v": "1796926127",
   "semver": "1.53.0",
   "titre": "Les couleurs de votre logo",

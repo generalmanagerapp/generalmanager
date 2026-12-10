@@ -55,6 +55,8 @@ function fsWriteCollection(coll, arr){
   });
   prev.forEach(function(x){
     if(x&&x.id!=null && !curIds[String(x.id)]){
+      // Corbeille du club (js/08d-corbeille.js) : une copie est gardée 30 jours avant l'effacement.
+      if(typeof corbMettre==="function") corbMettre(coll,x);
       window.fbDeleteDoc(window.fbDoc(window.fbDb,coll,String(x.id))).catch(function(){});
     }
   });

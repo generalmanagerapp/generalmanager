@@ -107,6 +107,17 @@ describe("Rôles à l'intérieur d'un club", () => {
     await assertFails(setDoc(doc(bur, "clubs/A/championnats/c5"), { division: "X" }));
     await assertFails(setDoc(doc(bur, "clubs/A/events/amical2"), { type: "match" }));
   });
+  it("corbeille : le staff y dépose ce qu'il supprime, seul le dirigeant la lit et la vide", async () => {
+    const coachA = await as("coachA");
+    const doc1 = { coll: "events", docId: "e9", data: { id: "e9", titre: "Tournoi" }, titre: "Tournoi", supprimeLe: Date.now() };
+    await assertSucceeds(setDoc(doc(coachA, "clubs/A/corbeille/events__e9"), doc1));
+    await assertFails(getDoc(doc(coachA, "clubs/A/corbeille/events__e9")));
+    await assertFails(setDoc(doc(await as("parentA"), "clubs/A/corbeille/events__e10"), doc1));
+    await assertFails(setDoc(doc(coachA, "clubs/A/corbeille/events__e11"), { coll: "events" }));
+    const dirA = await as("dirA");
+    await assertSucceeds(getDoc(doc(dirA, "clubs/A/corbeille/events__e9")));
+    await assertSucceeds(deleteDoc(doc(dirA, "clubs/A/corbeille/events__e9")));
+  });
   it("images des affiches : le staff et la secrétaire les gardent, un parent ne les voit pas", async () => {
     const dirA = await as("dirA");
     await assertSucceeds(setDoc(doc(dirA, "clubs/A/affiche_images/af1"), { id: "af1", eid: "e1", data: "data:image/jpeg;base64,AAAA" }));

@@ -200,12 +200,16 @@ function mfaDesactiver(){
 // Renvoie la même chose que signInWithEmailAndPassword (UserCredential), ou une erreur si la personne abandonne.
 function gmMfaResoudre(resolver,fini){
   fini=fini||{};
+  // L'écran de chargement de la connexion (js/18-auth.js) passerait par-dessus : on le retire, puis on le remet
+  // une fois le code accepté.
+  var chargement=document.documentElement.classList.contains("gm-boot");
+  document.documentElement.classList.remove("gm-boot");
   return new Promise(function(ok,ko){
     var hint=(resolver.hints||[]).filter(function(h){ return h.factorId===(window.fbTotp&&window.fbTotp.FACTOR_ID||"totp"); })[0]||(resolver.hints||[])[0];
     var termine=false;
     var s=gmSheet("Code de vérification"); s.modal.style.zIndex="600";
     var veille=setInterval(function(){ if(!document.body.contains(s.modal)){ clearInterval(veille); if(!termine){ termine=true; ko({code:"auth/mfa-annule"}); } } },400);
-    function fin(v){ termine=true; clearInterval(veille); s.modal.remove(); ok(v); }
+    function fin(v){ termine=true; clearInterval(veille); s.modal.remove(); if(chargement&&typeof gmChargementDebut==="function") gmChargementDebut(); ok(v); }
     mfaTexte(s.body,"Ouvrez votre application d'authentification et saisissez le code à 6 chiffres de « General Manager ».");
     var c=mfaChamp(s.body,"Code",{code:true});
     var err=mfaErreur(s.body);

@@ -818,6 +818,13 @@ service cloud.firestore {
       // legaux, le certificat medical et la photo d'un mineur. Elle ne regarde que
       // le staff : jusqu'ici tout membre du club pouvait lire toutes les fiches.
       match /licences/{id}     { allow read: if readStaff(clubId);  allow write: if staff(clubId); }
+      // Corbeille (js/08d-corbeille.js) : copie de ce qui est supprimé, gardée 30 jours (fonction corbeillePurge).
+      // Écrite par ceux qui suppriment (staff, bureau, secrétaire), lue, restaurée et vidée par le dirigeant.
+      match /corbeille/{id} {
+        allow read, delete: if dirigeant(clubId) || supportActive(clubId);
+        allow create, update: if (staff(clubId) || (member(clubId) && hasRole('bureau')) || secretaire(clubId))
+          && request.resource.data.coll is string && request.resource.data.supprimeLe is number;
+      }
       // Images des affiches « Libre » (js/14y-affiche-libre.js) : fond et photos, une image par document.
       match /affiche_images/{id} {
         allow read, delete: if staff(clubId) || secretaire(clubId);

@@ -22,49 +22,93 @@ function gmJs(s){
     .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/`/g,"&#96;");
 }
 
-// ── Identité visuelle de l'écran d'entrée ────────────────────────────
-// Avant connexion aucun club n'est charge : cet écran porte la marque
-// General Manager elle-même (jamais le logo d'un club), donc il ne suit
-// pas les thèmes visuels des clubs — ses couleurs sont fixes à dessein.
-var AUTH_INK='#10201A';      // encre profonde (terrain la nuit)
-var AUTH_AMBER='#F0A732';    // le seul accent, utilisé une fois (action)
-var AUTH_CHALK='#F7F4EC';    // craie — fond du bas de l'écran
-var AUTH_CHALKMUT='#B9C2BA'; // texte secondaire sur fond encre
-var AUTH_INKTXT='#182720';   // texte principal sur fond craie
-var AUTH_MUTTXT='#6E7B73';   // texte secondaire sur fond craie
+// ── Identité visuelle de l'écran de connexion (style « Salle », 1.54.0) ──
+// Fond sombre aux couleurs du club, demi-terrain de basket aux vraies proportions en filigrane,
+// logo au milieu, formulaire sur une carte en verre. Avant la connexion, l'appli reprend le
+// dernier club ouvert sur cet appareil (gm_auth_marque, écrit par authMarqueGarder) ; sinon,
+// ou pour le super admin, c'est la version General Manager (marine et doré).
+var AUTH_INK='#0a1326';
+var AUTH_CHALK='#F7F4EC';    // titre sur fond sombre
+var AUTH_CHALKMUT='rgba(255,255,255,.72)';
+var AUTH_INKTXT='#ffffff';   // texte principal (sur la carte en verre)
+var AUTH_MUTTXT='rgba(255,255,255,.72)';
 var AUTH_DISPLAY="font-family:'Oswald',system-ui,sans-serif";
+var AUTH_GM={nom:"General Manager",c1:"#1A2E5A",ink:"#0a1326",btn:"#D4AF37",btnt:"#0a1326",gm:true};
 
+// Mémoire du club sur l'appareil (nom, couleurs, logo) pour la page de connexion suivante.
+function authMarqueGarder(){
+  try{
+    if(window.GM_DEMO||window.SUPPORT_MODE||!window.CURRENT_CLUB_ID||!window.CURRENT_CLUB) return;
+    if(typeof isSuperAdmin==="function"&&isSuperAdmin()){ localStorage.removeItem("gm_auth_marque"); return; }
+    var c=window.CURRENT_CLUB, logo=typeof clubLogo==="function"?clubLogo():null;
+    var m={id:window.CURRENT_CLUB_ID,nom:String(c.name||"").slice(0,60),sport:String(c.sport||"basket").slice(0,20),c1:c.couleur||null,c2:c.couleur2||null,v:logo?logo.length:0,logo:!!logo};
+    localStorage.setItem("gm_auth_marque",JSON.stringify(m));
+  }catch(e){}
+}
+function authMarque(){
+  try{
+    if(localStorage.getItem("gm_is_su")==="1"||sessionStorage.getItem("gm_demo")==="1") return null;
+    var m=JSON.parse(localStorage.getItem("gm_auth_marque")||"null");
+    return m&&m.id?m:null;
+  }catch(e){ return null; }
+}
+function authMelange(hex,cible,k){
+  var a=String(hex||"").replace("#",""), b=String(cible).replace("#",""); if(a.length!==6) return cible;
+  var o="#"; for(var i=0;i<3;i++){ var x=parseInt(a.substr(i*2,2),16), y=parseInt(b.substr(i*2,2),16); o+=("0"+Math.round(x+(y-x)*k).toString(16)).slice(-2); }
+  return o;
+}
+// Couleurs de la page : club connu sur l'appareil, sinon General Manager.
+function authCouleurs(){
+  var m=authMarque(), hex=/^#[0-9a-f]{6}$/i;
+  if(!m||!hex.test(m.c1||"")) return Object.assign({},AUTH_GM,m?{nom:m.nom||AUTH_GM.nom,club:m}:{});
+  var c1=m.c1, btn=hex.test(m.c2||"")?m.c2:"#ffffff";
+  var clair=typeof gmLuminance==="function"?gmLuminance(btn)>0.35:true;
+  return {nom:m.nom||"",c1:c1,ink:authMelange(c1,"#000000",0.78),btn:btn,btnt:clair?authMelange(c1,"#000000",0.78):"#ffffff",club:m};
+}
+function authAppliquer(el){
+  var k=authCouleurs();
+  el.classList.add("auth-salle");
+  el.style.background=k.ink;
+  el.style.setProperty("--a-c1",k.c1); el.style.setProperty("--a-ink",k.ink);
+  el.style.setProperty("--a-btn",k.btn); el.style.setProperty("--a-btnt",k.btnt);
+  var scr=document.getElementById("scr-auth"); if(scr) scr.style.setProperty("--a-ink-scr",k.ink);
+  return k;
+}
 var AUTH_URL_LOGO="https://europe-west1-asmb-app.cloudfunctions.net/logoClub?c=";
+var AUTH_URL_ICONE="https://europe-west1-asmb-app.cloudfunctions.net/iconeClub?c=";
 function authLogoHtml(clubId){
-  // Pas encore connecté (invitation) : le logo vient de la fonction publique logoClub ; s'il n'y en a pas, on ne montre rien.
+  // Pas encore connecté (invitation) : le logo vient de la fonction publique logoClub.
   if(clubId && !(typeof clubLogo==="function" && clubLogo()) && /^[A-Za-z0-9_-]{1,80}$/.test(String(clubId))){
-    return '<div style="width:56px;height:56px;border-radius:12px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center"><img src="'+AUTH_URL_LOGO+encodeURIComponent(clubId)+'" alt="" style="width:56px;height:56px;object-fit:contain;display:block" onerror="this.parentNode.style.display=\'none\'"></div>';
+    return '<div class="auth-logo"><img src="'+AUTH_URL_LOGO+encodeURIComponent(clubId)+'" alt="" onerror="this.parentNode.style.display=\'none\'"></div>';
   }
-  if(typeof clubLogo==="function" && clubLogo()){
-    return '<div style="width:56px;height:56px;border-radius:12px;overflow:hidden;background:#fff;display:flex;align-items:center;justify-content:center">'+clubLogoHtml(56)+'</div>';
-  }
-  return "";
+  if(typeof clubLogo==="function" && clubLogo()) return '<div class="auth-logo">'+clubLogoHtml(80)+'</div>';
+  var k=authCouleurs(), m=k.club;
+  if(m&&m.logo&&/^[A-Za-z0-9_-]{1,80}$/.test(String(m.id))) return '<div class="auth-logo"><img src="'+AUTH_URL_ICONE+encodeURIComponent(m.id)+'&v='+(Number(m.v)||0)+'" alt="" onerror="this.style.display=\'none\'"></div>';
+  if(m&&m.nom&&!k.gm) return '<div class="auth-logo auth-ini">'+authEsc(typeof afInitiales==="function"?afInitiales(m.nom):m.nom.slice(0,2).toUpperCase())+'</div>';
+  return '<div class="auth-logo auth-gm"><img src="icon-192.png" alt="General Manager"></div>';
 }
 
-// Arc de rond central très discret : référence au terrain sans être
-// un pictogramme de sport précis (l'appli est multi-sport).
-var AUTH_ARC='<svg width="340" height="340" viewBox="0 0 340 340" style="position:absolute;top:-90px;right:-110px;opacity:.1;pointer-events:none" aria-hidden="true"><circle cx="170" cy="170" r="130" fill="none" stroke="'+AUTH_CHALK+'" stroke-width="1.5"/><line x1="170" y1="40" x2="170" y2="300" stroke="'+AUTH_CHALK+'" stroke-width="1.5"/></svg>';
+// Demi-terrain de basket aux proportions FIBA (largeur 15 m) : raquette 4,90 × 5,80 m,
+// cercle 1,80 m, ligne à 3 points 6,75 m, zone sans charge 1,25 m ; jusqu'au rond central.
+var AUTH_TERRAIN='<svg class="auth-terrain" viewBox="-6 -6 352 330" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2">'
+  +'<path d="M1 317.5 V1 H339 V317.5"/><line x1="0" y1="317.5" x2="340" y2="317.5"/><circle cx="170" cy="317.5" r="40.8"/>'
+  +'<rect x="114.45" y="0" width="111.1" height="131.5"/><circle cx="170" cy="131.5" r="40.8"/>'
+  +'<path d="M20.4 0 V67.8 A153 153 0 0 0 319.6 67.8 V0"/><path d="M141.7 35.7 A28.3 28.3 0 0 0 198.3 35.7"/>'
+  +'<line x1="149.6" y1="27.2" x2="190.4" y2="27.2"/><circle cx="170" cy="35.7" r="5.1"/></g></svg>';
 
 function authHero(title, tag, clubId){
-  var logo=authLogoHtml(clubId);
-  return '<div style="position:relative;overflow:hidden;background:'+AUTH_INK+';padding:38px 24px 30px;text-align:center">'
-    +AUTH_ARC
-    +(logo?'<div style="display:flex;justify-content:center;margin-bottom:14px;position:relative">'+logo+'</div>':'')
-    +'<div style="position:relative;'+AUTH_DISPLAY+';font-size:28px;font-weight:600;color:'+AUTH_CHALK+';text-transform:uppercase;letter-spacing:.5px;line-height:1.1">'+authEsc(title)+'</div>'
-    +'<div style="position:relative;width:28px;height:2px;background:'+AUTH_AMBER+';margin:12px auto 10px"></div>'
-    +'<div style="position:relative;font-size:13px;color:'+AUTH_CHALKMUT+'">'+authEsc(tag)+'</div>'
+  var el=document.getElementById("auth-content"); if(el) authAppliquer(el);
+  return '<div class="auth-hero"><div class="auth-lueur"></div>'+AUTH_TERRAIN
+    +authLogoHtml(clubId)
+    +'<div class="auth-titre">'+authEsc(title)+'</div>'
+    +'<div class="auth-tag">'+authEsc(tag)+'</div>'
     +'</div>';
 }
 
-var AUTH_LBL='font-size:12.5px;font-weight:600;color:'+AUTH_MUTTXT+';display:block;margin:16px 2px 6px';
-var AUTH_INP='width:100%;padding:14px;border:1.5px solid #e1ddd0;border-radius:10px;font-size:15px;background:'+AUTH_CHALK+';color:'+AUTH_INKTXT+';outline:none;-webkit-appearance:none';
-var AUTH_BTN='width:100%;padding:15px;border:none;border-radius:10px;background:'+AUTH_AMBER+';color:'+AUTH_INK+';font-size:15px;font-weight:700;margin-top:24px;cursor:pointer';
-var AUTH_BTN2='width:100%;padding:13px;border:none;border-radius:10px;background:transparent;color:'+AUTH_MUTTXT+';font-size:13.5px;font-weight:600;margin-top:8px;cursor:pointer';
+var AUTH_LBL='font-size:12.5px;font-weight:600;color:rgba(255,255,255,.75);display:block;margin:14px 2px 6px';
+var AUTH_INP='width:100%;padding:15px 14px;border:1.5px solid rgba(255,255,255,.22);border-radius:14px;font-size:15px;background:rgba(255,255,255,.12);color:#fff;outline:none;-webkit-appearance:none';
+var AUTH_BTN='width:100%;padding:16px;border:none;border-radius:14px;background:var(--a-btn,#D4AF37);color:var(--a-btnt,#0a1326);font-size:15px;font-weight:800;margin-top:22px;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.25)';
+var AUTH_BTN2='width:100%;padding:13px;border:none;border-radius:14px;background:transparent;color:rgba(255,255,255,.75);font-size:13.5px;font-weight:600;margin-top:8px;cursor:pointer';
 
 var AUTH_EYE_OPEN='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 var AUTH_EYE_CLOSED='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.6 21.6 0 0 1 5.06-6.06M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.6 21.6 0 0 1-2.61 3.94M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
@@ -101,30 +145,30 @@ function showAuth(step, data){
   if(!el) return;
   stack=["auth"]; showScr("auth");
   try{ var sb=document.getElementById("hdr-settings-btn"); if(sb) sb.style.display="none"; }catch(e){}   // rien à régler tant qu'on n'est pas connecté
-  el.style.background=AUTH_CHALK;
+  var marque=authAppliquer(el), nomClub=marque.club&&marque.club.nom?marque.club.nom:"";
   var h="";
   if(step==="entry"){
-    h=authHero("General Manager","Espace du club")
+    h=authHero(nomClub||"General Manager",nomClub?"Espace du club":"L'appli du club")
       +'<div style="padding:26px 22px 28px;display:flex;flex-direction:column;flex:1">'
       +'<p style="font-size:13.5px;color:'+AUTH_MUTTXT+';text-align:center;line-height:1.5">Application réservée aux membres du club.</p>'
       +'<button style="'+AUTH_BTN+'" onclick="showAuth(\'login\')">Se connecter</button>'
-      +'<p style="font-size:12px;color:'+AUTH_MUTTXT+';line-height:1.55;margin-top:18px;padding:13px 14px;border:1.5px solid #e1ddd0;border-radius:10px">Pas encore de compte ? Le club vous envoie un lien d\'invitation pour le créer.</p>'
+      +'<p style="font-size:12px;color:'+AUTH_MUTTXT+';line-height:1.55;margin-top:18px;padding:13px 14px;border:1.5px solid rgba(255,255,255,.2);border-radius:12px">Pas encore de compte ? Le club vous envoie un lien d\'invitation pour le créer.</p>'
       +'<div style="flex:1"></div>'
-      +'<div style="border-top:1px solid #e1ddd0;margin:18px 0 0;padding-top:16px;text-align:center">'
+      +'<div style="border-top:1px solid rgba(255,255,255,.18);margin:18px 0 0;padding-top:16px;text-align:center">'
       +'<p style="font-size:12.5px;color:'+AUTH_MUTTXT+';font-weight:600;cursor:pointer" onclick="openJoueurCheckin()">Je suis joueur, pointage rapide</p>'
       +'<p style="font-size:10px;color:'+AUTH_MUTTXT+';margin-top:14px">General Manager · version '+(typeof APP_SEMVER!=="undefined"?APP_SEMVER:"")+'</p>'
       +'</div>'
       +'</div>';
   } else if(step==="login"){
     var savedEmail=data.email||localStorage.getItem("asmb_last_email")||"";
-    h=authHero("Connexion","Espace du club")
+    h=authHero("Connexion",nomClub||"Espace du club")
       +'<div style="padding:26px 22px 28px;display:flex;flex-direction:column;flex:1">'
       +'<label style="'+AUTH_LBL+'">E-mail</label>'
       +'<input id="auth-email" class="auth-field" type="email" inputmode="email" autocapitalize="off" style="'+AUTH_INP+'" value="'+authEsc(savedEmail)+'" placeholder="mail@gmail.com">'
       +'<label style="'+AUTH_LBL+'">Mot de passe</label>'
       +authPassField("auth-pass","••••••••")
       +authCaseOrdiPartage()
-      +'<div id="auth-err" style="display:none;color:#C0392B;font-size:12px;font-weight:600;margin-top:12px;text-align:center"></div>'
+      +'<div id="auth-err" style="display:none;color:#ffb3ab;font-size:12px;font-weight:600;margin-top:12px;text-align:center"></div>'
       +'<button style="'+AUTH_BTN+'" onclick="authDoLogin()">Se connecter</button>'
       +'<p style="text-align:center;font-size:13px;color:'+AUTH_INKTXT+';font-weight:600;margin-top:18px;cursor:pointer" onclick="showAuth(\'reset\')">Mot de passe oublié ?</p>'
       +'<button style="'+AUTH_BTN2+'" onclick="showAuth(\'entry\')">Retour</button>'
@@ -132,7 +176,7 @@ function showAuth(step, data){
   } else if(step==="unknown"){
     h=authHero("Numéro inconnu","Pas enregistré au club")
       +'<div style="padding:26px 22px 28px;display:flex;flex-direction:column;flex:1">'
-      +'<div style="background:rgba(192,57,43,.08);color:#C0392B;font-size:13px;font-weight:600;padding:14px;border-radius:10px;text-align:center;line-height:1.5">Ce numéro n\'est pas reconnu. Se rapprocher du club pour l\'ajouter, puis réessayer.</div>'
+      +'<div style="background:rgba(255,138,128,.14);color:#ffb3ab;font-size:13px;font-weight:600;padding:14px;border-radius:12px;text-align:center;line-height:1.5">Ce numéro n\'est pas reconnu. Se rapprocher du club pour l\'ajouter, puis réessayer.</div>'
       +'<button style="'+AUTH_BTN2+'" onclick="showAuth(\'entry\')">Réessayer avec un autre numéro</button>'
       +'</div>';
   } else if(step==="reset"){
@@ -141,7 +185,7 @@ function showAuth(step, data){
       +'<p style="font-size:13.5px;color:'+AUTH_MUTTXT+';text-align:center;line-height:1.5">Saisir l\'e-mail : un lien de réinitialisation sera envoyé.</p>'
       +'<label style="'+AUTH_LBL+'">E-mail</label>'
       +'<input id="auth-email" class="auth-field" type="email" inputmode="email" autocapitalize="off" style="'+AUTH_INP+'" placeholder="mail@gmail.com">'
-      +'<div id="auth-err" style="display:none;color:#C0392B;font-size:12px;font-weight:600;margin-top:12px;text-align:center"></div>'
+      +'<div id="auth-err" style="display:none;color:#ffb3ab;font-size:12px;font-weight:600;margin-top:12px;text-align:center"></div>'
       +'<button style="'+AUTH_BTN+'" onclick="authDoReset()">Envoyer le lien</button>'
       +'<button style="'+AUTH_BTN2+'" onclick="showAuth(\'login\')">Retour</button>'
       +'</div>';
@@ -176,7 +220,13 @@ function authDoLogin(){
   if(email.indexOf("@")<1){ authErr("E-mail invalide"); return; }
   if(!pass){ authErr("Mot de passe requis"); return; }
   authNoterOrdiPartage();
+  // Écran de chargement (logo du club + ballon) jusqu'à l'ouverture de l'appli ; retiré en cas d'erreur.
+  if(typeof gmChargementDebut==="function"){
+    gmChargementDebut();
+    setTimeout(function(){ var a=document.getElementById("scr-auth"); if(a&&a.classList.contains("on")) document.documentElement.classList.remove("gm-boot"); },30000);
+  }
   window.fbSignIn(window.fbAuth, email, pass).catch(function(e){
+    document.documentElement.classList.remove("gm-boot");
     var c=e&&e.code||"";
     if(c==="auth/mfa-annule") return; // code de double authentification abandonné (js/18d-securite.js)
     if(c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found") authErr("E-mail ou mot de passe incorrect");

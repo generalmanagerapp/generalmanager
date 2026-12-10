@@ -135,12 +135,31 @@ function enregistrerCouleursClub(c1,c2,msg){
     .then(function(){
       if(window.CURRENT_CLUB){ window.CURRENT_CLUB.couleur=c1; window.CURRENT_CLUB.couleur2=c2; clubNormaliserCouleurs(window.CURRENT_CLUB); }
       applyClubColor();
+      if(typeof authMarqueGarder==="function") authMarqueGarder();
       buildPaletteClub();
       showToast(msg||(c1?"Couleurs du club enregistrées":"Couleurs General Manager rétablies"));
     }).catch(function(e){ askAlert("Erreur : "+((e&&(e.message||e.code))||e)); });
 }
 
+// Nom du club : modifiable par le dirigeant (et par le super admin depuis la Plateforme).
+// En-tête, nom de l'appli installée, page de connexion et documents prennent le nouveau nom.
+function renommerClub(){
+  var i=document.getElementById("club-nom-champ"); if(!i) return;
+  var nom=String(i.value||"").replace(/\s+/g," ").trim();
+  if(localStorage.getItem("asmb_profile")!=="dirigeant"){ askAlert("Réservé au dirigeant."); return; }
+  if(nom.length<2){ askAlert("Le nom du club doit faire au moins 2 caractères."); return; }
+  if(!window.CURRENT_CLUB_ID||!window.fbUpdateDoc){ askAlert("Club en cours de chargement, réessayez dans un instant."); return; }
+  if(window.CURRENT_CLUB&&window.CURRENT_CLUB.name===nom){ showToast("C'est déjà le nom du club"); return; }
+  window.fbUpdateDoc(window.fbDoc(window.fbDb,"clubs",window.CURRENT_CLUB_ID),{name:nom}).then(function(){
+    if(window.CURRENT_CLUB) window.CURRENT_CLUB.name=nom;
+    if(typeof applyClubLabels==="function") applyClubLabels();
+    if(typeof authMarqueGarder==="function") authMarqueGarder();
+    showToast("Nom du club enregistré");
+  }).catch(function(e){ askAlert("Erreur : "+((e&&(e.message||e.code))||e)); });
+}
 function majApercuLogo(){
+  var nc=document.getElementById("club-nom-champ");
+  if(nc&&document.activeElement!==nc) nc.value=(window.CURRENT_CLUB&&window.CURRENT_CLUB.name)||"";
   var ap=document.getElementById("club-logo-apercu");
   if(ap && typeof clubLogoHtml==="function") ap.innerHTML=clubLogoHtml(64);
   var etat=document.getElementById("club-logo-etat");
@@ -482,7 +501,7 @@ var PARAMS_GROUPES=[
   {id:"argent", ic:"📝", titre:"Inscriptions & licences", dir:true, secs:["dossier","paiement","aides","relances"]},
   {id:"factures", ic:"💶", titre:"Factures & reçus fiscaux", dir:true, secs:["facturation","cerfa"]},
   {id:"abonnement", ic:"🧾", titre:"Abonnement", dir:true, secs:["@abonnement"]},
-  {id:"donnees", ic:"💾", titre:"Données & saison", dir:true, secs:["donnees"]},
+  {id:"donnees", ic:"💾", titre:"Données & saison", dir:true, secs:["corbeille","donnees"]},
   {id:"demo", ic:"🧪", titre:"Démonstration (super admin)", sa:true, secs:["demo"]}
 ];
 function paramsResume(id){

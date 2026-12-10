@@ -89,23 +89,57 @@ window.gmReprise=reprise;})();
 <body>
 <!-- Écran de démarrage : masque l'appli tant que la connexion n'est pas vérifiée
      (sinon l'accueil du club s'affiche une seconde avant l'écran de connexion). -->
-<div id="gm-boot" aria-label="Chargement"><img src="icon-192.png" alt="" width="72" height="72"><div class="gm-boot-sp"></div></div>
+<div id="gm-boot" aria-label="Chargement"><div class="gm-boot-logo"><img src="icon-192.png" alt="" width="96" height="96"></div><div class="gm-dr-zone" aria-hidden="true"><div class="gm-dr-ombre"></div><div class="gm-dr-ballon"></div></div><div class="gm-boot-txt"></div></div>
 <script>
-/* Écran de démarrage : un membre d'un club voit le logo de SON club (jamais celui de General Manager).
-   Mémoire de l'appareil : gm_app_club (club avec logo) ; club sans logo : juste le cercle qui tourne. */
+/* Écran de chargement (démarrage, connexion) : logo et couleurs du club (mémoire de l'appareil :
+   gm_app_club pour l'icône, gm_auth_marque pour les couleurs et le sport), sinon General Manager.
+   Après 1 s, un ballon dribble ; chaque toucher accélère le dribble et le rapproche du sol (jusqu'à
+   un maximum), puis il remonte tout seul. Au bout de 6 s, une phrase rassure. (Voir aussi css/style.css.) */
 (function(){
+  var boot=document.getElementById("gm-boot"); if(!boot) return;
+  var im=boot.querySelector("img"), ballon=boot.querySelector(".gm-dr-ballon"), ombre=boot.querySelector(".gm-dr-ombre"), txt=boot.querySelector(".gm-boot-txt");
+  var sport="basket";
   try{
-    var im=document.querySelector("#gm-boot img"); if(!im) return;
-    if(localStorage.getItem("gm_is_su")==="1"||sessionStorage.getItem("gm_demo")==="1"||/[?&]demo/.test(location.search)) return;
-    var m=JSON.parse(localStorage.getItem("gm_app_club")||"null");
-    if(m&&m.id){
-      im.className="gm-boot-club";
-      im.onerror=function(){ im.style.display="none"; };
+    var su=localStorage.getItem("gm_is_su")==="1", demo=sessionStorage.getItem("gm_demo")==="1"||/[?&]demo/.test(location.search);
+    var m=JSON.parse(localStorage.getItem("gm_app_club")||"null"), k=JSON.parse(localStorage.getItem("gm_auth_marque")||"null");
+    if(!su&&!demo&&m&&m.id){
+      im.className="gm-boot-club"; im.onerror=function(){ im.style.display="none"; };
       im.src="https://europe-west1-asmb-app.cloudfunctions.net/iconeClub?c="+encodeURIComponent(m.id)+"&v="+(Number(m.v)||0);
-    } else if(localStorage.getItem("gm_active_club")){
-      im.style.display="none";
+    } else if(!su&&!demo&&localStorage.getItem("gm_active_club")) im.parentNode.style.display="none";
+    if(!su&&!demo&&k&&/^#[0-9a-f]{6}$/i.test(k.c1||"")){
+      var h=k.c1.slice(1), f=function(i){ return ("0"+Math.round(parseInt(h.substr(i,2),16)*0.22).toString(16)).slice(-2); };
+      boot.style.setProperty("--boot-ink","#"+f(0)+f(2)+f(4)); boot.style.setProperty("--boot-c1",k.c1);
+      if(k.sport) sport=String(k.sport);
     }
   }catch(e){}
+  ballon.innerHTML=/foot|soccer/i.test(sport)
+    ?'<svg viewBox="0 0 60 60" width="56" height="56"><circle cx="30" cy="30" r="28" fill="#fff" stroke="#222" stroke-width="2"/><polygon points="30,19 40,26 36,38 24,38 20,26" fill="#222"/><g stroke="#222" stroke-width="2" fill="none"><path d="M30 19V4M40 26l14-5M36 38l9 13M24 38l-9 13M20 26L6 21"/></g></svg>'
+    :'<svg viewBox="0 0 60 60" width="56" height="56"><defs><radialGradient id="gmdrg" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ff9a3c"/><stop offset="1" stop-color="#d4570f"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#gmdrg)"/><g fill="none" stroke="#3a1a05" stroke-width="2"><circle cx="30" cy="30" r="28"/><path d="M2 30H58M30 2V58M9 10Q22 30 9 50M51 10Q38 30 51 50"/></g></svg>';
+  var D={T0:620,H0:92,Tmin:170,Hmin:22,T:620,H:92,p:0,der:0,tap:0,raf:0,debut:0};
+  function boucle(now){
+    if(!document.documentElement.classList.contains("gm-boot")){ D.raf=0; boot.classList.remove("gm-dr-on"); txt.textContent=""; return; }
+    if(!D.debut) D.debut=now;
+    var dt=Math.min(50,now-(D.der||now)); D.der=now;
+    if(now-D.debut>1000) boot.classList.add("gm-dr-on");
+    if(now-D.debut>6000&&!txt.textContent) txt.textContent="Encore un instant… connexion lente";
+    if(now-D.tap>350){ var r=1-Math.pow(0.25,dt/1000); D.T+=(D.T0-D.T)*r; D.H+=(D.H0-D.H)*r; }
+    D.p=(D.p+dt/D.T)%1;
+    var q=2*D.p-1, hh=D.H*(1-q*q), sol=hh<6?(6-hh)/6:0;
+    ballon.style.transform="translateY("+(-hh).toFixed(1)+"px) scale("+(1+0.18*sol).toFixed(3)+","+(1-0.18*sol).toFixed(3)+")";
+    var kk=1-hh/(D.H0+10); ombre.style.transform="scale("+(0.45+0.6*kk).toFixed(3)+")"; ombre.style.opacity=(0.35+0.65*kk).toFixed(2);
+    D.raf=requestAnimationFrame(boucle);
+  }
+  boot.addEventListener("pointerdown",function(){
+    D.T=Math.max(D.Tmin,D.T*0.8); D.H=Math.max(D.Hmin,D.H*0.8); D.tap=performance.now();
+    if(D.p<0.5) D.p=0.5+(0.5-D.p)*0.3; else D.p=Math.max(D.p,0.55);
+  });
+  // Relancé à chaque affichage de l'écran de chargement (démarrage, connexion : js/18-auth.js).
+  window.gmChargementDebut=function(){
+    document.documentElement.classList.add("gm-boot");
+    D.debut=0; D.der=0; D.T=D.T0; D.H=D.H0; D.p=0; txt.textContent=""; boot.classList.remove("gm-dr-on");
+    if(!D.raf) D.raf=requestAnimationFrame(boucle);
+  };
+  if(document.documentElement.classList.contains("gm-boot")) D.raf=requestAnimationFrame(boucle);
 })();
 </script>
 
@@ -1430,6 +1464,8 @@ window.gmReprise=reprise;})();
  </div><div id="params-dirigeant-only">
  <div class="param-block" data-sec="identite"><div class="sec">Identité du club</div>
  <div style="margin:0 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px;box-shadow:0 2px 8px var(--shadow)">
+ <label for="club-nom-champ" style="display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:6px">Nom du club</label>
+ <div style="display:flex;gap:8px;margin-bottom:16px"><input id="club-nom-champ" class="form-input" data-notr maxlength="60" style="flex:1;min-width:0"><button id="club-nom-btn" onclick="renommerClub()" style="padding:0 14px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer">Enregistrer</button></div>
  <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
  <div id="club-logo-apercu" style="flex-shrink:0"></div>
  <div style="min-width:0">
@@ -1569,6 +1605,11 @@ window.gmReprise=reprise;})();
  <div style="font-size:12px;font-weight:600;color:var(--txt)"> Rappel événements</div>
  <input type="checkbox" id="notif-evenement-toggle" onchange="toggleNotifType('evenement',this.checked)" style="width:38px;height:20px;accent-color:var(--dkg)">
  </label>
+ </div>
+ </div><div class="param-block" data-sec="corbeille"><div class="sec">Corbeille</div>
+ <div id="corb-ouvrir" style="margin:0 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow);cursor:pointer" onclick="corbOuvrir()">
+ <div style="font-size:13px;font-weight:700;color:var(--txt)">Ouvrir la corbeille</div>
+ <div style="font-size:11px;color:var(--mut);margin-top:2px">Événements, licences, joueurs, équipes… supprimés ces 30 derniers jours : restaurez-les d'un geste.</div>
  </div>
  </div><div class="param-block" data-sec="donnees"><div class="sec">Données</div>
  <div style="margin:0 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow);cursor:pointer" onclick="exportData()">
@@ -2085,6 +2126,7 @@ window.gmReprise=reprise;})();
 <script src="js/07-presences.js"></script>
 <script src="js/08-parametres.js"></script>
 <script src="js/08c-couleur-roue.js"></script>
+<script src="js/08d-corbeille.js"></script>
 <script src="js/08b-abonnement.js"></script>
 <script src="js/09-ui-modales.js"></script>
 <script src="js/09b-saisie-dates.js"></script>

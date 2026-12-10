@@ -129,6 +129,7 @@ function majIconeAppli(){
   // manifeste que connectée. Sinon Android voit le nom changer (« ASMB Basket » -> « General Manager »)
   // et demande « Examiner les modifications apportées au nom et à l'icône ».
   try{
+    if(typeof authMarqueGarder==="function") authMarqueGarder();
     if(logo&&window.CURRENT_CLUB_ID&&!window.GM_DEMO&&!window.SUPPORT_MODE) localStorage.setItem("gm_app_club",JSON.stringify({id:window.CURRENT_CLUB_ID,v:logo.length,nom:nomClub}));
     else if(!window.GM_DEMO&&!window.SUPPORT_MODE&&(gm||window.CURRENT_CLUB_ID)) localStorage.removeItem("gm_app_club");
   }catch(e){}

@@ -1567,6 +1567,20 @@ async function passerMajeurs() {
   }
   return n;
 }
+// Corbeille des clubs (js/08d-corbeille.js) : ce qui a été supprimé il y a plus de 30 jours est effacé pour de bon.
+exports.corbeillePurge = onSchedule({ schedule: "every day 04:55", timeZone: "Europe/Paris", timeoutSeconds: 300 }, async () => {
+  const limite = Date.now() - 30 * 86400000;
+  let n = 0;
+  const clubs = await db.collection("clubs").get();
+  for (const c of clubs.docs) {
+    try {
+      const vieux = await c.ref.collection("corbeille").where("supprimeLe", "<", limite).limit(400).get();
+      if (vieux.empty) continue;
+      const b = db.batch(); vieux.docs.forEach((d) => b.delete(d.ref)); await b.commit(); n += vieux.size;
+    } catch (e) { console.error("corbeillePurge", c.id, e); }
+  }
+  console.log("corbeillePurge : éléments effacés", n);
+});
 exports.majeursNuit = onSchedule({ schedule: "every day 03:40", timeZone: "Europe/Paris", timeoutSeconds: 300 }, async () => {
   console.log("majeursNuit : comptes passés majeurs", await passerMajeurs());
 });

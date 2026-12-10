@@ -500,12 +500,15 @@ html.gm-desk #scr-licences.on>div:empty{display:none}
 
 /* ═══ Écran de démarrage (html.gm-boot, retiré au premier showScr) ═══ */
 #gm-boot{display:none}
-html.gm-boot #gm-boot{display:flex;position:fixed;inset:0;z-index:9999;background:var(--bg);flex-direction:column;align-items:center;justify-content:center;gap:22px}
-html.gm-boot #gm-boot img{border-radius:18px;box-shadow:0 8px 24px var(--shadow)}
-html.gm-boot #gm-boot img.gm-boot-club{width:96px;height:96px;object-fit:contain;border-radius:0;box-shadow:none}
-.gm-boot-sp{width:28px;height:28px;border-radius:50%;border:3px solid var(--bdr);border-top-color:var(--dkg);animation:gmBootTourne .8s linear infinite}
-@keyframes gmBootTourne{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.gm-boot-sp{animation-duration:2.4s}}
+html.gm-boot #gm-boot{display:flex;position:fixed;inset:0;z-index:9999;background:radial-gradient(circle at 50% 35%,var(--boot-c1,#1A2E5A) 0,var(--boot-ink,#0a1326) 62%);flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.gm-boot-logo{width:96px;height:96px;border-radius:24px;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;background:#fff;margin-bottom:22px}
+.gm-boot-logo img{width:100%;height:100%;object-fit:contain;display:block}
+html.gm-boot #gm-boot img.gm-boot-club{width:84%;height:84%}
+.gm-dr-zone{position:relative;width:110px;height:160px;opacity:0;transition:opacity .35s}
+#gm-boot.gm-dr-on .gm-dr-zone{opacity:1}
+.gm-dr-ballon{position:absolute;left:27px;top:96px;width:56px;height:56px;transform-origin:50% 100%;will-change:transform}
+.gm-dr-ombre{position:absolute;left:24px;bottom:2px;width:62px;height:11px;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(2px)}
+.gm-boot-txt{min-height:18px;font-size:13px;font-weight:700;color:rgba(255,255,255,.8);text-align:center;padding:0 30px}
 
 /* Plan du site d'un tournoi (Leaflet) : repères ronds, terrains numérotés */
 .trn-pin-wrap{background:none;border:none}
@@ -1105,3 +1108,29 @@ html.gm-club-clair #gm-visite .gv-suiv{color:#fff}
 @keyframes f18-saut{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-10px) rotate(-3deg)}60%{transform:translateY(-6px) rotate(3deg)}}
 @keyframes f18-entree{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.f18-cadeau{animation:none}.f18-couvercle,.f18-chiffre{transition:none}.ouvert .f18-apres{animation:none}}
+
+/* ═══ Connexion « Salle » (js/18-auth.js, 1.54.0) : couleurs du club, demi-terrain, carte en verre ═══ */
+#auth-content.auth-salle{color:#fff;--txt:#ffffff;--txt2:rgba(255,255,255,.82);--mut:rgba(255,255,255,.62);--bdr:rgba(255,255,255,.22);--red:#ffb3ab;--dkg:var(--a-btn);--card:rgba(255,255,255,.08);--bg:rgba(255,255,255,.06)}
+#auth-content.auth-salle input::placeholder{color:rgba(255,255,255,.5)}
+#auth-content.auth-salle input[type=checkbox]{accent-color:var(--a-btn)}
+.auth-hero{position:relative;flex:1 0 auto;min-height:calc(36*var(--vh,1vh));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 40px) 24px 26px;text-align:center;overflow:hidden}
+.auth-lueur{position:absolute;width:460px;height:460px;border-radius:50%;background:radial-gradient(circle,var(--a-c1) 0,transparent 65%);top:-150px;left:50%;transform:translateX(-50%);opacity:.9;pointer-events:none}
+.auth-terrain{position:absolute;left:0;top:0;width:100%;height:100%;opacity:.17;pointer-events:none}
+.auth-logo{position:relative;width:96px;height:96px;border-radius:26px;background:#fff;box-shadow:0 14px 30px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.auth-logo img{width:84%;height:84%;object-fit:contain;display:block}
+.auth-logo .club-logo,.auth-logo>div{max-width:84%;max-height:84%}
+.auth-logo.auth-gm{background:none;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+.auth-logo.auth-gm img{width:100%;height:100%;border-radius:26px}
+.auth-logo.auth-ini{font-size:30px;font-weight:900;color:var(--a-c1)}
+.auth-titre{position:relative;font-family:'Oswald',system-ui,sans-serif;font-size:32px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;line-height:1.05;margin-top:20px;color:#F7F4EC;max-width:100%;overflow-wrap:anywhere}
+.auth-tag{position:relative;font-size:13px;color:rgba(255,255,255,.72);margin-top:8px}
+#auth-content.auth-salle>.auth-hero+div{flex:none!important;margin:0 14px calc(62px + env(safe-area-inset-bottom));padding:20px 18px 18px!important;border-radius:26px;background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.18);position:relative}
+#auth-content.auth-salle #dpa-scroll{--txt:#14141f;--txt2:#3a3a4a;--mut:#6b7080;--dkg:#1A2E5A;color:#3a3a4a}
+@media (min-width:700px){
+  #auth-content.auth-salle>.auth-hero+div{width:420px;max-width:calc(100% - 28px);margin:0 auto 28px}
+  .auth-hero{min-height:calc(44*var(--vh,1vh))}
+}
+/* Page de connexion en plein écran : pas d'en-tête de l'appli, fond aux couleurs jusqu'en bas. */
+html:has(#scr-auth.on #auth-content.auth-salle) .hdr{display:none}
+#scr-auth:has(#auth-content.auth-salle){background:var(--a-ink-scr,#0a1326)}
+#auth-content.auth-salle{min-height:calc(100*var(--dvh,1dvh))!important}
