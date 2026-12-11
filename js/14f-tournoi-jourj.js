@@ -544,14 +544,19 @@ function trnInscrireEquipe(p,apres){
   var ed=null;
   if(typeof trnEditeurJoueurs==="function"){
     gmSection(s.body,"Joueurs","Numéro et prénom (pas de nom de famille). Vous pourrez les modifier jusqu'au premier match.");
+    var miTi=document.createElement("div"); miTi.style.cssText="font-size:12px;font-weight:800;color:var(--dkg);margin:-4px 0 8px"; s.body.appendChild(miTi);
     ed=trnEditeurJoueurs(s.body,[]);
+    var majMinTi=function(){ var c=String((document.getElementById("ti-cat")||{}).value||""); miTi.textContent="Au moins "+trnJoueursMin(c,p.titre)+" joueurs pour cette catégorie."; };
+    var selTi=document.getElementById("ti-cat"); if(selTi) selTi.addEventListener("change",majMinTi); majMinTi();
   }
   gmRow(s.body).appendChild(gmBtn("Envoyer l'inscription","primary",function(btn){
     function v(id){ return String((document.getElementById(id)||{}).value||"").trim(); }
     var d={clubId:p.clubId,eventId:p.eventId,nom:v("ti-nom").slice(0,40),club:v("ti-club").slice(0,50),cat:v("ti-cat").slice(0,20),contact:v("ti-contact").slice(0,60),tel:v("ti-tel").slice(0,20),email:v("ti-email").slice(0,100),at:Date.now()};
     if(!d.nom||!d.club||!d.cat||!d.contact||!d.tel) return askAlert("Remplissez les champs marqués d'une étoile.");
     if(!/^[0-9 +.]{8,20}$/.test(d.tel)) return askAlert("Numéro de téléphone invalide.");
-    if(ed){ var dbl=ed.doublons(); if(dbl.length) return askAlert("Numéro en double : "+dbl.join(", ")+"."); d.joueurs=ed.lire(); d.code=trnCodeMatch(); }
+    if(ed){ var dbl=ed.doublons(); if(dbl.length) return askAlert("Numéro en double : "+dbl.join(", ")+".");
+      var minTi=trnJoueursMin(d.cat,p.titre); if(trnJoueursCompte(ed.lire())<minTi) return askAlert("Il faut au moins "+minTi+" joueurs (numéro et prénom) pour inscrire une équipe en "+d.cat+".");
+      d.joueurs=ed.lire(); d.code=trnCodeMatch(); }
     btn.disabled=true;
     window.fbAddDoc(window.fbCollection(window.fbDb,"trn_inscriptions"),d).then(function(ref){
       var lien=d.code?TRN_EQUIPE_URL+d.code:"";

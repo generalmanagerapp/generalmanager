@@ -14,6 +14,15 @@ function trnJoueursNet(l){
   return (l||[]).map(function(j){ return {n:String((j&&j.n)||"").replace(/[^0-9]/g,"").slice(0,3), p:String((j&&j.p)||"").trim().slice(0,20)}; })
     .filter(function(j){ return j.n||j.p; }).slice(0,TRN_JOUEURS_MAX);
 }
+// Nombre minimum de joueurs demandé aux équipes inscrites par le lien (et sur « Mon équipe ») :
+// 3x3 → 3 ; de U7 à U11 (et baby) → 4 ; au-dessus → 5. Le staff n'est pas bloqué.
+function trnJoueursMin(cat, titre){
+  if(/3\s*[x×]\s*3/i.test(String(titre||"")+" "+String(cat||""))) return 3;
+  var c=String(cat||""), m=c.match(/U\s?(\d{1,2})/i);
+  if(m) return parseInt(m[1],10)<=11?4:5;
+  return /baby|micro|mini/i.test(c)?4:5;
+}
+function trnJoueursCompte(l){ return trnJoueursNet(l).filter(function(j){ return j.p; }).length; }
 function trnJoueursTri(l){ return l.slice().sort(function(a,b){ return (parseInt(a.n,10)||999)-(parseInt(b.n,10)||999)||a.p.localeCompare(b.p); }); }
 // Joueurs d'une équipe du club, avec leur numéro de maillot.
 function trnJoueursClub(team){
@@ -143,12 +152,17 @@ function showTrnEquipe(code){
       host.innerHTML=trnJoueursTri(trnJoueursNet(d.joueurs)).map(function(j){ return '<div style="display:flex;gap:10px;padding:9px 12px;margin-bottom:6px;border-radius:10px;background:var(--card);border:1px solid var(--bdr);font-size:15px;color:var(--txt)"><b style="width:36px">'+authEsc(j.n||"–")+'</b>'+authEsc(j.p)+'</div>'; }).join("")||'<div style="color:var(--mut)">Aucun joueur.</div>';
       return;
     }
-    var ed=trnEditeurJoueurs(host,d.joueurs);
+    var ed=trnEditeurJoueurs(host,d.joueurs), min=trnJoueursMin(d.cat,"");
+    var mi=document.createElement("div"); mi.style.cssText="font-size:12px;font-weight:700;color:var(--mut);margin-top:6px";
+    function majMin(){ mi.textContent="Au moins "+min+" joueurs avec leur prénom."; }
+    majMin(); host.appendChild(mi);
+    if(d.clubId&&d.eventId) window.fbGetDoc(window.fbDoc(window.fbDb,"trn_pages",d.clubId+"__"+d.eventId)).then(function(sp){ if(sp.exists()){ min=trnJoueursMin(d.cat,sp.data().titre); majMin(); } }).catch(function(){});
     var b=document.createElement("button"); b.type="button"; b.textContent="Enregistrer mes joueurs";
     b.style.cssText="width:100%;margin-top:14px;padding:15px;border-radius:14px;border:none;background:var(--dkg);color:#fff;font-size:16px;font-weight:900;cursor:pointer";
     host.appendChild(b);
     b.addEventListener("click",function(){
       var dd=ed.doublons(); if(dd.length) return askAlert("Numéro en double : "+dd.join(", ")+".");
+      if(trnJoueursCompte(ed.lire())<min) return askAlert("Il faut au moins "+min+" joueurs avec leur prénom.");
       b.disabled=true;
       window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_equipes",k),{joueurs:ed.lire(),majLe:Date.now()}).then(function(){
         b.disabled=false; showToast("Joueurs enregistrés");

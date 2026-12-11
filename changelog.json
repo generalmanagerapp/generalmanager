@@ -1,5 +1,19 @@
 [
  {
+  "v": "1796989220",
+  "semver": "1.55.2",
+  "titre": "Tournois : nombre minimum de joueurs",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Inscription d'une équipe à un tournoi par le lien : il faut au moins 4 joueurs de U9 à U11, au moins 5 au-dessus, et au moins 3 pour un tournoi 3x3. Même règle quand le responsable modifie ses joueurs avec son code « Mon équipe »."
+   }
+  ]
+ },
+ {
   "v": "1796987982",
   "semver": "1.55.1",
   "titre": "Ouverture plus douce",

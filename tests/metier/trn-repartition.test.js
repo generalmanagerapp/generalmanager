@@ -66,3 +66,16 @@ describe("Répartition des joueurs du tournoi", () => {
     assert.doesNotMatch(t, /Roche/);
   });
 });
+
+describe("Nombre minimum de joueurs (inscription d'équipe par le lien)", () => {
+  it("3x3 : 3 ; U9 à U11 : 4 ; au-dessus : 5", () => {
+    assert.equal(c.trnJoueursMin("U15 M", "3X3 TOURNAMENT"), 3);
+    assert.equal(c.trnJoueursMin("U9", "Tournoi de l'amitié"), 4);
+    assert.equal(c.trnJoueursMin("U11 F", "Tournoi de Noël"), 4);
+    assert.equal(c.trnJoueursMin("U13 M", "Tournoi de Noël"), 5);
+    assert.equal(c.trnJoueursMin("Seniors F", ""), 5);
+  });
+  it("ne compte que les joueurs avec un prénom", () => {
+    assert.equal(c.trnJoueursCompte([{ n: "4", p: "Léo" }, { n: "5", p: "" }, { n: "", p: "Inès" }]), 2);
+  });
+});
