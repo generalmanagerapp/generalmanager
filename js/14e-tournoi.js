@@ -646,6 +646,15 @@ function trnEquipePayee(eid,q,apres){
   var r=gmRow(s.body);
   ["Espèces","Chèque","Virement","CB"].forEach(function(m){ r.appendChild(gmBtn(m,"soft",function(){ s.modal.remove(); enregistrer(true,m); })); });
 }
+// Secours sans App Check : sur certains iPhone le jeton reCAPTCHA n'arrive jamais et Firestore refuse
+// tout (page bloquée sur « Chargement… »). La page passe alors par la fonction trnPublic (functions/index.js).
+var TRN_SECOURS_URL="https://europe-west1-asmb-app.cloudfunctions.net/trnPublic";
+function trnSecours(corps){
+  return fetch(TRN_SECOURS_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(corps)})
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ if(!r.ok){ var e=new Error(d.erreur||("http"+r.status)); e.code=d.erreur||""; throw e; } return d; }); });
+}
+// Une lecture Firestore qui ne répond pas dans le délai compte comme un échec.
+function trnAvecDelai(pr,ms){ return Promise.race([pr,new Promise(function(_,ko){ setTimeout(function(){ ko(new Error("delai")); },ms); })]); }
 function showTrnPublic(pid){
   pid=String(pid||"").replace(/[^a-z0-9_-]/gi,"").slice(0,140);
   if(typeof gmModePublic==="function") gmModePublic(true);
@@ -655,23 +664,31 @@ function showTrnPublic(pid){
   var n=0;
   (function attendre(){
     if(!window.fbGetDoc||!window.fbDb){ if(n++<60){ setTimeout(attendre,100); return; } el.innerHTML=essaiErreur("Connexion impossible. Réessayez dans un instant."); return; }
-    window.fbGetDoc(window.fbDoc(window.fbDb,"trn_pages",pid)).then(function(snap){
-      if(!snap.exists()){ el.innerHTML=essaiErreur("Ce tournoi n'existe pas ou n'est pas encore publié."); return; }
-      var p=snap.data();
+    function afficher(p,liveSecours){
       window.CURRENT_CLUB_ID=p.clubId;
       window.CURRENT_CLUB={id:p.clubId,name:p.nom||"",logo:(typeof p.logo==="string"&&/^data:image\//.test(p.logo))?p.logo:null,couleur:p.couleur||null,couleur2:p.couleur2||null,liens:{}};
       if(typeof applyClubColor==="function") applyClubColor();
       try{ document.title=(p.titre||"Tournoi")+" · "+(p.nom||""); }catch(e){}
-      trnRendrePublic(el,p);
+      trnRendrePublic(el,p,liveSecours);
       // Lien « Inscrire une équipe » de la page /tournoi : le formulaire s'ouvre directement.
       try{ if(new URLSearchParams(location.search).has("inscrire")&&p.inscrOuvertes&&typeof trnInscrireEquipe==="function") trnInscrireEquipe(p); }catch(e){}
-    }).catch(function(){ el.innerHTML=essaiErreur("Connexion impossible. Réessayez dans un instant."); });
+    }
+    function secours(){
+      trnSecours({action:"page",pid:pid}).then(function(r){ window.__trnSecours=true; afficher(r.page,r.live||[]); })
+        .catch(function(e){ el.innerHTML=essaiErreur(e&&e.code==="absent"?"Ce tournoi n'existe pas ou n'est pas encore publié.":"Connexion impossible. Réessayez dans un instant."); });
+    }
+    trnAvecDelai(window.fbGetDoc(window.fbDoc(window.fbDb,"trn_pages",pid)),6500).then(function(snap){
+      if(!snap.exists()){ el.innerHTML=essaiErreur("Ce tournoi n'existe pas ou n'est pas encore publié."); return; }
+      afficher(snap.data(),null);
+    }).catch(secours);
   })();
 }
-function trnRendrePublic(el,p){
+function trnRendrePublic(el,p,liveSecours){
   var cats=Object.keys(p.poules||{});
   if(!cats.length) cats=trnCatsDe(p.equipes||[]);
   var choix=cats[0]||"", ecoute=null, ecouteLive=null, live={};
+  function liveDe(l){ live={}; (l||[]).forEach(function(x){ if(x&&x.matchId) live[x.matchId]=x; }); }
+  if(liveSecours) liveDe(liveSecours);
   try{ var mem=localStorage.getItem("gm_trn_cat_"+p.eventId); if(mem&&cats.indexOf(mem)>=0) choix=mem; }catch(e){}
   // Scores : ceux recopiés par l'écran Jour J, complétés par les matchs clôturés
   // publiés par la table de marque (trn_live), qui font foi.
@@ -712,6 +729,20 @@ function trnRendrePublic(el,p){
     if(p.pause){ var pz=document.createElement("div"); pz.style.cssText="font-size:12px;color:var(--mut);margin-top:10px"; pz.textContent="Pause de "+p.pause.debut+" à "+p.pause.fin+"."; z.appendChild(pz); }
   }
   rendre();
+  // Secours (sans App Check) : la page se met à jour toutes les 30 s par la fonction trnPublic.
+  if(liveSecours){
+    var minuteur=setInterval(function(){
+      if(!document.body.contains(el)){ clearInterval(minuteur); return; }
+      if(document.visibilityState==="hidden") return;
+      trnSecours({action:"page",pid:p.clubId+"__"+p.eventId}).then(function(r){
+        var y=window.scrollY; p=r.page; liveDe(r.live);
+        cats=Object.keys(p.poules||{}); if(!cats.length) cats=trnCatsDe(p.equipes||[]);
+        if(cats.indexOf(choix)<0) choix=cats[0]||"";
+        rendre(); window.scrollTo(0,y);
+      }).catch(function(){});
+    },30000);
+    return;
+  }
   // En direct : la page se redessine à chaque score (sans recharger).
   if(window.fbOnSnapshot&&!ecoute){
     try{

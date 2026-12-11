@@ -137,10 +137,14 @@ function showTrnEquipe(code){
     var n=0;
     (function attendre(){
       if(!window.fbGetDoc||!window.fbDb){ if(n++<60){ setTimeout(attendre,100); return; } return saisie("Connexion impossible. Réessayez."); }
-      window.fbGetDoc(window.fbDoc(window.fbDb,"trn_equipes",k)).then(function(sn){
+      // Sans jeton App Check (certains iPhone), lecture par la fonction trnPublic.
+      trnAvecDelai(window.fbGetDoc(window.fbDoc(window.fbDb,"trn_equipes",k)),6500).then(function(sn){
         if(!sn.exists()) return saisie("Code inconnu.");
         page(k,sn.data());
-      }).catch(function(){ saisie("Code inconnu ou connexion impossible."); });
+      }).catch(function(){
+        trnSecours({action:"equipe",code:k}).then(function(r){ window.__trnSecours=true; page(k,r.equipe); })
+          .catch(function(e){ saisie(e&&e.code==="absent"?"Code inconnu.":"Code inconnu ou connexion impossible."); });
+      });
     })();
   }
   function page(k,d){
@@ -156,7 +160,7 @@ function showTrnEquipe(code){
     var mi=document.createElement("div"); mi.style.cssText="font-size:12px;font-weight:700;color:var(--mut);margin-top:6px";
     function majMin(){ mi.textContent="Au moins "+min+" joueurs avec leur prénom."; }
     majMin(); host.appendChild(mi);
-    if(d.clubId&&d.eventId) window.fbGetDoc(window.fbDoc(window.fbDb,"trn_pages",d.clubId+"__"+d.eventId)).then(function(sp){ if(sp.exists()){ min=trnJoueursMin(d.cat,sp.data().titre); majMin(); } }).catch(function(){});
+    if(d.clubId&&d.eventId&&!window.__trnSecours) window.fbGetDoc(window.fbDoc(window.fbDb,"trn_pages",d.clubId+"__"+d.eventId)).then(function(sp){ if(sp.exists()){ min=trnJoueursMin(d.cat,sp.data().titre); majMin(); } }).catch(function(){});
     var b=document.createElement("button"); b.type="button"; b.textContent="Enregistrer mes joueurs";
     b.style.cssText="width:100%;margin-top:14px;padding:15px;border-radius:14px;border:none;background:var(--dkg);color:#fff;font-size:16px;font-weight:900;cursor:pointer";
     host.appendChild(b);
@@ -164,7 +168,9 @@ function showTrnEquipe(code){
       var dd=ed.doublons(); if(dd.length) return askAlert("Numéro en double : "+dd.join(", ")+".");
       if(trnJoueursCompte(ed.lire())<min) return askAlert("Il faut au moins "+min+" joueurs avec leur prénom.");
       b.disabled=true;
-      window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_equipes",k),{joueurs:ed.lire(),majLe:Date.now()}).then(function(){
+      var liste=ed.lire();
+      function parSecours(){ return trnSecours({action:"equipe_maj",code:k,joueurs:liste}); }
+      (window.__trnSecours?parSecours():trnAvecDelai(window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_equipes",k),{joueurs:liste,majLe:Date.now()}),9000).catch(parSecours)).then(function(){
         b.disabled=false; showToast("Joueurs enregistrés");
       }).catch(function(){ b.disabled=false; askAlert("Enregistrement impossible : le tournoi a peut-être commencé."); });
     });

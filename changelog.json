@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797030973",
+  "semver": "1.55.3",
+  "titre": "Page des tournois sur iPhone",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Sur certains iPhone, la page publique d'un tournoi restait sur « Chargement… » et l'inscription d'une équipe échouait. La page s'ouvre maintenant en quelques secondes, et l'inscription comme la page « Mon équipe » fonctionnent aussi sur ces téléphones."
+   }
+  ]
+ },
+ {
   "v": "1796989220",
   "semver": "1.55.2",
   "titre": "Tournois : nombre minimum de joueurs",

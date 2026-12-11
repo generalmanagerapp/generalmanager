@@ -558,9 +558,13 @@ function trnInscrireEquipe(p,apres){
       var minTi=trnJoueursMin(d.cat,p.titre); if(trnJoueursCompte(ed.lire())<minTi) return askAlert("Il faut au moins "+minTi+" joueurs (numéro et prénom) pour inscrire une équipe en "+d.cat+".");
       d.joueurs=ed.lire(); d.code=trnCodeMatch(); }
     btn.disabled=true;
-    window.fbAddDoc(window.fbCollection(window.fbDb,"trn_inscriptions"),d).then(function(ref){
+    // Sans jeton App Check (certains iPhone), Firestore refuse ou ne répond pas : l'inscription passe
+    // alors par la fonction trnPublic, qui fait les mêmes contrôles (et ne crée pas de doublon).
+    function parSecours(){ return trnSecours({action:"inscrire",d:d}).then(function(r){ if(r.code) d.code=r.code; return {id:r.id,secours:true}; }); }
+    var envoi=window.__trnSecours?parSecours():trnAvecDelai(window.fbAddDoc(window.fbCollection(window.fbDb,"trn_inscriptions"),d),9000).catch(parSecours);
+    envoi.then(function(ref){
       var lien=d.code?TRN_EQUIPE_URL+d.code:"";
-      if(d.code) window.fbSetDoc(window.fbDoc(window.fbDb,"trn_equipes",d.code),{clubId:d.clubId,eventId:d.eventId,inscId:(ref&&ref.id)||"",nom:d.nom,cat:d.cat,joueurs:d.joueurs,majLe:Date.now()}).catch(function(){});
+      if(d.code&&!ref.secours) window.fbSetDoc(window.fbDoc(window.fbDb,"trn_equipes",d.code),{clubId:d.clubId,eventId:d.eventId,inscId:(ref&&ref.id)||"",nom:d.nom,cat:d.cat,joueurs:d.joueurs,majLe:Date.now()}).catch(function(){});
       s.body.innerHTML='<div style="text-align:center;padding:20px 6px"><div style="font-size:18px;font-weight:900;color:var(--txt)">✅ Demande envoyée</div><div style="font-size:13px;color:var(--txt2);margin-top:8px;line-height:1.5">Le club valide les équipes et publie les poules et le planning sur cette page. Vous serez contacté au '+authEsc(d.tel)+' si besoin.</div>'+
         (frais>0?'<div style="margin-top:12px;font-size:13px;color:var(--txt);line-height:1.5">Frais d\'inscription à régler : <b>'+authEsc(String(Math.round(frais*100)/100).replace(".",","))+' €</b>'+(p.infoPaiement?'<div style="color:var(--txt2);font-size:12px;margin-top:3px" data-notr>'+authEsc(p.infoPaiement)+'</div>':'')+'</div>':'')+
         (d.code?'<div style="margin-top:16px;padding:14px;border-radius:14px;background:var(--card);border:1.5px dashed var(--bdr)"><div style="font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.6px">Code « Mon équipe »</div><div style="font-family:monospace;font-size:28px;font-weight:900;letter-spacing:5px;color:var(--dkg);margin:4px 0">'+authEsc(d.code)+'</div><div style="font-size:12px;color:var(--txt2)">Gardez-le : il sert à modifier vos joueurs jusqu\'au premier match.</div></div>':'')+'</div>';
@@ -571,7 +575,7 @@ function trnInscrireEquipe(p,apres){
         try{ var mem=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}"); mem[p.clubId+"__"+p.eventId]=d.code; localStorage.setItem("gm_trn_codes",JSON.stringify(mem)); }catch(e){}
       }
       if(apres) apres();
-    }).catch(function(){ btn.disabled=false; askAlert("Envoi impossible : les inscriptions sont peut-être fermées. Contactez le club."); });
+    }).catch(function(e){ btn.disabled=false; askAlert(e&&e.code==="trop"?"Trop d'envois depuis cet appareil : réessayez plus tard.":"Envoi impossible : les inscriptions sont peut-être fermées. Contactez le club."); });
   }));
 }
 // Staff : demandes d'inscription reçues par le lien.

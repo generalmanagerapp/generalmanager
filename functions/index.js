@@ -2160,3 +2160,97 @@ exports.presenceListe = onRequest({ cors: ["https://generalmanagerapp.fr", "http
     res.status(500).json({ erreur: "serveur" });
   }
 });
+
+/* ===== Page publique d'un tournoi, en secours (?trn=…) =====
+   Firestore exige un jeton App Check (reCAPTCHA). Sur certains iPhone (Safari), ce jeton n'arrive
+   jamais : la page du tournoi restait sur « Chargement… » et l'inscription d'équipe échouait.
+   L'appli passe alors par cette fonction : lecture de trn_pages (déjà publique) et des scores
+   trn_live, et inscription d'une équipe avec les mêmes contrôles que les règles (trn_inscriptions
+   + trn_equipes). Envois limités par appareil (IP hachée, presence_essais « trn_ »). */
+const TRN_ALPHA_SRV = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function trnJoueursMinSrv(cat, titre) {
+  if (/3\s*[x×]\s*3/i.test(String(titre || "") + " " + String(cat || ""))) return 3;
+  const m = String(cat || "").match(/U\s?(\d{1,2})/i);
+  if (m) return parseInt(m[1], 10) <= 11 ? 4 : 5;
+  return /baby|micro|mini/i.test(String(cat || "")) ? 4 : 5;
+}
+exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const action = String(b.action || "");
+  try {
+    if (action === "page") {
+      const pid = String(b.pid || "");
+      if (!/^[A-Za-z0-9_-]{3,140}$/.test(pid)) { res.status(400).json({ erreur: "pid" }); return; }
+      const s = await db.collection("trn_pages").doc(pid).get();
+      if (!s.exists) { res.status(404).json({ erreur: "absent" }); return; }
+      const p = s.data();
+      const live = [];
+      if (p.clubId && p.eventId) {
+        const ls = await db.collection("trn_live").where("clubId", "==", String(p.clubId)).where("eventId", "==", String(p.eventId)).limit(400).get();
+        ls.forEach((d) => { const x = d.data(); live.push({ matchId: x.matchId, sa: x.sa, sb: x.sb, forfait: x.forfait || "", le: x.le || 0, statut: x.statut || "" }); });
+      }
+      res.json({ ok: true, page: p, live }); return;
+    }
+    if (action === "inscrire") {
+      const d = (b.d && typeof b.d === "object") ? b.d : {};
+      const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+      const f = { clubId: str(d.clubId, 60), eventId: str(d.eventId, 60), nom: str(d.nom, 40), club: str(d.club, 50), cat: str(d.cat, 20),
+        contact: str(d.contact, 60), tel: str(d.tel, 20), email: str(d.email, 100), at: Date.now() };
+      if (!f.clubId || !f.eventId || !f.nom || !f.club || !f.cat || !f.contact || !/^[0-9 +.]{8,20}$/.test(f.tel)) { res.status(400).json({ erreur: "champs" }); return; }
+      const pageRef = db.collection("trn_pages").doc(f.clubId + "__" + f.eventId);
+      const ps = await pageRef.get();
+      const p = ps.exists ? ps.data() : null;
+      if (!p || p.inscrOuvertes !== true || !(p.catsInscr || []).includes(f.cat)) { res.status(403).json({ erreur: "ferme" }); return; }
+      let joueurs = null, code = "";
+      if (Array.isArray(d.joueurs)) {
+        joueurs = d.joueurs.slice(0, 15).map((j) => ({ n: str(j && j.n, 3), p: str(j && j.p, 20) })).filter((j) => j.n || j.p);
+        if (joueurs.filter((j) => j.p).length < trnJoueursMinSrv(f.cat, p.titre)) { res.status(400).json({ erreur: "joueurs" }); return; }
+        f.joueurs = joueurs;
+        code = /^[A-HJ-NP-Z2-9]{6}$/.test(String(d.code || "")) ? String(d.code) : "";
+        if (!code) for (let i = 0; i < 6; i++) code += TRN_ALPHA_SRV[crypto.randomInt(0, TRN_ALPHA_SRV.length)];
+        f.code = code;
+      }
+      const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean);
+      const ipBrute = xff.length ? xff[xff.length - 1] : String(req.ip || "");
+      const ipRef = db.collection("presence_essais").doc("trn_" + crypto.createHash("sha256").update("gm-trn-inscr|" + ipBrute).digest("hex").slice(0, 32));
+      const maintenant = Date.now(), ipSnap = await ipRef.get(), ipD = ipSnap.exists ? ipSnap.data() : null;
+      const nIp = ipD && maintenant - (ipD.depuis || 0) < 3600000 ? (ipD.n || 0) : 0;
+      if (nIp >= 20) { res.status(429).json({ erreur: "trop" }); return; }
+      // Même équipe déjà reçue (renvoi après un premier essai qui avait en fait abouti) : on la rend telle quelle.
+      const memes = await db.collection("trn_inscriptions").where("clubId", "==", f.clubId).where("eventId", "==", f.eventId).get();
+      let deja = null;
+      memes.forEach((x) => { const y = x.data(); if (!deja && String(y.nom).toLowerCase() === f.nom.toLowerCase() && String(y.tel).replace(/\D/g, "") === f.tel.replace(/\D/g, "")) deja = { id: x.id, code: y.code || "" }; });
+      if (deja) { res.json({ ok: true, id: deja.id, code: deja.code, deja: true }); return; }
+      const ref = db.collection("trn_inscriptions").doc();
+      const batch = db.batch();
+      batch.set(ref, f);
+      if (code) batch.set(db.collection("trn_equipes").doc(code), { clubId: f.clubId, eventId: f.eventId, inscId: ref.id, nom: f.nom, cat: f.cat, joueurs, majLe: maintenant });
+      await batch.commit();
+      await ipRef.set(nIp === 0 ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 7200000) } : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {});
+      res.json({ ok: true, id: ref.id, code }); return;
+    }
+    // « Mon équipe » (code à 6 caractères) : lire et modifier ses joueurs tant que le tournoi n'a pas commencé.
+    if (action === "equipe" || action === "equipe_maj") {
+      const code = String(b.code || "");
+      if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) { res.status(400).json({ erreur: "code" }); return; }
+      const ref = db.collection("trn_equipes").doc(code), s = await ref.get();
+      if (!s.exists) { res.status(404).json({ erreur: "absent" }); return; }
+      const e = s.data();
+      if (action === "equipe") { res.json({ ok: true, equipe: { clubId: e.clubId, eventId: e.eventId, nom: e.nom, cat: e.cat, joueurs: e.joueurs || [], verrou: !!e.verrou } }); return; }
+      if (e.verrou) { res.status(403).json({ erreur: "verrou" }); return; }
+      const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+      const joueurs = (Array.isArray(b.joueurs) ? b.joueurs : []).slice(0, 15).map((j) => ({ n: str(j && j.n, 3), p: str(j && j.p, 20) })).filter((j) => j.n || j.p);
+      let titre = "";
+      try { const ps = await db.collection("trn_pages").doc(e.clubId + "__" + e.eventId).get(); if (ps.exists) titre = ps.data().titre || ""; } catch (x) { /* titre facultatif */ }
+      if (joueurs.filter((j) => j.p).length < trnJoueursMinSrv(e.cat, titre)) { res.status(400).json({ erreur: "joueurs" }); return; }
+      await ref.update({ joueurs, majLe: Date.now() });
+      res.json({ ok: true }); return;
+    }
+    res.status(400).json({ erreur: "action" });
+  } catch (e) {
+    console.error("trnPublic:", e && e.message);
+    res.status(500).json({ erreur: "serveur" });
+  }
+});
