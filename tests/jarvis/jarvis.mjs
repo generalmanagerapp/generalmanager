@@ -460,7 +460,7 @@ async function pagesPubliques(navigateur, base) {
   console.log("• pages publiques");
   const { ctx, page, journal } = await nouvelOnglet(navigateur, base, TELEPHONE);
   const pages = [["tournoi", "/tournoi/index.html"], ["buvette", "/buvette/index.html"], ["bénévole", "/benevole/index.html"],
-    ["fil", "/fil/index.html"], ["inscription", "/index.html?inscription=ROBOT"]];
+    ["fil", "/fil/index.html"], ["inscription", "/index.html?inscription=ROBOT"], ["présence du tournoi", "/tournoi-amitie/index.html"]];
   for (const [nom, url] of pages) {
     if (!existsSync(join(RACINE, url.split("?")[0]))) { await echec(page, "page " + nom, "fichier absent"); continue; }
     await page.goto(base + url, { waitUntil: "load" }).catch(() => {});

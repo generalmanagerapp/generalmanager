@@ -2079,3 +2079,84 @@ exports.lireTicket = onRequest({ cors: IA_CORS, memory: "256MiB", timeoutSeconds
   }));
 exports.lireFiche = onRequest({ cors: IA_CORS, memory: "256MiB", timeoutSeconds: 120, secrets: [OPENROUTER_KEY] }, (req, res) =>
   iaLireImage(req, res, { nom: "lireFiche", suffixe: "_fiche", quota: FICHE_QUOTA_JOUR, prompt: fichePrompt }));
+
+/* ===== Liste de présence du Tournoi de l'amitié (page generalmanagerapp.fr/tournoi-amitie/) =====
+   Un lien à part (envoyé dans les groupes WhatsApp, sans compte) mais relié à l'appli : chaque fiche
+   (nom, prénom, naissance, fille/garçon) devient une inscription du tournoi dans GM
+   (clubs/{club}/evt_inscrits, comme « Inscription des joueurs »), visible par le staff et répartie
+   dans les équipes par le dirigeant (trnRepartir). Il faut que « Inscription des joueurs » soit ouverte
+   sur le tournoi (evt_pages actif). La catégorie (U9/U11) est calculée ici ; une même fiche envoyée
+   deux fois (nom + prénom + naissance) met à jour l'inscription. Envois limités par appareil
+   (IP hachée, presence_essais). La page ne lit ni n'écrit jamais Firestore. */
+const PRESENCE_LISTES = {
+  "tournoi-amitie": { clubId: "asmb", eventId: "1795873461330", cats: { U9: [2018, 2019], U11: [2016, 2017] } }
+};
+const PRESENCE_FENETRE = 60 * 60 * 1000, PRESENCE_INSCR_IP = 40, PRESENCE_MAX_INSCRITS = 400;
+const presenceNorm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+function presenceCat(cfg, naissance) {
+  const a = parseInt(String(naissance).slice(0, 4), 10);
+  return Object.keys(cfg.cats).find((k) => cfg.cats[k].includes(a)) || "";
+}
+function presenceCode() {
+  const L = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let s = ""; for (let i = 0; i < 4; i++) s += L[crypto.randomInt(0, L.length)];
+  return "TRN-" + String(crypto.randomInt(10000, 100000)) + "-" + s;
+}
+exports.presenceListe = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const liste = String(b.liste || ""), action = String(b.action || "");
+  const cfg = Object.prototype.hasOwnProperty.call(PRESENCE_LISTES, liste) ? PRESENCE_LISTES[liste] : null;
+  if (!cfg) { res.status(404).json({ erreur: "liste" }); return; }
+  try {
+    const pageRef = db.collection("evt_pages").doc(cfg.clubId + "__" + cfg.eventId);
+    const pSnap = await pageRef.get();
+    const page = pSnap.exists ? pSnap.data() : null;
+    const auj = new Date().toISOString().slice(0, 10);
+    const ouvert = !!(page && page.actif === true && (!page.limite || page.limite >= auj) && (page.dateFin || page.date || auj) >= auj);
+    if (action === "info") { res.json({ ok: true, ouvert }); return; }
+    if (action !== "inscrire") { res.status(400).json({ erreur: "action" }); return; }
+    if (!ouvert) { res.status(403).json({ erreur: "ferme" }); return; }
+    if (String(b.hp || "")) { res.json({ ok: true }); return; } // robot : champ caché rempli
+    const nom = String(b.nom || "").trim().replace(/\s+/g, " ").slice(0, 60).toUpperCase();
+    const prenom = String(b.prenom || "").trim().replace(/\s+/g, " ").slice(0, 40);
+    const naissance = String(b.naissance || "");
+    const genre = b.genre === "F" || b.genre === "M" ? b.genre : "";
+    if (!nom || !prenom || !/^\d{4}-\d{2}-\d{2}$/.test(naissance) || !genre) { res.status(400).json({ erreur: "champs" }); return; }
+    const cat = presenceCat(cfg, naissance);
+    if (!cat) { res.status(400).json({ erreur: "age" }); return; }
+    const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean);
+    const ipBrute = xff.length ? xff[xff.length - 1] : String(req.ip || "");
+    const ipRef = db.collection("presence_essais").doc("inscr_" + crypto.createHash("sha256").update("gm-presence-inscr|" + ipBrute).digest("hex").slice(0, 32));
+    const maintenant = Date.now();
+    const ipSnap = await ipRef.get();
+    const ipD = ipSnap.exists ? ipSnap.data() : null;
+    const nIp = ipD && maintenant - (ipD.depuis || 0) < PRESENCE_FENETRE ? (ipD.n || 0) : 0;
+    if (nIp >= PRESENCE_INSCR_IP) { res.status(429).json({ erreur: "trop" }); return; }
+    const inscrits = db.collection("clubs").doc(cfg.clubId).collection("evt_inscrits");
+    const memes = await inscrits.where("eventId", "==", cfg.eventId).get();
+    const cle = presenceNorm(nom) + "|" + presenceNorm(prenom) + "|" + naissance;
+    let deja = null, actifs = 0;
+    memes.forEach((d) => { const x = d.data(); if (x.statut !== "annule") actifs++; if (x.statut !== "annule" && presenceNorm(x.nom) + "|" + presenceNorm(x.prenom) + "|" + x.naissance === cle) deja = d.ref; });
+    if (deja) {
+      await deja.set({ nom, prenom, naissance, genre, cat }, { merge: true });
+    } else {
+      if (actifs >= PRESENCE_MAX_INSCRITS) { res.status(403).json({ erreur: "complet" }); return; }
+      const t = (page.tarifs || [])[0] || {};
+      const fiche = { eventId: cfg.eventId, prenom, nom, naissance, genre, cat, tel: "", clubOrigine: "", tarifIdx: 0, tarifNom: String(t.nom || "Joueur du club").slice(0, 40),
+        montant: 0, mode: "gratuit", statut: "inscrit", paye: false, present: false, source: "presence", at: FieldValue.serverTimestamp() };
+      let code = presenceCode();
+      for (let k = 0; k < 4 && (await inscrits.doc(code).get()).exists; k++) code = presenceCode();
+      const batch = db.batch();
+      batch.set(inscrits.doc(code), fiche);
+      batch.update(pageRef, { nb: FieldValue.increment(1), dernier: code });
+      await batch.commit();
+    }
+    await ipRef.set(nIp === 0 ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 2 * PRESENCE_FENETRE) } : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {});
+    res.json({ ok: true, cat, deja: !!deja });
+  } catch (e) {
+    console.error("presenceListe:", e && e.message);
+    res.status(500).json({ erreur: "serveur" });
+  }
+});

@@ -303,6 +303,9 @@ service cloud.firestore {
       }
     }
 
+    // Liste de présence du Tournoi de l'amitié (fonction presenceListe) : compteur anti-abus, serveur seul.
+    match /presence_essais/{id} { allow read, write: if false; }
+
     // ── Réglages de la Plateforme (RIB pour les virements d'abonnement) ──
     // Écrits par le super admin seul ; lus par les dirigeants connectés (écran Abonnement).
     match /plateforme_config/{id} {

@@ -1691,6 +1691,14 @@ describe("Alertes push de la Plateforme", () => {
 });
 
 // ───────────────────────────────────────────────────────────────
+describe("Liste de présence du Tournoi de l'amitié", () => {
+  it("compteur anti-abus fermé à tous (serveur seul)", async () => {
+    await assertFails(getDoc(doc(await as(SUPER_ADMIN), "presence_essais/inscr_x")));
+    await assertFails(setDoc(doc(await as(null), "presence_essais/inscr_x"), { n: 0 }));
+  });
+});
+
+// ───────────────────────────────────────────────────────────────
 describe("RIB de la Plateforme", () => {
   it("le super admin l'écrit, les dirigeants le lisent, les autres non", async () => {
     await assertSucceeds(setDoc(doc(await as(SUPER_ADMIN), "plateforme_config/rib"), { iban: "FR7630006000011234567890189" }));
