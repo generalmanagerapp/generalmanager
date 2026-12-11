@@ -1,5 +1,19 @@
 [
  {
+  "v": "1796981586",
+  "semver": "1.54.1",
+  "titre": "Affiches enregistrées",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Affiches : chaque modification est enregistrée toute seule, même si vous partez sur WhatsApp ou fermez l'appli, et un bouton « Enregistrer l'affiche » confirme. Votre image de fond (« Mon image ») est réduite si besoin pour être bien gardée en ligne et retrouvée sur tous vos appareils."
+   }
+  ]
+ },
+ {
   "v": "1796929717",
   "semver": "1.54.0",
   "titre": "Nouvelle page de connexion et corbeille",

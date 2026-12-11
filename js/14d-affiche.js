@@ -560,6 +560,7 @@ function evtAffiche(eid){
           '<div style="display:flex;gap:8px;width:100%;flex-wrap:wrap">'+
             '<button id="af-wa" style="flex:1 1 130px;padding:13px;border-radius:var(--rx);border:none;background:#25D366;color:#073b1f;font-size:14px;font-weight:900;cursor:pointer">WhatsApp</button>'+
             '<button id="af-share" style="flex:1 1 110px;padding:13px;border-radius:var(--rx);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-size:14px;font-weight:800;cursor:pointer">Partager</button>'+
+            '<button id="af-save" style="flex:1 1 100%;padding:12px;border-radius:var(--rx);border:1.5px solid var(--dkg);background:transparent;color:var(--dkg);font-size:14px;font-weight:800;cursor:pointer">Enregistrer l\'affiche</button>'+
             '<button id="af-dl" style="flex:1 1 130px;padding:13px;border-radius:var(--rx);border:none;background:var(--dkg);color:#fff;font-size:14px;font-weight:800;cursor:pointer">Télécharger</button>'+
           '</div>'+
         '</div>'+
@@ -577,8 +578,12 @@ function evtAffiche(eid){
     var C=afContenu(e,st,page,imgs); C.edition=true; C.sel=libreSel;
     afRendre(cv,C); libreBoites=C.boites||[];
   }
+  // Enregistrement automatique : 1 s après la dernière modification (et au bouton « Enregistrer »),
+  // pour ne rien perdre si l'appli est fermée sans passer par ✕ (partage WhatsApp, appli coupée…).
+  var gardeT=null;
   function redessiner(){
     clearTimeout(redessinT); redessinT=setTimeout(function(){ dessinerVite(); alerte(); },30);
+    clearTimeout(gardeT); gardeT=setTimeout(function(){ if(document.body.contains(o)) garder(); },1000);
   }
   function alerte(){
     var a=document.getElementById("af-alerte"); if(!a) return;
@@ -650,7 +655,10 @@ function evtAffiche(eid){
     var secours=function(ff){ telecharger(ff); copyToClipboard(message()); showToast("Image téléchargée et texte copié : collez-les dans votre publication"); };
     if(peutPartager(f)) partagerFichier(f,true,secours); else secours(f);
   }
-  document.getElementById("af-x").addEventListener("click",function(){ garder(); if(unsub) try{unsub();}catch(err){} o.remove(); });
+  document.getElementById("af-x").addEventListener("click",function(){ garder(); if(unsub) try{unsub();}catch(err){} document.removeEventListener("visibilitychange",auFond); o.remove(); });
+  document.getElementById("af-save").addEventListener("click",function(){ garder(); showToast("Affiche enregistrée"); });
+  function auFond(){ if(document.visibilityState==="hidden"&&document.body.contains(o)) garder(); }
+  document.addEventListener("visibilitychange",auFond);
   document.getElementById("af-dl").addEventListener("click",function(){ var f=fichierOuAlerte(); if(f) telecharger(f); });
   document.getElementById("af-share").addEventListener("click",partager);
   document.getElementById("af-wa").addEventListener("click",function(){

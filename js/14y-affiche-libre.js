@@ -17,11 +17,34 @@ function afFormatDe(format, ratio){
   if(format==="image"&&ratio>0){ var bh=Math.round(400*ratio); return {nom:"Comme mon image",bw:400,bh:bh,W:1080,H:Math.round(1080*ratio)}; }
   return AF_FORMATS[format]||AF_FORMATS.carre;
 }
+// Une image en ligne doit tenir dans un document (< 900 000 caractères) : sinon on la réduit
+// (qualité puis taille) jusqu'à ce qu'elle passe. Une affiche détaillée de 1600 px dépassait.
+var AF_LIBRE_MAX=900000;
+function afLibreCompresser(data){
+  if(String(data).length<=AF_LIBRE_MAX) return Promise.resolve(data);
+  return afImage(data).then(function(im){
+    if(!im) return data;
+    var w=im.width, h=im.height, q=0.78, out=data, n=0;
+    while(String(out).length>AF_LIBRE_MAX&&n<12){
+      var cv=document.createElement("canvas"); cv.width=Math.round(w); cv.height=Math.round(h);
+      var g=cv.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,cv.width,cv.height); g.drawImage(im,0,0,cv.width,cv.height);
+      out=cv.toDataURL("image/jpeg",q);
+      if(q>0.55) q-=0.08; else { w*=0.85; h*=0.85; }
+      n++;
+    }
+    return out;
+  });
+}
 function afLibreImageSauver(data, eid){
   var id=afLibreId(); AF_LIBRE_SRC[id]=data;
   if(!window.GM_DEMO&&window.fbDb&&window.fbSetDoc){
-    window.fbSetDoc(window.fbDoc(window.fbDb,"affiche_images",id),{id:id,eid:String(eid||""),data:data,le:Date.now()})
-      .catch(function(){ showToast("Image gardée sur cet appareil seulement (connexion ?)"); });
+    afLibreCompresser(data).then(function(d){
+      AF_LIBRE_SRC[id]=d;
+      return window.fbSetDoc(window.fbDoc(window.fbDb,"affiche_images",id),{id:id,eid:String(eid||""),data:d,le:Date.now()});
+    }).catch(function(e){
+      console.log("affiche_images",(e&&e.code)||e);
+      askAlert("L'image n'a pas pu être enregistrée en ligne (connexion ?) : elle restera visible sur cet appareil jusqu'à sa fermeture. Choisissez-la à nouveau quand le réseau est revenu.");
+    });
   }
   return id;
 }
