@@ -7,12 +7,17 @@ var FS_SYNC_STARTED = false;
 function fsArrFromSnap(snap){ var a=[]; snap.forEach(function(d){ a.push(d.data()); }); return a; }
 
 var FS_LSKEY={};
+// Collections lancées dont la première réponse n'est pas encore arrivée (écran de chargement, gmBootFin).
+var FS_ATTENTE={};
+function fsRecu(coll){ if(FS_ATTENTE[coll]){ delete FS_ATTENTE[coll]; gmBootVerifier(); } }
 function fsStartSync(coll, lsKey){
   FS_LSKEY[coll]=lsKey;
   if(FS_UNSUB[coll] || !window.fbDb || !window.fbOnSnapshot) return;
+  FS_ATTENTE[coll]=1;
   FS_UNSUB[coll]=window.fbOnSnapshot(
     window.fbCollection(window.fbDb, coll),
     function(snap){
+      fsRecu(coll);
       var arr=fsArrFromSnap(snap);
       FS_PREV[coll]=arr.slice();
       localStorage.setItem(lsKey, JSON.stringify(arr));
@@ -21,8 +26,45 @@ function fsStartSync(coll, lsKey){
       if((coll==="notes_frais"||coll==="comptabilite") && typeof ndfSynchroCompta==="function") setTimeout(ndfSynchroCompta,600);
       refreshCurrentScreen();
     },
-    function(err){ console.log("sync "+coll+":", (err&&err.code)||err); }
+    function(err){ fsRecu(coll); console.log("sync "+coll+":", (err&&err.code)||err); }
   );
+}
+
+// ═══ Écran de chargement (logo du club + ballon, index.html) ═══
+// Il ne part plus au premier écran affiché mais quand les données du club sont arrivées
+// (première réponse de chaque collection suivie), pour que l'accueil apparaisse complet :
+// au moins GM_BOOT_MIN ms depuis son affichage, jamais plus de GM_BOOT_MAX, puis fondu.
+// Pages publiques, connexion, Plateforme, démo, ou pas de synchro : il part tout de suite.
+var GM_BOOT_MIN=1500, GM_BOOT_MAX=6000, GM_BOOT={attente:false,minuteur:0};
+function gmBootRetirer(fondu){
+  var h=document.documentElement; GM_BOOT.attente=false; clearTimeout(GM_BOOT.minuteur);
+  if(!h.classList.contains("gm-boot")) return;
+  if(!fondu){ h.classList.remove("gm-boot","gm-boot-fin"); return; }
+  h.classList.add("gm-boot-fin");
+  setTimeout(function(){ h.classList.remove("gm-boot","gm-boot-fin"); },420);
+}
+function gmBootVerifier(){
+  if(!GM_BOOT.attente) return;
+  var ecoule=performance.now()-(window.__gmBootT0||0);
+  if(ecoule>=GM_BOOT_MAX) return gmBootRetirer(true);
+  if(Object.keys(FS_ATTENTE).length||!window.CURRENT_CLUB) return;
+  if(ecoule>=GM_BOOT_MIN) return gmBootRetirer(true);
+  clearTimeout(GM_BOOT.minuteur); GM_BOOT.minuteur=setTimeout(gmBootVerifier,GM_BOOT_MIN-ecoule+20);
+}
+function gmBootFin(id){
+  var h=document.documentElement;
+  if(!h.classList.contains("gm-boot")||GM_BOOT.attente) return;
+  var publics=(typeof SCR_PUBLICS!=="undefined"?SCR_PUBLICS:[]).concat(typeof GM_SCR_HORS_CLUB!=="undefined"?GM_SCR_HORS_CLUB:[]);
+  if(window.GM_DEMO||publics.indexOf(id)>=0) return gmBootRetirer(false);
+  GM_BOOT.attente=true;
+  // La synchro démarre juste après le premier écran (js/18-auth.js) : sans elle, rien à attendre.
+  setTimeout(function(){
+    if(!GM_BOOT.attente) return;
+    if(!FS_SYNC_STARTED) return gmBootRetirer(false);
+    var reste=GM_BOOT_MAX-(performance.now()-(window.__gmBootT0||0));
+    setTimeout(function(){ if(GM_BOOT.attente) gmBootRetirer(true); },Math.max(0,reste));
+    gmBootVerifier();
+  },0);
 }
 
 // Écrit un tableau d'entités : seuls les docs nouveaux/modifiés sont poussés, les retirés sont supprimés

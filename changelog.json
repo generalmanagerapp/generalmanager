@@ -1,5 +1,21 @@
 [
  {
+  "v": "1796987982",
+  "semver": "1.55.1",
+  "titre": "Ouverture plus douce",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "À l'ouverture, l'écran du club avec le ballon reste le temps que tout arrive, puis l'accueil apparaît d'un coup, déjà complet (au plus 6 secondes si la connexion est lente)."
+   }
+  ]
+ },
+ {
   "v": "1796985192",
   "semver": "1.55.0",
   "titre": "Tournoi : inscription et répartition des joueurs",

@@ -40,8 +40,9 @@ function gmModePublic(on){
   var n=document.getElementById("bnav-main"); if(n) n.style.display=on?"none":"";
 }
 function showScr(id){
- // Premier écran choisi par le routage (connexion, accueil, page publique) : fin du démarrage.
- document.documentElement.classList.remove("gm-boot");
+ // Premier écran choisi par le routage : fin du démarrage, tout de suite pour la connexion et les pages
+ // publiques, une fois les données du club arrivées pour l'appli (gmBootFin, js/13-firestore-sync.js).
+ if(typeof gmBootFin==="function") gmBootFin(id); else document.documentElement.classList.remove("gm-boot");
  if(SCR_PUBLICS.indexOf(id)>=0) gmModePublic(true);
  var horsClub=GM_SCR_HORS_CLUB.indexOf(id)>=0, etaitHors=document.documentElement.classList.contains("gm-horsclub");
  document.documentElement.classList.toggle("gm-horsclub", horsClub);

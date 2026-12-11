@@ -94,9 +94,11 @@ window.gmReprise=reprise;})();
 /* Écran de chargement (démarrage, connexion) : logo et couleurs du club (mémoire de l'appareil :
    gm_app_club pour l'icône, gm_auth_marque pour les couleurs et le sport), sinon General Manager.
    Après 1 s, un ballon dribble ; chaque toucher accélère le dribble et le rapproche du sol (jusqu'à
-   un maximum), puis il remonte tout seul. Au bout de 6 s, une phrase rassure. (Voir aussi css/style.css.) */
+   un maximum), puis il remonte tout seul. Au bout de 4 s, une phrase rassure. Il part quand les données
+   du club sont arrivées (au moins 1,5 s, au plus 6 s, fondu : gmBootFin dans js/13-firestore-sync.js). (Voir aussi css/style.css.) */
 (function(){
   var boot=document.getElementById("gm-boot"); if(!boot) return;
+  window.__gmBootT0=performance.now();
   var im=boot.querySelector("img"), ballon=boot.querySelector(".gm-dr-ballon"), ombre=boot.querySelector(".gm-dr-ombre"), txt=boot.querySelector(".gm-boot-txt");
   var sport="basket";
   try{
@@ -121,7 +123,7 @@ window.gmReprise=reprise;})();
     if(!D.debut) D.debut=now;
     var dt=Math.min(50,now-(D.der||now)); D.der=now;
     if(now-D.debut>1000) boot.classList.add("gm-dr-on");
-    if(now-D.debut>6000&&!txt.textContent) txt.textContent="Encore un instant… connexion lente";
+    if(now-D.debut>4000&&!txt.textContent) txt.textContent="Encore un instant… connexion lente";
     if(now-D.tap>350){ var r=1-Math.pow(0.25,dt/1000); D.T+=(D.T0-D.T)*r; D.H+=(D.H0-D.H)*r; }
     D.p=(D.p+dt/D.T)%1;
     var q=2*D.p-1, hh=D.H*(1-q*q), sol=hh<6?(6-hh)/6:0;
@@ -135,6 +137,8 @@ window.gmReprise=reprise;})();
   });
   // Relancé à chaque affichage de l'écran de chargement (démarrage, connexion : js/18-auth.js).
   window.gmChargementDebut=function(){
+    window.__gmBootT0=performance.now();
+    document.documentElement.classList.remove("gm-boot-fin");
     document.documentElement.classList.add("gm-boot");
     D.debut=0; D.der=0; D.T=D.T0; D.H=D.H0; D.p=0; txt.textContent=""; boot.classList.remove("gm-dr-on");
     if(!D.raf) D.raf=requestAnimationFrame(boucle);
