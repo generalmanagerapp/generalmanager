@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0f3d1c">
+<meta name="theme-color" content="#002a1a">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <title>Tournoi de l'amitié — liste de présence</title>
@@ -13,15 +13,15 @@
      Répartir dans les équipes). Tout passe par la fonction presenceListe (functions/index.js) :
      la page ne lit ni n'écrit jamais Firestore. -->
 <style>
-:root{--vert:#1f8f3a;--fond:#0c2a14;--lime:#9bdc28;color-scheme:dark}
+:root{--vert:#00744a;--fond:#002a1a;--lime:#9bdc28;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 html,body{min-height:100%}
 body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--fond);color:#fff;-webkit-font-smoothing:antialiased}
 .page{max-width:520px;margin:0 auto;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 .hero{position:relative;padding:calc(30px + env(safe-area-inset-top)) 22px 22px;text-align:center;overflow:hidden}
 .hero .lueur{position:absolute;width:460px;height:460px;border-radius:50%;background:radial-gradient(circle,var(--vert) 0,transparent 65%);top:-230px;left:50%;transform:translateX(-50%);pointer-events:none}
-.logo{position:relative;width:76px;height:76px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 10px 24px rgba(0,0,0,.35);overflow:hidden;color:var(--vert);font-weight:900;font-size:20px}
-.logo img{width:86%;height:86%;object-fit:contain}
+.logo{position:relative;width:104px;height:104px;border-radius:26px;background:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 10px 24px rgba(0,0,0,.35);overflow:hidden;color:var(--vert);font-weight:900;font-size:20px}
+.logo img{width:100%;height:100%;object-fit:contain}
 h1{position:relative;font-size:28px;font-weight:900;text-transform:uppercase;letter-spacing:.02em;margin-top:14px;line-height:1.05}
 .info{position:relative;display:inline-block;margin-top:12px;padding:8px 14px;border-radius:12px;background:#fff;color:var(--fond);font-weight:800;font-size:14px}
 .sous{position:relative;font-size:13px;opacity:.78;margin-top:8px;line-height:1.5}
@@ -77,7 +77,7 @@ function catDe(naiss,g){
 }
 function dateFr(d){return d?String(d).split("-").reverse().join("/"):"";}
 function enTete(){
-  return '<div class="hero"><div class="lueur"></div><div class="logo"><img src="https://europe-west1-asmb-app.cloudfunctions.net/iconeClub?c=asmb" alt="" onerror="this.parentNode.textContent=\'ASMB\'"></div>'+
+  return '<div class="hero"><div class="lueur"></div><div class="logo"><img src="logo.jpg" alt="ASMB Sainté Basket" onerror="this.parentNode.textContent=\'ASMB\'"></div>'+
     '<h1>Tournoi de l\'amitié</h1><div class="info">Samedi 19 décembre · rendez-vous à 12 h</div>'+
     '<div class="sous">Gymnase Giraudet · 10 rue des Ovides, Saint-Étienne<br>Catégories U9 (nés en 2018-2019) et U11 (nés en 2016-2017)</div></div>';
 }
