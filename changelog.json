@@ -1,5 +1,31 @@
 [
  {
+  "v": "1796985192",
+  "semver": "1.55.0",
+  "titre": "Tournoi : inscription et répartition des joueurs",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Tournoi : nouveau bouton « Inscription des joueurs », comme pour un stage. Un lien à envoyer aux parents des joueurs du club (nom, prénom, date de naissance, fille ou garçon), la catégorie se calcule toute seule."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : « Répartir dans les équipes » range chaque joueur inscrit dans une équipe du club, à la main ou avec « Répartir pour moi » (même catégorie, même genre, équipes équilibrées). Seul le prénom va sur l'équipe et la page du tournoi, et « Copier pour WhatsApp » donne la liste des équipes à coller dans le groupe."
+   },
+   {
+    "roles": [
+     "parent"
+    ],
+    "texte": "Inscription à un tournoi depuis l'appli ou par le lien du club : il suffit d'indiquer fille ou garçon en plus."
+   }
+  ]
+ },
+ {
   "v": "1796981586",
   "semver": "1.54.1",
   "titre": "Affiches enregistrées",

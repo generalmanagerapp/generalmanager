@@ -134,12 +134,12 @@ function exportEvtInscritsXlsx(e,items,page){
   function dateInscr(x){ var d=x.at&&x.at.toDate?x.at.toDate():null; return d?d.toLocaleDateString("fr-FR"):""; }
   function statutLic(x){ return resa?"":x.playerId?"Licencié":(evtEstLicTarif(x,page)?"À vérifier":"Extérieur"); }
   function paiement(x){ return x.statut==="annule"?"":Number(x.montant)>0?(x.paye?"Payé":"À payer"):"Gratuit"; }
-  var entetes=["Billet","Statut","Nom","Prénom","Naissance","Âge","Catégorie","Téléphone","Email","Tarif"]
+  var entetes=["Billet","Statut","Nom","Prénom","Naissance","Âge","Catégorie","Genre","Téléphone","Email","Tarif"]
     .concat(resa?["Personnes"]:[]).concat(parJ?["Jours"]:[])
     .concat(["Montant (€)","Mode","Paiement","Présent","Licence","Club d'origine","Inscrit le"]);
   var lignes=tri.map(function(x){
     return [x._id||"",x.statut==="annule"?"Annulé":"Inscrit",(x.nom||"").toUpperCase(),x.prenom||"",x.naissance||"",
-      (typeof essaiAge==="function"?String(essaiAge(x.naissance)||""):""),evtCat(x)||"",x.tel||"",x.email||"",x.tarifNom||""]
+      (typeof essaiAge==="function"?String(essaiAge(x.naissance)||""):""),evtCat(x)||"",(typeof evtGenreTxt==="function"?evtGenreTxt(x.genre):""),x.tel||"",x.email||"",x.tarifNom||""]
       .concat(resa?[Number(x.personnes)>0?Number(x.personnes):1]:[])
       .concat(parJ?[(x.jours||[]).map(function(j){ return evtJourTxt(j); }).join(", ")]:[])
       .concat([Number(x.montant)||0,EVT_MODES[x.mode]||"",paiement(x),x.present?"Oui":"",statutLic(x),x.clubOrigine||"",dateInscr(x)]);

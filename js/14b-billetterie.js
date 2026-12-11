@@ -12,8 +12,13 @@
 var EVT_URL_BASE="https://generalmanagerapp.fr/?evt=";
 var EVT_PREFIX={stage:"STG",tournoi:"TRN",soiree:"SOI"};
 // Inscriptions en ligne : tous les événements du club, sauf les matchs et entraînements
-// (convocations) et les tournois (les équipes passent par l'outil 🏆 Tournoi).
-var EVT_TYPES_INSCR=["stage","soiree","formation","autre"];
+// (convocations). Tournoi : les équipes extérieures passent par l'outil 🏆 Tournoi ; ce lien-ci
+// sert aux joueurs du club (« Inscription des joueurs »), répartis ensuite dans les équipes
+// du tournoi par le dirigeant (trnRepartir, js/14i-tournoi-joueurs.js).
+var EVT_TYPES_INSCR=["stage","soiree","formation","autre","tournoi"];
+// Genre demandé dans le formulaire (Fille / Garçon) : réglage inscr.genre, par défaut pour les tournois.
+function evtGenreDemande(e){ var i=(e&&e.inscr)||{}; return i.genre!=null?!!i.genre:!!(e&&e.type==="tournoi"); }
+function evtGenreTxt(g){ return g==="F"?"Fille":g==="M"?"Garçon":""; }
 // Affiche : tous les événements sauf matchs et entraînements.
 var EVT_TYPES_AFFICHE=["stage","tournoi","soiree","formation","autre"];
 // Soirée : réservation par famille (adultes, enfants…), un seul billet pour la réservation.
@@ -142,7 +147,7 @@ function evtBoutonCarte(e){
   var h="";
   if(EVT_TYPES_INSCR.indexOf(e.type)>=0){
     var on=e.inscr&&e.inscr.actif;
-    h+="<button onclick=\"evtTableau('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:"+(on?"var(--dkg)":"color-mix(in srgb, var(--dkg) 10%, transparent)")+";color:"+(on?"#fff":"var(--dkg)")+";font-size:10px;font-weight:700;border:none;cursor:pointer\">"+(on?(evtResa(e)?"Réservations":"Inscriptions"):(evtResa(e)?"Ouvrir les réservations":"Ouvrir les inscriptions"))+"</button>";
+    h+="<button onclick=\"evtTableau('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:"+(on?"var(--dkg)":"color-mix(in srgb, var(--dkg) 10%, transparent)")+";color:"+(on?"#fff":"var(--dkg)")+";font-size:10px;font-weight:700;border:none;cursor:pointer\">"+(e.type==="tournoi"?(on?"Joueurs inscrits":"Inscription des joueurs"):on?(evtResa(e)?"Réservations":"Inscriptions"):(evtResa(e)?"Ouvrir les réservations":"Ouvrir les inscriptions"))+"</button>";
   }
   if(EVT_TYPES_AFFICHE.indexOf(e.type)<0) return h;
   return h+(typeof evtAffiche==="function"?"<button onclick=\"evtAffiche('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:color-mix(in srgb, var(--dkg) 10%, transparent);color:var(--dkg);font-size:10px;font-weight:700;border:none;cursor:pointer\">🖼️ Affiche</button>":"");
@@ -155,13 +160,18 @@ function evtConfigurer(eid){
   var i=e.inscr||{};
   var resa=evtResa(e);
   var tarifs=(i.tarifs&&i.tarifs.length)?i.tarifs.map(function(t){return Object.assign({gratuit:!(Number(t.prix)>0)},t);})
-    :(resa?[{nom:"Adulte",prix:"",pour:"tous"},{nom:"Enfant (moins de 12 ans)",prix:"",pour:"tous"}]:[{nom:"Licencié du club",prix:"",pour:"lic"},{nom:"Extérieur",prix:"",pour:"ext"}]);
+    :(resa?[{nom:"Adulte",prix:"",pour:"tous"},{nom:"Enfant (moins de 12 ans)",prix:"",pour:"tous"}]
+      :e.type==="tournoi"?[{nom:"Joueur du club",prix:0,gratuit:true,pour:"tous"}]
+      :[{nom:"Licencié du club",prix:"",pour:"lic"},{nom:"Extérieur",prix:"",pour:"ext"}]);
   if(resa) tarifs=tarifs.slice(0,4);
   var modes=i.modes||["especes","cheque","cb"];
-  var s=gmSheet("Inscriptions · "+(e.titre||eventTypeLabel(e.type)));
+  var trnJ=e.type==="tournoi";
+  var s=gmSheet((trnJ?"Inscription des joueurs · ":"Inscriptions · ")+(e.titre||eventTypeLabel(e.type)));
   var intro=document.createElement("div");
   intro.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin-bottom:6px";
-  intro.textContent=resa
+  intro.textContent=trnJ
+    ?"Un lien à envoyer aux parents des joueurs du club : nom, prénom, date de naissance, fille ou garçon. La catégorie se calcule toute seule. Vous répartissez ensuite les joueurs dans les équipes du tournoi."
+    :resa
     ?"Chaque famille réserve pour plusieurs personnes (adultes, enfants…) depuis l'appli ou par le lien, sans compte. Une seule réservation = un seul billet avec QR code, scanné à l'entrée."
     :"Les familles du club inscrivent leur enfant depuis l'appli. Les extérieurs passent par un lien ou une affiche, sans créer de compte. Chaque inscrit reçoit un billet avec QR code.";
   s.body.appendChild(intro);
@@ -171,6 +181,12 @@ function evtConfigurer(eid){
   cbA.style.cssText="width:20px;height:20px;accent-color:var(--dkg)";
   lab.appendChild(cbA); lab.appendChild(document.createTextNode(resa?"Réservations ouvertes":"Inscriptions ouvertes"));
   s.body.appendChild(lab);
+  var labG=document.createElement("label");
+  labG.style.cssText="display:flex;align-items:center;gap:10px;padding:4px 0 12px;font-size:14px;font-weight:700;color:var(--txt);cursor:pointer";
+  var cbG=document.createElement("input"); cbG.type="checkbox"; cbG.checked=evtGenreDemande(e);
+  cbG.style.cssText="width:20px;height:20px;accent-color:var(--dkg)";
+  labG.appendChild(cbG); labG.appendChild(document.createTextNode("Demander fille ou garçon"));
+  if(!resa) s.body.appendChild(labG);
 
   var jr=resa?[]:evtJoursPlage(e.date,e.dateFin), parJour=!!(i.parJour&&jr.length>1);
   var lj=document.createElement("label");
@@ -277,7 +293,7 @@ function evtConfigurer(eid){
     var inscr={
       actif:cbA.checked, tarifs:tf, modes:md, helloasso:md.indexOf("helloasso")>=0?lienHa.slice(0,300):"",
       parJour:parJour, places:Math.max(0,parseInt(iP.value,10)||0), limite:iL.value||"", programme:prog.value.trim().slice(0,600), majLe:Date.now(),
-      dossier:dosEtat?dosEtat.get():(i.dossier||null)
+      dossier:dosEtat?dosEtat.get():(i.dossier||null), genre:!resa&&cbG.checked
     };
     b.disabled=true;
     evtPublierPage(e, inscr).then(function(){
@@ -296,7 +312,7 @@ function evtPublierPage(e, inscr){
   var page={
     clubId:window.CURRENT_CLUB_ID, eventId:String(e.id), actif:!!inscr.actif, type:e.type||"",
     titre:String(e.titre||"").slice(0,100), date:e.date||"", dateFin:e.dateFin||"", heure:e.heure||"", lieu:String(e.lieu||"").slice(0,120), adresse:String(e.adresse||"").slice(0,140),
-    tarifs:inscr.tarifs, parJour:!!inscr.parJour, resa:evtResa(e), jours:inscr.parJour?evtJoursPlage(e.date,e.dateFin):[], modes:inscr.modes, helloasso:inscr.helloasso||"", places:inscr.places||0, limite:inscr.limite||"",
+    tarifs:inscr.tarifs, parJour:!!inscr.parJour, resa:evtResa(e), genre:!!inscr.genre&&!evtResa(e), jours:inscr.parJour?evtJoursPlage(e.date,e.dateFin):[], modes:inscr.modes, helloasso:inscr.helloasso||"", places:inscr.places||0, limite:inscr.limite||"",
     programme:inscr.programme||"", nom:c.name||"", logo:c.logo||null, couleur:c.couleur||null, couleur2:c.couleur2||null,
     liens:c.liens||{}, majLe:Date.now()
   };
@@ -317,7 +333,8 @@ function evtTableau(eid){
   var s=gmSheet((e.titre||eventTypeLabel(e.type)));
   var head=document.createElement("div"); s.body.appendChild(head);
   var row=gmRow(s.body);
-  row.appendChild(gmBtn("Entrée","primary",function(){ s.modal.remove(); evtEntree(eid); }));
+  if(e.type==="tournoi"&&typeof trnRepPeut==="function"&&trnRepPeut()) row.appendChild(gmBtn("Répartir dans les équipes","primary",function(){ s.modal.remove(); trnRepartir(eid); }));
+  row.appendChild(gmBtn("Entrée",e.type==="tournoi"?"soft":"primary",function(){ s.modal.remove(); evtEntree(eid); }));
   row.appendChild(gmBtn("Lien et QR code","soft",function(){ evtPartager(e); }));
   row.appendChild(gmBtn("Affiche","soft",function(){ s.modal.remove(); evtAffiche(eid); }));
   row.appendChild(gmBtn("Code bénévole","soft",function(){ evtCodesBenevoles(eid); }));
@@ -359,7 +376,7 @@ function evtTableau(eid){
       head.innerHTML=
         '<div style="display:flex;gap:8px;margin-bottom:10px">'+
           (resa?evtStat(pers+(places?" / "+places:""),"personne"+(pers>1?"s":"")+" · "+actifs.length+" résa"):evtStat(actifs.length+(places?" / "+places:""),"inscrit"+(actifs.length>1?"s":"")))+
-          (evtPrem()?evtStat(evtPrix(encaisse),"encaissé"+(attendu>encaisse?" sur "+evtPrix(attendu):"")):evtStat(evtPrix(attendu),"attendus"))+
+          (e.type==="tournoi"?evtStat(actifs.filter(function(x){ return ((e.trn&&e.trn.repart)||{})[x._id]; }).length,"dans une équipe"):evtPrem()?evtStat(evtPrix(encaisse),"encaissé"+(attendu>encaisse?" sur "+evtPrix(attendu):"")):evtStat(evtPrix(attendu),"attendus"))+
           evtStat(actifs.filter(function(x){return x.present;}).length,"présent"+(actifs.filter(function(x){return x.present;}).length>1?"s":""))+
         '</div>'+
         '<div style="font-size:12px;color:var(--mut);margin-bottom:4px">'+authEsc(evtDateTxt(e))+(e.lieu?" · "+authEsc(e.lieu):"")+
@@ -458,7 +475,7 @@ function evtListe(list, items, e, page, repeindre){
     var n=document.createElement("div"); n.style.cssText="font-size:14px;font-weight:800;color:var(--txt)";
     n.textContent=(x.prenom||"")+" "+(x.nom||"")+(Number(x.personnes)>0?" · 👥 "+x.personnes:"")+(typeof essaiAge==="function"&&essaiAge(x.naissance)?" · "+essaiAge(x.naissance):"");
     var d=document.createElement("div"); d.style.cssText="font-size:12px;color:var(--txt2);margin-top:2px";
-    d.textContent=(x.tarifNom||"")+(evtCat(x)?" · "+evtCat(x):"")+" · "+evtTarifTxt(x.montant)+(EVT_MODES[x.mode]?" · "+EVT_MODES[x.mode]:"")+(x.clubOrigine?" · "+x.clubOrigine:"");
+    d.textContent=(x.tarifNom||"")+(evtCat(x)?" · "+evtCat(x):"")+(evtGenreTxt(x.genre)?" · "+evtGenreTxt(x.genre):"")+" · "+evtTarifTxt(x.montant)+(EVT_MODES[x.mode]?" · "+EVT_MODES[x.mode]:"")+(x.clubOrigine?" · "+x.clubOrigine:"");
     if(x.jours&&x.jours.length){ var dj=document.createElement("div"); dj.style.cssText="font-size:12px;color:var(--dkg);font-weight:700;margin-top:2px"; dj.textContent="📅 "+evtJoursTxt(x.jours,(page.jours||[]).length); g.appendChild(dj); }
     var c=document.createElement("div"); c.style.cssText="font-size:11px;color:var(--mut);margin-top:2px;font-family:monospace";
     c.textContent=x._id+(x.tel?" · "+x.tel:"")+(x.email?" · "+x.email:"");
@@ -466,6 +483,10 @@ function evtListe(list, items, e, page, repeindre){
     var pills=document.createElement("div"); pills.style.cssText="display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex-shrink:0";
     function pill(t,bg,fg){ var p=document.createElement("span"); p.style.cssText="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;background:"+bg+";color:"+(fg||"#fff"); p.textContent=t; pills.appendChild(p); }
     if(x.statut==="annule") pill("Annulé","var(--bdr)","var(--mut)");
+    else if(e.type==="tournoi"){
+      var qT=((e.trn&&e.trn.equipes)||[]).find(function(q){ return q.id===((e.trn&&e.trn.repart)||{})[x._id]; });
+      pill(qT?qT.nom:"Sans équipe",qT?"var(--dkg)":"#E8670A");
+    }
     else {
       if(evtResa(e)){}
       else if(x.playerId) pill("Licencié ✓","var(--ltg)");
@@ -911,6 +932,7 @@ function rendreEvtPublic(el,p,pid){
       '<div class="form-group"><label class="form-label" for="evt-prenom">Prénom du participant</label><input class="form-input" id="evt-prenom" maxlength="40" autocomplete="off"></div>'+
       '<div class="form-group"><label class="form-label" for="evt-nom">Nom</label><input class="form-input" id="evt-nom" maxlength="60" autocomplete="off"></div>'+
       '<div class="form-group"><label class="form-label" for="evt-naiss">Date de naissance</label><input class="form-input" id="evt-naiss" type="date"></div>'+
+      (p.genre?'<div class="form-group"><div class="form-label">Fille ou garçon</div><div id="evt-genre" style="display:flex;gap:8px"><button type="button" data-g="F" style="flex:1">Fille</button><button type="button" data-g="M" style="flex:1">Garçon</button></div></div>':'')+
       '<div id="evt-club-g"><div class="form-group"><label class="form-label" for="evt-cat">Catégorie</label><select class="form-select" id="evt-cat">'+EVT_CATS.map(function(c){ return '<option value="'+authEsc(c)+'">'+authEsc(c)+'</option>'; }).join("")+'</select><div style="font-size:11px;color:var(--mut);margin-top:4px">Calculée d\'après la date de naissance, modifiable.</div></div>'+
         '<div class="form-group"><label class="form-label" for="evt-club">Club actuel (facultatif)</label><input class="form-input" id="evt-club" maxlength="60" autocomplete="off"></div></div>'+
       '<div class="form-group"><label class="form-label" for="evt-tel">Téléphone (parent si mineur)</label><input class="form-input" id="evt-tel" type="tel" maxlength="20" autocomplete="tel" placeholder="0612345678"></div>'+
@@ -963,6 +985,15 @@ function rendreEvtPublic(el,p,pid){
     });
   })();
   if(p.parJour) evtSelecteurJours(document.getElementById("evt-jours"),p,sel,peindre);
+  var genre="";
+  (function(){
+    var gb=document.getElementById("evt-genre"); if(!gb) return;
+    function peindreG(){ gb.querySelectorAll("button").forEach(function(b){ var on=b.getAttribute("data-g")===genre;
+      b.style.cssText="flex:1;padding:12px;border-radius:var(--rs);font-size:14px;font-weight:800;cursor:pointer;border:2px solid "+(on?"var(--dkg)":"var(--bdr)")+";background:"+(on?"var(--dkg)":"var(--card)")+";color:"+(on?"#fff":"var(--txt)");
+      b.setAttribute("aria-pressed",on?"true":"false"); }); }
+    gb.addEventListener("click",function(ev){ var b=ev.target.closest("button[data-g]"); if(!b) return; genre=b.getAttribute("data-g"); peindreG(); });
+    peindreG();
+  })();
   var dos=(p.dossier&&typeof dosFormPublic==="function")?dosFormPublic(document.getElementById("evt-dossier"),p):null;
   document.getElementById("evt-envoyer").addEventListener("click",function(){
     var btn=this;
@@ -973,6 +1004,7 @@ function rendreEvtPublic(el,p,pid){
     if(!v("evt-prenom")) return askAlert("Indiquez le prénom.");
     if(!v("evt-nom")) return askAlert("Indiquez le nom.");
     if(!/^\d{4}-\d{2}-\d{2}$/.test(v("evt-naiss"))) return askAlert("Indiquez la date de naissance.");
+    if(p.genre&&!genre) return askAlert("Indiquez fille ou garçon.");
     if(!/^[+]?[0-9]{9,15}$/.test(tel)) return askAlert("Numéro de téléphone invalide.");
     var mail=v("evt-email").slice(0,100);
     if(mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return askAlert("Adresse e-mail invalide.");
@@ -987,6 +1019,7 @@ function rendreEvtPublic(el,p,pid){
       mode:gratuit?"gratuit":mode, statut:"inscrit", paye:false, present:false, source:"public"
     };
     if(p.parJour) data.jours=sel.slice().sort();
+    if(p.genre) data.genre=genre;
     if(mail) data.email=mail;
     if(t.pour!=="lic") data.cat=String((document.getElementById("evt-cat")||{}).value||"").slice(0,12);
     var dossier=null;
@@ -1103,8 +1136,9 @@ function evtInscrireEnfant(e){
   function ficheDe(id){
     var a=fiches[id]||{}; if(/^\d{4}-\d{2}-\d{2}$/.test(a.naissance||"")) return a;
     var p=(typeof getPlayers==="function"?getPlayers():[]).filter(function(x){ return String(x.id)===String(id); })[0];
-    return p?Object.assign({},a,{prenom:a.prenom||p.prenom,nom:a.nom||p.nom,naissance:p.naissance||""}):a;
+    return p?Object.assign({},a,{prenom:a.prenom||p.prenom,nom:a.nom||p.nom,naissance:p.naissance||"",genre:a.genre||p.genre||""}):a;
   }
+  var demG=evtGenreDemande(e), genreChoisi="";
   var parJour=!!e.inscr.parJour, pageJ={jours:evtJoursPlage(e.date,e.dateFin),places:e.inscr.places||0,nbJ:{}}, sel=pageJ.jours.slice();
   function montantCourant(){ return parJour?evtMontant(tarifs[tIdx],sel,pageJ.jours.length):(Number(tarifs[tIdx].prix)||0); }
   var s=gmSheet(e.titre||eventTypeLabel(e.type));
@@ -1123,6 +1157,7 @@ function evtInscrireEnfant(e){
   var naissG=document.createElement("div"); naissG.className="form-group"; naissG.style.cssText="margin-top:8px;display:none";
   naissG.innerHTML='<label class="form-label" for="evt-p-naiss">Date de naissance</label><input class="form-input" id="evt-p-naiss" type="date">';
   s.body.appendChild(naissG);
+  var genreG=document.createElement("div"); genreG.style.cssText="margin-top:8px;display:none;gap:8px"; s.body.appendChild(genreG);
   gmSection(s.body,"Tarif");
   var tBox=document.createElement("div"); tBox.style.cssText="display:flex;flex-direction:column;gap:6px"; s.body.appendChild(tBox);
   var jSec=document.createElement("div"); jSec.style.display=parJour?"block":"none"; s.body.appendChild(jSec);
@@ -1141,6 +1176,12 @@ function evtInscrireEnfant(e){
     });
     var f=pid?ficheDe(pid):{};
     naissG.style.display=(pid&&!/^\d{4}-\d{2}-\d{2}$/.test(f.naissance||""))?"block":"none";
+    var gConnu=f.genre==="F"||f.genre==="M";
+    genreG.style.display=(demG&&pid&&!gConnu)?"flex":"none"; genreG.innerHTML="";
+    if(demG&&pid&&!gConnu) [["F","Fille"],["M","Garçon"]].forEach(function(o){
+      var b=document.createElement("button"); b.type="button"; b.style.cssText=chip(genreChoisi===o[0])+";flex:1"; b.textContent=o[1];
+      b.addEventListener("click",function(){ genreChoisi=o[0]; peindre(); }); genreG.appendChild(b);
+    });
     tBox.innerHTML="";
     tarifs.forEach(function(t,i){
       var b=document.createElement("button"); b.type="button"; b.style.cssText=chip(tIdx===i)+";border-radius:var(--rx);text-align:left;display:flex;justify-content:space-between";
@@ -1175,6 +1216,8 @@ function evtInscrireEnfant(e){
     var f=ficheDe(pid);
     var naiss=/^\d{4}-\d{2}-\d{2}$/.test(f.naissance||"")?f.naissance:String((document.getElementById("evt-p-naiss")||{}).value||"");
     if(!/^\d{4}-\d{2}-\d{2}$/.test(naiss)) return askAlert("Indiquez la date de naissance.");
+    var gEnf=(f.genre==="F"||f.genre==="M")?f.genre:genreChoisi;
+    if(demG&&!gEnf) return askAlert("Indiquez fille ou garçon.");
     var u=window.ASMB_USER||{};
     var tel=String(u.phone||f.respTel||"").replace(/[\s.\-()]/g,"");
     if(!/^[+]?[0-9]{9,15}$/.test(tel)) return askAlert("Ajoutez votre numéro de téléphone dans vos paramètres.");
@@ -1185,6 +1228,7 @@ function evtInscrireEnfant(e){
       statut:"inscrit", paye:false, present:false, playerId:pid, auteurUid:(window.ASMB_USER&&window.ASMB_USER.uid)||(window.fbAuth&&window.fbAuth.currentUser&&window.fbAuth.currentUser.uid)||"", source:"app"
     };
     if(parJour) data.jours=sel.slice().sort();
+    if(demG) data.genre=gEnf;
     var catEnf=String(f.cat||k.cat||"").slice(0,12); if(catEnf) data.cat=catEnf;
     var mailCpt=String(u.email||"").slice(0,100); if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mailCpt)&&mailCpt.indexOf("@joueur.")<0) data.email=mailCpt;
     if(!data.prenom||!data.nom) return askAlert("Nom ou prénom manquant sur la fiche de l'enfant : contactez le club.");

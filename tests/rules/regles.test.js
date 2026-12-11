@@ -1025,6 +1025,14 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(setDoc(doc(db, "clubs/A/evt_inscrits/STG-11115"), insc()));
     await assertFails(updateDoc(doc(db, "evt_pages/A__e1"), { nb: 1, dernier: "STG-99999" }));
   });
+  it("fille ou garçon (tournoi) : F ou M seulement", async () => {
+    const db = await as(null);
+    await assertSucceeds(inscrire(db, "TRN-12390", insc({ genre: "F" }), 1));
+    await assertSucceeds(inscrire(db, "TRN-12391", insc({ genre: "M" }), 2));
+    await setDoc(doc(await as("dirA"), "evt_pages/A__e1"), page({ places: 0, nb: 2 }));
+    await assertFails(inscrire(db, "TRN-12392", insc({ genre: "X" }), 3));
+    await assertFails(inscrire(db, "TRN-12393", insc({ genre: 1 }), 3));
+  });
   it("e-mail facultatif : accepté s'il est court", async () => {
     const db = await as(null);
     await assertSucceeds(inscrire(db, "STG-12397", insc({ email: "parent@test.fr" }), 1));

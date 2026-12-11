@@ -280,6 +280,19 @@ function demoDonnees(){
       db.evt_pages[pid]={clubId:"demo",eventId:x.id,actif:true,type:x.type,titre:x.titre,date:x.date,dateFin:x.dateFin||"",heure:x.heure,lieu:"Gymnase Démo",
         tarifs:e.inscr.tarifs,parJour:false,resa:!!x.resa,jours:[],modes:e.inscr.modes,places:x.places,nb:nb,nom:"Club Démo"};
     }
+    // Tournoi : équipes (2 du club par catégorie, 2 invitées) et joueurs du club inscrits par le lien, à répartir.
+    if(x.type==="tournoi"){
+      e.trn={equipes:[["U9 F","Club Démo 1"],["U9 M","Club Démo 2"],["U11","Club Démo 3"],["U11","Club Démo 4"]].map(function(q,j){ return {id:"demo-q"+j,nom:q[1],club:"Club Démo",cat:q[0],source:"club"}; })
+        .concat([{id:"demo-q8",nom:"Basket Club Voisin",club:"Basket Club Voisin",cat:"U11",source:"lien"},{id:"demo-q9",nom:"AS Gymnase Nord",club:"AS Gymnase Nord",cat:"U9 F",source:"lien"}])};
+      e.inscr={actif:true,tarifs:[{nom:"Joueur du club",prix:0,pour:"tous"}],modes:[],places:0,parJour:false,genre:true};
+      for(var j2=0;j2<12;j2++){
+        var fille=j2%2===0, an=saisonDebut-(j2<6?7+(j2%2):9+(j2%2)), cj="TRN-"+(19000+j2)+"-DEMO";
+        db.evt_inscrits[cj]={eventId:x.id,prenom:(fille?pf:pm)[(j2*3)%10],nom:noms[(j2*5)%noms.length]+" (Démo)",naissance:an+"-0"+(1+j2%9)+"-1"+(j2%9),genre:fille?"F":"M",tel:"0600000000",
+          tarifIdx:0,tarifNom:"Joueur du club",montant:0,mode:"gratuit",statut:"inscrit",paye:false,present:false,source:"public",at:+plus(new Date(x.date),-10+j2%8)};
+      }
+      db.evt_pages["demo__"+x.id]={clubId:"demo",eventId:x.id,actif:true,type:x.type,titre:x.titre,date:x.date,dateFin:"",heure:x.heure,lieu:"Gymnase Démo",
+        tarifs:e.inscr.tarifs,parJour:false,resa:false,genre:true,jours:[],modes:[],places:0,nb:12,nom:"Club Démo"};
+    }
     events.push(e);
   });
   // Plateau baby : 4 clubs invités déjà inscrits (équipes + petits), 8 places sur 12 prises.

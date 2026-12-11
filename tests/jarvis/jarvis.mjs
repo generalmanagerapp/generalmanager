@@ -269,6 +269,22 @@ async function profil(navigateur, base, nom, taille, libTaille) {
         if (!cv || !cv.width) throw new Error("l'affiche ne se dessine pas");
         document.getElementById("af-x").click();
       });
+      // Tournoi : les joueurs inscrits par le lien sont répartis dans les équipes du club (prénoms seulement).
+      await action(page, journal, ou + " › répartir les joueurs du tournoi", async () => {
+        window.trnRepartir("demo-tournoi");
+        for (let i = 0; i < 40 && !document.querySelector(".gm-sheet select.form-select"); i++) await new Promise((r) => setTimeout(r, 50));
+        const bt = (t) => [...document.querySelectorAll(".gm-sheet button")].find((b) => b.textContent === t);
+        if (!bt("Répartir pour moi")) throw new Error("bouton « Répartir pour moi » absent");
+        bt("Répartir pour moi").click();
+        const vides = [...document.querySelectorAll(".gm-sheet select.form-select")].filter((x) => !x.value).length;
+        if (vides) throw new Error(vides + " joueur(s) sans équipe après la répartition automatique");
+        bt("Enregistrer").click();
+        const eq = window.getEvents().find((x) => x.id === "demo-tournoi").trn.equipes;
+        const q0 = eq.find((q) => q.id === "demo-q0");
+        if (!q0.joueurs || !q0.joueurs.length) throw new Error("aucun prénom sur l'équipe U9 F");
+        if (q0.joueurs.some((j) => /Démo/.test(j.p))) throw new Error("le nom de famille apparaît sur l'équipe");
+        if ((eq.find((q) => q.id === "demo-q8").joueurs || []).length) throw new Error("un joueur du club placé dans une équipe invitée");
+      });
       // Reprise des papiers : chaque onglet s'affiche (données de la démo : un papier à vérifier, un à valider).
       await action(page, journal, ou + " › reprise des papiers", () => {
         window.stack = ["admin", "licences"]; window.papOuvrir();
