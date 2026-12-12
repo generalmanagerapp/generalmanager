@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797091601",
+  "semver": "1.56.0",
+  "titre": "Parrainage entre clubs",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Paramètres › Abonnement › Parrainage : votre code club, à envoyer par WhatsApp. Un club qui s'inscrit avec votre code a 45 jours d'essai au lieu de 30, et vous gagnez 1 mois offert dès qu'il s'abonne. Vos filleuls et vos mois gagnés s'affichent au même endroit."
+   }
+  ]
+ },
+ {
   "v": "1797034568",
   "semver": "1.55.4",
   "titre": "Plateforme : club d'origine en premier",

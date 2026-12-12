@@ -371,6 +371,20 @@ service cloud.firestore {
     // ── Demandes d'essai déposées depuis le site (accueil.generalmanagerapp.fr) ──
     // Formulaire public : création seule, contenu strictement contrôlé. Seul le
     // super admin les lit et les traite (Plateforme).
+    // ── Parrainage entre clubs : code public d'un club (ASMB-7K2Q) ─────
+    // Lu par le formulaire d'essai du site pour afficher le club parrain ; créé par le
+    // dirigeant de ce club. Les filleuls et les mois gagnés sont écrits par le serveur
+    // (fonction onClubParrainage) sur la fiche du club, jamais par le club lui-même.
+    match /parrain_codes/{code} {
+      allow get: if code.matches('^[A-Z0-9]{2,6}-[A-HJ-NP-Z2-9]{4}$');
+      allow list: if superAdmin();
+      allow create: if code.matches('^[A-Z0-9]{2,6}-[A-HJ-NP-Z2-9]{4}$')
+        && request.resource.data.keys().hasOnly(['clubId','nom','creeLe'])
+        && request.resource.data.clubId is string && dirigeant(request.resource.data.clubId)
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 80;
+      allow update, delete: if superAdmin();
+    }
+
     match /demandes_essai/{id} {
       function couleurOk(c) { return c == null || (c is string && c.matches('^#[0-9a-fA-F]{6}$')); }
       function lienOk(l) { return l is string && l.size() <= 200; }
@@ -382,8 +396,9 @@ service cloud.firestore {
           && lienOk(d.liens.get('tiktok','')) && lienOk(d.liens.get('site',''))
           && lienOk(d.liens.get('boutique','')));
       }
-      allow create: if request.resource.data.keys().hasOnly(['club','sport','ville','licencies','couleur','couleur2','liens','nom','tel','email','statut','at'])
+      allow create: if request.resource.data.keys().hasOnly(['club','sport','ville','licencies','couleur','couleur2','liens','nom','tel','email','statut','at','parrain'])
         && liensOk(request.resource.data)
+        && (!('parrain' in request.resource.data) || (request.resource.data.parrain is string && request.resource.data.parrain.matches('^[A-Z0-9]{2,6}-[A-HJ-NP-Z2-9]{4}$')))
         && request.resource.data.club is string && request.resource.data.club.size() >= 2 && request.resource.data.club.size() <= 80
         && request.resource.data.sport is string && request.resource.data.sport.size() <= 30
         && request.resource.data.get('ville', '') is string && request.resource.data.get('ville', '').size() <= 60
@@ -742,7 +757,7 @@ service cloud.firestore {
       allow update: if (dirigeant(clubId)
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['name','zone','departement','couleur','couleur2','logo','lienPaiement','liens','cerfa','facturation','relances','aides','dossier','polesCoachs','polesCustom','polesMasques',
-                         'aboGels','aboGelFin','aboResiliation','aboNotif','appelVideo','icone','iconeDe','equipePro'])
+                         'aboGels','aboGelFin','aboResiliation','aboNotif','appelVideo','icone','iconeDe','equipePro','parrainCode'])
           && aboChampsValides(request.resource.data, request.resource.data.diff(resource.data).affectedKeys()))
         || superAdmin();
 

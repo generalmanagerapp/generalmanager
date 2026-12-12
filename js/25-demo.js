@@ -108,7 +108,8 @@ function demoDemarrer(){
   // Joueur : compte ouvert par le parent pour son enfant, rattaché à une fiche des U13 Filles.
   // Parent et joueur : même enfant, Emma Durand (U13 Filles) ; le parent la voit par son prénom.
   if(profil==="joueur"||profil==="parent") window.ASMB_USER.linkedPlayerIds=["demo-u13-j0"];
-  window.CURRENT_CLUB=clubNormaliserCouleurs({id:"demo",name:"Club Démo",sport:"basket",ville:"Démoville",plan:"premium",couleur:"#1A2E5A",couleur2:"#D4AF37"});
+  window.CURRENT_CLUB=clubNormaliserCouleurs({id:"demo",name:"Club Démo",sport:"basket",ville:"Démoville",plan:"premium",couleur:"#1A2E5A",couleur2:"#D4AF37",
+    parrainCode:"DEMO-7K2Q",parrainMois:1,filleuls:{"bc-voisin-ab12":{nom:"Basket Club Voisin",depuis:Date.now()-40*86400000,etat:"abonne",abonneLe:Date.now()-5*86400000},"as-nord-cd34":{nom:"AS Gymnase Nord",depuis:Date.now()-6*86400000,etat:"essai"}}});
   // Remise à zéro chaque jour : tout ce que le visiteur a saisi ou modifié est effacé et la saison
   // fictive est recréée à partir de la date du jour. La démo ne peut donc pas servir de vraie appli.
   var auj=new Date().toISOString().slice(0,10)+(typeof APP_VERSION!=="undefined"?"|"+APP_VERSION:""); // nouvelle version de l'appli = démo recréée

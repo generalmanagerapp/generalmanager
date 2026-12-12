@@ -565,6 +565,40 @@ function pfSauvegarderMaintenant(btn){
   }).catch(function(e){ if(b){ b.disabled=false; b.textContent=lib||"Sauvegarde"; } askAlert("Impossible de lancer la sauvegarde : "+((e&&e.message)||e)); });
 }
 
+// ═══ PARRAINAGES ENTRE CLUBS (onClubParrainage, js/08b) ═══
+// Qui a parrainé qui. Annuler retire le lien (parrainePar) tant que le mois n'a pas été donné :
+// le serveur retire alors le filleul de la liste du parrain.
+function pfParrainagesOuvrir(){
+  var s=gmSheet("Parrainages"), box=document.createElement("div");
+  box.innerHTML='<div style="color:var(--mut);font-size:12px;padding:12px;text-align:center">Chargement…</div>'; s.body.appendChild(box);
+  window.fbGetDocs(window.fbCollection(window.fbDb,"clubs")).then(function(sn){
+    var tous={}, l=[]; sn.forEach(function(d){ var x=Object.assign({id:d.id},d.data()); tous[d.id]=x; if(x.parrainePar) l.push(x); });
+    box.innerHTML="";
+    if(!l.length){ box.innerHTML='<div style="font-size:13px;color:var(--txt2)">Aucun club parrainé pour l\'instant.</div>'; return; }
+    l.sort(function(a,b){ return (gmDate(b.createdAt)||0)-(gmDate(a.createdAt)||0); });
+    var cpt={}; l.forEach(function(x){ cpt[x.parrainePar]=(cpt[x.parrainePar]||0)+1; });
+    l.forEach(function(x){
+      var p=tous[x.parrainePar]||{name:x.parrainePar}, paye=x.parrainRecompense, payant=x.plan==="standard"||x.plan==="premium";
+      var c=gmCard();
+      c.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div style="font-size:14px;font-weight:800;color:var(--txt)">'+authEsc(x.name||x.id)+'</div>'+
+        '<span style="font-size:11px;font-weight:800;padding:4px 9px;border-radius:10px;background:var(--bg);color:'+(paye?'var(--grn)':'#b35c00')+'">'+(paye?"mois donné":payant?"abonné":"en essai")+'</span></div>'+
+        '<div style="font-size:12px;color:var(--txt2);margin-top:3px">parrainé par <b>'+authEsc(p.name||"")+'</b> ('+cpt[x.parrainePar]+' filleul'+(cpt[x.parrainePar]>1?'s':'')+')'+(x.trialEndsAt&&!payant?' · essai jusqu\'au '+authEsc((gmDate(x.trialEndsAt)||new Date()).toLocaleDateString("fr-FR")):'')+'</div>';
+      if(!paye){
+        var r=gmRow(c);
+        r.appendChild(gmBtn("Annuler ce parrainage","ghost",function(){
+          askConfirm("Annuler le parrainage de « "+(x.name||x.id)+" » ? "+(p.name||"Le parrain")+" ne gagnera pas de mois pour ce club.",{danger:true,confirmText:"Annuler le parrainage"}).then(function(ok){
+            if(!ok) return;
+            window.fbUpdateDoc(window.fbDoc(window.fbDb,"clubs",x.id),{parrainePar:"",parrainAnnule:Date.now()})
+              .then(function(){ s.modal.remove(); showToast("Parrainage annulé"); pfParrainagesOuvrir(); })
+              .catch(function(e){ askAlert("Erreur : "+((e&&e.code)||e)); });
+          });
+        }));
+      }
+      box.appendChild(c);
+    });
+  }).catch(function(e){ box.innerHTML='<div style="color:var(--red);font-size:13px">Erreur : '+authEsc((e&&e.code)||String(e))+'</div>'; });
+}
+
 // ═══ ALERTE DES BUGS (js/00b-erreurs.js → onErreurApp → erreurs_sig) ═══
 function pfBugsBox(box){
   if(!window.fbGetDocs||!window.fbDb) return;
@@ -830,6 +864,7 @@ function showPlateformeHome(opts){
   var bChif=gmBtn("Chiffres","ghost",function(){ pfRecalculerChiffres(bChif,list); }); act.appendChild(bChif);
   act.appendChild(gmBtn("Débloquer un compte","ghost",function(){ mfaDebloquer(); }));
   var bBugs=gmBtn("Bugs","ghost",function(){ var sh=gmSheet("Bugs chez les utilisateurs"), bx=document.createElement("div"); bx.id="pf-bugs"; sh.body.appendChild(bx); pfBugsBox(bx); }); act.appendChild(bBugs); var bFfbb=gmBtn("Test FFBB","ghost",function(){ pfTesterFfbb(bFfbb); }); act.appendChild(bFfbb);
+  act.appendChild(gmBtn("Parrainages","ghost",function(){ pfParrainagesOuvrir(); }));
   pfChipsEtat(bSauv,bBugs);
   el.appendChild(act);
   list.style.cssText="margin:14px 12px 24px";
@@ -1001,14 +1036,14 @@ function renderClubCard(c, list){
 // Durée de l'essai gratuit à la création d'un club. Passé ce délai, le club
 // se suspend tout seul (voir expirerEssaisPerimes) avec le même mécanisme et
 // le même délai de régularisation de 7 jours qu'une suspension manuelle.
-var GM_TRIAL_JOURS=30;
+var GM_TRIAL_JOURS=30, GM_TRIAL_JOURS_PARRAIN=45;   // essai avec un code de parrainage (js/08b, onClubParrainage)
 // Crée la fiche d'un club en essai gratuit. extra : champs en plus (couleurs,
 // ville...) venus d'une demande d'essai.
-async function creerClub(name, sport, extra){
+async function creerClub(name, sport, extra, jours){
   var id=gmSlug(name)+"-"+genSecureCode(1,4).toLowerCase();
   await window.fbSetDoc(window.fbDoc(window.fbDb,"clubs",id),Object.assign({},extra||{},{
     name:name, sport:(sport||"basket").trim().toLowerCase(), status:"active", plan:"trial",
-    trialEndsAt:new Date(Date.now()+GM_TRIAL_JOURS*86400000),
+    trialEndsAt:new Date(Date.now()+(jours||GM_TRIAL_JOURS)*86400000),
     codePrefix:clubCodePrefixFrom(name), poles:BASE_POLES.slice(),
     createdBy:window.ASMB_USER.uid, createdAt:window.fbServerTimestamp()
   }));
@@ -1262,7 +1297,7 @@ async function loadDemandesEssai(box){
     var card=gmCard();
     var at=gmDate(d.at);
     var coul=[d.couleur,d.couleur2].filter(function(x){return x&&/^#[0-9a-fA-F]{6}$/.test(x);});
-    var lignes=[["Sport",d.sport],["Ville",d.ville],["Licenciés (saison dernière)",d.licencies?("≈ "+d.licencies):""],["Dirigeant",d.nom],["Téléphone",d.tel],["E-mail",d.email],["Alerte push",d.notif?(d.notif.ok?"envoyée":"échec : "+(d.notif.erreur||"?")):""],["Liens",d.liens&&typeof d.liens==="object"?Object.keys(d.liens).filter(function(k){return d.liens[k];}).join(", "):""]];
+    var lignes=[["Sport",d.sport],["Ville",d.ville],["Licenciés (saison dernière)",d.licencies?("≈ "+d.licencies):""],["Dirigeant",d.nom],["Téléphone",d.tel],["E-mail",d.email],["Alerte push",d.notif?(d.notif.ok?"envoyée":"échec : "+(d.notif.erreur||"?")):""],["Code de parrainage",d.parrain||""],["Liens",d.liens&&typeof d.liens==="object"?Object.keys(d.liens).filter(function(k){return d.liens[k];}).join(", "):""]];
     var h='<div style="font-size:14px;font-weight:800;color:var(--txt)">'+authEsc(d.club||"")+'</div>'+
       '<div style="font-size:11px;color:var(--mut);margin-bottom:8px">'+(at?at.toLocaleString("fr-FR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"")+'</div>';
     lignes.forEach(function(l){ if(l[1]) h+='<div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:3px 0;border-bottom:1px solid var(--bdr)"><span style="color:var(--mut)">'+authEsc(l[0])+'</span><span style="color:var(--txt);text-align:right">'+authEsc(String(l[1]))+'</span></div>'; });
@@ -1282,10 +1317,15 @@ async function loadDemandesEssai(box){
   });
 }
 async function validerDemandeEssai(d){
-  var ok=await askConfirm("Créer le club « "+d.club+" » en essai gratuit de "+GM_TRIAL_JOURS+" jours, avec ses couleurs, et préparer le SMS pour "+(d.nom||"le dirigeant")+" ?",{confirmText:"Créer le club"});
+  // Code de parrainage : le club parrain est retrouvé ici (essai de 45 jours au lieu de 30).
+  var parrain=null;
+  if(d.parrain){ try{ var sp=await window.fbGetDoc(window.fbDoc(window.fbDb,"parrain_codes",String(d.parrain))); if(sp.exists()) parrain=Object.assign({code:sp.id},sp.data()); }catch(e){} }
+  var jours=parrain?GM_TRIAL_JOURS_PARRAIN:GM_TRIAL_JOURS;
+  var ok=await askConfirm("Créer le club « "+d.club+" » en essai gratuit de "+jours+" jours"+(parrain?" (parrainé par "+parrain.nom+")":(d.parrain?" (code de parrainage "+d.parrain+" inconnu : essai normal)":""))+", avec ses couleurs, et préparer le SMS pour "+(d.nom||"le dirigeant")+" ?",{confirmText:"Créer le club"});
   if(!ok) return;
   try{
     var extra={};
+    if(parrain&&parrain.clubId){ extra.parrainePar=String(parrain.clubId); extra.parrainCode=String(parrain.code); }
     var pal=(typeof CLUB_PALETTE!=="undefined")?CLUB_PALETTE.map(function(x){return x.toLowerCase();}):[];
     var c1=(d.couleur||"").toLowerCase(), c2=(d.couleur2||"").toLowerCase();
     if(pal.indexOf(c1)>=0){ extra.couleur=c1; if(pal.indexOf(c2)>=0&&c2!==c1) extra.couleur2=c2; }
@@ -1297,13 +1337,13 @@ async function validerDemandeEssai(d){
       if(Object.keys(lz).length) extra.liens=lz;
     }
     var tel=String(d.tel||"").replace(/[^+0-9]/g,"");
-    var id=await creerClub(String(d.club).trim(), d.sport||"basket", extra);
+    var id=await creerClub(String(d.club).trim(), d.sport||"basket", extra, jours);
     var code=await createClubInvite(id, d.club, "dirigeant", null, {tel:tel});
     await window.fbUpdateDoc(window.fbDoc(window.fbDb,"demandes_essai",d.id),{statut:"validee",clubId:id,traiteeLe:new Date()});
     if(window.__gmDemBox) loadDemandesEssai(window.__gmDemBox);
     majBadgeDemandes();
     var prenom=String(d.nom||"").trim().split(/\s+/)[0]||"";
-    var txt="Bonjour"+(prenom?" "+prenom:"")+", votre club "+d.club+" est prêt sur General Manager (essai gratuit "+GM_TRIAL_JOURS+" jours). Créez votre compte dirigeant ici : "+inviteLink(code)+" (lien valable 7 jours).";
+    var txt="Bonjour"+(prenom?" "+prenom:"")+", votre club "+d.club+" est prêt sur General Manager (essai gratuit "+jours+" jours). Créez votre compte dirigeant ici : "+inviteLink(code)+" (lien valable 7 jours).";
     var sms="sms:"+tel+"?&body="+encodeURIComponent(txt);
     askConfirm("Club créé. Ouvrir le SMS pré-rempli pour "+(d.nom||tel)+" ?",{confirmText:"Ouvrir le SMS"}).then(function(go){
       if(go) location.href=sms; else showInviteResult(code,"dirigeant",d.club);

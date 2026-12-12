@@ -2254,3 +2254,57 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
     res.status(500).json({ erreur: "serveur" });
   }
 });
+
+/* ===== Parrainage entre clubs =====
+   Un club donne son code (parrain_codes/{CODE}) ; le nouveau club le tape dans la demande d'essai :
+   45 jours d'essai au lieu de 30, et la Plateforme pose clubs/{filleul}.parrainePar = club parrain.
+   Ici, sur toute écriture d'une fiche club :
+   - lien posé : le filleul apparaît chez le parrain (clubs/{parrain}.filleuls.{id}, état « essai ») ;
+   - lien retiré (annulé dans la Plateforme) : il disparaît, tant que le mois n'a pas été donné ;
+   - premier passage du filleul en Standard ou Premium : 1 mois offert au parrain (aboEcheance
+     repoussée d'un mois ; s'il n'a pas encore d'échéance, le mois attend dans parrainMoisAttente
+     et part dès qu'il en a une), filleul marqué parrainRecompense, super admin prévenu.
+   Jamais écrit par les clubs eux-mêmes (liste blanche du dirigeant dans les règles). */
+const parrPayant = (p) => p === "standard" || p === "premium";
+function parrAjouterMois(ts, n) {
+  const d = ts && typeof ts.toDate === "function" ? ts.toDate() : new Date(ts);
+  const r = new Date(d.getTime()); r.setMonth(r.getMonth() + n);
+  return Timestamp.fromDate(r);
+}
+exports.onClubParrainage = onDocumentWritten("clubs/{clubId}", async (event) => {
+  const id = event.params.clubId;
+  const av = event.data.before.exists ? event.data.before.data() : null;
+  const ap = event.data.after.exists ? event.data.after.data() : null;
+  if (!ap) return;
+  const maintenant = Date.now();
+  try {
+    // Mois en attente chez un parrain qui a maintenant une échéance payante.
+    if (ap.aboEcheance && parrPayant(ap.plan) && (ap.parrainMoisAttente || 0) > 0) {
+      await db.collection("clubs").doc(id).update({ aboEcheance: parrAjouterMois(ap.aboEcheance, ap.parrainMoisAttente), parrainMoisAttente: 0 });
+    }
+    const pAv = av && av.parrainePar ? String(av.parrainePar) : "", pAp = ap.parrainePar ? String(ap.parrainePar) : "";
+    if (pAv && pAv !== pAp && !(av && av.parrainRecompense)) {
+      await db.collection("clubs").doc(pAv).update({ ["filleuls." + id]: FieldValue.delete() }).catch(() => {});
+    }
+    if (!pAp || pAp === id) return;
+    if (pAp !== pAv) {
+      await db.collection("clubs").doc(pAp).update({ ["filleuls." + id]: { nom: String(ap.name || "").slice(0, 80), depuis: maintenant, etat: "essai" } }).catch(() => {});
+    }
+    if (parrPayant(ap.plan) && !parrPayant(av && av.plan) && !ap.parrainRecompense) {
+      const parRef = db.collection("clubs").doc(pAp), filRef = db.collection("clubs").doc(id);
+      const nomParrain = await db.runTransaction(async (t) => {
+        const [ps, fs] = await Promise.all([t.get(parRef), t.get(filRef)]);
+        if (!ps.exists || !fs.exists || fs.data().parrainRecompense) return null;
+        const p = ps.data(), maj = { parrainMois: FieldValue.increment(1), ["filleuls." + id]: { nom: String(ap.name || "").slice(0, 80), depuis: (p.filleuls && p.filleuls[id] && p.filleuls[id].depuis) || maintenant, etat: "abonne", abonneLe: maintenant } };
+        if (p.aboEcheance && parrPayant(p.plan)) maj.aboEcheance = parrAjouterMois(p.aboEcheance, 1);
+        else maj.parrainMoisAttente = FieldValue.increment(1);
+        t.update(parRef, maj);
+        t.update(filRef, { parrainRecompense: true, parrainRecompenseLe: maintenant });
+        return String(p.name || pAp);
+      });
+      if (nomParrain) await alerteSuperAdmin("Parrainage : 1 mois offert", nomParrain + " gagne 1 mois : " + String(ap.name || id) + " vient de s'abonner.").catch(() => {});
+    }
+  } catch (e) {
+    console.error("onClubParrainage:", id, e && e.message);
+  }
+});

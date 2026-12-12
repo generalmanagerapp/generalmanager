@@ -81,6 +81,7 @@ function aboPeindre(box){
   pied.innerHTML='Vos données restent exportables à tout moment : <a href="#" id="abo-export" style="color:var(--dkg);font-weight:700">Exporter mes données</a> · <a href="legal/cgv.html" target="_blank" style="color:var(--dkg);font-weight:700">CGV</a>';
   box.appendChild(row); box.appendChild(pied);
   if(!own) aboRibAfficher(box,row,c);
+  if(!ro&&c.type!=="independant") aboParrainBloc(box,c);
   var ex=box.querySelector("#abo-export");
   if(ex) ex.addEventListener("click",function(ev){ ev.preventDefault(); if(typeof openExportDonnees==="function") openExportDonnees(); });
 }
@@ -335,4 +336,74 @@ function pfRibOuvrir(){
   ribCharger().then(function(r){
     if(r&&r.iban){ var ap=document.createElement("div"); ap.style.marginTop="14px"; ap.appendChild(ribCarte(r,"")); s.body.appendChild(ap); }
   });
+}
+
+// ══════════════════════════════════════════════════════════════
+// PARRAINAGE ENTRE CLUBS (Paramètres › Abonnement)
+// Chaque club a un code (clubs/{id}.parrainCode, recopié dans parrain_codes/{CODE},
+// lu par le formulaire d'essai du site). Le club qui s'inscrit avec ce code a 45 jours
+// d'essai au lieu de 30 ; le parrain gagne 1 mois quand ce club paie son premier
+// abonnement. Filleuls (filleuls.{clubId} {nom, depuis, etat, abonneLe}), mois gagnés
+// (parrainMois) et mois en attente (parrainMoisAttente) : écrits par le serveur
+// (fonction onClubParrainage), seulement lus ici.
+// ══════════════════════════════════════════════════════════════
+var GM_PARRAIN_SITE="https://accueil.generalmanagerapp.fr/";
+var GM_PARRAIN_ALPHA="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function aboParrainLien(code){ return GM_PARRAIN_SITE+"?parrain="+encodeURIComponent(code)+"#essai"; }
+function aboParrainNouveauCode(c){
+  var pre=String(c.codePrefix||c.name||"CLUB").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+  if(pre.length<2) pre="CLUB";
+  var a=new Uint32Array(4), x="";
+  try{ crypto.getRandomValues(a); }catch(e){ for(var j=0;j<4;j++) a[j]=Math.floor(Math.random()*1e9); }
+  for(var i=0;i<4;i++) x+=GM_PARRAIN_ALPHA.charAt(a[i]%GM_PARRAIN_ALPHA.length);
+  return pre+"-"+x;
+}
+// Le code est créé une seule fois (un code déjà pris est refusé par les règles : on en tire un autre).
+function aboParrainCreer(c,essai){
+  essai=essai||0;
+  var code=aboParrainNouveauCode(c);
+  return window.fbSetDoc(window.fbDoc(window.fbDb,"parrain_codes",code),{clubId:c.id,nom:String(c.name||"").slice(0,80),creeLe:Date.now()})
+    .then(function(){ return aboEcrire({parrainCode:code}); })
+    .catch(function(e){ if(essai<3) return aboParrainCreer(c,essai+1); throw e; });
+}
+function aboParrainBloc(box,c){
+  var z=document.createElement("div");
+  z.style.cssText="margin-top:16px;padding:14px;border-radius:var(--rs);background:var(--bg)";
+  var fil=c.filleuls&&typeof c.filleuls==="object"?Object.keys(c.filleuls).map(function(k){ return Object.assign({id:k},c.filleuls[k]); }):[];
+  fil.sort(function(a,b){ return (b.depuis||0)-(a.depuis||0); });
+  var mois=Number(c.parrainMois)||0, attente=Number(c.parrainMoisAttente)||0;
+  z.innerHTML='<div style="font-size:15px;font-weight:800;color:var(--txt)">Parrainage</div>'+
+    '<div style="font-size:12.5px;color:var(--txt2);line-height:1.5;margin-top:3px">Un club qui s\'inscrit avec votre code a <b>45 jours d\'essai</b> au lieu de 30. Dès qu\'il s\'abonne, vous gagnez <b>1 mois offert</b>.</div>'+
+    '<div id="parr-code" style="margin:12px 0 4px;padding:12px;border-radius:12px;border:2px dashed color-mix(in srgb, var(--dkg) 35%, var(--bdr));text-align:center"></div>'+
+    '<div id="parr-btns" style="display:flex;gap:8px;margin-top:8px"></div>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">'+
+      '<div style="background:var(--card);border-radius:12px;padding:10px;text-align:center"><b style="display:block;font-size:20px;color:var(--dkg)">'+fil.length+'</b><span style="font-size:11px;color:var(--mut);font-weight:700">club'+(fil.length>1?'s':'')+' parrainé'+(fil.length>1?'s':'')+'</span></div>'+
+      '<div style="background:var(--card);border-radius:12px;padding:10px;text-align:center"><b style="display:block;font-size:20px;color:var(--dkg)">'+mois+'</b><span style="font-size:11px;color:var(--mut);font-weight:700">mois offert'+(mois>1?'s':'')+'</span></div>'+
+    '</div>'+
+    (attente?'<div style="font-size:12px;color:var(--txt2);margin-top:8px">'+attente+' mois '+(attente>1?'seront ajoutés':'sera ajouté')+' à votre échéance dès votre premier abonnement.</div>':'')+
+    '<div id="parr-liste" style="margin-top:8px"></div>';
+  box.appendChild(z);
+  var cz=z.querySelector("#parr-code"), bz=z.querySelector("#parr-btns"), lz=z.querySelector("#parr-liste");
+  fil.forEach(function(f){
+    var l=document.createElement("div"); l.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--bdr);font-size:13.5px";
+    var ab=f.etat==="abonne";
+    l.innerHTML='<div style="flex:1;min-width:0"><div style="font-weight:700;color:var(--txt)" data-notr>'+authEsc(f.nom||"Club")+'</div><div style="font-size:11.5px;color:var(--mut)">'+(ab?"Abonné depuis le "+aboDateTxt(f.abonneLe):"En essai depuis le "+aboDateTxt(f.depuis))+'</div></div>'+
+      '<span style="font-size:11px;font-weight:800;padding:4px 9px;border-radius:10px;background:'+(ab?'color-mix(in srgb, var(--grn) 15%, var(--card))':'color-mix(in srgb, #E8670A 15%, var(--card))')+';color:'+(ab?'var(--grn)':'#b35c00')+'">'+(ab?"+1 mois":"en attente")+'</span>';
+    lz.appendChild(l);
+  });
+  function boutons(code){
+    cz.innerHTML='<div style="font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.6px">Votre code</div><div style="font-family:ui-monospace,monospace;font-size:26px;font-weight:900;letter-spacing:3px;color:var(--dkg)" data-notr>'+authEsc(code)+'</div>';
+    bz.innerHTML="";
+    var lien=aboParrainLien(code);
+    var txt="Pour notre club, on utilise General Manager (licences, paiements, convocations, tournois, compta). Avec mon code "+code+", vous avez 45 jours d'essai gratuit au lieu de 30 : "+lien;
+    bz.appendChild(gmBtn("Envoyer par WhatsApp","primary",function(){ window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank","noopener"); }));
+    bz.appendChild(gmBtn("Copier le lien","soft",function(){ if(typeof copyToClipboard==="function") copyToClipboard(lien); else { try{ navigator.clipboard.writeText(lien); showToast("Lien copié"); }catch(e){ askAlert(lien); } } }));
+    Array.prototype.forEach.call(bz.children,function(b){ b.style.flex="1"; });
+  }
+  if(c.parrainCode) boutons(c.parrainCode);
+  else {
+    cz.innerHTML='<div style="font-size:12.5px;color:var(--mut)">Création de votre code…</div>';
+    aboParrainCreer(c).then(function(){ var c2=window.CURRENT_CLUB||{}; if(c2.parrainCode) boutons(c2.parrainCode); })
+      .catch(function(){ cz.innerHTML='<div style="font-size:12.5px;color:var(--red)">Code indisponible pour l\'instant. Réessayez plus tard.</div>'; });
+  }
 }

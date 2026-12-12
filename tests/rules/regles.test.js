@@ -1691,6 +1691,28 @@ describe("Alertes push de la Plateforme", () => {
 });
 
 // ───────────────────────────────────────────────────────────────
+describe("Parrainage entre clubs", () => {
+  it("code : lu par tous, créé par le dirigeant de son club seulement, jamais modifié par un club", async () => {
+    await assertSucceeds(setDoc(doc(await as("dirA"), "parrain_codes/ASMB-7K2Q"), { clubId: "A", nom: "Club A", creeLe: 1 }));
+    await assertSucceeds(getDoc(doc(await as(null), "parrain_codes/ASMB-7K2Q")));
+    await assertFails(setDoc(doc(await as("dirA"), "parrain_codes/ASMB-7K2Q"), { clubId: "A", nom: "Autre", creeLe: 2 }));
+    await assertFails(setDoc(doc(await as("dirA"), "parrain_codes/BBBB-7K2Q"), { clubId: "B", nom: "Club B", creeLe: 1 }));
+    await assertFails(setDoc(doc(await as(null), "parrain_codes/CCCC-7K2Q"), { clubId: "A", nom: "x", creeLe: 1 }));
+    await assertFails(getDocs(collection(await as("dirA"), "parrain_codes")));
+  });
+  it("le dirigeant pose son code sur sa fiche, mais jamais ses filleuls ni ses mois gagnés", async () => {
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A"), { parrainCode: "ASMB-7K2Q" }));
+    await assertFails(updateDoc(doc(await as("dirA"), "clubs/A"), { parrainMois: 5 }));
+    await assertFails(updateDoc(doc(await as("dirA"), "clubs/A"), { parrainePar: "B" }));
+    await assertFails(updateDoc(doc(await as("dirA"), "clubs/A"), { "filleuls.x": { etat: "abonne" } }));
+  });
+  it("demande d'essai : code de parrainage au bon format seulement", async () => {
+    const dem = (x) => ({ club: "Nouveau club", sport: "basket", nom: "Karim", tel: "0612345678", statut: "nouvelle", ...x });
+    await assertSucceeds(addDoc(collection(await as(null), "demandes_essai"), dem({ parrain: "ASMB-7K2Q" })));
+    await assertFails(addDoc(collection(await as(null), "demandes_essai"), dem({ parrain: "n'importe quoi" })));
+  });
+});
+
 describe("Liste de présence du Tournoi de l'amitié", () => {
   it("compteur anti-abus fermé à tous (serveur seul)", async () => {
     await assertFails(getDoc(doc(await as(SUPER_ADMIN), "presence_essais/inscr_x")));
