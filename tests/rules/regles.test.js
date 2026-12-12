@@ -1707,7 +1707,7 @@ describe("Parrainage entre clubs", () => {
     await assertFails(updateDoc(doc(await as("dirA"), "clubs/A"), { "filleuls.x": { etat: "abonne" } }));
   });
   it("demande d'essai : code de parrainage au bon format seulement", async () => {
-    const dem = (x) => ({ club: "Nouveau club", sport: "basket", nom: "Karim", tel: "0612345678", statut: "nouvelle", ...x });
+    const dem = (x) => ({ club: "Nouveau club", sport: "basket", nom: "Karim", tel: "0612345678", statut: "nouvelle", at: serverTimestamp(), ...x });
     await assertSucceeds(addDoc(collection(await as(null), "demandes_essai"), dem({ parrain: "ASMB-7K2Q" })));
     await assertFails(addDoc(collection(await as(null), "demandes_essai"), dem({ parrain: "n'importe quoi" })));
   });
