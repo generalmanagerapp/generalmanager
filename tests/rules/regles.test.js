@@ -1710,6 +1710,8 @@ describe("Parrainage entre clubs", () => {
     const dem = (x) => ({ club: "Nouveau club", sport: "basket", nom: "Karim", tel: "0612345678", statut: "nouvelle", at: serverTimestamp(), ...x });
     await assertSucceeds(addDoc(collection(await as(null), "demandes_essai"), dem({ parrain: "ASMB-7K2Q" })));
     await assertFails(addDoc(collection(await as(null), "demandes_essai"), dem({ parrain: "n'importe quoi" })));
+    await assertSucceeds(addDoc(collection(await as(null), "demandes_essai"), dem({ src: "tournoi" })));
+    await assertFails(addDoc(collection(await as(null), "demandes_essai"), dem({ src: "<script>" })));
   });
 });
 

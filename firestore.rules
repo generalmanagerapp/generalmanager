@@ -396,8 +396,9 @@ service cloud.firestore {
           && lienOk(d.liens.get('tiktok','')) && lienOk(d.liens.get('site',''))
           && lienOk(d.liens.get('boutique','')));
       }
-      allow create: if request.resource.data.keys().hasOnly(['club','sport','ville','licencies','couleur','couleur2','liens','nom','tel','email','statut','at','parrain'])
+      allow create: if request.resource.data.keys().hasOnly(['club','sport','ville','licencies','couleur','couleur2','liens','nom','tel','email','statut','at','parrain','src'])
         && liensOk(request.resource.data)
+        && (!('src' in request.resource.data) || (request.resource.data.src is string && request.resource.data.src.matches('^[a-z0-9-]{1,20}$')))
         && (!('parrain' in request.resource.data) || (request.resource.data.parrain is string && request.resource.data.parrain.matches('^[A-Z0-9]{2,6}-[A-HJ-NP-Z2-9]{4}$')))
         && request.resource.data.club is string && request.resource.data.club.size() >= 2 && request.resource.data.club.size() <= 80
         && request.resource.data.sport is string && request.resource.data.sport.size() <= 30

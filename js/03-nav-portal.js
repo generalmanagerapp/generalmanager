@@ -39,11 +39,22 @@ function gmModePublic(on){
   var h=document.querySelector(".hdr"); if(h) h.style.display=on?"none":"";
   var n=document.getElementById("bnav-main"); if(n) n.style.display=on?"none":"";
 }
+// « Propulsé par General Manager » : petite ligne en bas des écrans publics (vus par les autres clubs
+// et le public), lien vers le site d'accueil avec l'origine (?src=), relevée dans la demande d'essai.
+var GM_PROPULSE_SRC={evt:"inscription",billet:"billet",essai:"essai",trn:"tournoi",plateau:"plateau",trnequipe:"equipe"};
+var GM_PROPULSE_URL="https://accueil.generalmanagerapp.fr/";
+function gmPropulse(id){
+  var src=GM_PROPULSE_SRC[id]; if(!src) return;
+  var scr=document.getElementById("scr-"+id); if(!scr||scr.querySelector(".gm-propulse")) return;
+  var a=document.createElement("a"); a.className="gm-propulse"; a.href=GM_PROPULSE_URL+"?src="+src; a.target="_blank"; a.rel="noopener";
+  a.innerHTML='<img src="icon-192.png" alt="" width="20" height="20"><span>Propulsé par</span> <b data-notr>General Manager</b>';
+  scr.appendChild(a);
+}
 function showScr(id){
  // Premier écran choisi par le routage : fin du démarrage, tout de suite pour la connexion et les pages
  // publiques, une fois les données du club arrivées pour l'appli (gmBootFin, js/13-firestore-sync.js).
  if(typeof gmBootFin==="function") gmBootFin(id); else document.documentElement.classList.remove("gm-boot");
- if(SCR_PUBLICS.indexOf(id)>=0) gmModePublic(true);
+ if(SCR_PUBLICS.indexOf(id)>=0){ gmModePublic(true); try{ gmPropulse(id); }catch(e){} }
  var horsClub=GM_SCR_HORS_CLUB.indexOf(id)>=0, etaitHors=document.documentElement.classList.contains("gm-horsclub");
  document.documentElement.classList.toggle("gm-horsclub", horsClub);
  // Plateforme, connexion et choix du rôle n'appartiennent à aucun club : couleurs GM, pas celles du club du compte.

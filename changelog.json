@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797094155",
+  "semver": "1.56.1",
+  "titre": "« Propulsé par General Manager »",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Une petite ligne « Propulsé par General Manager » apparaît en bas des pages publiques (tournoi, inscription à un événement, billet, « Mon équipe », pass bénévole). Elle mène au site de General Manager."
+   }
+  ]
+ },
+ {
   "v": "1797091601",
   "semver": "1.56.0",
   "titre": "Parrainage entre clubs",
