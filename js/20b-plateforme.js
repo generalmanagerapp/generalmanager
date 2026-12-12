@@ -869,7 +869,9 @@ function loadClubsList(list){
   window.fbGetDocs(window.fbCollection(window.fbDb,"clubs")).then(function(snap){
     var clubs=[];
     snap.forEach(function(d){ clubs.push(Object.assign({id:d.id}, d.data())); });
-    clubs.sort(function(a,b){ return (a.name||"").localeCompare(b.name||""); });
+    // Le club d'origine (BOOTSTRAP_CLUB_ID, js/18-auth.js) toujours en premier, les autres par nom.
+    var orig=(typeof BOOTSTRAP_CLUB_ID!=="undefined")?BOOTSTRAP_CLUB_ID:"asmb";
+    clubs.sort(function(a,b){ return ((a.id===orig)?0:1)-((b.id===orig)?0:1)||(a.name||"").localeCompare(b.name||""); });
     pfCacheEcrire(clubs);
     var paint=function(){
       list.innerHTML="";
