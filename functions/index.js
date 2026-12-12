@@ -95,7 +95,9 @@ const NOTIF_TXT = {
   "Comptabilité": ["Accounting", "المحاسبة", "Contabilidad", "Contabilità", "Buchhaltung"],
   "Sponsors & Partenaires": ["Sponsors & Partners", "الرعاة والشركاء", "Patrocinadores y socios", "Sponsor e partner", "Sponsoren & Partner"],
   "Notes de frais": ["Expense claims", "المصاريف", "Notas de gastos", "Note spese", "Spesenabrechnungen"],
-  "Inventaire": ["Inventory", "الجرد", "Inventario", "Inventario", "Inventar"]
+  "Inventaire": ["Inventory", "الجرد", "Inventario", "Inventario", "Inventar"],
+  "Parrainage : 1 mois offert": ["Referral: 1 free month", "الإحالة: شهر مجاني", "Padrinazgo: 1 mes gratis", "Presentazione: 1 mese gratis", "Empfehlung: 1 Gratismonat"],
+  "vient de s'abonner : vous gagnez 1 mois offert sur votre abonnement.": ["has just subscribed: you earn 1 free month on your subscription.", "اشترك للتو: تربح شهراً مجانياً في اشتراكك.", "acaba de suscribirse: ganas 1 mes gratis en tu suscripción.", "si è appena abbonato: guadagni 1 mese gratis sul tuo abbonamento.", "hat gerade abonniert: du bekommst 1 Gratismonat auf dein Abo."]
 };
 const notifLangue = (l) => (NOTIF_LANGUES.includes(l) ? l : "fr");
 function tn(lang, fr) {
@@ -2302,7 +2304,15 @@ exports.onClubParrainage = onDocumentWritten("clubs/{clubId}", async (event) => 
         t.update(filRef, { parrainRecompense: true, parrainRecompenseLe: maintenant });
         return String(p.name || pAp);
       });
-      if (nomParrain) await alerteSuperAdmin("Parrainage : 1 mois offert", nomParrain + " gagne 1 mois : " + String(ap.name || id) + " vient de s'abonner.").catch(() => {});
+      if (nomParrain) {
+        await alerteSuperAdmin("Parrainage : 1 mois offert", nomParrain + " gagne 1 mois : " + String(ap.name || id) + " vient de s'abonner.").catch(() => {});
+        // Les dirigeants du club parrain sont prévenus aussi (dans leur langue).
+        const nomFilleul = String(ap.name || "").slice(0, 60);
+        const dirs = await db.collection("users").where("clubId", "==", pAp).where("roles", "array-contains", "dirigeant").get().catch(() => null);
+        if (dirs) for (const dd of dirs.docs) {
+          await notifierCompte(pAp, dd.id, (l) => ({ titre: tn(l, "Parrainage : 1 mois offert"), corps: nomFilleul + " " + tn(l, "vient de s'abonner : vous gagnez 1 mois offert sur votre abonnement.") }), (dd.data() || {}).langue).catch(() => {});
+        }
+      }
     }
   } catch (e) {
     console.error("onClubParrainage:", id, e && e.message);
