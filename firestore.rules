@@ -36,16 +36,6 @@ service cloud.firestore {
       return exists(chPath(clubId, chanId)) && get(chPath(clubId, chanId)).data.get('evt', false) == true;
     }
     function telCompte() { return me().get('phone', '').replace('[^0-9+]', ''); }
-    function evtLecture(clubId, chanId, msg) {
-      let ch = get(chPath(clubId, chanId)).data;
-      return telCompte() in ch.get('tels', [])
-        && msg.ts >= ch.depuisT[telCompte()]
-        && msg.ts <= ch.finT;
-    }
-    function evtEcriture(clubId, chanId) {
-      let ch = get(chPath(clubId, chanId)).data;
-      return telCompte() in ch.get('tels', []) && request.time <= ch.finT;
-    }
 
     // Un club suspendu (abonnement) n'est plus accessible à ses membres.
     // Le club doit exister ET ne pas etre suspendu. Un simple "n'existe pas donc
@@ -147,9 +137,6 @@ service cloud.firestore {
             && pid in get(/databases/$(database)/documents/clubs/$(clubId)/rattachements/$(me().get('phone',''))).data.get('playerIds', []));
     }
 
-    function changes(keys) {
-      return request.resource.data.diff(resource.data).affectedKeys().hasAny(keys);
-    }
 
     // Code d'accès caisse buvette (généré par le dirigeant, valable une journée) :
     // la caisse buvette (generalmanagerapp.fr/buvette) n'a aucun compte, donc aucune connexion. Le
@@ -173,42 +160,45 @@ service cloud.firestore {
 
     // Invitation valide pour ce club et ce rôle (non utilisée, non expirée)
     function invitePath(code) { return /databases/$(database)/documents/club_invites/$(code); }
-    function inviteValid(code, clubId, roles) {
-      let inv = get(invitePath(code)).data;
-      return inv.usedBy == null && inv.expiresAt > request.time
-        && inv.clubId == clubId && roles == [inv.role];
-    }
 
     // Élèves rattachés par une invitation (playerIds, ou playerId seul)
-    function inviteIds(inv) {
-      return inv.get('playerIds', []).concat(inv.get('playerId', null) == null ? [] : [string(inv.playerId)]);
-    }
     // Un compte existant du MÊME club accepte une invitation : le rôle s'ajoute, rien d'autre ne bouge.
-    function accepteInvitation(uid) {
-      let code = request.resource.data.get('inviteCode', '');
-      let inv = get(invitePath(code)).data;
-      let avant = resource.data;
-      return signedIn() && request.auth.uid == uid
-        && code is string && code.size() > 0
-        && request.resource.data.diff(avant).affectedKeys().hasOnly(['roles','permissions','linkedPlayerIds','inviteCode'])
-        && inv.usedBy == null && inv.expiresAt > request.time
-        && inv.clubId == avant.get('clubId', null)
-        && getAfter(invitePath(code)).data.usedBy == request.auth.uid
-        && request.resource.data.roles.hasAll(avant.get('roles', []))
-        && request.resource.data.roles.hasOnly(avant.get('roles', []).concat([inv.role]))
-        && request.resource.data.permissions.diff(avant.get('permissions', {})).affectedKeys().hasOnly(inv.get('grantedPermissions', {}).keys())
-        && request.resource.data.linkedPlayerIds.toSet().difference(avant.get('linkedPlayerIds', []).toSet()).difference(inviteIds(inv).toSet()).size() == 0;
-    }
 
     // Un autre compte dirigeant du même club (pour qu'un dirigeant puisse quitter son rôle).
-    function autreDirigeant(autre, clubId) {
-      return autre is string && autre.size() > 0 && autre != request.auth.uid
-        && get(/databases/$(database)/documents/users/$(autre)).data.get('clubId', null) == clubId
-        && get(/databases/$(database)/documents/users/$(autre)).data.get('roles', []).hasAny(['dirigeant']);
-    }
 
     // ── Comptes utilisateurs ────────────────────────────────────────
     match /users/{uid} {
+      function inviteValid(code, clubId, roles) {
+        let inv = get(invitePath(code)).data;
+        return inv.usedBy == null && inv.expiresAt > request.time
+          && inv.clubId == clubId && roles == [inv.role];
+      }
+      function inviteIds(inv) {
+        return inv.get('playerIds', []).concat(inv.get('playerId', null) == null ? [] : [string(inv.playerId)]);
+      }
+      function accepteInvitation(uid) {
+        let code = request.resource.data.get('inviteCode', '');
+        let inv = get(invitePath(code)).data;
+        let avant = resource.data;
+        return signedIn() && request.auth.uid == uid
+          && code is string && code.size() > 0
+          && request.resource.data.diff(avant).affectedKeys().hasOnly(['roles','permissions','linkedPlayerIds','inviteCode'])
+          && inv.usedBy == null && inv.expiresAt > request.time
+          && inv.clubId == avant.get('clubId', null)
+          && getAfter(invitePath(code)).data.usedBy == request.auth.uid
+          && request.resource.data.roles.hasAll(avant.get('roles', []))
+          && request.resource.data.roles.hasOnly(avant.get('roles', []).concat([inv.role]))
+          && request.resource.data.permissions.diff(avant.get('permissions', {})).affectedKeys().hasOnly(inv.get('grantedPermissions', {}).keys())
+          && request.resource.data.linkedPlayerIds.toSet().difference(avant.get('linkedPlayerIds', []).toSet()).difference(inviteIds(inv).toSet()).size() == 0;
+      }
+      function autreDirigeant(autre, clubId) {
+        return autre is string && autre.size() > 0 && autre != request.auth.uid
+          && get(/databases/$(database)/documents/users/$(autre)).data.get('clubId', null) == clubId
+          && get(/databases/$(database)/documents/users/$(autre)).data.get('roles', []).hasAny(['dirigeant']);
+      }
+      function changes(keys) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasAny(keys);
+      }
       // Le staff (dirigeant, coach) voit les comptes de son club : il en a besoin
       // pour ouvrir une discussion privée avec un parent.
       allow read: if signedIn()
@@ -741,13 +731,13 @@ service cloud.firestore {
     // Abonnement géré par le dirigeant (Paramètres › Abonnement) : gel,
     // relance, résiliation. Il ne touche jamais au pack ni à l'échéance.
     // Seuls les champs réellement modifiés sont vérifiés (k = clés changées).
-    function aboChampsValides(d, k) {
-      return (!k.hasAny(['aboGels']) || (d.aboGels is list && d.aboGels.size() <= 30))
-        && (!k.hasAny(['aboGelFin']) || d.aboGelFin is number)
-        && (!k.hasAny(['aboResiliation']) || d.aboResiliation == null || d.aboResiliation is map)
-        && (!k.hasAny(['aboNotif']) || (d.aboNotif is map && d.aboNotif.get('vu', false) == false));
-    }
     match /clubs/{clubId} {
+      function aboChampsValides(d, k) {
+        return (!k.hasAny(['aboGels']) || (d.aboGels is list && d.aboGels.size() <= 30))
+          && (!k.hasAny(['aboGelFin']) || d.aboGelFin is number)
+          && (!k.hasAny(['aboResiliation']) || d.aboResiliation == null || d.aboResiliation is map)
+          && (!k.hasAny(['aboNotif']) || (d.aboNotif is map && d.aboNotif.get('vu', false) == false));
+      }
       allow read: if member(clubId) || superAdmin();
       allow create, delete: if superAdmin();
       // Le dirigeant personnalise son club ; tout le reste (statut, formule,
@@ -917,6 +907,16 @@ service cloud.firestore {
         allow update, delete: if staff(clubId)
           && (dirigeant(clubId) || request.resource.data.get('admins', []) == resource.data.get('admins', []));
         match /messages/{msgId} {
+          function evtLecture(clubId, chanId, msg) {
+            let ch = get(chPath(clubId, chanId)).data;
+            return telCompte() in ch.get('tels', [])
+              && msg.ts >= ch.depuisT[telCompte()]
+              && msg.ts <= ch.finT;
+          }
+          function evtEcriture(clubId, chanId) {
+            let ch = get(chPath(clubId, chanId)).data;
+            return telCompte() in ch.get('tels', []) && request.time <= ch.finT;
+          }
           allow read: if readMember(clubId)
             && (!evtCanal(clubId, chanId) || staff(clubId) || supportActive(clubId) || evtLecture(clubId, chanId, resource.data));
           // On ne poste qu'en son propre nom (et, dans un fil d'événement, seulement pendant l'événement).
