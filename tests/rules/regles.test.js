@@ -1287,6 +1287,8 @@ describe("Tournoi : table de marque (code du match + PIN, par la fonction trnMar
     await assertFails(getDoc(doc(await as("dirB"), "trn_matchs/K7P2XR")));
   });
   it("PIN de la table : staff du club seul, jamais lisible sans compte", async () => {
+    await assertSucceeds(getDoc(doc(await as("dirA"), "trn_pins/A__t1")));
+    await assertFails(getDoc(doc(await as("dirB"), "trn_pins/A__t1")));
     await assertSucceeds(setDoc(doc(await as("dirA"), "trn_pins/A__t1"), { clubId: "A", eventId: "t1", pin: "4821", le: 1 }));
     await assertSucceeds(getDoc(doc(await as("coachA"), "trn_pins/A__t1")));
     await assertSucceeds(updateDoc(doc(await as("coachA"), "trn_pins/A__t1"), { pin: "0007", le: 2 }));

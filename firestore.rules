@@ -649,7 +649,9 @@ service cloud.firestore {
     // ── PIN de la table de marque d'un tournoi : id = clubId__eventId, staff seul ──
     // (vérifié par la fonction trnMarque ; jamais lisible sans compte)
     match /trn_pins/{pid} {
-      allow get, list: if staff(resource.data.clubId);
+      // get possible sur un PIN pas encore créé (le staff le crée ensuite) : club lu dans l'id.
+      allow get: if staff(pid.split('__')[0]);
+      allow list: if staff(resource.data.clubId);
       allow create: if staff(request.resource.data.clubId) && pid == request.resource.data.clubId + '__' + request.resource.data.eventId
         && request.resource.data.pin is string && request.resource.data.pin.matches('^[0-9]{4}$');
       allow update: if staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId
