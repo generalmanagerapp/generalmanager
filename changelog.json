@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797372559",
+  "semver": "1.65.1",
+  "titre": "Mode sombre plus lisible",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Mode sombre : boutons « Oui / Non / Ajouter / Inviter » et pastille « 3/5 » lisibles dans tous les thèmes (blanc sur blanc en Épuré, marine sur noir en Moderne et Classique)."
+   }
+  ]
+ },
+ {
   "v": "1797370952",
   "semver": "1.65.0",
   "titre": "Plateau baby : groupes et ateliers",

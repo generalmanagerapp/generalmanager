@@ -1141,3 +1141,10 @@ html:has(#scr-auth.on #auth-content.auth-salle) .hdr{display:none}
 .gm-propulse{display:flex;align-items:center;justify-content:center;gap:6px;margin:18px auto calc(22px + env(safe-area-inset-bottom));padding:6px 10px;font-size:12px;color:var(--mut);text-decoration:none;width:max-content;max-width:100%}
 .gm-propulse img{width:20px;height:20px;border-radius:5px}
 .gm-propulse b{color:var(--txt2);font-weight:800}
+
+/* Mode sombre : texte lisible sur les boutons clairs et pastilles qui utilisaient --dkg en texte (marine du club sur fond noir),
+   et Épuré (--dkg blanc : bouton blanc, texte blanc). */
+[data-theme="dark"] .pp-pct,[data-theme="dark"] .pp-go.pp-clair{color:var(--txt)}
+[data-theme="dark"][data-visual-theme="epure"] .pp-go:not(.pp-clair),[data-theme="dark"][data-visual-theme="epure"] .gm-plus-fab{color:#111}
+[data-theme="dark"][data-visual-theme="feuille"] .pp-go:not(.pp-clair),[data-theme="dark"][data-visual-theme="carnet"] .pp-go:not(.pp-clair){color:#14141f}
+[data-theme="dark"][data-visual-theme="epure"] .gm-plus-fab.ouvert{background:#111;color:#f5f5f5}
