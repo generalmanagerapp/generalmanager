@@ -1,5 +1,26 @@
 [
  {
+  "v": "1797370952",
+  "semver": "1.65.0",
+  "titre": "Plateau baby : groupes et ateliers",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Plateau baby : bouton « Groupes & ateliers ». Groupes de couleur (chasubles) remplis automatiquement avec les petits inscrits (clubs mélangés, âges équilibrés), puis on déplace un enfant d'un toucher."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Un enfant arrivé sans inscription s'ajoute sur place. Ateliers + durée : la tournante (heure par heure, quel groupe à quel atelier) se calcule toute seule."
+   }
+  ]
+ },
+ {
   "v": "1797370229",
   "semver": "1.64.0",
   "titre": "AG : majorité et quorum au choix",

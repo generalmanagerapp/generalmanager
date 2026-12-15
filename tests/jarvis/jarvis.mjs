@@ -449,7 +449,16 @@ async function profil(navigateur, base, nom, taille, libTaille) {
           for (let i = 0; i < 50 && !/clubs? inscrits/i.test((document.querySelector(".gm-sheet") || {}).textContent || ""); i++) await new Promise((r) => setTimeout(r, 100));
           const t = (document.querySelector(".gm-sheet") || {}).textContent || "";
           if (!/8 \/ 12/.test(t) || !/Basket Club Voisin/.test(t)) throw new Error("plateau : compteur ou clubs inscrits absents");
-          document.querySelector(".gm-sheet").remove();
+          const bg = [...document.querySelectorAll(".gm-sheet button")].find((x) => x.textContent === "Groupes & ateliers");
+          if (!bg) throw new Error("plateau : bouton « Groupes & ateliers » absent");
+          bg.click();
+          const shs = document.querySelectorAll(".gm-sheet"), sg = shs[shs.length - 1];
+          [...sg.querySelectorAll("button")].find((x) => x.textContent === "Répartir automatiquement").click();
+          await new Promise((r) => setTimeout(r, 200));
+          if (!/Groupe rouge/.test(sg.textContent)) throw new Error("plateau : répartition en groupes absente");
+          [...sg.querySelectorAll("button")].find((x) => x.textContent === "+ Ajouter un atelier").click();
+          if (!sg.querySelector("table")) throw new Error("plateau : tournante des ateliers absente");
+          document.querySelectorAll(".gm-sheet").forEach((x) => x.remove());
           window.showPlateauPublic("demo__" + ev.id);
           for (let i = 0; i < 50 && !/Inscrire mon club/.test((document.getElementById("plateau-public-content") || {}).textContent || ""); i++) await new Promise((r) => setTimeout(r, 100));
           const b = [...document.querySelectorAll("#plateau-public-content button")].find((x) => /Inscrire mon club/.test(x.textContent));

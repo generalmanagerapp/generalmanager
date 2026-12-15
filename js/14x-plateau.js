@@ -174,6 +174,8 @@ function plateauRendre(s,eid,page,liste){
     }));
     s.body.appendChild(card);
   });
+  var rg=gmRow(s.body);
+  rg.appendChild(gmBtn("Groupes & ateliers","primary",function(){ if(typeof pgOuvrir==="function") pgOuvrir(eid,liste); }));
   if(liste.length){
     var rp=gmRow(s.body);
     rp.appendChild(gmBtn("PDF de la liste (jour J)","primary",function(){ plateauPdf(eid,liste); }));

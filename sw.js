@@ -159,6 +159,7 @@ const PRECACHE = [
   './js/14v-composition.js',
   './js/14w-plaquette.js',
   './js/14x-plateau.js',
+  './js/14xb-plateau-groupes.js',
   './js/14v-benevole-espace.js',
   './js/14e-tournoi.js',
   './js/14f-tournoi-jourj.js',
