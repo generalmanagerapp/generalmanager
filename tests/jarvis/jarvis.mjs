@@ -282,7 +282,7 @@ async function profil(navigateur, base, nom, taille, libTaille) {
       // Assemblée générale : émargement (quorum), votes des résolutions, réglages.
       await action(page, journal, ou + " › assemblée générale", async () => {
         const evs = window.getEvents();
-        if (!evs.find((e) => e.id === "jarvis-ag")) { evs.push({ id: "jarvis-ag", type: "ag", titre: "AG Jarvis", date: "2026-12-20", heure: "10:00", ag: { membres: 20, quorum: 25, maxPouvoirs: 2, resolutions: [{ id: "r1", texte: "Approbation des comptes" }] } }); window.saveEvents(evs); }
+        if (!evs.find((e) => e.id === "jarvis-ag")) { evs.push({ id: "jarvis-ag", type: "ag", titre: "AG Jarvis", date: "2026-12-20", heure: "10:00", ag: { quorumOn: true, membres: 20, quorum: 25, maxPouvoirs: 2, resolutions: [{ id: "r1", texte: "Approbation des comptes" }] } }); window.saveEvents(evs); }
         if (!window.agBoutonCarte(window.getEvents().find((e) => e.id === "jarvis-ag"))) throw new Error("bouton « Émargement · votes » absent de la carte");
         window.agOuvrir("jarvis-ag");
         for (let i = 0; i < 30 && !/Quorum/.test((document.querySelector(".gm-sheet") || {}).textContent || ""); i++) await new Promise((r) => setTimeout(r, 50));

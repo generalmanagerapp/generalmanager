@@ -1,5 +1,26 @@
 [
  {
+  "v": "1797370229",
+  "semver": "1.64.0",
+  "titre": "AG : majorité et quorum au choix",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Réglages de l'AG : majorité requise (simple, 2/3 ou 3/4, calculée sur les suffrages exprimés). Une AG extraordinaire propose les 2/3 par défaut."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Le quorum devient optionnel : case « Nos statuts prévoient un quorum », décochée par défaut."
+   }
+  ]
+ },
+ {
   "v": "1797369166",
   "semver": "1.63.0",
   "titre": "Assemblée générale",

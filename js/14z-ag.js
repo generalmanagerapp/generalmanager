@@ -12,11 +12,15 @@
    Poids d'un vote = 1 + nombre de pouvoirs. Le staff peut ajouter un vote à main levée par résolution. */
 
 var AG_CHOIX={pour:"Pour",contre:"Contre",abst:"Abstention"};
+// Majorité requise, calculée sur les suffrages exprimés (pour + contre, abstentions écartées).
+var AG_MAJ={"simple":{lib:"Majorité simple (plus de pour que de contre)",num:1,den:2,strict:true},"2/3":{lib:"Majorité des 2/3",num:2,den:3},"3/4":{lib:"Majorité des 3/4",num:3,den:4}};
+function agMajLib(m){ return (AG_MAJ[m]||AG_MAJ.simple).lib; }
 function agPageId(eid){ return window.CURRENT_CLUB_ID+"__"+String(eid); }
 function agLien(eid,tablette){ return "https://generalmanagerapp.fr/?ag="+encodeURIComponent(agPageId(eid))+(tablette?"&t=1":""); }
 function agCfg(e){
   var a=(e&&e.ag)||{};
-  return {nature:a.nature==="extraordinaire"?"extraordinaire":"ordinaire", membres:Math.max(0,parseInt(a.membres,10)||0),
+  var nature=a.nature==="extraordinaire"?"extraordinaire":"ordinaire";
+  return {nature:nature, majorite:AG_MAJ[a.majorite]?a.majorite:(nature==="extraordinaire"?"2/3":"simple"), quorumOn:a.quorumOn===true, membres:Math.max(0,parseInt(a.membres,10)||0),
     quorum:Math.max(0,Math.min(100,a.quorum!=null?parseInt(a.quorum,10)||0:25)), maxPouvoirs:Math.max(0,Math.min(10,a.maxPouvoirs!=null?parseInt(a.maxPouvoirs,10)||0:2)),
     resolutions:(a.resolutions||[]).filter(function(r){ return r&&r.id&&r.texte; }).slice(0,30)};
 }
@@ -28,16 +32,18 @@ function agSauver(eid,maj){
 function agVoix(p){ return 1+((p&&p.pouvoirs)||[]).length; }
 // Quorum : voix présentes et représentées / membres convoqués.
 function agQuorum(presences,cfg){
-  var voix=presences.reduce(function(t,p){ return t+agVoix(p); },0), besoin=cfg.membres?Math.ceil(cfg.membres*cfg.quorum/100):0;
+  var voix=presences.reduce(function(t,p){ return t+agVoix(p); },0), besoin=cfg.quorumOn&&cfg.membres?Math.ceil(cfg.membres*cfg.quorum/100):0;
   return {presents:presences.length, pouvoirs:voix-presences.length, voix:voix, besoin:besoin, atteint:besoin>0?voix>=besoin:null};
 }
 // Résultat d'une résolution : votes électroniques pondérés + vote à main levée saisi par le staff.
-function agResultat(res,votes,presences){
+function agResultat(res,votes,presences,majorite){
   var poids={}; presences.forEach(function(p){ poids[p._id]=agVoix(p); });
   var o={pour:0,contre:0,abst:0};
   votes.forEach(function(v){ if(v.resId===res.id&&o[v.choix]!=null&&poids[v.presenceId]) o[v.choix]+=poids[v.presenceId]; });
   var m=res.mainLevee||{}; ["pour","contre","abst"].forEach(function(k){ o[k]+=Math.max(0,parseInt(m[k],10)||0); });
-  o.exprimes=o.pour+o.contre; o.adoptee=o.exprimes>0&&o.pour>o.contre;
+  o.exprimes=o.pour+o.contre;
+  var M=AG_MAJ[majorite]||AG_MAJ.simple;
+  o.adoptee=o.exprimes>0&&(M.strict?o.pour*M.den>o.exprimes*M.num:o.pour*M.den>=o.exprimes*M.num);
   return o;
 }
 
@@ -91,7 +97,7 @@ function agOuvrir(eid){
     var bandeau=document.createElement("div");
     bandeau.style.cssText="padding:12px 14px;border-radius:14px;margin-bottom:10px;background:"+(qr.atteint?"color-mix(in srgb, var(--grn) 14%, var(--card))":"var(--card)")+";border:1px solid var(--bdr)";
     bandeau.innerHTML='<div style="font-size:26px;font-weight:900;color:var(--txt)">'+qr.presents+' présent'+(qr.presents>1?"s":"")+' <span style="font-size:15px;color:var(--mut)">+ '+qr.pouvoirs+' pouvoir'+(qr.pouvoirs>1?"s":"")+' = '+qr.voix+' voix</span></div>'+
-      (c.membres?'<div style="font-size:13px;font-weight:800;margin-top:4px;color:'+(qr.atteint?"var(--grn)":"#E8670A")+'">'+(qr.atteint?"✓ Quorum atteint":"Quorum : "+qr.voix+" / "+qr.besoin+" voix nécessaires")+' ('+c.quorum+' % de '+c.membres+' membres)</div>'
+      (!c.quorumOn?'':c.membres?'<div style="font-size:13px;font-weight:800;margin-top:4px;color:'+(qr.atteint?"var(--grn)":"#E8670A")+'">'+(qr.atteint?"✓ Quorum atteint":"Quorum : "+qr.voix+" / "+qr.besoin+" voix nécessaires")+' ('+c.quorum+' % de '+c.membres+' membres)</div>'
         :'<div style="font-size:12px;color:var(--mut);margin-top:4px">Indiquez le nombre de membres convoqués (Réglages) pour suivre le quorum.</div>');
     zone.appendChild(bandeau);
     var r=gmRow(zone); r.style.marginTop="0";
@@ -121,8 +127,10 @@ function agOuvrir(eid){
     var aide=document.createElement("div"); aide.style.cssText="font-size:12px;color:var(--txt2);line-height:1.5;margin-bottom:8px";
     aide.textContent="Ouvrez le vote d'une résolution : les présents qui ont signé sur leur téléphone votent tout de suite (leurs pouvoirs comptent). Pour un vote à main levée, saisissez les nombres.";
     zone.appendChild(aide);
+    var maj=document.createElement("div"); maj.style.cssText="font-size:12px;font-weight:800;color:var(--txt);margin-bottom:8px";
+    maj.textContent=agMajLib(c.majorite)+" · "+"calculée sur les suffrages exprimés (les abstentions ne comptent pas)."; zone.appendChild(maj);
     c.resolutions.forEach(function(res,i){
-      var o=agResultat(res,votes,presences), enCours=page.voteOuvert===res.id;
+      var o=agResultat(res,votes,presences,c.majorite), enCours=page.voteOuvert===res.id;
       var card=gmCard(); card.style.padding="12px";
       card.innerHTML='<div style="font-size:11px;font-weight:900;color:var(--mut);text-transform:uppercase;letter-spacing:.5px">Résolution '+(i+1)+(enCours?' · <span style="color:#E8670A">vote en cours</span>':'')+'</div>'+
         '<div style="font-size:13.5px;font-weight:700;color:var(--txt);margin:4px 0 8px;white-space:pre-line" data-notr>'+authEsc(res.texte)+'</div>'+
@@ -142,9 +150,19 @@ function agOuvrir(eid){
     function champ(lab,el){ var g=document.createElement("div"); g.className="form-group"; var l=document.createElement("label"); l.className="form-label"; l.textContent=lab; g.appendChild(l); g.appendChild(el); return g; }
     var g=document.createElement("div"); g.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"; zone.appendChild(g);
     var selN=document.createElement("select"); selN.className="form-input"; [["ordinaire","Ordinaire"],["extraordinaire","Extraordinaire"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; selN.appendChild(op); }); selN.value=c.nature;
+    var selM=document.createElement("select"); selM.className="form-input"; Object.keys(AG_MAJ).forEach(function(k){ var op=document.createElement("option"); op.value=k; op.textContent=AG_MAJ[k].lib; selM.appendChild(op); }); selM.value=c.majorite;
+    var majTouchee=false; selM.addEventListener("change",function(){ majTouchee=true; });
+    selN.addEventListener("change",function(){ if(!majTouchee) selM.value=selN.value==="extraordinaire"?"2/3":"simple"; });
     var nb=function(v,max){ var i=document.createElement("input"); i.type="number"; i.className="form-input"; i.min="0"; i.max=String(max); i.value=v; return i; };
     var iM=nb(c.membres||"",100000), iQ=nb(c.quorum,100), iP=nb(c.maxPouvoirs,10);
-    g.appendChild(champ("Assemblée",selN)); g.appendChild(champ("Membres convoqués",iM)); g.appendChild(champ("Quorum (%)",iQ)); g.appendChild(champ("Pouvoirs max par présent",iP));
+    g.appendChild(champ("Assemblée",selN)); g.appendChild(champ("Majorité requise",selM)); g.appendChild(champ("Pouvoirs max par présent",iP));
+    // Quorum : seulement si les statuts en prévoient un (décoché par défaut).
+    var qLab=document.createElement("label"); qLab.style.cssText="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--txt);margin:10px 0 6px;cursor:pointer";
+    var qCase=document.createElement("input"); qCase.type="checkbox"; qCase.id="ag-quorum-on"; qCase.checked=c.quorumOn;
+    qLab.appendChild(qCase); qLab.appendChild(document.createTextNode("Nos statuts prévoient un quorum")); zone.appendChild(qLab);
+    var gQ=document.createElement("div"); gQ.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"; zone.appendChild(gQ);
+    gQ.appendChild(champ("Membres convoqués",iM)); gQ.appendChild(champ("Quorum (%)",iQ));
+    function voirQ(){ gQ.style.display=qCase.checked?"grid":"none"; } qCase.addEventListener("change",voirQ); voirQ();
     var tR=document.createElement("div"); tR.style.cssText="font-size:13px;font-weight:900;color:var(--txt);margin:12px 0 6px"; tR.textContent="Résolutions soumises au vote"; zone.appendChild(tR);
     var lst=document.createElement("div"); zone.appendChild(lst);
     var res=c.resolutions.map(function(r){ return Object.assign({},r); });
@@ -164,7 +182,7 @@ function agOuvrir(eid){
     var rs=gmRow(zone);
     rs.appendChild(gmBtn("Enregistrer","primary",function(){
       var propres=res.map(function(r){ return Object.assign({},r,{texte:String(r.texte||"").trim().slice(0,400)}); }).filter(function(r){ return r.texte; });
-      agSauver(eid,{nature:selN.value,membres:Math.max(0,parseInt(iM.value,10)||0),quorum:Math.max(0,Math.min(100,parseInt(iQ.value,10)||0)),maxPouvoirs:Math.max(0,Math.min(10,parseInt(iP.value,10)||0)),resolutions:propres});
+      agSauver(eid,{nature:selN.value,majorite:selM.value,quorumOn:qCase.checked,membres:Math.max(0,parseInt(iM.value,10)||0),quorum:Math.max(0,Math.min(100,parseInt(iQ.value,10)||0)),maxPouvoirs:Math.max(0,Math.min(10,parseInt(iP.value,10)||0)),resolutions:propres});
       agPublier(eid).catch(function(){});
       showToast("Réglages de l'AG enregistrés"); onglet="emarg"; rendre();
     }));
@@ -206,7 +224,7 @@ function agPdf(eid,presences,votes){
   doc.text("Feuille de présence - Assemblée générale "+c.nature,14,y); y+=7;
   doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(60,60,60);
   doc.text(doc.splitTextToSize(club+" - "+(e.titre||"")+" - "+(e.date?String(e.date).split("-").reverse().join("/"):"")+(e.heure?" "+e.heure:"")+(e.lieu?" - "+e.lieu:""),182),14,y); y+=8;
-  doc.text(q.presents+" présent(s), "+q.pouvoirs+" pouvoir(s), "+q.voix+" voix"+(c.membres?" - quorum "+c.quorum+" % de "+c.membres+" membres = "+q.besoin+" voix : "+(q.atteint?"atteint":"non atteint"):""),14,y); y+=8;
+  doc.text(q.presents+" présent(s), "+q.pouvoirs+" pouvoir(s), "+q.voix+" voix"+(c.quorumOn&&c.membres?" - quorum "+c.quorum+" % de "+c.membres+" membres = "+q.besoin+" voix : "+(q.atteint?"atteint":"non atteint"):""),14,y); y+=8;
   ligne(); y+=6;
   presences.forEach(function(p,i){
     if(y>262){ doc.addPage(); y=20; }
@@ -219,9 +237,10 @@ function agPdf(eid,presences,votes){
   });
   if(c.resolutions.length){
     if(y>230){ doc.addPage(); y=20; }
-    doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.setTextColor.apply(doc,rgb); doc.text("Résultats des votes",14,y); y+=7;
+    doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.setTextColor.apply(doc,rgb); doc.text("Résultats des votes",14,y); y+=6;
+    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(100,100,100); doc.text(agMajLib(c.majorite)+", sur les suffrages exprimés.",14,y); y+=7;
     c.resolutions.forEach(function(r,i){
-      var o=agResultat(r,votes,presences);
+      var o=agResultat(r,votes,presences,c.majorite);
       if(y>262){ doc.addPage(); y=20; }
       doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.setTextColor(20,20,20);
       var t=doc.splitTextToSize("Résolution "+(i+1)+" : "+r.texte,182); doc.text(t,14,y); y+=t.length*5;
@@ -280,7 +299,7 @@ function showAgPublic(pid,tablette){
   function suiteVote(){
     var r=page.voteOuvert&&(page.resolutions||[]).find(function(x){ return x.id===page.voteOuvert; });
     var h=entete()+'<div style="max-width:560px;margin:0 auto;padding:20px 16px 40px;text-align:center">'+
-      '<div style="font-size:15px;font-weight:800;color:var(--grn)">✓ Présence signée : <span data-notr>'+authEsc(moi.nom)+'</span>'+(moi.voix>1?' ('+moi.voix+' voix avec vos pouvoirs)':'')+'</div>';
+      '<div style="font-size:15px;font-weight:800;color:var(--grn)">✓ Présence signée : <span data-notr>'+authEsc(moi.nom)+'</span>'+((parseInt(moi.voix,10)||1)>1?' ('+(parseInt(moi.voix,10)||1)+' voix avec vos pouvoirs)':'')+'</div>';
     if(r&&!dejaVote[r.id]){
       h+='<div style="margin-top:18px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--bdr);text-align:left"><div style="font-size:11px;font-weight:900;color:#E8670A;text-transform:uppercase">Vote en cours</div><div style="font-size:16px;font-weight:800;margin-top:4px;white-space:pre-line" data-notr>'+authEsc(r.texte)+'</div></div>'+
         '<div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">'+
