@@ -1913,3 +1913,40 @@ describe("Indisponibilités des coachs", () => {
     await assertFails(setDoc(doc(await as("coach2A"), "clubs/A/indispos_motifs/i8"), { uid: "coachA", motif: "Faux" }));
   });
 });
+
+describe("Assemblée générale (ag_pages / ag_presences / ag_votes)", () => {
+  const SIG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk";
+  const pres = (o) => Object.assign({ clubId: "A", eventId: "ag1", nom: "Karim Benali", pouvoirs: ["Sofia R"], signature: SIG, mode: "perso", jeton: "ABCDEFGH12", at: serverTimestamp() }, o || {});
+  const vote = (o) => Object.assign({ clubId: "A", eventId: "ag1", presenceId: "p1", resId: "r1", choix: "pour", jeton: "ABCDEFGH12", at: serverTimestamp() }, o || {});
+  it("page : lue par tous, écrite par le staff du club seul", async () => {
+    await assertFails(setDoc(doc(await as("dirB"), "ag_pages/A__ag1"), { clubId: "A", eventId: "ag1", actif: true }));
+    await assertFails(setDoc(doc(await as(null), "ag_pages/A__ag1"), { clubId: "A", eventId: "ag1", actif: true }));
+    await assertFails(setDoc(doc(await as("dirA"), "ag_pages/A__autre"), { clubId: "A", eventId: "ag1", actif: true }));
+    await assertSucceeds(setDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { clubId: "A", eventId: "ag1", actif: false, maxPouvoirs: 2 }));
+    await assertSucceeds(getDoc(doc(await as(null), "ag_pages/A__ag1")));
+  });
+  it("signature : refusée émargement fermé, acceptée ouvert, champs et pouvoirs contrôlés", async () => {
+    await assertFails(setDoc(doc(await as(null), "ag_presences/p0"), pres()));
+    await assertSucceeds(updateDoc(doc(await as("coachA"), "ag_pages/A__ag1"), { actif: true }));
+    await assertSucceeds(setDoc(doc(await as(null), "ag_presences/p1"), pres()));
+    await assertFails(setDoc(doc(await as(null), "ag_presences/p2"), pres({ pouvoirs: ["a1", "b2", "c3"] })));
+    await assertFails(setDoc(doc(await as(null), "ag_presences/p3"), pres({ signature: "javascript:alert(1)" })));
+    await assertFails(setDoc(doc(await as(null), "ag_presences/p4"), pres({ nom: "X" })));
+    await assertFails(setDoc(doc(await as(null), "ag_presences/p5"), pres({ triche: 1 })));
+    await assertFails(getDoc(doc(await as(null), "ag_presences/p1")));
+    await assertFails(getDoc(doc(await as("dirB"), "ag_presences/p1")));
+    await assertSucceeds(getDocs(query(collection(await as("dirA"), "ag_presences"), where("clubId", "==", "A"), where("eventId", "==", "ag1"))));
+  });
+  it("vote : seulement la résolution ouverte, avec le bon jeton, une seule fois", async () => {
+    await assertFails(setDoc(doc(await as(null), "ag_votes/p1__r1"), vote()));
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { voteOuvert: "r1" }));
+    await assertFails(setDoc(doc(await as(null), "ag_votes/p1__r1"), vote({ jeton: "FAUXJETON1" })));
+    await assertFails(setDoc(doc(await as(null), "ag_votes/p1__r2"), vote({ resId: "r2" })));
+    await assertFails(setDoc(doc(await as(null), "ag_votes/autre"), vote()));
+    await assertSucceeds(setDoc(doc(await as(null), "ag_votes/p1__r1"), vote()));
+    await assertFails(setDoc(doc(await as(null), "ag_votes/p1__r1"), vote({ choix: "contre" })));
+    await assertFails(getDoc(doc(await as(null), "ag_votes/p1__r1")));
+    await assertSucceeds(getDoc(doc(await as("coachA"), "ag_votes/p1__r1")));
+    await assertSucceeds(deleteDoc(doc(await as("dirA"), "ag_presences/p1")));
+  });
+});

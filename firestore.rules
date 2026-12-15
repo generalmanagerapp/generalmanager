@@ -661,6 +661,51 @@ service cloud.firestore {
     // Essais de PIN / code faux (fonction trnMarque) : serveur seul.
     match /trn_pin_essais/{id} { allow read, write: if false; }
 
+    // ── Assemblée générale (js/14z-ag.js) : page publique, feuille de présence signée, votes ──
+    // ag_pages/{clubId__eventId} : écrite par le staff ; actif = émargement ouvert, voteOuvert = résolution en vote.
+    match /ag_pages/{pid} {
+      allow get: if true;
+      allow list: if staff(resource.data.clubId);
+      allow create, update: if staff(pid.split('__')[0]) && request.resource.data.clubId == pid.split('__')[0]
+        && pid == request.resource.data.clubId + '__' + request.resource.data.eventId;
+      allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+    }
+    // Signature d'un présent (sans compte, nom libre) tant que l'émargement est ouvert.
+    match /ag_presences/{id} {
+      function agPresOk(d) {
+        let page = get(/databases/$(database)/documents/ag_pages/$(d.clubId + '__' + d.eventId));
+        return d.keys().hasOnly(['clubId','eventId','nom','pouvoirs','signature','mode','jeton','at'])
+          && d.keys().hasAll(['clubId','eventId','nom','pouvoirs','signature','mode','jeton','at'])
+          && d.clubId is string && d.eventId is string && page.data.get('actif', false) == true
+          && d.nom is string && d.nom.size() >= 3 && d.nom.size() <= 60
+          && d.pouvoirs is list && d.pouvoirs.size() <= page.data.get('maxPouvoirs', 0) && d.pouvoirs.size() <= 10
+          && d.signature is string && d.signature.size() < 300000 && d.signature.matches('data:image/png;base64,[A-Za-z0-9+/=]+')
+          && d.mode in ['tablette', 'perso'] && d.jeton is string && d.jeton.size() >= 8 && d.jeton.size() <= 40
+          && d.at == request.time;
+      }
+      allow create: if agPresOk(request.resource.data);
+      allow read: if staff(resource.data.clubId);
+      allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+    }
+    // Vote d'un présent (id = presenceId__resId : un seul vote par résolution, jamais modifié),
+    // seulement pendant le vote de cette résolution et avec le jeton reçu à la signature.
+    match /ag_votes/{id} {
+      function agVoteOk(d) {
+        let page = get(/databases/$(database)/documents/ag_pages/$(d.clubId + '__' + d.eventId));
+        let pres = get(/databases/$(database)/documents/ag_presences/$(d.presenceId));
+        return d.keys().hasOnly(['clubId','eventId','presenceId','resId','choix','jeton','at'])
+          && d.keys().hasAll(['clubId','eventId','presenceId','resId','choix','jeton','at'])
+          && d.clubId is string && d.eventId is string && d.presenceId is string && d.resId is string
+          && id == d.presenceId + '__' + d.resId && d.choix in ['pour', 'contre', 'abst']
+          && page.data.get('voteOuvert', null) == d.resId
+          && pres.data.clubId == d.clubId && pres.data.eventId == d.eventId && pres.data.jeton == d.jeton
+          && d.at == request.time;
+      }
+      allow create: if agVoteOk(request.resource.data);
+      allow read: if staff(resource.data.clubId);
+      allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+    }
+
     // ── Joueurs d'une équipe inscrite par le lien : id = code « Mon équipe » ──
     // Le responsable (sans compte) lit et modifie ses joueurs avec son code, tant que
     // le tournoi n'a pas commencé (verrou posé par le staff). Pas de listing public.

@@ -279,6 +279,21 @@ async function profil(navigateur, base, nom, taille, libTaille) {
         await new Promise((r) => setTimeout(r, 200));
         if (document.querySelector(".gm-sheet")) throw new Error("la fenêtre ne se ferme pas à l'enregistrement");
       });
+      // Assemblée générale : émargement (quorum), votes des résolutions, réglages.
+      await action(page, journal, ou + " › assemblée générale", async () => {
+        const evs = window.getEvents();
+        if (!evs.find((e) => e.id === "jarvis-ag")) { evs.push({ id: "jarvis-ag", type: "ag", titre: "AG Jarvis", date: "2026-12-20", heure: "10:00", ag: { membres: 20, quorum: 25, maxPouvoirs: 2, resolutions: [{ id: "r1", texte: "Approbation des comptes" }] } }); window.saveEvents(evs); }
+        if (!window.agBoutonCarte(window.getEvents().find((e) => e.id === "jarvis-ag"))) throw new Error("bouton « Émargement · votes » absent de la carte");
+        window.agOuvrir("jarvis-ag");
+        for (let i = 0; i < 30 && !/Quorum/.test((document.querySelector(".gm-sheet") || {}).textContent || ""); i++) await new Promise((r) => setTimeout(r, 50));
+        const sh = document.querySelector(".gm-sheet");
+        if (!sh || !/Quorum : 0 \/ 5 voix/.test(sh.textContent)) throw new Error("quorum de l'AG absent");
+        [...sh.querySelectorAll("button")].find((x) => x.textContent === "Votes").click();
+        if (!/Résolution 1/.test(sh.textContent)) throw new Error("résolutions de l'AG absentes");
+        [...sh.querySelectorAll("button")].find((x) => x.textContent === "Réglages").click();
+        [...sh.querySelectorAll("button")].find((x) => x.textContent === "Enregistrer").click();
+        sh.remove();
+      });
       // Tournoi : les joueurs inscrits par le lien sont répartis dans les équipes du club (prénoms seulement).
       await action(page, journal, ou + " › répartir les joueurs du tournoi", async () => {
         window.trnRepartir("demo-tournoi");

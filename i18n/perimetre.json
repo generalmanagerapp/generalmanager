@@ -85,6 +85,7 @@
   "js/12c-indispos.js",
   "js/12d-planning-reglages.js",
   "js/14y-affiche-libre.js",
+  "js/14z-ag.js",
   "js/18e-majeur.js"
  ],
  "exclus": [

@@ -1,5 +1,33 @@
 [
  {
+  "v": "1797369166",
+  "semver": "1.63.0",
+  "titre": "Assemblée générale",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Nouveau type d'événement « Assemblée générale ». Bouton « Émargement · votes » sur sa carte du Planning."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Feuille de présence signée au doigt : chacun scanne le QR code à l'entrée et signe sur son téléphone, ou signe sur la tablette du club (mode tablette)."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Procurations (nombre maximum par présent), quorum en direct, votes des résolutions depuis le téléphone (les pouvoirs comptent) ou à main levée, et PDF de la feuille signée avec les résultats."
+   }
+  ]
+ },
+ {
   "v": "1797367776",
   "semver": "1.62.1",
   "titre": "Affiche des plateaux baby",

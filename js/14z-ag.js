@@ -1,0 +1,314 @@
+/* ===== 14z-ag.js — Assemblée générale : feuille de présence signée, procurations, quorum, votes, PDF =====
+   Événement de type « ag ». Réglages dans e.ag : {nature ordinaire|extraordinaire, membres (convoqués),
+   quorum (%), maxPouvoirs, resolutions:[{id, texte, mainLevee:{pour,contre,abst}}]}.
+   Page publique (sans compte) : ?ag=<clubId__eventId> (chacun sur son téléphone, QR code à l'entrée)
+   ou &t=1 (mode tablette : l'appareil du club passe de main en main, le formulaire se vide après chaque signature).
+   Tout le monde peut signer (nom libre, choix d'Ahmed du 15/12/2026) ; chaque présent peut déclarer des
+   procurations (pouvoirs) dans la limite fixée.
+   Collections globales :
+     ag_pages/{pid}      infos publiques + émargement ouvert (actif) + vote en cours (voteOuvert) — staff écrit, get public
+     ag_presences/{id}   {clubId, eventId, nom, pouvoirs[], signature, mode, jeton, at} — création publique, lecture staff
+     ag_votes/{presId__resId}  {clubId, eventId, presenceId, resId, choix, jeton, at} — création publique si le vote est ouvert
+   Poids d'un vote = 1 + nombre de pouvoirs. Le staff peut ajouter un vote à main levée par résolution. */
+
+var AG_CHOIX={pour:"Pour",contre:"Contre",abst:"Abstention"};
+function agPageId(eid){ return window.CURRENT_CLUB_ID+"__"+String(eid); }
+function agLien(eid,tablette){ return "https://generalmanagerapp.fr/?ag="+encodeURIComponent(agPageId(eid))+(tablette?"&t=1":""); }
+function agCfg(e){
+  var a=(e&&e.ag)||{};
+  return {nature:a.nature==="extraordinaire"?"extraordinaire":"ordinaire", membres:Math.max(0,parseInt(a.membres,10)||0),
+    quorum:Math.max(0,Math.min(100,a.quorum!=null?parseInt(a.quorum,10)||0:25)), maxPouvoirs:Math.max(0,Math.min(10,a.maxPouvoirs!=null?parseInt(a.maxPouvoirs,10)||0:2)),
+    resolutions:(a.resolutions||[]).filter(function(r){ return r&&r.id&&r.texte; }).slice(0,30)};
+}
+function agSauver(eid,maj){
+  var events=getEvents(), e=events.find(function(x){ return x.id===eid; }); if(!e) return null;
+  e.ag=Object.assign({},e.ag||{},maj); saveEvents(events); return e;
+}
+// Voix d'un présent = lui + ses pouvoirs.
+function agVoix(p){ return 1+((p&&p.pouvoirs)||[]).length; }
+// Quorum : voix présentes et représentées / membres convoqués.
+function agQuorum(presences,cfg){
+  var voix=presences.reduce(function(t,p){ return t+agVoix(p); },0), besoin=cfg.membres?Math.ceil(cfg.membres*cfg.quorum/100):0;
+  return {presents:presences.length, pouvoirs:voix-presences.length, voix:voix, besoin:besoin, atteint:besoin>0?voix>=besoin:null};
+}
+// Résultat d'une résolution : votes électroniques pondérés + vote à main levée saisi par le staff.
+function agResultat(res,votes,presences){
+  var poids={}; presences.forEach(function(p){ poids[p._id]=agVoix(p); });
+  var o={pour:0,contre:0,abst:0};
+  votes.forEach(function(v){ if(v.resId===res.id&&o[v.choix]!=null&&poids[v.presenceId]) o[v.choix]+=poids[v.presenceId]; });
+  var m=res.mainLevee||{}; ["pour","contre","abst"].forEach(function(k){ o[k]+=Math.max(0,parseInt(m[k],10)||0); });
+  o.exprimes=o.pour+o.contre; o.adoptee=o.exprimes>0&&o.pour>o.contre;
+  return o;
+}
+
+// ── Carte du Planning ───────────────────────────────────────────────
+function agBoutonCarte(e){
+  if(!e||e.type!=="ag") return "";
+  if(typeof isStaffUser==="function"&&!isStaffUser()) return "";
+  return "<button onclick=\"agOuvrir('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:#0B7285;color:#fff;font-size:10px;font-weight:700;border:none;cursor:pointer\">Émargement · votes</button>";
+}
+
+// Publie la page publique (infos, émargement ouvert ou non, vote en cours).
+function agPublier(eid,maj){
+  var e=getEvents().find(function(x){ return x.id===eid; }); if(!e) return Promise.reject({code:"introuvable"});
+  var c=agCfg(e), club=window.CURRENT_CLUB||{};
+  var page=Object.assign({clubId:window.CURRENT_CLUB_ID, eventId:String(eid), titre:String(e.titre||"Assemblée générale").slice(0,100), nature:c.nature,
+    date:e.date||"", heure:e.heure||"", lieu:String(e.lieu||"").slice(0,120), nom:club.name||"", logo:club.logo||null, couleur:club.couleur||null, couleur2:club.couleur2||null,
+    maxPouvoirs:c.maxPouvoirs, resolutions:c.resolutions.map(function(r){ return {id:r.id,texte:String(r.texte).slice(0,400)}; }), majLe:Date.now()},maj||{});
+  if(window.GM_DEMO||!window.fbSetDoc) return Promise.resolve(page);
+  return window.fbSetDoc(window.fbDoc(window.fbDb,"ag_pages",agPageId(eid)),page,{merge:true}).then(function(){ return page; });
+}
+
+// ── Écran du staff ──────────────────────────────────────────────────
+function agOuvrir(eid){
+  var e=getEvents().find(function(x){ return x.id===eid; }); if(!e) return;
+  var s=gmSheet("AG · "+(e.titre||"Assemblée générale")), b=s.body, onglet="emarg", presences=[], votes=[], page={}, unsubs=[];
+  var tabs=document.createElement("div"); tabs.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"; b.appendChild(tabs);
+  var zone=document.createElement("div"); b.appendChild(zone);
+  function fermer(){ unsubs.forEach(function(u){ try{ u(); }catch(x){} }); }
+  s.modal.addEventListener("click",function(ev){ if(ev.target===s.modal) fermer(); });
+  var x=s.modal.querySelector("button"); if(x) x.addEventListener("click",fermer);
+  function peindreTabs(){
+    tabs.innerHTML="";
+    [["emarg","Émargement ("+presences.length+")"],["votes","Votes"],["regl","Réglages"]].forEach(function(t){
+      var on=onglet===t[0], bt=document.createElement("button"); bt.type="button"; bt.textContent=t[1];
+      bt.style.cssText="padding:8px 14px;border-radius:20px;font-size:12.5px;font-weight:800;cursor:pointer;border:none;background:"+(on?"var(--dkg)":"var(--bdr)")+";color:"+(on?"#fff":"var(--txt)");
+      bt.addEventListener("click",function(){ onglet=t[0]; rendre(); }); tabs.appendChild(bt);
+    });
+  }
+  function cfg(){ return agCfg(getEvents().find(function(x){ return x.id===eid; })||e); }
+  function rendre(){ peindreTabs(); zone.innerHTML=""; if(onglet==="regl") rendreRegl(); else if(onglet==="votes") rendreVotes(); else rendreEmarg(); }
+  // Écoute en direct (staff)
+  if(window.fbOnSnapshot&&!window.GM_DEMO){
+    var q=function(c){ return window.fbQuery(window.fbCollection(window.fbDb,c),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID),window.fbWhere("eventId","==",String(eid))); };
+    unsubs.push(window.fbOnSnapshot(q("ag_presences"),function(sn){ presences=[]; sn.forEach(function(d){ var p=d.data(); p._id=d.id; presences.push(p); }); presences.sort(function(a,b){ return ((a.at&&a.at.seconds)||0)-((b.at&&b.at.seconds)||0); }); rendre(); },function(){}));
+    unsubs.push(window.fbOnSnapshot(q("ag_votes"),function(sn){ votes=[]; sn.forEach(function(d){ votes.push(d.data()); }); if(onglet==="votes") rendre(); },function(){}));
+    unsubs.push(window.fbOnSnapshot(window.fbDoc(window.fbDb,"ag_pages",agPageId(eid)),function(sn){ page=sn.exists()?sn.data():{}; rendre(); },function(){}));
+  }
+
+  function rendreEmarg(){
+    var c=cfg(), qr=agQuorum(presences,c), ouvert=page.actif===true;
+    var bandeau=document.createElement("div");
+    bandeau.style.cssText="padding:12px 14px;border-radius:14px;margin-bottom:10px;background:"+(qr.atteint?"color-mix(in srgb, var(--grn) 14%, var(--card))":"var(--card)")+";border:1px solid var(--bdr)";
+    bandeau.innerHTML='<div style="font-size:26px;font-weight:900;color:var(--txt)">'+qr.presents+' présent'+(qr.presents>1?"s":"")+' <span style="font-size:15px;color:var(--mut)">+ '+qr.pouvoirs+' pouvoir'+(qr.pouvoirs>1?"s":"")+' = '+qr.voix+' voix</span></div>'+
+      (c.membres?'<div style="font-size:13px;font-weight:800;margin-top:4px;color:'+(qr.atteint?"var(--grn)":"#E8670A")+'">'+(qr.atteint?"✓ Quorum atteint":"Quorum : "+qr.voix+" / "+qr.besoin+" voix nécessaires")+' ('+c.quorum+' % de '+c.membres+' membres)</div>'
+        :'<div style="font-size:12px;color:var(--mut);margin-top:4px">Indiquez le nombre de membres convoqués (Réglages) pour suivre le quorum.</div>');
+    zone.appendChild(bandeau);
+    var r=gmRow(zone); r.style.marginTop="0";
+    r.appendChild(gmBtn(ouvert?"Fermer l'émargement":"Ouvrir l'émargement",ouvert?"danger":"primary",function(){
+      agPublier(eid,{actif:!ouvert}).then(function(){ showToast(ouvert?"Émargement fermé":"Émargement ouvert"); if(window.GM_DEMO){ page.actif=!ouvert; rendre(); } }).catch(function(){ askAlert("Enregistrement impossible (connexion ?)."); });
+    }));
+    r.appendChild(gmBtn("Mode tablette","soft",function(){ if(!ouvert) return askAlert("Ouvrez d'abord l'émargement."); window.open(agLien(eid,true),"_blank"); }));
+    r.appendChild(gmBtn("QR code à l'entrée","soft",function(){ agPartager(eid); }));
+    r.appendChild(gmBtn("PDF signé","soft",function(){ agPdf(eid,presences,votes); }));
+    var l=document.createElement("div"); l.style.cssText="margin-top:10px";
+    if(!presences.length) l.innerHTML='<div style="font-size:12.5px;color:var(--mut);padding:10px 2px">Personne n\'a encore signé.</div>';
+    presences.slice().reverse().forEach(function(p){
+      var d=document.createElement("div"); d.style.cssText="display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--bdr)";
+      var h=p.at&&p.at.seconds?new Date(p.at.seconds*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
+      d.innerHTML='<img src="'+authEsc(p.signature||"")+'" alt="" style="width:70px;height:28px;object-fit:contain;background:#fff;border:1px solid var(--bdr);border-radius:6px">'+
+        '<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800;color:var(--txt)" data-notr>'+authEsc(p.nom||"")+'</div>'+
+        '<div style="font-size:11.5px;color:var(--mut)">'+authEsc(h)+((p.pouvoirs||[]).length?' · pouvoirs : <span data-notr>'+authEsc(p.pouvoirs.join(", "))+'</span>':'')+'</div></div>';
+      var del=gmBtn("✕","ghost",function(){ askConfirm("Retirer la signature de « "+p.nom+" » ?",{danger:true,confirmText:"Retirer"}).then(function(ok){ if(ok) window.fbDeleteDoc(window.fbDoc(window.fbDb,"ag_presences",p._id)).catch(function(){ askAlert("Suppression impossible."); }); }); });
+      del.style.flex="0 0 auto"; d.appendChild(del); l.appendChild(d);
+    });
+    zone.appendChild(l);
+  }
+
+  function rendreVotes(){
+    var c=cfg();
+    if(!c.resolutions.length){ var v=document.createElement("div"); v.style.cssText="font-size:12.5px;color:var(--mut)"; v.textContent="Ajoutez les résolutions dans Réglages."; zone.appendChild(v); return; }
+    var aide=document.createElement("div"); aide.style.cssText="font-size:12px;color:var(--txt2);line-height:1.5;margin-bottom:8px";
+    aide.textContent="Ouvrez le vote d'une résolution : les présents qui ont signé sur leur téléphone votent tout de suite (leurs pouvoirs comptent). Pour un vote à main levée, saisissez les nombres.";
+    zone.appendChild(aide);
+    c.resolutions.forEach(function(res,i){
+      var o=agResultat(res,votes,presences), enCours=page.voteOuvert===res.id;
+      var card=gmCard(); card.style.padding="12px";
+      card.innerHTML='<div style="font-size:11px;font-weight:900;color:var(--mut);text-transform:uppercase;letter-spacing:.5px">Résolution '+(i+1)+(enCours?' · <span style="color:#E8670A">vote en cours</span>':'')+'</div>'+
+        '<div style="font-size:13.5px;font-weight:700;color:var(--txt);margin:4px 0 8px;white-space:pre-line" data-notr>'+authEsc(res.texte)+'</div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:800"><span style="color:var(--grn)">Pour '+o.pour+'</span><span style="color:var(--red)">Contre '+o.contre+'</span><span style="color:var(--mut)">Abstention '+o.abst+'</span>'+
+        (o.exprimes?'<span style="margin-left:auto;color:'+(o.adoptee?"var(--grn)":"var(--red)")+'">'+(o.adoptee?"Adoptée":"Rejetée")+'</span>':'')+'</div>';
+      var r=gmRow(card); r.style.marginTop="8px";
+      r.appendChild(gmBtn(enCours?"Fermer le vote":"Ouvrir le vote",enCours?"danger":"primary",function(){
+        agPublier(eid,{voteOuvert:enCours?null:res.id}).then(function(){ if(window.GM_DEMO){ page.voteOuvert=enCours?null:res.id; rendre(); } }).catch(function(){ askAlert("Enregistrement impossible (connexion ?)."); });
+      }));
+      r.appendChild(gmBtn("Main levée","soft",function(){ agMainLevee(eid,res,rendre); }));
+      zone.appendChild(card);
+    });
+  }
+
+  function rendreRegl(){
+    var c=cfg();
+    function champ(lab,el){ var g=document.createElement("div"); g.className="form-group"; var l=document.createElement("label"); l.className="form-label"; l.textContent=lab; g.appendChild(l); g.appendChild(el); return g; }
+    var g=document.createElement("div"); g.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"; zone.appendChild(g);
+    var selN=document.createElement("select"); selN.className="form-input"; [["ordinaire","Ordinaire"],["extraordinaire","Extraordinaire"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; selN.appendChild(op); }); selN.value=c.nature;
+    var nb=function(v,max){ var i=document.createElement("input"); i.type="number"; i.className="form-input"; i.min="0"; i.max=String(max); i.value=v; return i; };
+    var iM=nb(c.membres||"",100000), iQ=nb(c.quorum,100), iP=nb(c.maxPouvoirs,10);
+    g.appendChild(champ("Assemblée",selN)); g.appendChild(champ("Membres convoqués",iM)); g.appendChild(champ("Quorum (%)",iQ)); g.appendChild(champ("Pouvoirs max par présent",iP));
+    var tR=document.createElement("div"); tR.style.cssText="font-size:13px;font-weight:900;color:var(--txt);margin:12px 0 6px"; tR.textContent="Résolutions soumises au vote"; zone.appendChild(tR);
+    var lst=document.createElement("div"); zone.appendChild(lst);
+    var res=c.resolutions.map(function(r){ return Object.assign({},r); });
+    function peindreRes(){
+      lst.innerHTML="";
+      res.forEach(function(r,i){
+        var row=document.createElement("div"); row.style.cssText="display:flex;gap:6px;align-items:flex-start;margin-bottom:6px";
+        var ta=document.createElement("textarea"); ta.className="form-input"; ta.rows=2; ta.maxLength=400; ta.value=r.texte; ta.placeholder="Ex. : Approbation des comptes de la saison 2025-2026"; ta.style.flex="1";
+        ta.addEventListener("input",function(){ r.texte=ta.value; });
+        var x2=gmBtn("✕","ghost",function(){ res.splice(i,1); peindreRes(); }); x2.style.flex="0 0 auto";
+        row.appendChild(ta); row.appendChild(x2); lst.appendChild(row);
+      });
+    }
+    peindreRes();
+    var ra=gmRow(zone); ra.style.marginTop="0";
+    ra.appendChild(gmBtn("+ Ajouter une résolution","soft",function(){ res.push({id:"r"+Date.now().toString(36)+res.length,texte:""}); peindreRes(); }));
+    var rs=gmRow(zone);
+    rs.appendChild(gmBtn("Enregistrer","primary",function(){
+      var propres=res.map(function(r){ return Object.assign({},r,{texte:String(r.texte||"").trim().slice(0,400)}); }).filter(function(r){ return r.texte; });
+      agSauver(eid,{nature:selN.value,membres:Math.max(0,parseInt(iM.value,10)||0),quorum:Math.max(0,Math.min(100,parseInt(iQ.value,10)||0)),maxPouvoirs:Math.max(0,Math.min(10,parseInt(iP.value,10)||0)),resolutions:propres});
+      agPublier(eid).catch(function(){});
+      showToast("Réglages de l'AG enregistrés"); onglet="emarg"; rendre();
+    }));
+  }
+  rendre();
+  agPublier(eid).then(function(p){ if(window.GM_DEMO){ page=p; rendre(); } }).catch(function(){});
+}
+function agMainLevee(eid,res,apres){
+  var s=gmSheet("Main levée"), m=res.mainLevee||{}, ins={};
+  var t=document.createElement("div"); t.style.cssText="font-size:12.5px;color:var(--txt2);margin-bottom:8px;white-space:pre-line"; t.setAttribute("data-notr",""); t.textContent=res.texte; s.body.appendChild(t);
+  ["pour","contre","abst"].forEach(function(k){
+    var g=document.createElement("div"); g.className="form-group"; var l=document.createElement("label"); l.className="form-label"; l.textContent=AG_CHOIX[k];
+    var i=document.createElement("input"); i.type="number"; i.min="0"; i.className="form-input"; i.value=m[k]||""; ins[k]=i; g.appendChild(l); g.appendChild(i); s.body.appendChild(g);
+  });
+  gmRow(s.body).appendChild(gmBtn("Enregistrer","primary",function(){
+    var e=getEvents().find(function(x){ return x.id===eid; }), c=agCfg(e);
+    var r2=c.resolutions.map(function(r){ return r.id===res.id?Object.assign({},r,{mainLevee:{pour:parseInt(ins.pour.value,10)||0,contre:parseInt(ins.contre.value,10)||0,abst:parseInt(ins.abst.value,10)||0}}):r; });
+    agSauver(eid,{resolutions:r2}); s.modal.remove(); if(apres) apres();
+  }));
+}
+function agPartager(eid){
+  var lien=agLien(eid,false), s=gmSheet("Émargement par QR code");
+  var t=document.createElement("div"); t.style.cssText="font-size:12.5px;color:var(--txt2);line-height:1.5;margin-bottom:10px";
+  t.textContent="Affichez ce QR code à l'entrée : chacun le scanne, écrit son nom, ses éventuels pouvoirs, et signe au doigt. Il pourra ensuite voter depuis son téléphone.";
+  var qr=document.createElement("div"); qr.style.cssText="display:flex;justify-content:center;padding:12px;background:#fff;border-radius:var(--rs);margin-bottom:10px";
+  var box=document.createElement("div"); box.style.cssText="background:var(--card);border:1.5px dashed var(--bdr);border-radius:var(--rs);padding:12px;font-size:12px;word-break:break-all;font-family:monospace"; box.textContent=lien;
+  s.body.appendChild(t); s.body.appendChild(qr); s.body.appendChild(box);
+  if(typeof QRCode!=="undefined"){ try{ new QRCode(qr,{text:lien,width:220,height:220,colorDark:"#0b1630",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M}); }catch(err){} }
+  gmRow(s.body).appendChild(gmBtn("Copier le lien","soft",function(){ if(typeof copyToClipboard==="function") copyToClipboard(lien); }));
+}
+
+// ── PDF : feuille de présence signée + quorum + résultats des votes ───
+function agPdf(eid,presences,votes){
+  if(typeof window.jspdf==="undefined") return askAlert("Chargement du générateur PDF, réessayez dans quelques secondes");
+  var e=getEvents().find(function(x){ return x.id===eid; })||{}, c=agCfg(e), q=agQuorum(presences,c);
+  var doc=new window.jspdf.jsPDF(), rgb=(typeof clubPdfRgb==="function")?clubPdfRgb():[27,92,40], y=18, club=(window.CURRENT_CLUB||{}).name||"";
+  function ligne(){ doc.setDrawColor(220,220,220); doc.line(14,y,196,y); }
+  doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.setTextColor.apply(doc,rgb);
+  doc.text("Feuille de présence - Assemblée générale "+c.nature,14,y); y+=7;
+  doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(60,60,60);
+  doc.text(doc.splitTextToSize(club+" - "+(e.titre||"")+" - "+(e.date?String(e.date).split("-").reverse().join("/"):"")+(e.heure?" "+e.heure:"")+(e.lieu?" - "+e.lieu:""),182),14,y); y+=8;
+  doc.text(q.presents+" présent(s), "+q.pouvoirs+" pouvoir(s), "+q.voix+" voix"+(c.membres?" - quorum "+c.quorum+" % de "+c.membres+" membres = "+q.besoin+" voix : "+(q.atteint?"atteint":"non atteint"):""),14,y); y+=8;
+  ligne(); y+=6;
+  presences.forEach(function(p,i){
+    if(y>262){ doc.addPage(); y=20; }
+    var h=p.at&&p.at.seconds?new Date(p.at.seconds*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
+    doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.setTextColor(20,20,20); doc.text((i+1)+". "+String(p.nom||""),14,y);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(100,100,100); doc.text("Signé à "+h,14,y+5);
+    if((p.pouvoirs||[]).length) doc.text(doc.splitTextToSize("Pouvoirs : "+p.pouvoirs.join(", "),100)[0],14,y+10);
+    if(p.signature){ try{ doc.addImage(p.signature,"PNG",140,y-5,54,18,"sig"+i,"FAST"); }catch(err){} }
+    y+=16; ligne(); y+=6;
+  });
+  if(c.resolutions.length){
+    if(y>230){ doc.addPage(); y=20; }
+    doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.setTextColor.apply(doc,rgb); doc.text("Résultats des votes",14,y); y+=7;
+    c.resolutions.forEach(function(r,i){
+      var o=agResultat(r,votes,presences);
+      if(y>262){ doc.addPage(); y=20; }
+      doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.setTextColor(20,20,20);
+      var t=doc.splitTextToSize("Résolution "+(i+1)+" : "+r.texte,182); doc.text(t,14,y); y+=t.length*5;
+      doc.setFont("helvetica","normal"); doc.text("Pour "+o.pour+" - Contre "+o.contre+" - Abstention "+o.abst+(o.exprimes?" - "+(o.adoptee?"adoptée":"rejetée"):""),14,y); y+=8;
+    });
+  }
+  doc.setFontSize(8); doc.setTextColor(140,140,140); doc.text("Signatures recueillies sur General Manager, horodatées à la signature.",14,290);
+  doc.save((typeof clubSlug==="function"?clubSlug():"club")+"_AG_feuille_de_presence.pdf");
+}
+
+// ── Page publique : ?ag=PID (&t=1 = tablette du club) ─────────────────
+function showAgPublic(pid,tablette){
+  pid=String(pid||"").replace(/[^a-z0-9_-]/gi,"").slice(0,140);
+  if(typeof gmModePublic==="function") gmModePublic(true);
+  stack=["evt"]; showScr("evt");
+  var el=document.getElementById("evt-public-content"); if(!el) return;
+  el.innerHTML='<div style="padding:40px 20px;text-align:center;color:var(--mut)">Chargement…</div>';
+  var memo="gm_ag_"+pid, moi=null; try{ moi=JSON.parse(localStorage.getItem(memo)||"null"); }catch(x){}
+  var page=null, n=0, dejaVote={};
+  try{ dejaVote=JSON.parse(localStorage.getItem(memo+"_v")||"{}")||{}; }catch(x){}
+  function entete(){
+    return '<div style="background:linear-gradient(135deg,var(--dkg),var(--ltg));color:#fff;padding:20px 18px"><div style="font-size:12px;font-weight:800;opacity:.85;text-transform:uppercase;letter-spacing:.6px" data-notr>'+authEsc(page.nom||"")+'</div>'+
+      '<div style="font-size:22px;font-weight:900;margin-top:4px" data-notr>'+authEsc(page.titre||"Assemblée générale")+'</div>'+
+      '<div style="font-size:13px;opacity:.9;margin-top:4px">'+authEsc([page.date,page.heure,page.lieu].filter(Boolean).join(" · "))+'</div></div>';
+  }
+  function formulaire(msg){
+    if(page.actif!==true){ el.innerHTML=entete()+'<div style="padding:30px 18px;text-align:center;font-size:15px;color:var(--mut)">L\'émargement n\'est pas ouvert. Attendez le signal de l\'organisateur.</div>'; return; }
+    var maxP=Math.max(0,parseInt(page.maxPouvoirs,10)||0);
+    el.innerHTML=entete()+'<div style="max-width:560px;margin:0 auto;padding:16px 16px 40px">'+
+      (msg?'<div style="padding:12px;border-radius:12px;background:color-mix(in srgb, var(--grn) 14%, var(--card));font-weight:800;color:var(--grn);margin-bottom:12px;text-align:center">'+authEsc(msg)+'</div>':'')+
+      '<div class="form-group"><label class="form-label" for="ag-nom">Nom et prénom</label><input class="form-input" id="ag-nom" maxlength="60" autocomplete="name" style="font-size:18px;padding:14px"></div>'+
+      (maxP?'<div class="form-group"><label class="form-label">Pouvoirs (procurations) : je représente aussi</label><div id="ag-pouv"></div><button type="button" id="ag-pouv-plus" style="border:none;background:none;color:var(--dkg);font-weight:800;font-size:14px;cursor:pointer;padding:6px 0">+ Ajouter une personne représentée</button><div style="font-size:11.5px;color:var(--mut)">'+maxP+' au maximum. Gardez le pouvoir papier signé : l\'organisateur peut le demander.</div></div>':'')+
+      '<div class="form-group"><label class="form-label">Signature</label><div id="ag-sig"></div></div>'+
+      '<button id="ag-go" style="width:100%;padding:17px;border-radius:14px;border:none;background:var(--dkg);color:#fff;font-size:17px;font-weight:900;cursor:pointer">Je signe la feuille de présence</button></div>';
+    var pad=dosPadSignature(document.getElementById("ag-sig")), pouv=[];
+    var pz=document.getElementById("ag-pouv"), pp=document.getElementById("ag-pouv-plus");
+    function peindreP(){ if(!pz) return; pz.innerHTML=""; pouv.forEach(function(v,i){ var w=document.createElement("div"); w.style.cssText="display:flex;gap:6px;margin-bottom:6px"; var inp=document.createElement("input"); inp.className="form-input"; inp.maxLength=60; inp.placeholder="Nom et prénom de la personne représentée"; inp.value=v; inp.addEventListener("input",function(){ pouv[i]=inp.value; }); var x=document.createElement("button"); x.type="button"; x.textContent="✕"; x.style.cssText="border:none;background:var(--bdr);border-radius:10px;width:42px;cursor:pointer"; x.addEventListener("click",function(){ pouv.splice(i,1); peindreP(); }); w.appendChild(inp); w.appendChild(x); pz.appendChild(w); }); if(pp) pp.style.display=pouv.length>=maxP?"none":""; }
+    if(pp) pp.addEventListener("click",function(){ if(pouv.length<maxP){ pouv.push(""); peindreP(); } });
+    peindreP();
+    document.getElementById("ag-go").addEventListener("click",function(){
+      var btn=this, nom=String(document.getElementById("ag-nom").value||"").trim().replace(/\s+/g," ").slice(0,60);
+      if(nom.length<3) return askAlert("Écrivez votre nom et votre prénom.");
+      if(pad.vide()) return askAlert("Signez dans le cadre avec votre doigt.");
+      var p=pouv.map(function(v){ return String(v||"").trim().slice(0,60); }).filter(function(v){ return v.length>=3; });
+      var jeton=(typeof trnCodeMatch==="function"?trnCodeMatch()+trnCodeMatch():String(Math.random()).slice(2,14));
+      var ref=window.fbDoc(window.fbCollection(window.fbDb,"ag_presences"));
+      btn.disabled=true; btn.textContent="Envoi…";
+      window.fbSetDoc(ref,{clubId:page.clubId,eventId:page.eventId,nom:nom,pouvoirs:p,signature:pad.image(),mode:tablette?"tablette":"perso",jeton:jeton,at:window.fbServerTimestamp()}).then(function(){
+        if(tablette){ formulaire("Merci "+nom+" : c'est signé. Passez la tablette à la personne suivante."); window.scrollTo(0,0); return; }
+        moi={id:ref.id,jeton:jeton,nom:nom,voix:1+p.length}; try{ localStorage.setItem(memo,JSON.stringify(moi)); }catch(x){}
+        suiteVote();
+      }).catch(function(){ btn.disabled=false; btn.textContent="Je signe la feuille de présence"; askAlert("Signature non enregistrée : vérifiez la connexion, ou l'émargement vient d'être fermé."); });
+    });
+  }
+  // Après la signature (téléphone perso) : attend l'ouverture d'un vote et le propose.
+  function suiteVote(){
+    var r=page.voteOuvert&&(page.resolutions||[]).find(function(x){ return x.id===page.voteOuvert; });
+    var h=entete()+'<div style="max-width:560px;margin:0 auto;padding:20px 16px 40px;text-align:center">'+
+      '<div style="font-size:15px;font-weight:800;color:var(--grn)">✓ Présence signée : <span data-notr>'+authEsc(moi.nom)+'</span>'+(moi.voix>1?' ('+moi.voix+' voix avec vos pouvoirs)':'')+'</div>';
+    if(r&&!dejaVote[r.id]){
+      h+='<div style="margin-top:18px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--bdr);text-align:left"><div style="font-size:11px;font-weight:900;color:#E8670A;text-transform:uppercase">Vote en cours</div><div style="font-size:16px;font-weight:800;margin-top:4px;white-space:pre-line" data-notr>'+authEsc(r.texte)+'</div></div>'+
+        '<div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">'+
+        '<button data-v="pour" style="padding:18px;border-radius:14px;border:none;background:var(--grn);color:#fff;font-size:18px;font-weight:900;cursor:pointer">Pour</button>'+
+        '<button data-v="contre" style="padding:18px;border-radius:14px;border:none;background:var(--red);color:#fff;font-size:18px;font-weight:900;cursor:pointer">Contre</button>'+
+        '<button data-v="abst" style="padding:18px;border-radius:14px;border:none;background:var(--bdr);color:var(--txt);font-size:18px;font-weight:900;cursor:pointer">Abstention</button></div>';
+    } else h+='<div style="margin-top:16px;font-size:14px;color:var(--mut)">'+(r?"Votre vote est enregistré.":"Gardez cette page ouverte : les votes apparaîtront ici quand l'organisateur les ouvrira.")+'</div>';
+    el.innerHTML=h+'</div>';
+    el.querySelectorAll("button[data-v]").forEach(function(bt){ bt.addEventListener("click",function(){
+      var choix=bt.getAttribute("data-v");
+      el.querySelectorAll("button[data-v]").forEach(function(x){ x.disabled=true; });
+      window.fbSetDoc(window.fbDoc(window.fbDb,"ag_votes",moi.id+"__"+r.id),{clubId:page.clubId,eventId:page.eventId,presenceId:moi.id,resId:r.id,choix:choix,jeton:moi.jeton,at:window.fbServerTimestamp()}).then(function(){
+        dejaVote[r.id]=choix; try{ localStorage.setItem(memo+"_v",JSON.stringify(dejaVote)); }catch(x){} suiteVote();
+      }).catch(function(){ askAlert("Vote non enregistré : le vote est peut-être fermé, ou vous avez déjà voté."); suiteVote(); });
+    }); });
+  }
+  (function attendre(){
+    if(!window.fbGetDoc||!window.fbDb){ if(n++<60){ setTimeout(attendre,100); return; } el.innerHTML=essaiErreur("Connexion impossible. Réessayez dans un instant."); return; }
+    var ref=window.fbDoc(window.fbDb,"ag_pages",pid), premier=true;
+    var rendu=function(sn){
+      if(!sn.exists()){ el.innerHTML=essaiErreur("Cette assemblée n'existe pas. Vérifiez le lien."); return; }
+      var avant=page; page=sn.data();
+      if(premier){ premier=false; window.CURRENT_CLUB={id:page.clubId,name:page.nom||"",logo:null,couleur:page.couleur||null,couleur2:page.couleur2||null}; if(typeof applyClubColor==="function") applyClubColor(); try{ document.title=(page.titre||"AG")+" · "+(page.nom||""); }catch(x){} }
+      if(!tablette&&moi&&moi.id) return suiteVote();
+      // Ne redessine pas le formulaire pendant qu'on écrit, sauf ouverture / fermeture de l'émargement.
+      if(!avant||avant.actif!==page.actif||!document.getElementById("ag-nom")) formulaire("");
+    };
+    if(window.fbOnSnapshot) window.fbOnSnapshot(ref,rendu,function(){ el.innerHTML=essaiErreur("Connexion impossible. Réessayez dans un instant."); });
+    else window.fbGetDoc(ref).then(rendu);
+  })();
+}
