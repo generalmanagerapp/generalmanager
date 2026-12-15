@@ -1,5 +1,21 @@
 [
  {
+  "v": "1797357522",
+  "semver": "1.56.3",
+  "titre": "Calendrier : glisser pour changer de mois",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Dans la vue Mois du calendrier, glissez le doigt vers la gauche pour le mois suivant, vers la droite pour le mois précédent."
+   }
+  ]
+ },
+ {
   "v": "1797354011",
   "semver": "1.56.2",
   "titre": "Affiche « Mon image » : votre image reste propre",

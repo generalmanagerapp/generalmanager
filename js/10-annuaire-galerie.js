@@ -127,6 +127,25 @@ function shiftCalWeek(dir){
   buildCalendrier();
 }
 
+// Vue Mois : glisser à gauche = mois suivant, à droite = mois précédent.
+(function(){
+  var x0=null,y0=0,t0=0;
+  function grille(ev){ var g=document.getElementById("cal-month-grid"); return g&&g.contains(ev.target)?g:null; }
+  document.addEventListener("touchstart",function(ev){
+    x0=null; if(calVue!=="mois"||!grille(ev)||ev.touches.length!==1) return;
+    x0=ev.touches[0].clientX; y0=ev.touches[0].clientY; t0=Date.now();
+  },{passive:true});
+  document.addEventListener("touchend",function(ev){
+    if(x0===null) return;
+    var t=ev.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0; x0=null;
+    if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5||Date.now()-t0>800) return;
+    var dir=dx<0?1:-1;
+    shiftCalWeek(dir);
+    var g=document.getElementById("cal-month-grid");
+    if(g&&g.animate) g.animate([{transform:"translateX("+(dir*30)+"%)",opacity:0},{transform:"translateX(0)",opacity:1}],{duration:220,easing:"ease-out"});
+  },{passive:true});
+})();
+
 // ── Vue du calendrier : liste par semaine (défaut) ou grille mensuelle classique ──
 var calVue="semaine";
 try{calVue=localStorage.getItem("gm_cal_vue")==="mois"?"mois":"semaine";}catch(e){}
