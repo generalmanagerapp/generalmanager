@@ -1926,6 +1926,7 @@ describe("Assemblée générale (ag_pages / ag_presences / ag_votes)", () => {
     await assertSucceeds(getDoc(doc(await as(null), "ag_pages/A__ag1")));
   });
   it("signature : refusée émargement fermé, acceptée ouvert, champs et pouvoirs contrôlés", async () => {
+    await assertSucceeds(setDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { clubId: "A", eventId: "ag1", actif: false, maxPouvoirs: 2 }));
     await assertFails(setDoc(doc(await as(null), "ag_presences/p0"), pres()));
     await assertSucceeds(updateDoc(doc(await as("coachA"), "ag_pages/A__ag1"), { actif: true }));
     await assertSucceeds(setDoc(doc(await as(null), "ag_presences/p1"), pres()));
@@ -1938,6 +1939,8 @@ describe("Assemblée générale (ag_pages / ag_presences / ag_votes)", () => {
     await assertSucceeds(getDocs(query(collection(await as("dirA"), "ag_presences"), where("clubId", "==", "A"), where("eventId", "==", "ag1"))));
   });
   it("vote : seulement la résolution ouverte, avec le bon jeton, une seule fois", async () => {
+    await assertSucceeds(setDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { clubId: "A", eventId: "ag1", actif: true, maxPouvoirs: 2 }));
+    await assertSucceeds(setDoc(doc(await as(null), "ag_presences/p1"), pres()));
     await assertFails(setDoc(doc(await as(null), "ag_votes/p1__r1"), vote()));
     await assertSucceeds(updateDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { voteOuvert: "r1" }));
     await assertFails(setDoc(doc(await as(null), "ag_votes/p1__r1"), vote({ jeton: "FAUXJETON1" })));
