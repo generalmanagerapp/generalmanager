@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797367776",
+  "semver": "1.62.1",
+  "titre": "Affiche des plateaux baby",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Les plateaux baby ont aussi leur affiche (bouton « Affiche » sur la carte du Planning). Le QR code mène à la page d'inscription des équipes du plateau."
+   }
+  ]
+ },
+ {
   "v": "1797366851",
   "semver": "1.62.0",
   "titre": "Calendrier, dossiers manquants, installation de l'appli",

@@ -14,7 +14,7 @@ var AF_FORMATS={
   a4:{nom:"A4 à imprimer",bw:424,bh:600,W:1240,H:1754}
 };
 var AF_INFOS=[["accroche","Accroche"],["dates","Dates"],["horaires","Horaires"],["lieu","Lieu"],["prix","Tarifs"],["places","Places restantes"],["texte","Texte libre"],["programme","Programme"],["intervenants","Intervenants"],["qr","QR code d'inscription"],["sponsors","Logos des sponsors"]];
-var AF_TAGS={stage:"Stage",tournoi:"Tournoi",soiree:"Soirée",formation:"Formation",autre:"Événement"};
+var AF_TAGS={stage:"Stage",tournoi:"Tournoi",soiree:"Soirée",formation:"Formation",autre:"Événement",plateau:"Plateau baby"};
 var AF_F={sans:"'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",anton:"Anton, Impact, 'Arial Narrow', sans-serif",serif:"Fraunces, Georgia, serif",mono:"'JetBrains Mono', ui-monospace, monospace"};
 var AF_JOURS=["DIM","LUN","MAR","MER","JEU","VEN","SAM"];
 var AF_MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
@@ -485,6 +485,8 @@ function afContenu(e, st, page, imgs){
   var qrLibre=!!(st.qrPos&&st.show.qr&&imgs.qr);
   var fondLibre=st.libre&&st.libre.fond&&st.libre.fond.mode==="img"&&st.libre.fond.img&&typeof AF_LIBRE_IMG!=="undefined"?AF_LIBRE_IMG[st.libre.fond.img]:null;
   var lienTrn=e.type==="tournoi"&&typeof trnLien==="function"?trnLien(e.id):"", lienEvt=e.inscr&&typeof evtLien==="function"?evtLien(e.id):"";
+  // Plateau baby : le QR code mène à la page d'inscription des équipes du plateau.
+  if(e.type==="plateau"&&!lienEvt&&typeof plateauLien==="function") lienEvt=plateauLien(e.id);
   return {
     libre:st.modele==="libre"?st.libre:null, ratio:fondLibre?fondLibre.height/fondLibre.width:1.5,
     liens:{evt:lienEvt,trn:lienTrn},

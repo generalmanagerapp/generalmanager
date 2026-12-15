@@ -20,7 +20,7 @@ var EVT_TYPES_INSCR=["stage","soiree","formation","autre","tournoi"];
 function evtGenreDemande(e){ var i=(e&&e.inscr)||{}; return i.genre!=null?!!i.genre:!!(e&&e.type==="tournoi"); }
 function evtGenreTxt(g){ return g==="F"?"Fille":g==="M"?"Garçon":""; }
 // Affiche : tous les événements sauf matchs et entraînements.
-var EVT_TYPES_AFFICHE=["stage","tournoi","soiree","formation","autre"];
+var EVT_TYPES_AFFICHE=["stage","tournoi","soiree","formation","autre","plateau"];
 // Soirée : réservation par famille (adultes, enfants…), un seul billet pour la réservation.
 // Standard / Premium (événements) : en Standard, 2 tarifs au plus, pas de jours au choix,
 // pas de HelloAsso ni de suivi « payé » (donc pas d'écriture en compta). Ce qui existe déjà
