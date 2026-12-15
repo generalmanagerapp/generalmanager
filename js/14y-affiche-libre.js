@@ -171,6 +171,18 @@ function afLibreRendre(D, C, F){
   C.boites=boites;
 }
 
+// Une image de fond est une affiche déjà faite : les textes et le logo posés par l'appli
+// (titre, date, lieu) se superposeraient aux siens. On propose de les retirer (le QR code reste).
+function afLibreNettoyerSurImage(L, X, rep){
+  var gene=(L.els||[]).filter(function(x){ return x.t==="txt"||x.t==="logo"; });
+  if(!gene.length) return;
+  askConfirm("Votre image a déjà ses textes. On retire les textes et le logo posés par-dessus ? Le QR code reste.",{title:"Garder votre image telle quelle",confirmText:"Retirer",cancelText:"Garder"}).then(function(ok){
+    if(!ok) return;
+    L.els=(L.els||[]).filter(function(x){ return x.t!=="txt"&&x.t!=="logo"; });
+    L.depart=false; rep();
+  });
+}
+
 // ── Réglages dans l'éditeur ─────────────────────────────────────────────
 // ctx = {e, st, lienQr, sponsors, redessiner, sel(), choisir(id), peindreFormat}
 function afLibrePanneau(box, X){
@@ -208,6 +220,7 @@ function afLibrePanneau(box, X){
     if(m==="img"&&L.fond.img) st.format="image";
     if(m==="uni"&&st.format==="image") st.format="story";
     X.peindreFormat(); rep();
+    if(m==="img"&&L.fond.img) afLibreNettoyerSurImage(L,X,rep);
   });
   var fr=document.createElement("div"); fr.style.marginTop="10px"; bf.appendChild(fr);
   var note=document.createElement("div"); note.style.cssText="font-size:11px;color:var(--mut);margin-top:6px;line-height:1.45";
@@ -219,7 +232,7 @@ function afLibrePanneau(box, X){
     bouton(r,L.fond.img?"Changer l'image":"Choisir mon image",function(){
       afChoisirImage(function(src){
         var ancien=L.fond.img; L.fond.img=afLibreImageSauver(src,X.e.id); afLibreImageSuppr(ancien); modif();
-        afLibreImageCharger(L.fond.img).then(function(im){ if(im){ X.ratio(im.height/im.width); st.format="image"; X.peindreFormat(); } rep(); });
+        afLibreImageCharger(L.fond.img).then(function(im){ if(im){ X.ratio(im.height/im.width); st.format="image"; X.peindreFormat(); } rep(); afLibreNettoyerSurImage(L,X,rep); });
       },1600);
     },"border-style:dashed");
     note.textContent="Une affiche déjà faite : elle reste telle quelle, vous ajoutez le QR code (ou autre chose) par-dessus.";

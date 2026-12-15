@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797354011",
+  "semver": "1.56.2",
+  "titre": "Affiche « Mon image » : votre image reste propre",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Quand vous choisissez votre propre image comme fond d'affiche, l'appli propose de retirer le titre, la date, le lieu et le logo qu'elle avait posés par-dessus. Le QR code reste."
+   }
+  ]
+ },
+ {
   "v": "1797094155",
   "semver": "1.56.1",
   "titre": "« Propulsé par General Manager »",
