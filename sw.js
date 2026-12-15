@@ -82,6 +82,7 @@ const PRECACHE = [
   './js/08d-corbeille.js',
   './js/12b-planning-alertes.js',
   './js/12c-indispos.js',
+  './js/12d-planning-reglages.js',
   './js/14n-eval-stage.js',
   './js/14o-responsable-evt.js',
   './js/14p-championnats.js',

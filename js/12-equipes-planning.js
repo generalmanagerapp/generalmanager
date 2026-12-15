@@ -670,7 +670,9 @@ function planTypeChoisir(t){
 }
 
 function buildPlanning(){
+  if(typeof planAppliquerVueDefaut==="function") planAppliquerVueDefaut();
   var events=getVisibleEvents();
+  if(typeof planMasquerPasses==="function") events=planMasquerPasses(events);
   var el=document.getElementById("planningList");if(!el)return;
   if(!events.length){el.innerHTML=gmVide({icone:"agenda",titre:"Aucun événement",texte:"Matchs, entraînements, tournois et soirées du club : les familles et les coachs les voient dans leur appli.",bouton:{label:"+ Créer un événement",action:"showAddEvent()"}});return;}
   el.innerHTML="";

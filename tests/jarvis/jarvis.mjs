@@ -269,6 +269,16 @@ async function profil(navigateur, base, nom, taille, libTaille) {
         if (!cv || !cv.width) throw new Error("l'affiche ne se dessine pas");
         document.getElementById("af-x").click();
       });
+      // Planning › Réglages : vacances, rendez-vous, salle fermée, vue par défaut.
+      await action(page, journal, ou + " › réglages du planning", async () => {
+        window.planReglagesOuvrir();
+        const sh = document.querySelector(".gm-sheet");
+        if (!sh || !/Vacances et jours fériés/.test(sh.textContent)) throw new Error("réglages du club absents pour le dirigeant");
+        if (!/Salle fermée/.test(sh.textContent)) throw new Error("bloc « Salle fermée » absent");
+        [...sh.querySelectorAll("button")].find((x) => x.textContent === "Enregistrer").click();
+        await new Promise((r) => setTimeout(r, 200));
+        if (document.querySelector(".gm-sheet")) throw new Error("la fenêtre ne se ferme pas à l'enregistrement");
+      });
       // Tournoi : les joueurs inscrits par le lien sont répartis dans les équipes du club (prénoms seulement).
       await action(page, journal, ou + " › répartir les joueurs du tournoi", async () => {
         window.trnRepartir("demo-tournoi");

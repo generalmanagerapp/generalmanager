@@ -149,7 +149,7 @@ function saveCreneau(){
   }
 
   var events=getEvents();
-  var totalOccurrences=0;
+  var totalOccurrences=0, sautes=0;
   var idSeed=Date.now();
 
   creneauJours.forEach(function(jour){
@@ -168,6 +168,8 @@ function saveCreneau(){
     for(var i=0;i<occurrences;i++){
       var d=new Date(firstDate);
       d.setDate(d.getDate()+i*7);
+      // Vacances, jours fériés (entraînements) et salle fermée : la date est sautée (Planning › Réglages).
+      if(typeof planSauterCreneau==="function"&&planSauterCreneau(d.toISOString().slice(0,10),creneauType,salle)){ sautes++; continue; }
       events.push({
         id:idSeed.toString()+"-"+jour+"-"+i,
         titre:(creneauType==="match"?"Match":"Entraînement")+(equipe?" · "+equipe:""),
@@ -180,13 +182,14 @@ function saveCreneau(){
     }
     totalOccurrences+=occurrences;
   });
+  totalOccurrences-=sautes;
 
   saveEvents(events);
   closeModal("modal-creneau");
   buildPlanning();buildAdminHome();buildRealEventsList();
   var nConf=(typeof plConflitsDe==="function")?events.filter(function(e){ return String(e.id).indexOf(idSeed.toString()+"-")===0&&plConflitsDe(e,events).length; }).length:0;
   if(nConf) askAlert(totalOccurrences+" créneau(x) créé(s). Attention : "+nConf+" tombe"+(nConf>1?"nt":"")+" sur une salle déjà occupée (⚠️ dans le planning).");
-  else if(totalOccurrences>1)askAlert(totalOccurrences+" créneaux créés sur "+creneauJours.length+" jour(s)");
+  else if(totalOccurrences>1||sautes)askAlert(totalOccurrences+" créneaux créés sur "+creneauJours.length+" jour(s)"+(sautes?" ("+sautes+" date"+(sautes>1?"s sautées":" sautée")+" : vacances, jour férié ou salle fermée)":""));
 }
 
 var evExternes=[];
@@ -1195,7 +1198,8 @@ function icsStamp(dateStr,heureStr,offsetMin){
 function eventToVEVENT(e){
   var isMatch=e.type==="match";
   // Pour un match : rendez-vous 1h avant (45 min a domicile)
-  var rdvOffset=isMatch?-parseInt(/domicile/i.test(e.lieu||"")?ppGet("asmb_rdv_home","45"):ppGet("asmb_rdv_away","60"),10):0;
+  var rdvClub=(isMatch&&typeof planRdvMinutes==="function")?planRdvMinutes(e):null;
+  var rdvOffset=isMatch?-(rdvClub!=null?rdvClub:parseInt(/domicile/i.test(e.lieu||"")?ppGet("asmb_rdv_home","45"):ppGet("asmb_rdv_away","60"),10)):0;
   var start=icsStamp(e.date,e.heure,rdvOffset);
   var end=icsStamp(e.date,e.heure,isMatch?90:90);
   var desc=isMatch?("Rendez-vous "+Math.abs(rdvOffset)+" min avant le match ("+(e.heure||"")+")"+(e.equipe?" - "+e.equipe:"")):(e.equipe||"");
@@ -1358,7 +1362,8 @@ function renderMatchdayPlayers(ev){
 
 function rdvTimeFor(e){
   var atHome=/domicile/i.test(e.lieu||"");
-  var mins=parseInt(atHome?ppGet("asmb_rdv_home","45"):ppGet("asmb_rdv_away","60"),10);
+  var club=(typeof planRdvMinutes==="function")?planRdvMinutes(e):null;
+  var mins=club!=null?club:parseInt(atHome?ppGet("asmb_rdv_home","45"):ppGet("asmb_rdv_away","60"),10);
   var hm=(e.heure||"").replace("h",":").split(":");
   if(!hm[0])return null;
   var d=new Date(e.date+"T00:00:00");

@@ -47,6 +47,7 @@ var VISITES={
     {sel:"button[onclick='showAddCreneau()']", t:"Les créneaux", d:"Les entraînements qui reviennent chaque semaine : jour, heure, salle et équipe."},
     {sel:"button[onclick='showAddEvent()']", t:"Un événement", d:"Un match, un tournoi, un stage ou une soirée. Les familles le voient tout de suite."},
     {sel:"#plan-view-toggle", t:"Liste ou calendrier", d:"Passez de la liste à la vue du mois entier."},
+    {sel:"#plan-reglages", t:"Réglages du planning", d:"Pas d'entraînement pendant les vacances, heure de rendez-vous avant les matchs, salle fermée, vue à l'ouverture."},
     {sel:"#planningList .plan-type-chips", t:"Trier par type", d:"N'affichez que les matchs, les entraînements ou les tournois."}
   ],
   calendrier:[

@@ -1,5 +1,37 @@
 [
  {
+  "v": "1797360961",
+  "semver": "1.59.0",
+  "titre": "Planning : réglages",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Planning › ⚙ Réglages : pas d'entraînement pendant les vacances scolaires et les jours fériés (les nouveaux créneaux sautent ces dates, un bouton annule ceux déjà prévus)."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Heure de rendez-vous avant les matchs pour tout le club : à domicile, à l'extérieur, ou par catégorie. Elle s'affiche sur la convocation et les rappels."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Salle fermée sur une période (travaux, élections…) : les événements de la salle sont annulés d'un coup et chaque équipe est prévenue dans son canal."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Vue à l'ouverture du planning (liste ou calendrier) et option pour masquer les événements passés."
+   }
+  ]
+ },
+ {
   "v": "1797360318",
   "semver": "1.58.0",
   "titre": "Tournoi : périodes et pauses",

@@ -1713,6 +1713,11 @@ describe("Parrainage entre clubs", () => {
     await assertFails(updateDoc(doc(await as("dirA"), "clubs/A"), { parrainePar: "B" }));
     await assertFails(updateDoc(doc(await as("dirA"), "clubs/A"), { "filleuls.x": { etat: "abonne" } }));
   });
+  it("réglages du planning : le dirigeant seul", async () => {
+    const r = { vacances: true, zone: "A", rdv: { dom: 45, ext: 60, cats: { U11: 30 } }, fermetures: [] };
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A"), { planReglages: r }));
+    await assertFails(updateDoc(doc(await as("coachA"), "clubs/A"), { planReglages: r }));
+  });
   it("demande d'essai : code de parrainage au bon format seulement", async () => {
     const dem = (x) => ({ club: "Nouveau club", sport: "basket", nom: "Karim", tel: "0612345678", statut: "nouvelle", at: serverTimestamp(), ...x });
     await assertSucceeds(addDoc(collection(await as(null), "demandes_essai"), dem({ parrain: "ASMB-7K2Q" })));
