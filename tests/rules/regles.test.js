@@ -1278,7 +1278,7 @@ describe("Tournoi : table de marque (code du match)", () => {
     await assertFails(updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: 31 }));
   });
   it("sans compte : le chrono du match part avec le score en cours, et passe dans le direct", async () => {
-    const db = await as(null), ch = { total: 600, reste: 600, depuis: 1797000000000 };
+    const db = await as(null), ch = { total: 600, reste: 600, depuis: 1797000000000, per: 1, nb: 2, pause: false };
     await assertSucceeds(updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: 0, sb: 0, statut: "encours", chrono: ch, majLe: 1 }));
     await assertFails(updateDoc(doc(db, "trn_matchs/K7P2XR"), { chrono: { total: 600, triche: 1 } }));
     await assertSucceeds(setDoc(doc(db, "trn_live/A__t1__U13|PA1"), { clubId: "A", eventId: "t1", matchId: "U13|PA1", sa: 0, sb: 0, code: "K7P2XR", statut: "encours", le: 2, chrono: ch }));

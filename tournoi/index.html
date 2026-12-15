@@ -172,7 +172,12 @@ h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(30px,7vw,46px);line
 .chr{display:inline-block;font-variant-numeric:tabular-nums;font-weight:800;padding:.1em .5em;border-radius:.5em;background:rgba(0,0,0,.08);letter-spacing:.02em}
 .chr.on{background:rgba(232,103,10,.15);color:#E8670A}
 .chr.fin{color:#dc2626}
-.court .chr{font-size:3.6vh;margin-left:auto;background:rgba(255,255,255,.1);color:var(--tv-score)}
+.chr-p{display:inline-block;font-weight:800;font-size:.85em;padding:.1em .45em;border-radius:.5em;background:rgba(0,0,0,.08)}
+.chr-p.pz,.chr.pz{background:rgba(59,130,246,.15);color:#3b82f6}
+.court .chr-w{margin-left:auto;display:flex;gap:1vh;align-items:center}
+.court .chr-p{font-size:2.4vh;background:rgba(255,255,255,.1);color:var(--tv-mut)}
+.court .chr{font-size:3.6vh;background:rgba(255,255,255,.1);color:var(--tv-score)}
+.court .chr-p.pz,.court .chr.pz,.court .chr.on.pz{color:#7cb3ff}
 .court .chr.on{color:#ffb020}
 .court .chr.fin{color:#ff5a5a}
 .court .wait{font-size:2.2vh;color:var(--tv-mut);align-self:center}
@@ -240,11 +245,13 @@ var TRN=(function(){
   // ── Chrono du match (copie de js/14f-tournoi-jourj.js) ──
   function chronoReste(c){ if(!c) return null; var r=Number(c.reste)||0; if(c.depuis) r-=(Date.now()-Number(c.depuis))/1000; return Math.max(0,Math.min(Number(c.total)||7200,r)); }
   function chronoTxt(sec){ sec=Math.ceil(Math.max(0,sec)); return ("0"+Math.floor(sec/60)).slice(-2)+":"+("0"+(sec%60)).slice(-2); }
-  function chronoHtml(mid,c){ if(!c) return ""; var r=chronoReste(c); return '<span class="chr'+(c.depuis?" on":"")+(r<=60?" fin":"")+'" data-chr="'+esc(mid)+'">'+chronoTxt(r)+'</span>'; }
+  function chronoHtml(mid,c){ if(!c) return ""; var r=chronoReste(c), nb=Number(c.nb)||1;
+    var lib=c.pause?"Pause":nb>1?(nb===2?"MT":nb===4?"QT":"P")+(Number(c.per)||1):"";
+    return '<span class="chr-w">'+(lib?'<span class="chr-p'+(c.pause?" pz":"")+'">'+esc(lib)+'</span> ':'')+'<span class="chr'+(c.depuis?" on":"")+(r<=60&&!c.pause?" fin":"")+(c.pause?" pz":"")+'" data-chr="'+esc(mid)+'">'+chronoTxt(r)+'</span></span>'; }
   // Les chronos affichés avancent seuls, sans tout redessiner.
   setInterval(function(){
     if(!D.res) return;
-    document.querySelectorAll("[data-chr]").forEach(function(x){ var r=D.res[x.getAttribute("data-chr")], c=r&&r.chrono; if(!c) return; var v=chronoReste(c); x.textContent=chronoTxt(v); x.classList.toggle("fin",v<=60); });
+    document.querySelectorAll("[data-chr]").forEach(function(x){ var r=D.res[x.getAttribute("data-chr")], c=r&&r.chrono; if(!c) return; var v=chronoReste(c); x.textContent=chronoTxt(v); x.classList.toggle("fin",v<=60&&!c.pause); });
   },250);
   // ── Classement des poules (copie de js/14f-tournoi-jourj.js) ──
   var TRN_REGLE=null;

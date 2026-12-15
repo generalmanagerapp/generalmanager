@@ -37,9 +37,24 @@ function trnLiveRetirer(x){
   if(!window.fbDeleteDoc||!x||!x.matchId) return Promise.resolve();
   return window.fbDeleteDoc(window.fbDoc(window.fbDb,"trn_live",trnLiveId(x.clubId,x.eventId,x.matchId))).catch(function(){});
 }
-// Chrono du match (table de marque) : {total, reste (secondes au dernier arrêt), depuis (ms du départ, ou null)}.
-// Publié dans trn_live.chrono : le grand écran l'affiche à côté du score. (Calcul recopié dans tournoi/index.html.)
-function trnChronoNet(c){ c=c||{}; var t=Math.max(60,Math.min(7200,Math.round(Number(c.total)||600))); return {total:t,reste:Math.max(0,Math.min(t,Math.round(Number(c.reste!=null?c.reste:t)))),depuis:c.depuis?Math.round(Number(c.depuis)):null}; }
+// Chrono du match (table de marque) : {total (secondes de la phase en cours), reste (secondes au dernier
+// arrêt), depuis (ms du départ, ou null), per (période en cours), nb (nombre de périodes), pause (true =
+// pause entre deux périodes)}. Publié dans trn_live.chrono : le grand écran l'affiche à côté du score.
+// (Calcul recopié dans tournoi/index.html.)
+function trnChronoNet(c){
+  c=c||{}; var t=Math.max(0,Math.min(7200,Math.round(Number(c.total)||0))), nb=Math.max(1,Math.min(4,parseInt(c.nb,10)||1));
+  return {total:t,reste:Math.max(0,Math.min(t,Math.round(Number(c.reste!=null?c.reste:t)))),depuis:c.depuis?Math.round(Number(c.depuis)):null,
+    per:Math.max(1,Math.min(nb,parseInt(c.per,10)||1)),nb:nb,pause:!!c.pause};
+}
+// Phase suivante quand le temps est écoulé : période → pause → période suivante ; null = fin du match.
+// m = {duree (min par période), periodes, pausePer (min)}.
+function trnChronoSuite(c,m,maintenant){
+  var dp=Math.max(1,Number(m.duree)||10)*60, pp=Math.max(0,Number(m.pausePer)||0)*60;
+  if(!c.pause&&c.per<c.nb&&pp>0) return {total:pp,reste:pp,depuis:maintenant||Date.now(),per:c.per,nb:c.nb,pause:true};
+  if(c.per<c.nb) return {total:dp,reste:dp,depuis:null,per:c.per+1,nb:c.nb,pause:false};
+  return null;
+}
+function trnChronoLib(c){ if(!c) return ""; if(c.pause) return "Pause · période "+(c.per+1)+" ensuite"; return c.nb>1?"Période "+c.per+" / "+c.nb:""; }
 function trnChronoReste(c,maintenant){ if(!c) return null; var r=Number(c.reste)||0; if(c.depuis) r-=((maintenant||Date.now())-Number(c.depuis))/1000; return Math.max(0,r); }
 function trnChronoTxt(sec){ sec=Math.ceil(Math.max(0,sec)); return ("0"+Math.floor(sec/60)).slice(-2)+":"+("0"+(sec%60)).slice(-2); }
 function trnCodeNet(s){ return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6); }
@@ -172,7 +187,7 @@ function trnPreparerCodes(eid,resolus){
     var ops=[];
     c.matchs.forEach(function(m){
       var info={cat:m.cat,label:m.label,terrain:m.terrain,debut:m.debut,nomA:trnNomMatch(c,m,"a",resolus).slice(0,60),nomB:trnNomMatch(c,m,"b",resolus).slice(0,60),
-        joueursA:trnJoueursMatch(c,m,"a",resolus),joueursB:trnJoueursMatch(c,m,"b",resolus),fautesMax:trnConfCat(c,m.cat).fautes,duree:m.duree||trnConfCat(c,m.cat).duree};
+        joueursA:trnJoueursMatch(c,m,"a",resolus),joueursB:trnJoueursMatch(c,m,"b",resolus),fautesMax:trnConfCat(c,m.cat).fautes,duree:trnConfCat(c,m.cat).dureePer,periodes:trnConfCat(c,m.cat).periodes,pausePer:trnConfCat(c,m.cat).pausePer};
       var x=parMatch[m.id];
       if(!x){ var code=trnCodeMatch(); ops.push(["set",code,Object.assign({clubId:window.CURRENT_CLUB_ID,eventId:String(eid),matchId:m.id,sa:0,sb:0,statut:"prevu",creeLe:Date.now()},info)]); }
       else if(Object.keys(info).some(function(k){ return JSON.stringify(x[k]==null?null:x[k])!==JSON.stringify(info[k]); })) ops.push(["update",x._code,info]);
@@ -455,8 +470,9 @@ function showMarque(code){
     var stats={a:Object.assign({},(m.stats&&m.stats.a)||{}),b:Object.assign({},(m.stats&&m.stats.b)||{})};
     var J={a:(m.joueursA||[]).filter(function(j){ return j.n; }),b:(m.joueursB||[]).filter(function(j){ return j.n; })};
     var attente=null, hist=[], FMAX=(m.fautesMax==null)?5:Number(m.fautesMax)||0; // 0 = pas d'exclusion
-    var tic=null, sonne=false;
-    m.chrono=m.chrono?trnChronoNet(m.chrono):trnChronoNet({total:(Number(m.duree)||10)*60});
+    var tic=null;
+    var perN=Math.max(1,parseInt(m.periodes,10)||1);
+    m.chrono=(m.chrono&&m.chrono.total)?trnChronoNet(m.chrono):trnChronoNet({total:(Number(m.duree)||10)*60,per:1,nb:perN});
     envoye=JSON.stringify([sa,sb,stats]);
     function st(c,n){ return stats[c][n]||(stats[c][n]={p:0,f:0}); }
     function appliquer(c,act,n){
@@ -474,12 +490,14 @@ function showMarque(code){
     }
     function rendre(){
       var fini=m.statut==="termine";
-      var marche=!!m.chrono.depuis;
+      var marche=!!m.chrono.depuis, finT=!m.chrono.pause&&m.chrono.per>=m.chrono.nb&&trnChronoReste(m.chrono)<=0;
+      var libC=finT?"Fin du temps de jeu":trnChronoLib(m.chrono);
       el.innerHTML='<div style="max-width:720px;margin:0 auto;padding:18px 16px 40px">'+
         '<div style="font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mut);text-align:center">'+authEsc((m.debut||"")+" · Terrain "+(m.terrain||"")+" · "+(m.cat||"")+" · "+(m.label||""))+'</div>'+
-        (fini?'':'<div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--bdr)">'+
-          '<div id="mq-chrono" style="flex:1;font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--txt);text-align:center">'+trnChronoTxt(trnChronoReste(m.chrono))+'</div>'+
-          '<button id="mq-chr-go" style="padding:14px 16px;border-radius:12px;border:none;background:'+(marche?"#E8670A":"var(--dkg)")+';color:#fff;font-size:15px;font-weight:900;cursor:pointer">'+(marche?"⏸ Pause":"▶ Démarrer")+'</button>'+
+        (fini?'':'<div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:16px;background:'+(m.chrono.pause?"color-mix(in srgb, #E8670A 10%, var(--card))":"var(--card)")+';border:1px solid var(--bdr)">'+
+          '<div style="flex:1;text-align:center">'+(libC?'<div style="font-size:11.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:'+(m.chrono.pause?"#E8670A":"var(--mut)")+'">'+authEsc(libC)+'</div>':'')+
+          '<div id="mq-chrono" style="font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--txt)">'+trnChronoTxt(trnChronoReste(m.chrono))+'</div></div>'+
+          (finT?'':'<button id="mq-chr-go" style="padding:14px 16px;border-radius:12px;border:none;background:'+(m.chrono.pause?"var(--dkg)":marche?"#E8670A":"var(--dkg)")+';color:#fff;font-size:15px;font-weight:900;cursor:pointer">'+(m.chrono.pause?"⏭ Période "+(m.chrono.per+1):marche?"⏸ Pause":"▶ Démarrer")+'</button>')+
           '<button id="mq-chr-raz" aria-label="Remettre le chrono au début" style="padding:14px 12px;border-radius:12px;border:none;background:var(--bdr);color:var(--txt);font-size:15px;font-weight:900;cursor:pointer">↺</button></div>')+
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">'+cote("a",m.nomA,sa,fini)+cote("b",m.nomB,sb,fini)+'</div>'+
         (fini?'':'<button id="mq-undo" style="width:100%;margin-top:10px;padding:12px;border-radius:14px;border:none;background:var(--bdr);color:var(--txt);font-size:14px;font-weight:800;cursor:pointer"'+(hist.length?'':' disabled')+'>↩ Annuler la dernière action</button>')+
@@ -498,7 +516,8 @@ function showMarque(code){
       var u=document.getElementById("mq-undo"); if(u) u.addEventListener("click",annuler);
       var cg=document.getElementById("mq-chr-go"); if(cg) cg.addEventListener("click",chronoBascule);
       var cr=document.getElementById("mq-chr-raz"); if(cr) cr.addEventListener("click",function(){
-        askConfirm("Remettre le chrono à "+trnChronoTxt(m.chrono.total)+" ?",{confirmText:"Remettre"}).then(function(ok){ if(!ok) return; m.chrono={total:m.chrono.total,reste:m.chrono.total,depuis:null}; sonne=false; rendre(); chronoEnvoyer(); });
+        var dpS=(Number(m.duree)||10)*60, c0=m.chrono, perR=c0.pause?c0.per+1:c0.per;
+        askConfirm("Remettre le chrono à "+trnChronoTxt(dpS)+(c0.nb>1?" (période "+perR+")":"")+" ?",{confirmText:"Remettre"}).then(function(ok){ if(!ok) return; m.chrono={total:dpS,reste:dpS,depuis:null,per:perR,nb:c0.nb,pause:false}; rendre(); chronoEnvoyer(); });
       });
       clearInterval(tic);
       if(!fini) tic=setInterval(chronoTic,250);
@@ -528,12 +547,17 @@ function showMarque(code){
     function chronoTic(){
       var x=document.getElementById("mq-chrono"); if(!x){ clearInterval(tic); return; }
       var r=trnChronoReste(m.chrono); x.textContent=trnChronoTxt(r); x.style.color=r<=0?"var(--red)":r<=60?"#E8670A":"var(--txt)";
-      if(r<=0&&m.chrono.depuis){ m.chrono={total:m.chrono.total,reste:0,depuis:null}; rendre(); chronoEnvoyer(); if(!sonne){ sonne=true; trnBuzzer(); } }
+      if(r<=0&&m.chrono.depuis){
+        var c0=m.chrono, suite=trnChronoSuite(c0,m);
+        m.chrono=suite||Object.assign({},c0,{reste:0,depuis:null});
+        trnBuzzer(c0.pause); rendre(); chronoEnvoyer();
+      }
     }
     function chronoBascule(){
       var c=m.chrono;
-      if(c.depuis) m.chrono={total:c.total,reste:Math.round(trnChronoReste(c)),depuis:null};
-      else { if(c.reste<=0) return; m.chrono={total:c.total,reste:c.reste,depuis:Date.now()}; sonne=false; }
+      if(c.pause){ var dpS=(Number(m.duree)||10)*60; m.chrono={total:dpS,reste:dpS,depuis:null,per:c.per+1,nb:c.nb,pause:false}; }
+      else if(c.depuis) m.chrono=Object.assign({},c,{reste:Math.round(trnChronoReste(c)),depuis:null});
+      else { if(c.reste<=0) return; m.chrono=Object.assign({},c,{depuis:Date.now()}); }
       rendre(); chronoEnvoyer();
     }
     // Le chrono part tout de suite (le grand écran le suit) : match en cours + direct.
@@ -571,12 +595,12 @@ function showMarque(code){
 }
 
 // Fin du temps à la table de marque : bip (3 sons) + vibration.
-function trnBuzzer(){
-  try{ if(navigator.vibrate) navigator.vibrate([600,200,600]); }catch(e){}
+function trnBuzzer(court){
+  try{ if(navigator.vibrate) navigator.vibrate(court?[300]:[600,200,600]); }catch(e){}
   try{
     var A=window.AudioContext||window.webkitAudioContext; if(!A) return;
     var ctx=new A(), t=ctx.currentTime;
-    [0,0.45,0.9].forEach(function(d){ var o=ctx.createOscillator(), g=ctx.createGain(); o.type="square"; o.frequency.value=880; g.gain.value=0.25; o.connect(g); g.connect(ctx.destination); o.start(t+d); o.stop(t+d+0.35); });
+    (court?[0]:[0,0.45,0.9]).forEach(function(d){ var o=ctx.createOscillator(), g=ctx.createGain(); o.type="square"; o.frequency.value=880; g.gain.value=0.25; o.connect(g); g.connect(ctx.destination); o.start(t+d); o.stop(t+d+0.35); });
     setTimeout(function(){ try{ ctx.close(); }catch(e){} },2000);
   }catch(e){}
 }

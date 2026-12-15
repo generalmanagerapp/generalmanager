@@ -73,7 +73,11 @@ function trnConfCat(cfg,cat){
   var nbP=parseInt(c.nbPoules,10)||(n>=8?2:1);
   // fautes : nombre de fautes qui exclut un joueur (5 par défaut, 0 = pas d'exclusion).
   var fa=parseInt(c.fautes,10); fa=isNaN(fa)?5:Math.max(0,Math.min(10,fa));
-  return {nbPoules:Math.max(1,Math.min(nbP,Math.max(1,Math.floor(n/2)))), suite:c.suite||"aucune", petiteFinale:!!c.petiteFinale, duree:Math.max(4,parseInt(c.duree,10)||20), fautes:fa,
+  // Périodes : c.duree = durée d'UNE période (= du match s'il n'y en a qu'une), pausePer = pause
+  // entre deux périodes. duree renvoyé = durée totale du match (utilisée par le planning).
+  var per=Math.max(1,Math.min(4,parseInt(c.periodes,10)||1)), dp=Math.max(per>1?2:4,Math.min(80,parseInt(c.duree,10)||20));
+  var pp=per>1?Math.max(0,Math.min(30,c.pausePer!=null&&c.pausePer!==""?parseInt(c.pausePer,10)||0:1)):0;
+  return {nbPoules:Math.max(1,Math.min(nbP,Math.max(1,Math.floor(n/2)))), suite:c.suite||"aucune", petiteFinale:!!c.petiteFinale, duree:per*dp+(per-1)*pp, periodes:per, dureePer:dp, pausePer:pp, fautes:fa,
     debut:trnMin(c.debut)!=null?c.debut:"", fin:trnMin(c.fin)!=null?c.fin:"", terrains:(c.terrains||[]).map(function(x){ return parseInt(x,10); }).filter(function(x){ return x>=1&&x<=12; }), toutes:!!c.toutes};
 }
 // Formats possibles selon le nombre de poules et la taille de la plus petite.
@@ -421,7 +425,21 @@ function trnOuvrir(eid){
       if(n>=6&&Math.floor(n/2)>=3){ var o3=document.createElement("option"); o3.value=3; o3.textContent="3 poules"; selP.insertBefore(o3,selP.children[2]||null); }
       selP.value=String(cc.nbPoules);
       var selS=document.createElement("select"); selS.className="form-input";
-      var dur=inp("number",cc.duree,{min:4,max:80});
+      var dur=inp("number",cc.dureePer,{min:2,max:80});
+      var selPer=document.createElement("select"); selPer.className="form-input";
+      [[1,"Un seul temps"],[2,"2 mi-temps"],[3,"3 périodes"],[4,"4 quart-temps"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; selPer.appendChild(op); });
+      selPer.value=String(cc.periodes);
+      var pauP=inp("number",cc.periodes>1?cc.pausePer:1,{min:0,max:30});
+      var gPau=champ("Pause entre les périodes (min)",pauP);
+      var totM=document.createElement("div"); totM.style.cssText="font-size:11.5px;color:var(--mut);margin-top:2px";
+      function majPer(){
+        var n=parseInt(selPer.value,10)||1, d=Math.max(2,parseInt(dur.value,10)||0), p=n>1?Math.max(0,parseInt(pauP.value,10)||0):0;
+        gPau.style.display=n>1?"":"none";
+        if(gDur) gDur.querySelector(".form-label").textContent=n>1?"Durée d'une période (min)":"Durée d'un match (min)";
+        totM.textContent=n>1?"Un match dure "+(n*d+(n-1)*p)+" min en tout ("+n+" × "+d+" min + "+(n-1)+" pause"+(n>2?"s":"")+" de "+p+" min).":"";
+      }
+      var gDur=null;
+      selPer.addEventListener("change",majPer); dur.addEventListener("input",majPer); pauP.addEventListener("input",majPer);
       var selF=document.createElement("select"); selF.className="form-input";
       [[0,"Pas d'exclusion"],[2,"2 fautes"],[3,"3 fautes"],[4,"4 fautes"],[5,"5 fautes"],[6,"6 fautes"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; selF.appendChild(op); });
       selF.value=String(cc.fautes);
@@ -458,12 +476,12 @@ function trnOuvrir(eid){
         info.textContent="Poules de "+tailles.join(", ")+" équipes · "+nbM+" matchs de poule";
       }
       selP.addEventListener("change",majS); selS.addEventListener("change",majS); majS();
-      gg.appendChild(champ("Poules",selP)); gg.appendChild(champ("Après les poules",selS)); gg.appendChild(champ("Durée d'un match (min)",dur)); gg.appendChild(champ("Joueur exclu à",selF));
+      gg.appendChild(champ("Poules",selP)); gg.appendChild(champ("Après les poules",selS)); gg.appendChild(champ("Périodes",selPer)); gDur=champ("Durée d'un match (min)",dur); gg.appendChild(gDur); gg.appendChild(gPau); gg.appendChild(champ("Joueur exclu à",selF)); gg.appendChild(totM); totM.style.gridColumn="1/-1"; majPer();
       var gh=document.createElement("div"); gh.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px";
       gh.appendChild(champ("Début de la catégorie",cDeb)); gh.appendChild(champ("Fin au plus tard",cFin));
       var gT=champ("Terrains de la catégorie",terBox);
       card.appendChild(gg); card.appendChild(pfL); card.appendChild(toL); card.appendChild(gh); card.appendChild(gT); card.appendChild(info); zone.appendChild(card);
-      confs[k]={selP:selP,selS:selS,dur:dur,pfC:pfC,selF:selF,toC:toC,cDeb:cDeb,cFin:cFin,ter:function(){ return terSel.slice(); }};
+      confs[k]={selP:selP,selS:selS,dur:dur,selPer:selPer,pauP:pauP,pfC:pfC,selF:selF,toC:toC,cDeb:cDeb,cFin:cFin,ter:function(){ return terSel.slice(); }};
     });
     var row=gmRow(zone);
     row.appendChild(gmBtn("Enregistrer","primary",function(){
@@ -475,7 +493,7 @@ function trnOuvrir(eid){
       Object.keys(confs).forEach(function(k){ var x=confs[k], fs=x.selS.value==="demis"||x.selS.value==="finale";
         var a=trnMin(x.cDeb.value), z=trnMin(x.cFin.value);
         if(a!=null&&z!=null&&z<=a) errH=k;
-        cs[k]={nbPoules:parseInt(x.selP.value,10),suite:x.selS.value,petiteFinale:x.pfC.checked&&fs,duree:Math.max(4,parseInt(x.dur.value,10)||20),fautes:parseInt(x.selF.value,10)||0,
+        cs[k]={nbPoules:parseInt(x.selP.value,10),suite:x.selS.value,petiteFinale:x.pfC.checked&&fs,duree:Math.max(parseInt(x.selPer.value,10)>1?2:4,parseInt(x.dur.value,10)||20),periodes:parseInt(x.selPer.value,10)||1,pausePer:Math.max(0,Math.min(30,parseInt(x.pauP.value,10)||0)),fautes:parseInt(x.selF.value,10)||0,
           toutes:x.toC.checked&&fs&&parseInt(x.selP.value,10)!==3,debut:a!=null?x.cDeb.value:"",fin:z!=null?x.cFin.value:"",terrains:x.ter()}; });
       if(errH) return askAlert("Catégorie "+errH+" : l'heure de fin doit être après l'heure de début.");
       var repV=String(rep.value).trim(), repN=repV===""?null:Math.max(0,Math.min(120,parseInt(repV,10)||0));

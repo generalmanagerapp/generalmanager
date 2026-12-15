@@ -244,6 +244,28 @@ describe("Chrono de la table de marque", () => {
     assert.equal(c4.trnChronoReste({ total: 600, reste: 420, depuis: 1000 }, 21000), 400);
     assert.equal(c4.trnChronoReste({ total: 600, reste: 10, depuis: 1 }, 60000), 0);
     assert.equal(c4.trnChronoTxt(425.2), "07:06");
-    assert.deepEqual(J(c4.trnChronoNet({ total: 600 })), { total: 600, reste: 600, depuis: null });
+    assert.deepEqual(J(c4.trnChronoNet({ total: 600 })), { total: 600, reste: 600, depuis: null, per: 1, nb: 1, pause: false });
+  });
+});
+
+describe("Périodes du match", () => {
+  const c5 = charger(["js/14e-tournoi.js", "js/14f-tournoi-jourj.js"]);
+  it("durée totale = périodes + pauses, utilisée par le planning", () => {
+    const k = cfg(eq(4), { cats: { "U13 M": { nbPoules: 1, duree: 5, periodes: 4, pausePer: 1 } } });
+    const cc = J(c5.trnConfCat(k, "U13 M"));
+    assert.equal(cc.duree, 23); assert.equal(cc.dureePer, 5); assert.equal(cc.periodes, 4);
+    const g = J(c5.trnGenerer(k));
+    assert.ok(g.matchs.every((m) => c5.trnMin(m.fin) - c5.trnMin(m.debut) === 23));
+    assert.equal(J(c5.trnConfCat(cfg(eq(4), { cats: { "U13 M": { duree: 12 } } }), "U13 M")).duree, 12);
+  });
+  it("chrono : période → pause (part seule) → période suivante (attend) → fin", () => {
+    const m = { duree: 5, periodes: 2, pausePer: 1 };
+    const p1 = { total: 300, reste: 0, depuis: null, per: 1, nb: 2, pause: false };
+    const pz = J(c5.trnChronoSuite(p1, m, 1000));
+    assert.deepEqual(pz, { total: 60, reste: 60, depuis: 1000, per: 1, nb: 2, pause: true });
+    const p2 = J(c5.trnChronoSuite(pz, m, 2000));
+    assert.deepEqual(p2, { total: 300, reste: 300, depuis: null, per: 2, nb: 2, pause: false });
+    assert.equal(c5.trnChronoSuite(p2, m, 3000), null);
+    assert.equal(c5.trnChronoLib(pz), "Pause · période 2 ensuite");
   });
 });

@@ -1,5 +1,27 @@
 [
  {
+  "v": "1797360318",
+  "semver": "1.58.0",
+  "titre": "Tournoi : périodes et pauses",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Tournoi › Journée et format : chaque catégorie se joue en un seul temps, 2 mi-temps, 3 périodes ou 4 quart-temps, avec la durée d'une période et la pause entre les périodes. Le planning compte la durée totale du match."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "benevole"
+    ],
+    "texte": "Le chrono de la table de marque enchaîne tout seul : période, pause (qui démarre seule), puis période suivante. La période en cours (QT2, MT1, Pause) s'affiche sur le grand écran."
+   }
+  ]
+ },
+ {
   "v": "1797359761",
   "semver": "1.57.0",
   "titre": "Tournoi : plus de réglages, chrono et noms d'équipes",
