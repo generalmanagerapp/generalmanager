@@ -169,6 +169,12 @@ h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(30px,7vw,46px);line
 .court .tm div{font-family:var(--f-disp);font-weight:700;font-size:4.6vh;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .court .sc{display:flex;flex-direction:column;justify-content:center;gap:.6vh;text-align:right}
 .court .sc div{font-family:var(--f-disp);font-weight:800;font-size:6vh;line-height:1.05;color:var(--tv-score);font-variant-numeric:tabular-nums}
+.chr{display:inline-block;font-variant-numeric:tabular-nums;font-weight:800;padding:.1em .5em;border-radius:.5em;background:rgba(0,0,0,.08);letter-spacing:.02em}
+.chr.on{background:rgba(232,103,10,.15);color:#E8670A}
+.chr.fin{color:#dc2626}
+.court .chr{font-size:3.6vh;margin-left:auto;background:rgba(255,255,255,.1);color:var(--tv-score)}
+.court .chr.on{color:#ffb020}
+.court .chr.fin{color:#ff5a5a}
 .court .wait{font-size:2.2vh;color:var(--tv-mut);align-self:center}
 .tv-list{display:flex;flex-direction:column;gap:.9vh}
 .tv-col.side .tv-list{flex:1;min-height:0;overflow:hidden}
@@ -231,17 +237,30 @@ var TRN=(function(){
   function maintenant(){ return TRN.horloge?TRN.horloge():new Date(); }
   function jourISO(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 
-  // ── Classement FIBA (copie de js/14f-tournoi-jourj.js) ──
-  function trnClassement(ids,matchs,res){
+  // ── Chrono du match (copie de js/14f-tournoi-jourj.js) ──
+  function chronoReste(c){ if(!c) return null; var r=Number(c.reste)||0; if(c.depuis) r-=(Date.now()-Number(c.depuis))/1000; return Math.max(0,Math.min(Number(c.total)||7200,r)); }
+  function chronoTxt(sec){ sec=Math.ceil(Math.max(0,sec)); return ("0"+Math.floor(sec/60)).slice(-2)+":"+("0"+(sec%60)).slice(-2); }
+  function chronoHtml(mid,c){ if(!c) return ""; var r=chronoReste(c); return '<span class="chr'+(c.depuis?" on":"")+(r<=60?" fin":"")+'" data-chr="'+esc(mid)+'">'+chronoTxt(r)+'</span>'; }
+  // Les chronos affichés avancent seuls, sans tout redessiner.
+  setInterval(function(){
+    if(!D.res) return;
+    document.querySelectorAll("[data-chr]").forEach(function(x){ var r=D.res[x.getAttribute("data-chr")], c=r&&r.chrono; if(!c) return; var v=chronoReste(c); x.textContent=chronoTxt(v); x.classList.toggle("fin",v<=60); });
+  },250);
+  // ── Classement des poules (copie de js/14f-tournoi-jourj.js) ──
+  var TRN_REGLE=null;
+  function trnClassement(ids,matchs,res,regle){
+    var R=Object.assign({v:2,n:1,d:1,f:0,dep:"direct"},regle||TRN_REGLE||{});
     var st={}, joues=[];
     ids.forEach(function(id){ st[id]={id:id,j:0,g:0,p:0,pts:0,pour:0,contre:0}; });
-    function compter(x,pour,contre,gagne,forfait){ x.j++; x.pour+=pour; x.contre+=contre; if(gagne){ x.g++; x.pts+=2; } else { x.p++; x.pts+=forfait?0:1; } }
+    function pts(pour,contre,forfait){ return forfait?R.f:pour>contre?R.v:pour===contre?R.n:R.d; }
+    function compter(x,pour,contre,forfait){ x.j++; x.pour+=pour; x.contre+=contre; if(pour>contre) x.g++; else if(pour<contre) x.p++; x.pts+=pts(pour,contre,forfait); }
     matchs.forEach(function(m){
       var r=res&&res[m.id]; if(!r||r.statut!=="termine") return;
       var a=m.a, b=m.b; if(!st[a]||!st[b]) return;
       var sa=Number(r.sa)||0, sb=Number(r.sb)||0;
       joues.push({a:a,b:b,sa:sa,sb:sb,f:r.forfait||""});
-      compter(st[a],sa,sb,sa>sb,r.forfait==="a"); compter(st[b],sb,sa,sb>sa,r.forfait==="b");
+      compter(st[a],sa,sb,r.forfait==="a");
+      compter(st[b],sb,sa,r.forfait==="b");
     });
     var l=ids.map(function(id){ var x=st[id]; x.diff=x.pour-x.contre; return x; });
     function mini(groupe){
@@ -249,7 +268,7 @@ var TRN=(function(){
       joues.forEach(function(j){
         if(!g[j.a]||!g[j.b]) return;
         g[j.a].pour+=j.sa; g[j.b].pour+=j.sb; g[j.a].diff+=j.sa-j.sb; g[j.b].diff+=j.sb-j.sa;
-        if(j.sa>j.sb){ g[j.a].pts+=2; g[j.b].pts+=(j.f==="b"?0:1); } else { g[j.b].pts+=2; g[j.a].pts+=(j.f==="a"?0:1); }
+        g[j.a].pts+=pts(j.sa,j.sb,j.f==="a"); g[j.b].pts+=pts(j.sb,j.sa,j.f==="b");
       });
       return g;
     }
@@ -258,7 +277,12 @@ var TRN=(function(){
     while(i<l.length){
       var k=i; while(k<l.length&&l[k].pts===l[i].pts) k++;
       var gr=l.slice(i,k);
-      if(gr.length>1){ var m=mini(gr); gr.sort(function(x,y){ var a=m[x.id], b=m[y.id]; return b.pts-a.pts||b.diff-a.diff||b.pour-a.pour||y.diff-x.diff||y.pour-x.pour; }); }
+      if(gr.length>1){
+        var m=mini(gr);
+        gr.sort(function(x,y){ var a=m[x.id], b=m[y.id];
+          return R.dep==="ecart"?(y.diff-x.diff||y.pour-x.pour||b.pts-a.pts||b.diff-a.diff||b.pour-a.pour)
+            :(b.pts-a.pts||b.diff-a.diff||b.pour-a.pour||y.diff-x.diff||y.pour-x.pour); });
+      }
       out=out.concat(gr); i=k;
     }
     out.forEach(function(x,n){ x.rang=n+1; });
@@ -314,8 +338,9 @@ var TRN=(function(){
   // ── Données dérivées ──
   var D={};
   function calculer(){
+    TRN_REGLE=P.points||null;
     var res=Object.assign({},P.resultats||{}), maj=Number(P.resultatsLe)||0;
-    Object.keys(LIVE).forEach(function(mid){ var l=LIVE[mid]; res[mid]={sa:Number(l.sa)||0,sb:Number(l.sb)||0,statut:l.statut==="encours"?"encours":"termine",forfait:l.forfait||""}; if(l.stats) res[mid].stats=l.stats; maj=Math.max(maj,Number(l.le)||0); });
+    Object.keys(LIVE).forEach(function(mid){ var l=LIVE[mid]; res[mid]={sa:Number(l.sa)||0,sb:Number(l.sb)||0,statut:l.statut==="encours"?"encours":"termine",forfait:l.forfait||""}; if(l.stats) res[mid].stats=l.stats; if(l.chrono&&l.statut==="encours") res[mid].chrono=l.chrono; maj=Math.max(maj,Number(l.le)||0); });
     var matchs=(P.matchs||[]).slice().sort(function(a,b){ return (min(a.debut)-min(b.debut))||(a.terrain-b.terrain); });
     var ap=trnAppliquerAbsentes(matchs,P.poules||{},res,P.absentes||[]); res=ap.res;
     var resolus=Object.assign({},P.resolus||{},ap.resolus);
@@ -459,7 +484,7 @@ var TRN=(function(){
     function ligne(n,ref,s,w,l){
       return '<div class="row'+(w?" w":"")+(l?" l":"")+'"><span class="n'+(n?"":" ref")+'">'+esc(n||refTxt(ref))+'</span>'+(score?'<span class="s">'+esc(s)+'</span>':'')+'</div>';
     }
-    var pill=st==="live"?'<span class="pill live">EN COURS</span>':st==="fin"?(m.phase==="finale"&&/finale/i.test(m.label)&&!/petite|demi|quart/i.test(m.label)?'<span class="pill fin2">🏆 FINALE</span>':'<span class="pill fin">TERMINÉ</span>'):"";
+    var pill=st==="live"?'<span class="pill live">EN COURS</span>'+(r&&r.statut==="encours"&&r.chrono?' '+chronoHtml(m.id,r.chrono):''):st==="fin"?(m.phase==="finale"&&/finale/i.test(m.label)&&!/petite|demi|quart/i.test(m.label)?'<span class="pill fin2">🏆 FINALE</span>':'<span class="pill fin">TERMINÉ</span>'):"";
     return '<article class="m'+(st==="live"?" live":"")+((fav&&(aId===fav||bId===fav))?" fav":"")+'">'+
       '<div><div class="m-h num">'+esc(m.debut||"")+'</div><div class="m-t">Terrain '+esc(m.terrain)+(terPlace(m.terrain)?'<button class="ou" data-ou="'+esc(m.terrain)+'" title="Voir sur le plan" aria-label="Voir le terrain sur le plan">📍</button>':'')+'</div>'+(terType(m.terrain)?'<div class="m-t">'+terType(m.terrain)+'</div>':'')+'</div>'+
       '<div class="m-body"><div class="m-k">'+(opts.sansCat?"":esc(m.cat)+' · ')+esc(m.label||"")+' '+pill+'</div>'+
@@ -572,7 +597,7 @@ var TRN=(function(){
       var m=cur||nxt, r=m&&D.res[m.id]; if(m) affiches[m.id]=1;
       if(!m){ h+='<div class="court"><div class="ct">'+esc(terTxt(t))+'</div><div class="wait">Plus de match sur ce terrain.</div></div>'; continue; }
       var sc=cur&&r&&r.statut==="encours";
-      h+='<div class="court'+(cur?" live":"")+'"><div class="ct">'+esc(terTxt(t))+' · '+esc(m.cat)+' · '+esc(m.label)+(cur?' <span class="pill live">EN COURS</span>':' · à '+esc(m.debut))+'</div>'+
+      h+='<div class="court'+(cur?" live":"")+'"><div class="ct">'+esc(terTxt(t))+' · '+esc(m.cat)+' · '+esc(m.label)+(cur?' <span class="pill live">EN COURS</span>'+(sc&&r.chrono?' '+chronoHtml(m.id,r.chrono):''):' · à '+esc(m.debut))+'</div>'+
         '<div class="tm"><div>'+esc(nomEq(m,"a")||refTxt(m.aRef))+'</div><div>'+esc(nomEq(m,"b")||refTxt(m.bRef))+'</div></div>'+
         '<div class="sc">'+(sc?'<div>'+esc(r.sa)+'</div><div>'+esc(r.sb)+'</div>':(cur?'<div style="font-size:3vh;color:var(--tv-acc)">⏱</div>':''))+'</div></div>';
     }

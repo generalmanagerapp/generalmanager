@@ -2191,7 +2191,7 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       const live = [];
       if (p.clubId && p.eventId) {
         const ls = await db.collection("trn_live").where("clubId", "==", String(p.clubId)).where("eventId", "==", String(p.eventId)).limit(400).get();
-        ls.forEach((d) => { const x = d.data(); live.push({ matchId: x.matchId, sa: x.sa, sb: x.sb, forfait: x.forfait || "", le: x.le || 0, statut: x.statut || "" }); });
+        ls.forEach((d) => { const x = d.data(); const o = { matchId: x.matchId, sa: x.sa, sb: x.sb, forfait: x.forfait || "", le: x.le || 0, statut: x.statut || "" }; if (x.chrono) o.chrono = x.chrono; live.push(o); });
       }
       res.json({ ok: true, page: p, live }); return;
     }

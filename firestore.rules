@@ -621,8 +621,9 @@ service cloud.firestore {
       allow update: if (staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId
                           && request.resource.data.eventId == resource.data.eventId)
         || (resource.data.statut != 'termine'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sa','sb','statut','clotureLe','majLe','stats'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sa','sb','statut','clotureLe','majLe','stats','chrono'])
             && (!('stats' in request.resource.data) || (request.resource.data.stats is map && request.resource.data.stats.size() <= 2))
+            && (!('chrono' in request.resource.data) || (request.resource.data.chrono is map && request.resource.data.chrono.keys().hasOnly(['total','reste','depuis'])))
             && request.resource.data.sa is int && request.resource.data.sb is int
             && request.resource.data.sa >= 0 && request.resource.data.sa <= 250
             && request.resource.data.sb >= 0 && request.resource.data.sb <= 250
@@ -638,8 +639,9 @@ service cloud.firestore {
     // Pendant le match, la table de marque publie aussi le score en cours avec
     // statut:'encours' : la règle exige alors trn_matchs/{code} en cours, même score.
     match /trn_live/{id} {
-      function liveCles(lid, d) { return d.keys().hasOnly(['clubId','eventId','matchId','sa','sb','forfait','code','le','stats','statut'])
+      function liveCles(lid, d) { return d.keys().hasOnly(['clubId','eventId','matchId','sa','sb','forfait','code','le','stats','statut','chrono'])
         && (!('statut' in d) || d.statut == 'encours')
+        && (!('chrono' in d) || (d.chrono is map && d.chrono.keys().hasOnly(['total','reste','depuis'])))
         && (!('stats' in d) || (d.stats is map && d.stats.size() <= 2))
         && d.clubId is string && d.eventId is string && d.matchId is string
         && lid == d.clubId + '__' + d.eventId + '__' + d.matchId.replace('/', '_')

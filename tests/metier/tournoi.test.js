@@ -166,3 +166,84 @@ describe("Équipe absente : forfait général", () => {
     assert.deepEqual(ap.res, {});
   });
 });
+
+describe("Réglages de génération (1.57.0)", () => {
+  const mn = (h) => c.trnMin(h);
+  it("horaire et terrains par catégorie", () => {
+    const k = cfg([...eq(4, "U9"), ...eq(4, "U11")], { terrains: 4, cats: {
+      U9: { nbPoules: 1, duree: 10, terrains: [1, 2] },
+      U11: { nbPoules: 1, duree: 10, debut: "10:00", terrains: [3, 4] } } });
+    const g = J(c.trnGenerer(k));
+    for (const m of g.matchs) {
+      if (m.cat === "U9") assert.ok([1, 2].includes(m.terrain), "U9 sur T1-2");
+      if (m.cat === "U11") { assert.ok([3, 4].includes(m.terrain), "U11 sur T3-4"); assert.ok(mn(m.debut) >= mn("10:00")); }
+    }
+  });
+  it("fin propre à une catégorie : matchs hors délai signalés", () => {
+    const g = J(c.trnGenerer(cfg(eq(6, "U9"), { terrains: 1, cats: { U9: { nbPoules: 1, duree: 20, fin: "10:00" } } })));
+    assert.ok(g.hors > 0);
+  });
+  it("repos minimum en minutes entre deux matchs d'une équipe", () => {
+    const g = J(c.trnGenerer(cfg(eq(4), { terrains: 2, battement: 0, reposMin: 30, cats: { "U13 M": { nbPoules: 1, duree: 10 } } })));
+    const parEq = {};
+    for (const m of g.matchs) for (const q of [m.a, m.b]) (parEq[q] = parEq[q] || []).push(m);
+    for (const l of Object.values(parEq)) {
+      l.sort((x, y) => mn(x.debut) - mn(y.debut));
+      for (let i = 1; i < l.length; i++) assert.ok(mn(l[i].debut) - mn(l[i - 1].fin) >= 30);
+    }
+    assert.equal(c.trnCfg({ trn: { reposMin: "" } }).reposMin, null);
+  });
+  it("les équipes choisies jouent le premier match", () => {
+    const e = eq(6), k = cfg(e, { terrains: 1, premiers: [e[4].id, e[5].id], cats: { "U13 M": { nbPoules: 1, duree: 10 } } });
+    const g = J(c.trnGenerer(k)), m0 = g.matchs[0];
+    assert.ok([m0.a, m0.b].includes(e[4].id) || [m0.a, m0.b].includes(e[5].id));
+  });
+  it("toutes les places : 2 poules de 4 + demis → matchs pour la 5e et la 7e place, avant la finale", () => {
+    const r = J(c.trnMatchsCat("U13 M", eq(8), { nbPoules: 2, suite: "demis", petiteFinale: true, duree: 20, toutes: true }));
+    const f = r.matchs.filter((m) => m.phase === "finale").map((m) => m.label);
+    assert.deepEqual(f, ["Match pour la 5e place", "Match pour la 7e place", "Demi-finale 1", "Demi-finale 2", "Petite finale", "Finale"]);
+    const r1 = J(c.trnMatchsCat("U9", eq(7, "U9"), { nbPoules: 1, suite: "finale", petiteFinale: true, duree: 10, toutes: true }));
+    assert.deepEqual(r1.matchs.filter((m) => m.phase === "finale").map((m) => m.label), ["Match pour la 5e place", "Petite finale", "Finale"]);
+    const sans = J(c.trnMatchsCat("U13 M", eq(8), { nbPoules: 2, suite: "aucune", duree: 20, toutes: true }));
+    assert.equal(sans.matchs.filter((m) => m.phase === "finale").length, 0);
+  });
+  it("le planning complet reste jouable avec toutes les places", () => {
+    const g = J(c.trnGenerer(cfg(eq(8), { terrains: 2, cats: { "U13 M": { nbPoules: 2, suite: "demis", duree: 12, toutes: true } } })));
+    const fin = g.matchs.find((m) => m.label === "Finale"), cl = g.matchs.filter((m) => /place/.test(m.label));
+    assert.equal(cl.length, 2);
+    assert.ok(cl.every((m) => mn(m.debut) >= Math.max(...g.matchs.filter((x) => x.phase === "poule").map((x) => mn(x.fin)))));
+    assert.ok(fin);
+  });
+});
+
+describe("Points et départage", () => {
+  const c3 = charger(["js/14e-tournoi.js", "js/14f-tournoi-jourj.js"]);
+  const m = (id, a, b) => ({ id, cat: "U13", phase: "poule", poule: "A", a, b });
+  const fin = (sa, sb, o = {}) => Object.assign({ sa, sb, statut: "termine" }, o);
+  it("points réglables (victoire 3, défaite 0)", () => {
+    const l = J(c3.trnClassement(["x", "y"], [m("1", "x", "y")], { 1: fin(30, 20) }, { v: 3, n: 1, d: 0, f: 0 }));
+    assert.deepEqual(l.map((s) => [s.id, s.pts]), [["x", 3], ["y", 0]]);
+  });
+  it("égalité de points : écart général d'abord ou match entre elles d'abord", () => {
+    // x bat y de 1 ; y écrase z, z bat x de 2 → x, y, z à 1 victoire chacun.
+    const ms = [m("1", "x", "y"), m("2", "y", "z"), m("3", "z", "x")];
+    const res = { 1: fin(31, 30), 2: fin(60, 20), 3: fin(32, 30) };
+    const ecart = J(c3.trnClassement(["x", "y", "z"], ms, res, { dep: "ecart" })).map((s) => s.id);
+    assert.equal(ecart[0], "y");
+    const def = J(c3.trnClassement(["x", "y", "z"], ms, res)).map((s) => s.id);
+    assert.equal(def.length, 3);
+    assert.equal(c3.trnPointsNet({ v: "4", dep: "ecart" }).v, 4);
+    assert.equal(c3.trnPointsNet({}).dep, "direct");
+  });
+});
+
+describe("Chrono de la table de marque", () => {
+  const c4 = charger(["js/14e-tournoi.js", "js/14f-tournoi-jourj.js"]);
+  it("temps restant : arrêté, en marche, jamais négatif", () => {
+    assert.equal(c4.trnChronoReste({ total: 600, reste: 420, depuis: null }, 5000), 420);
+    assert.equal(c4.trnChronoReste({ total: 600, reste: 420, depuis: 1000 }, 21000), 400);
+    assert.equal(c4.trnChronoReste({ total: 600, reste: 10, depuis: 1 }, 60000), 0);
+    assert.equal(c4.trnChronoTxt(425.2), "07:06");
+    assert.deepEqual(J(c4.trnChronoNet({ total: 600 })), { total: 600, reste: 600, depuis: null });
+  });
+});

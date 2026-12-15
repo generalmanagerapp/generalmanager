@@ -30,27 +30,39 @@ function trnLiveEcrire(x,sa,sb,extra){
 function trnLiveEncours(x,sa,sb,code){
   if(!window.fbSetDoc||!x||!x.matchId) return Promise.resolve();
   var d={clubId:String(x.clubId),eventId:String(x.eventId),matchId:String(x.matchId),sa:sa,sb:sb,code:String(code),statut:"encours",le:Date.now()};
+  if(x.chrono&&typeof x.chrono==="object") d.chrono=trnChronoNet(x.chrono);
   return window.fbSetDoc(window.fbDoc(window.fbDb,"trn_live",trnLiveId(x.clubId,x.eventId,x.matchId)),d).catch(function(){});
 }
 function trnLiveRetirer(x){
   if(!window.fbDeleteDoc||!x||!x.matchId) return Promise.resolve();
   return window.fbDeleteDoc(window.fbDoc(window.fbDb,"trn_live",trnLiveId(x.clubId,x.eventId,x.matchId))).catch(function(){});
 }
+// Chrono du match (table de marque) : {total, reste (secondes au dernier arrêt), depuis (ms du départ, ou null)}.
+// Publié dans trn_live.chrono : le grand écran l'affiche à côté du score. (Calcul recopié dans tournoi/index.html.)
+function trnChronoNet(c){ c=c||{}; var t=Math.max(60,Math.min(7200,Math.round(Number(c.total)||600))); return {total:t,reste:Math.max(0,Math.min(t,Math.round(Number(c.reste!=null?c.reste:t)))),depuis:c.depuis?Math.round(Number(c.depuis)):null}; }
+function trnChronoReste(c,maintenant){ if(!c) return null; var r=Number(c.reste)||0; if(c.depuis) r-=((maintenant||Date.now())-Number(c.depuis))/1000; return Math.max(0,r); }
+function trnChronoTxt(sec){ sec=Math.ceil(Math.max(0,sec)); return ("0"+Math.floor(sec/60)).slice(-2)+":"+("0"+(sec%60)).slice(-2); }
 function trnCodeNet(s){ return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6); }
-// Classement FIBA : victoire 2 pts, défaite 1 pt, forfait 0 pt. À égalité de points :
-// d'abord les matchs entre équipes à égalité (points, puis écart, puis points marqués),
-// ensuite l'écart général, puis les points marqués.
-function trnClassement(ids,matchs,res){
+// Classement des poules. Points réglables par tournoi (e.trn.points, publiés dans trn_pages.points) ;
+// par défaut FIBA : victoire 2, défaite 1, forfait 0 (égalité au score = « nul », 1). Départage :
+// « direct » (défaut) = d'abord les matchs entre équipes à égalité (points, écart, points marqués),
+// puis l'écart général ; « ecart » = d'abord l'écart général, puis les points marqués, puis les
+// matchs entre elles. TRN_REGLE = règle du tournoi en cours d'affichage (posée avant le calcul).
+// (Recopié dans tournoi/index.html.)
+var TRN_REGLE=null;
+function trnClassement(ids,matchs,res,regle){
+  var R=Object.assign({v:2,n:1,d:1,f:0,dep:"direct"},regle||TRN_REGLE||{});
   var st={}, joues=[];
   ids.forEach(function(id){ st[id]={id:id,j:0,g:0,p:0,pts:0,pour:0,contre:0}; });
-  function compter(t,x,pour,contre,gagne,forfait){ x.j++; x.pour+=pour; x.contre+=contre; if(gagne){ x.g++; x.pts+=2; } else { x.p++; x.pts+=forfait?0:1; } }
+  function pts(pour,contre,forfait){ return forfait?R.f:pour>contre?R.v:pour===contre?R.n:R.d; }
+  function compter(x,pour,contre,forfait){ x.j++; x.pour+=pour; x.contre+=contre; if(pour>contre) x.g++; else if(pour<contre) x.p++; x.pts+=pts(pour,contre,forfait); }
   matchs.forEach(function(m){
     var r=res&&res[m.id]; if(!r||r.statut!=="termine") return;
     var a=m.a, b=m.b; if(!st[a]||!st[b]) return;
     var sa=Number(r.sa)||0, sb=Number(r.sb)||0;
     joues.push({a:a,b:b,sa:sa,sb:sb,f:r.forfait||""});
-    compter(st,st[a],sa,sb,sa>sb,r.forfait==="a");
-    compter(st,st[b],sb,sa,sb>sa,r.forfait==="b");
+    compter(st[a],sa,sb,r.forfait==="a");
+    compter(st[b],sb,sa,r.forfait==="b");
   });
   var l=ids.map(function(id){ var x=st[id]; x.diff=x.pour-x.contre; return x; });
   function mini(groupe){
@@ -58,7 +70,7 @@ function trnClassement(ids,matchs,res){
     joues.forEach(function(j){
       if(!g[j.a]||!g[j.b]) return;
       g[j.a].pour+=j.sa; g[j.b].pour+=j.sb; g[j.a].diff+=j.sa-j.sb; g[j.b].diff+=j.sb-j.sa;
-      if(j.sa>j.sb){ g[j.a].pts+=2; g[j.b].pts+=(j.f==="b"?0:1); } else { g[j.b].pts+=2; g[j.a].pts+=(j.f==="a"?0:1); }
+      g[j.a].pts+=pts(j.sa,j.sb,j.f==="a"); g[j.b].pts+=pts(j.sb,j.sa,j.f==="b");
     });
     return g;
   }
@@ -69,7 +81,9 @@ function trnClassement(ids,matchs,res){
     var gr=l.slice(i,k);
     if(gr.length>1){
       var m=mini(gr);
-      gr.sort(function(x,y){ var a=m[x.id], b=m[y.id]; return b.pts-a.pts||b.diff-a.diff||b.pour-a.pour||y.diff-x.diff||y.pour-x.pour; });
+      gr.sort(function(x,y){ var a=m[x.id], b=m[y.id];
+        return R.dep==="ecart"?(y.diff-x.diff||y.pour-x.pour||b.pts-a.pts||b.diff-a.diff||b.pour-a.pour)
+          :(b.pts-a.pts||b.diff-a.diff||b.pour-a.pour||y.diff-x.diff||y.pour-x.pour); });
     }
     out=out.concat(gr); i=k;
   }
@@ -158,7 +172,7 @@ function trnPreparerCodes(eid,resolus){
     var ops=[];
     c.matchs.forEach(function(m){
       var info={cat:m.cat,label:m.label,terrain:m.terrain,debut:m.debut,nomA:trnNomMatch(c,m,"a",resolus).slice(0,60),nomB:trnNomMatch(c,m,"b",resolus).slice(0,60),
-        joueursA:trnJoueursMatch(c,m,"a",resolus),joueursB:trnJoueursMatch(c,m,"b",resolus),fautesMax:trnConfCat(c,m.cat).fautes};
+        joueursA:trnJoueursMatch(c,m,"a",resolus),joueursB:trnJoueursMatch(c,m,"b",resolus),fautesMax:trnConfCat(c,m.cat).fautes,duree:m.duree||trnConfCat(c,m.cat).duree};
       var x=parMatch[m.id];
       if(!x){ var code=trnCodeMatch(); ops.push(["set",code,Object.assign({clubId:window.CURRENT_CLUB_ID,eventId:String(eid),matchId:m.id,sa:0,sb:0,statut:"prevu",creeLe:Date.now()},info)]); }
       else if(Object.keys(info).some(function(k){ return JSON.stringify(x[k]==null?null:x[k])!==JSON.stringify(info[k]); })) ops.push(["update",x._code,info]);
@@ -201,6 +215,7 @@ function trnJourJ(zone,eid,refaire){
   var verrouille=false;
   function rendre(){
     var e2=getEvents().find(function(x){ return x.id===eid; })||e, cc=trnCfg(e2), abs=trnAbsentes(e2);
+    TRN_REGLE=cc.points||null;
     var ap=trnAppliquerAbsentes(cc.matchs,(e2.trn&&e2.trn.poules)||{},res(),abs), r=ap.res, resolus=ap.resolus;
     var commence=codes.some(function(x){ return x.statut!=="prevu"; });
     bAppel.style.display=commence?"none":""; bAbs.style.display=commence?"":"none";
@@ -440,6 +455,8 @@ function showMarque(code){
     var stats={a:Object.assign({},(m.stats&&m.stats.a)||{}),b:Object.assign({},(m.stats&&m.stats.b)||{})};
     var J={a:(m.joueursA||[]).filter(function(j){ return j.n; }),b:(m.joueursB||[]).filter(function(j){ return j.n; })};
     var attente=null, hist=[], FMAX=(m.fautesMax==null)?5:Number(m.fautesMax)||0; // 0 = pas d'exclusion
+    var tic=null, sonne=false;
+    m.chrono=m.chrono?trnChronoNet(m.chrono):trnChronoNet({total:(Number(m.duree)||10)*60});
     envoye=JSON.stringify([sa,sb,stats]);
     function st(c,n){ return stats[c][n]||(stats[c][n]={p:0,f:0}); }
     function appliquer(c,act,n){
@@ -457,8 +474,13 @@ function showMarque(code){
     }
     function rendre(){
       var fini=m.statut==="termine";
+      var marche=!!m.chrono.depuis;
       el.innerHTML='<div style="max-width:720px;margin:0 auto;padding:18px 16px 40px">'+
         '<div style="font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mut);text-align:center">'+authEsc((m.debut||"")+" · Terrain "+(m.terrain||"")+" · "+(m.cat||"")+" · "+(m.label||""))+'</div>'+
+        (fini?'':'<div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--bdr)">'+
+          '<div id="mq-chrono" style="flex:1;font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--txt);text-align:center">'+trnChronoTxt(trnChronoReste(m.chrono))+'</div>'+
+          '<button id="mq-chr-go" style="padding:14px 16px;border-radius:12px;border:none;background:'+(marche?"#E8670A":"var(--dkg)")+';color:#fff;font-size:15px;font-weight:900;cursor:pointer">'+(marche?"⏸ Pause":"▶ Démarrer")+'</button>'+
+          '<button id="mq-chr-raz" aria-label="Remettre le chrono au début" style="padding:14px 12px;border-radius:12px;border:none;background:var(--bdr);color:var(--txt);font-size:15px;font-weight:900;cursor:pointer">↺</button></div>')+
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">'+cote("a",m.nomA,sa,fini)+cote("b",m.nomB,sb,fini)+'</div>'+
         (fini?'':'<button id="mq-undo" style="width:100%;margin-top:10px;padding:12px;border-radius:14px;border:none;background:var(--bdr);color:var(--txt);font-size:14px;font-weight:800;cursor:pointer"'+(hist.length?'':' disabled')+'>↩ Annuler la dernière action</button>')+
         '<div id="mq-etat" style="text-align:center;font-size:12px;color:var(--mut);margin-top:10px">'+(fini?"":"Score enregistré au fur et à mesure.")+'</div>'+
@@ -474,8 +496,14 @@ function showMarque(code){
       });
       el.querySelectorAll("[data-num]").forEach(function(b){ b.addEventListener("click",function(){ if(attente) appliquer(attente.c,attente.act,b.dataset.num); }); });
       var u=document.getElementById("mq-undo"); if(u) u.addEventListener("click",annuler);
+      var cg=document.getElementById("mq-chr-go"); if(cg) cg.addEventListener("click",chronoBascule);
+      var cr=document.getElementById("mq-chr-raz"); if(cr) cr.addEventListener("click",function(){
+        askConfirm("Remettre le chrono à "+trnChronoTxt(m.chrono.total)+" ?",{confirmText:"Remettre"}).then(function(ok){ if(!ok) return; m.chrono={total:m.chrono.total,reste:m.chrono.total,depuis:null}; sonne=false; rendre(); chronoEnvoyer(); });
+      });
+      clearInterval(tic);
+      if(!fini) tic=setInterval(chronoTic,250);
       var cl=document.getElementById("mq-clore"); if(cl) cl.addEventListener("click",clore);
-      document.getElementById("mq-autre").addEventListener("click",function(){ saisieCode(""); });
+      document.getElementById("mq-autre").addEventListener("click",function(){ clearInterval(tic); saisieCode(""); });
     }
     function cote(c,nom,v,fini){
       var btn=function(act,txt,fond,fg){ var on=attente&&attente.c===c&&attente.act===act;
@@ -497,6 +525,24 @@ function showMarque(code){
         (fini?'':'<div style="display:flex;gap:6px;margin-top:8px">'+btn("1","+1","var(--ltg)")+btn("2","+2","var(--dkg)")+btn("3","+3","var(--dkg)")+'</div><div style="display:flex;margin-top:6px">'+btn("f","Faute","var(--bdr)","var(--txt)")+'</div>'+choix)+
         liste+'</div>';
     }
+    function chronoTic(){
+      var x=document.getElementById("mq-chrono"); if(!x){ clearInterval(tic); return; }
+      var r=trnChronoReste(m.chrono); x.textContent=trnChronoTxt(r); x.style.color=r<=0?"var(--red)":r<=60?"#E8670A":"var(--txt)";
+      if(r<=0&&m.chrono.depuis){ m.chrono={total:m.chrono.total,reste:0,depuis:null}; rendre(); chronoEnvoyer(); if(!sonne){ sonne=true; trnBuzzer(); } }
+    }
+    function chronoBascule(){
+      var c=m.chrono;
+      if(c.depuis) m.chrono={total:c.total,reste:Math.round(trnChronoReste(c)),depuis:null};
+      else { if(c.reste<=0) return; m.chrono={total:c.total,reste:c.reste,depuis:Date.now()}; sonne=false; }
+      rendre(); chronoEnvoyer();
+    }
+    // Le chrono part tout de suite (le grand écran le suit) : match en cours + direct.
+    function chronoEnvoyer(){
+      var ch=trnChronoNet(m.chrono);
+      window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_matchs",k),{sa:sa,sb:sb,statut:"encours",chrono:ch,majLe:Date.now()}).then(function(){
+        m.statut="encours"; trnLiveEncours(m,sa,sb,k);
+      }).catch(function(){ var x=document.getElementById("mq-etat"); if(x){ x.style.color="var(--red)"; x.textContent="Pas de connexion : le chrono tourne ici, l'écran du gymnase sera mis à jour au prochain envoi."; } });
+    }
     function envoyer(){
       clearTimeout(envoi);
       envoi=setTimeout(function(){
@@ -513,7 +559,7 @@ function showMarque(code){
         if(trnCodeNet(v)!==k) return askAlert("Ce n'est pas le code de ce match. Le match n'est pas clôturé.");
         clearTimeout(envoi);
         window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_matchs",k),{sa:sa,sb:sb,stats:stats,statut:"termine",clotureLe:Date.now(),majLe:Date.now()}).then(function(){
-          m.statut="termine"; m.stats=stats; rendre(); showToast("Match clôturé");
+          clearInterval(tic); m.statut="termine"; m.stats=stats; rendre(); showToast("Match clôturé");
           trnLiveEcrire(m,sa,sb,{code:k,stats:stats});
         }).catch(function(){ askAlert("Clôture impossible : vérifiez la connexion et réessayez."); });
       });
@@ -522,6 +568,17 @@ function showMarque(code){
   }
   var k=trnCodeNet(code);
   if(k.length===6) ouvrir(k); else saisieCode("");
+}
+
+// Fin du temps à la table de marque : bip (3 sons) + vibration.
+function trnBuzzer(){
+  try{ if(navigator.vibrate) navigator.vibrate([600,200,600]); }catch(e){}
+  try{
+    var A=window.AudioContext||window.webkitAudioContext; if(!A) return;
+    var ctx=new A(), t=ctx.currentTime;
+    [0,0.45,0.9].forEach(function(d){ var o=ctx.createOscillator(), g=ctx.createGain(); o.type="square"; o.frequency.value=880; g.gain.value=0.25; o.connect(g); g.connect(ctx.destination); o.start(t+d); o.stop(t+d+0.35); });
+    setTimeout(function(){ try{ ctx.close(); }catch(e){} },2000);
+  }catch(e){}
 }
 
 // ── Inscription d'une équipe par le lien public ────────────────────────

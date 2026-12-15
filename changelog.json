@@ -1,5 +1,62 @@
 [
  {
+  "v": "1797359761",
+  "semver": "1.57.0",
+  "titre": "Tournoi : plus de réglages, chrono et noms d'équipes",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Tournoi › Journée et format : chaque catégorie peut avoir son horaire et ses terrains (ex. U9 de 12 h à 13 h 30 sur les terrains 1 et 2)."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Repos minimum d'une équipe entre deux matchs, en minutes."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "« Toutes les places » : chaque équipe joue un match de classement (5e, 7e place…), avant la finale."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Classement des poules : points de la victoire, de l'égalité, de la défaite et du forfait, et départage au choix (matchs entre elles ou écart)."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Planning : « Qui joue en premier ? » choisit les équipes qui ouvrent la journée, puis regénère le planning."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Équipes : bouton « Renommer ». La page du tournoi et les codes de table suivent."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "benevole"
+    ],
+    "texte": "Table de marque : un chrono (démarrer, pause, remise à zéro, sonnerie à la fin), affiché à côté du score sur le grand écran du gymnase."
+   }
+  ]
+ },
+ {
   "v": "1797357522",
   "semver": "1.56.3",
   "titre": "Calendrier : glisser pour changer de mois",
