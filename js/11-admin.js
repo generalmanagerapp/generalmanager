@@ -671,7 +671,7 @@ function openAccesCoach(){
   closeBtn.addEventListener("click",function(e){e.stopPropagation();modal.remove();});
   hdr.appendChild(title);hdr.appendChild(closeBtn);
   var note=document.createElement("div");
-  note.style.cssText="font-size:11px;color:var(--mut);background:#e8edf5;border-radius:var(--rx);padding:10px 12px;margin-bottom:12px;line-height:1.4";
+  note.style.cssText="font-size:11px;color:var(--mut);background:var(--bg);border-radius:var(--rx);padding:10px 12px;margin-bottom:12px;line-height:1.4";
   note.textContent="La personne concernée doit se déconnecter puis se reconnecter pour que le changement de rôle prenne effet.";
   var searchWrap=document.createElement("div");
   searchWrap.style.cssText="margin-bottom:12px";

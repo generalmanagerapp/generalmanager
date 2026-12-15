@@ -1,5 +1,21 @@
 [
  {
+  "v": "1797375804",
+  "semver": "1.66.1",
+  "titre": "Lisibilité de tous les thèmes",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Vérification complète des 7 thèmes en clair et en sombre : boutons, liens, badges et bandeaux qui se confondaient avec leur fond sont maintenant lisibles partout (mode sombre, Bento Glass, Feuille de match, Carnet illustré)."
+   }
+  ]
+ },
+ {
   "v": "1797373923",
   "semver": "1.66.0",
   "titre": "Barre de navigation à droite, à gauche ou en bas",

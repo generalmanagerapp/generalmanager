@@ -1187,3 +1187,24 @@ html[data-visual-theme="bento"] .rail-pos,html[data-visual-theme="carnet"] .rail
    Couvre les styles écrits dans le code (style="background:var(--dkg)…") et les classes du CSS. */
 [data-theme="dark"][data-visual-theme="epure"] [style*="background:var(--dkg)"]:not([style*="color:var(--dkg)"]),[data-theme="dark"][data-visual-theme="epure"] [style*="background: var(--dkg)"]:not([style*="color: var(--dkg)"]),[data-theme="dark"][data-visual-theme="epure"] .aplay,[data-theme="dark"][data-visual-theme="epure"] .cat-filter.on,[data-theme="dark"][data-visual-theme="epure"] .player-avatar,[data-theme="dark"][data-visual-theme="epure"] .doc-icon,[data-theme="dark"][data-visual-theme="epure"] .gm-vide-b,[data-theme="dark"][data-visual-theme="epure"] .msg-out,[data-theme="dark"][data-visual-theme="epure"] .member-avatar,[data-theme="dark"][data-visual-theme="epure"] .dk-cta-main,[data-theme="dark"][data-visual-theme="epure"] .dk-btn,[data-theme="dark"][data-visual-theme="epure"] .ms-hdr,[data-theme="dark"][data-visual-theme="epure"] .ms-btn.plein,[data-theme="dark"][data-visual-theme="epure"] .ms-j.sel,[data-theme="dark"][data-visual-theme="epure"] .sl-top,[data-theme="dark"][data-visual-theme="epure"] .rech-chip.on,[data-theme="dark"][data-visual-theme="epure"] #gm-visite .gv-suiv,[data-theme="dark"][data-visual-theme="epure"] .comp-btn,[data-theme="dark"][data-visual-theme="epure"] .comp-rang,[data-theme="dark"][data-visual-theme="epure"] .comp-ph.on,[data-theme="dark"][data-visual-theme="epure"] .pap-tab.on,[data-theme="dark"][data-visual-theme="epure"] .pap-btn,[data-theme="dark"][data-visual-theme="epure"] .pap-pill.on{color:#111!important}
 [data-theme="dark"][data-visual-theme="epure"] [style*="background:var(--dkg)"] *:not(input):not(select),[data-theme="dark"][data-visual-theme="epure"] [style*="background: var(--dkg)"] *:not(input):not(select){color:inherit}
+/* Mode sombre, tous thèmes : un texte écrit avec la couleur du club (style="color:var(--dkg)", boutons « soft », liens)
+   devient une version éclaircie de la même teinte. Sinon un marine ou un vert foncé disparaît sur le fond noir. */
+[data-theme="dark"] [style*="color:var(--dkg)"]:not([style*="background:var(--dkg)"]):not([style*="background: var(--dkg)"]),
+[data-theme="dark"] [style*="color: var(--dkg)"]:not([style*="background:var(--dkg)"]):not([style*="background: var(--dkg)"]){color:color-mix(in srgb,var(--dkg) 45%,#fff)!important}
+[data-theme="dark"] .dk-rv-j,[data-theme="dark"] .dk-lien,[data-theme="dark"] .push-ios-hint,[data-theme="dark"] .ms-btn:not(.plein),[data-theme="dark"] .rech-tel,[data-theme="dark"] .comp-btn.comp-btn-doux{color:color-mix(in srgb,var(--dkg) 45%,#fff)!important}
+[data-theme="dark"][data-visual-theme="epure"] .comp-btn.comp-btn-lien{color:var(--mut)!important}
+/* Rouge des boutons « Annuler / Retirer » : plus clair sur fond sombre (mode sombre et Bento Glass). */
+html[data-theme="dark"],html[data-visual-theme="bento"]{--red:#FF7B6B}
+/* Bento Glass et Carnet sombre : l'accent (--ltg) est clair, le texte posé dessus passe en foncé. */
+[data-visual-theme="bento"] [style*="background:var(--ltg)"],[data-visual-theme="bento"] [style*="background: var(--ltg)"],
+[data-visual-theme="carnet"] [style*="background:var(--ltg)"],[data-visual-theme="carnet"] [style*="background: var(--ltg)"]{color:#14141f!important}
+/* Bento Glass (toujours sombre) : même éclaircissement du texte à la couleur du club qu'en mode sombre. */
+[data-visual-theme="bento"] [style*="color:var(--dkg)"]:not([style*="background:var(--dkg)"]):not([style*="background: var(--dkg)"]),
+[data-visual-theme="bento"] [style*="color: var(--dkg)"]:not([style*="background:var(--dkg)"]):not([style*="background: var(--dkg)"]){color:color-mix(in srgb,var(--dkg) 45%,#fff)!important}
+/* Feuille de match en clair : --bdr est l'encre (traits foncés). Un bouton ou une pastille posé sur « background:var(--bdr) »
+   devenait encre sur encre : fond teinté léger à la place. */
+html[data-visual-theme="feuille"]:not([data-theme="dark"]) button[style*="background:var(--bdr)"],html[data-visual-theme="feuille"]:not([data-theme="dark"]) button[style*="background: var(--bdr)"],
+html[data-visual-theme="feuille"]:not([data-theme="dark"]) span[style*="background:var(--bdr)"],html[data-visual-theme="feuille"]:not([data-theme="dark"]) span[style*="background: var(--bdr)"],
+html[data-visual-theme="feuille"]:not([data-theme="dark"]) a[style*="background:var(--bdr)"]{background:color-mix(in srgb,var(--bdr) 10%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bdr) 35%,transparent)}
+/* Carnet illustré en clair : l'accent pastel (--ltg) écrit sur blanc est trop pâle, version plus soutenue. */
+html[data-visual-theme="carnet"]:not([data-theme="dark"]) [style*="color:var(--ltg)"],html[data-visual-theme="carnet"]:not([data-theme="dark"]) [style*="color: var(--ltg)"]{color:color-mix(in srgb,var(--ltg) 50%,#000)!important}
