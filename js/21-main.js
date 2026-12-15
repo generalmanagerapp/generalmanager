@@ -49,6 +49,14 @@ function buildVisualThemePicker(){
   });
 }
 
+// Place du rail (Bento Glass, Carnet illustré) : droite (défaut), gauche ou bas. Par appareil.
+function setRailPos(p){
+  if(["droite","gauche","bas"].indexOf(p)<0) p="droite";
+  if(p==="droite") document.documentElement.removeAttribute("data-rail"); else document.documentElement.setAttribute("data-rail",p);
+  try{ localStorage.setItem("gm_rail_pos",p); }catch(e){}
+  document.querySelectorAll("#rail-pos button").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-rail")===p); });
+}
+(function(){ var p="droite"; try{ p=localStorage.getItem("gm_rail_pos")||"droite"; }catch(e){} setRailPos(p); }());
 // ═══ Barre de navigation en rail (Bento Glass, Carnet illustré) : ═
 // appui long dessus pour l'élargir/réduire (icônes seules <-> icônes + libellés)
 function toggleBnavExpanded(){
@@ -70,7 +78,7 @@ function toggleBnavExpanded(){
   var pressTimer=null, longPressed=false, sx=0, sy=0;
   function isRailTheme(){
     var vt=document.documentElement.getAttribute("data-visual-theme");
-    return vt==="bento"||vt==="carnet";
+    return (vt==="bento"||vt==="carnet")&&document.documentElement.getAttribute("data-rail")!=="bas";
   }
   function down(e){
     if(!isRailTheme()) return;
@@ -163,9 +171,9 @@ setTimeout(function(){
 },9000);
 
 // ═══ DETECTION NOUVELLE VERSION ═══════════════════════════════════
-var APP_VERSION="1797372559";
+var APP_VERSION="1797373923";
 // Numéro lisible (versionnage sémantique MAJEUR.MINEUR.CORRECTIF), affiché à l'écran ; APP_VERSION reste le jeton technique de mise à jour.
-var APP_SEMVER="1.65.1";
+var APP_SEMVER="1.66.0";
 (function(){ var e=document.getElementById("gm-semver"); if(e) e.textContent=APP_SEMVER; })();
 // Principe : la mise à jour se prépare et s'installe toute seule en arrière-plan, mais le
 // bandeau reste affiché jusqu'à ce que la personne l'ait vu (« Voir le contenu de la mise à

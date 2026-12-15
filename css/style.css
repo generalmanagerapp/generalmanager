@@ -1148,3 +1148,42 @@ html:has(#scr-auth.on #auth-content.auth-salle) .hdr{display:none}
 [data-theme="dark"][data-visual-theme="epure"] .pp-go:not(.pp-clair),[data-theme="dark"][data-visual-theme="epure"] .gm-plus-fab{color:#111}
 [data-theme="dark"][data-visual-theme="feuille"] .pp-go:not(.pp-clair),[data-theme="dark"][data-visual-theme="carnet"] .pp-go:not(.pp-clair){color:#14141f}
 [data-theme="dark"][data-visual-theme="epure"] .gm-plus-fab.ouvert{background:#111;color:#f5f5f5}
+
+/* Rail de navigation déplaçable (Bento Glass, Carnet illustré) : html[data-rail="gauche"|"bas"], droite par défaut.
+   Réglage par appareil (gm_rail_pos, js/21-main.js), sélecteur sous le thème visuel dans Paramètres. */
+html[data-rail="gauche"][data-visual-theme="bento"] .bnav{left:12px;right:auto}
+html[data-rail="gauche"][data-visual-theme="carnet"] .bnav{left:14px;right:auto}
+html[data-rail="gauche"][data-visual-theme="bento"] .main,html[data-rail="gauche"][data-visual-theme="carnet"] .main{padding-right:0;padding-left:64px;transition:padding-left .2s ease}
+html.bnav-expanded[data-rail="gauche"][data-visual-theme="bento"] .main{padding-right:0;padding-left:180px}
+html.bnav-expanded[data-rail="gauche"][data-visual-theme="carnet"] .main{padding-right:0;padding-left:168px}
+html[data-rail="gauche"][data-visual-theme="bento"] .gm-plus-fab,html[data-rail="gauche"][data-visual-theme="carnet"] .gm-plus-fab{right:18px}
+html[data-rail="gauche"][data-visual-theme="bento"] .gm-plus-ov,html[data-rail="gauche"][data-visual-theme="carnet"] .gm-plus-ov{padding-right:18px}
+/* En bas : barre flottante horizontale, icônes + libellés, qui garde le verre (Bento) ou la pilule blanche (Carnet). */
+html[data-rail="bas"][data-visual-theme="bento"] .bnav,html[data-rail="bas"][data-visual-theme="carnet"] .bnav,
+html[data-rail="bas"][data-visual-theme="bento"] .bnav.expanded,html[data-rail="bas"][data-visual-theme="carnet"] .bnav.expanded{
+  flex-direction:row;justify-content:space-around;align-items:center;gap:0;top:auto;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:auto;height:62px;padding:0 6px;border-radius:24px;box-shadow:0 8px 24px var(--shadow)}
+html[data-rail="bas"][data-visual-theme="bento"] .bnav::before,html[data-rail="bas"][data-visual-theme="carnet"] .bnav::before{display:none}
+html[data-rail="bas"][data-visual-theme="bento"] .bni,html[data-rail="bas"][data-visual-theme="carnet"] .bni,
+html[data-rail="bas"][data-visual-theme="bento"] .bnav.expanded .bni,html[data-rail="bas"][data-visual-theme="carnet"] .bnav.expanded .bni{
+  flex-direction:column;justify-content:center;gap:2px;height:auto;padding:6px 2px;font-size:9px;font-weight:700;text-transform:none}
+html[data-rail="bas"][data-visual-theme="bento"] .main,html[data-rail="bas"][data-visual-theme="carnet"] .main,
+html.bnav-expanded[data-rail="bas"][data-visual-theme="bento"] .main,html.bnav-expanded[data-rail="bas"][data-visual-theme="carnet"] .main{padding-right:0;padding-left:0;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+html[data-rail="bas"][data-visual-theme="bento"] .gm-plus-fab,html[data-rail="bas"][data-visual-theme="carnet"] .gm-plus-fab{right:18px;bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+html[data-rail="bas"] body:has(#gm-demo-band) .gm-plus-fab{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
+html[data-rail="bas"][data-visual-theme="bento"] .gm-plus-ov,html[data-rail="bas"][data-visual-theme="carnet"] .gm-plus-ov{padding-right:18px;padding-bottom:calc(156px + env(safe-area-inset-bottom,0px))}
+.rail-pos{display:none;margin-top:12px}
+html[data-visual-theme="bento"] .rail-pos,html[data-visual-theme="carnet"] .rail-pos{display:block}
+.rail-pos-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.rail-pos-btns button{padding:9px 6px;border-radius:12px;border:2px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:12px;font-weight:700;cursor:pointer}
+.rail-pos-btns button.on{border-color:var(--dkg);color:var(--dkg)}
+[data-theme="dark"] .rail-pos-btns button.on{color:var(--txt)}
+/* Bandeau « J-3 avant… » : orange plus foncé en clair (contraste), orange clair en sombre. */
+#portal-countdown,#parent-countdown{color:#A84A06!important}
+[data-theme="dark"] #portal-countdown,[data-theme="dark"] #parent-countdown,[data-visual-theme="bento"] #portal-countdown,[data-visual-theme="bento"] #parent-countdown{color:#FFB070!important}
+/* Éditorial sombre : texte foncé sur les boutons orange. */
+[data-theme="dark"][data-visual-theme="editorial"] .pp-go:not(.pp-clair){color:#14141f}
+
+/* Épuré sombre : la couleur principale est blanche, donc tout bouton plein (fond --dkg, texte blanc) passe en texte noir.
+   Couvre les styles écrits dans le code (style="background:var(--dkg)…") et les classes du CSS. */
+[data-theme="dark"][data-visual-theme="epure"] [style*="background:var(--dkg)"]:not([style*="color:var(--dkg)"]),[data-theme="dark"][data-visual-theme="epure"] [style*="background: var(--dkg)"]:not([style*="color: var(--dkg)"]),[data-theme="dark"][data-visual-theme="epure"] .aplay,[data-theme="dark"][data-visual-theme="epure"] .cat-filter.on,[data-theme="dark"][data-visual-theme="epure"] .player-avatar,[data-theme="dark"][data-visual-theme="epure"] .doc-icon,[data-theme="dark"][data-visual-theme="epure"] .gm-vide-b,[data-theme="dark"][data-visual-theme="epure"] .msg-out,[data-theme="dark"][data-visual-theme="epure"] .member-avatar,[data-theme="dark"][data-visual-theme="epure"] .dk-cta-main,[data-theme="dark"][data-visual-theme="epure"] .dk-btn,[data-theme="dark"][data-visual-theme="epure"] .ms-hdr,[data-theme="dark"][data-visual-theme="epure"] .ms-btn.plein,[data-theme="dark"][data-visual-theme="epure"] .ms-j.sel,[data-theme="dark"][data-visual-theme="epure"] .sl-top,[data-theme="dark"][data-visual-theme="epure"] .rech-chip.on,[data-theme="dark"][data-visual-theme="epure"] #gm-visite .gv-suiv,[data-theme="dark"][data-visual-theme="epure"] .comp-btn,[data-theme="dark"][data-visual-theme="epure"] .comp-rang,[data-theme="dark"][data-visual-theme="epure"] .comp-ph.on,[data-theme="dark"][data-visual-theme="epure"] .pap-tab.on,[data-theme="dark"][data-visual-theme="epure"] .pap-btn,[data-theme="dark"][data-visual-theme="epure"] .pap-pill.on{color:#111!important}
+[data-theme="dark"][data-visual-theme="epure"] [style*="background:var(--dkg)"] *:not(input):not(select),[data-theme="dark"][data-visual-theme="epure"] [style*="background: var(--dkg)"] *:not(input):not(select){color:inherit}

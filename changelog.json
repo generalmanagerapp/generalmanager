@@ -1,5 +1,39 @@
 [
  {
+  "v": "1797373923",
+  "semver": "1.66.0",
+  "titre": "Barre de navigation à droite, à gauche ou en bas",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Thèmes Bento Glass et Carnet illustré : la barre des onglets se place à droite, à gauche ou en bas (Paramètres › Langue & apparence, sous le thème visuel). Réglage propre à chaque appareil."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Bandeau « J-… avant » et boutons du thème Éditorial plus lisibles."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Thème Épuré en mode sombre : tous les boutons pleins (« Répartir dans les équipes », « Joueurs inscrits », « Placer »…) ne sont plus blanc sur blanc."
+   }
+  ]
+ },
+ {
   "v": "1797372559",
   "semver": "1.65.1",
   "titre": "Mode sombre plus lisible",
