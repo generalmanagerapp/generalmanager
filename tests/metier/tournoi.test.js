@@ -68,7 +68,7 @@ describe("Planning", () => {
   };
   it("deux catégories, pause de midi : pas de chevauchement, repos respecté, finales après les poules", () => {
     const conf = { pause: { debut: "12:00", fin: "13:30" }, cats: { "U13 M": { nbPoules: 2, suite: "demis", petiteFinale: true, duree: 20 }, "U11": { nbPoules: 1, suite: "finale", duree: 15 } } };
-    const k = cfg([...eq(8), ...eq(5, "U11")], conf), g = J(c.trnGenerer(k));
+    const k = cfg([...eq(8), ...eq(5, "U11")], Object.assign({ synchro: false }, conf)), g = J(c.trnGenerer(k));
     assert.equal(g.matchs.length, 12 + 4 + 10 + 1);
     const parEquipe = verifier(g, Object.assign({ battement: 5 }, conf));
     for (const [id, l] of Object.entries(parEquipe)) for (let i = 1; i < l.length; i++) {
@@ -267,5 +267,37 @@ describe("Périodes du match", () => {
     assert.deepEqual(p2, { total: 300, reste: 300, depuis: null, per: 2, nb: 2, pause: false });
     assert.equal(c5.trnChronoSuite(p2, m, 3000), null);
     assert.equal(c5.trnChronoLib(pz), "Pause · période 2 ensuite");
+  });
+});
+
+describe("Rotations : tous les terrains en même temps", () => {
+  const mn = (h) => c.trnMin(h);
+  it("4 U9 F + 7 U9 G sur 2 terrains : les deux terrains jouent à chaque rotation, aucune équipe deux fois", () => {
+    const k = cfg([...eq(4, "U9 F"), ...eq(7, "U9 G")], { terrains: 2, debut: "12:30", fin: "16:00", battement: 5,
+      cats: { "U9 F": { nbPoules: 1, duree: 10 }, "U9 G": { nbPoules: 1, duree: 8 } } });
+    const g = J(c.trnGenerer(k));
+    const rot = {};
+    for (const m of g.matchs) (rot[m.debut] = rot[m.debut] || []).push(m);
+    const l = Object.values(rot);
+    assert.equal(l.length, Math.ceil(27 / 2));
+    assert.ok(l.slice(0, -1).every((r) => r.length === 2));
+    for (const r of l) { const eqs = r.flatMap((m) => [m.a, m.b]); assert.equal(new Set(eqs).size, eqs.length); }
+    assert.equal(g.hors, 0);
+  });
+  it("repos réglé en minutes : strictement respecté", () => {
+    const g = J(c.trnGenerer(cfg(eq(5), { terrains: 2, battement: 0, reposMin: 20, cats: { "U13 M": { nbPoules: 1, duree: 10 } } })));
+    const par = {};
+    for (const m of g.matchs) for (const q of [m.a, m.b]) (par[q] = par[q] || []).push(m);
+    for (const x of Object.values(par)) { x.sort((a, b) => mn(a.debut) - mn(b.debut)); for (let i = 1; i < x.length; i++) assert.ok(mn(x[i].debut) - mn(x[i - 1].fin) >= 20); }
+  });
+});
+
+describe("QR code de la table de marque", () => {
+  const c6 = charger(["js/14e-tournoi.js", "js/14f-tournoi-jourj.js"]);
+  it("lit le lien du match, ou un code tapé, et refuse tout autre lien", () => {
+    assert.equal(c6.trnCodeDepuisQr("https://generalmanagerapp.fr/?marque=k7p2xr"), "K7P2XR");
+    assert.equal(c6.trnCodeDepuisQr(" K7P-2XR "), "K7P2XR");
+    assert.equal(c6.trnCodeDepuisQr("https://exemple.fr/abcdef"), "");
+    assert.equal(c6.trnCodeDepuisQr("ABC"), "");
   });
 });

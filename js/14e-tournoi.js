@@ -29,7 +29,7 @@ function trnCfg(e){
     debut:(t.debut&&!(t.debut==="09:00"&&he.debut))?t.debut:(he.debut||"09:00"), fin:(t.fin&&!(t.fin==="18:00"&&he.fin))?t.fin:(he.fin||(he.debut&&trnMin(he.debut)>=trnMin("18:00")?"23:00":"18:00")), pause:t.pause||null,
     battement:t.battement!=null?Math.max(0,parseInt(t.battement,10)||0):5, repos:t.repos!==false,
     reposMin:(t.reposMin!=null&&t.reposMin!=="")?Math.max(0,Math.min(120,parseInt(t.reposMin,10)||0)):null,
-    premiers:(t.premiers||[]).slice(0,60), points:trnPointsNet(t.points),
+    premiers:(t.premiers||[]).slice(0,60), points:trnPointsNet(t.points), synchro:t.synchro!==false,
     plan:t.plan||null, topMarqueurs:!!t.topMarqueurs, typesTerrains:trnTypesTerrains(t.typesTerrains,Math.max(1,Math.min(12,parseInt(t.terrains,10)||2))),
     matchs:t.matchs||[], genereLe:t.genereLe||null, publieLe:t.publieLe||null, modifLe:t.modifLe||null,
     inscr:trnInscrNet(t.inscr)
@@ -185,6 +185,7 @@ function trnDeps(m,tous){
 // en respectant : terrain libre + battement, équipes reposées, matchs précédents finis,
 // pause de midi. Ordre de priorité à égalité : tour de poule, puis catégorie.
 function trnPlanifier(matchs,cfg){
+  if(cfg.synchro!==false) return trnPlanifierRotations(matchs,cfg);
   var deb=trnMin(cfg.debut)||540, fin=trnMin(cfg.fin)||1080, bat=cfg.battement||0;
   var pd=cfg.pause?trnMin(cfg.pause.debut):null, pf=cfg.pause?trnMin(cfg.pause.fin):null;
   var libre=[]; for(var t=0;t<cfg.terrains;t++) libre.push(deb);
@@ -222,6 +223,68 @@ function trnPlanifier(matchs,cfg){
     [m.a,m.b].forEach(function(q){ if(q) pret[q]=best.s+len+bat+trnReposDe(cfg,len); });
     out.push(m);
     reste.splice(reste.indexOf(best.x),1);
+  }
+  out.sort(function(a,b){ return trnMin(a.debut)-trnMin(b.debut)||a.terrain-b.terrain; });
+  var dernier=out.length?Math.max.apply(null,out.map(function(m){ return trnMin(m.fin); })):deb;
+  return {matchs:out,hors:hors,finReelle:trnHeure(dernier)};
+}
+// Planning par rotations (défaut, réglage « synchro ») : tous les terrains démarrent en même temps.
+// À chaque rotation, chaque terrain prend le premier match prêt (équipes reposées, matchs précédents
+// finis, horaire et terrains de sa catégorie) ; la rotation dure le plus long de ses matchs, puis
+// le battement. Un terrain reste vide seulement s'il n'y a aucun match possible (ex. équipes en nombre impair).
+function trnPlanifierRotations(matchs,cfg){
+  var deb=trnMin(cfg.debut)||540, fin=trnMin(cfg.fin)||1080, bat=cfg.battement||0, nT=Math.max(1,cfg.terrains||1);
+  var pd=cfg.pause?trnMin(cfg.pause.debut):null, pf=cfg.pause?trnMin(cfg.pause.fin):null, pause=pd!=null&&pf!=null&&pf>pd;
+  var repos=cfg.reposMin!=null?cfg.reposMin:0, rot=0, derniere={}, suite={};
+  var pret={}, finDe={}, reste=matchs.map(function(m,i){ return {m:m,i:i,deps:trnDeps(m,matchs)}; }), out=[], hors=0;
+  var catC={}; function cc(cat){
+    if(!catC[cat]){ var c=(cfg.cats&&cfg.cats[cat])||{}, d=trnMin(c.debut), f=trnMin(c.fin);
+      var tt=(c.terrains||[]).map(function(x){ return parseInt(x,10)-1; }).filter(function(x){ return x>=0&&x<nT; });
+      catC[cat]={deb:d!=null?Math.max(d,deb):deb,fin:f!=null&&f>(d!=null?d:deb)?f:fin,ter:tt.length?tt:null}; }
+    return catC[cat];
+  }
+  var prem={}; (cfg.premiers||[]).forEach(function(id){ prem[id]=1; });
+  function premier(m){ return [m.a,m.b].some(function(q){ return q&&prem[q]&&pret[q]==null; })?0:1; }
+  function pretDes(x){ return x.deps.every(function(d){ return finDe[d]!=null; }); }
+  function auPlusTot(x){
+    var len=x.m.duree, s0=cc(x.m.cat).deb;
+    x.deps.forEach(function(d){ s0=Math.max(s0,finDe[d]+bat+repos); });
+    [x.m.a,x.m.b].forEach(function(q){ if(q&&pret[q]!=null) s0=Math.max(s0,pret[q]); });
+    return s0;
+  }
+  var T=deb, garde=0;
+  while(reste.length&&garde++<2000){
+    if(pause&&T>=pd&&T<pf) T=pf;
+    var pris=[], occupe={};
+    // Priorité : équipes qui jouent en premier, puis celles qui n'ont pas joué la rotation d'avant,
+    // puis celles qui attendent depuis le plus longtemps, puis l'ordre des tours.
+    var attente=function(m){ return Math.max.apply(null,[m.a,m.b].map(function(q){ return q&&derniere[q]!=null?derniere[q]:-1; })); };
+    var enSuite=function(m){ return Math.max.apply(null,[m.a,m.b].map(function(q){ return q&&derniere[q]===rot-1?(suite[q]||1):0; })); };
+    var ordre=reste.filter(pretDes).map(function(x){ return {x:x,s:auPlusTot(x),pr:premier(x.m),avant:enSuite(x.m),w:attente(x.m)}; })
+      .filter(function(o){ return o.s<=T; }).sort(function(a,b){ return a.pr-b.pr||a.avant-b.avant||a.w-b.w||a.x.i-b.x.i; });
+    for(var t=0;t<nT;t++){
+      for(var k=0;k<ordre.length;k++){
+        var o=ordre[k], m=o.x.m, C=cc(m.cat);
+        if(o.pris||(C.ter&&C.ter.indexOf(t)<0)||(m.a&&occupe[m.a])||(m.b&&occupe[m.b])) continue;
+        o.pris=true; pris.push({x:o.x,t:t}); if(m.a) occupe[m.a]=1; if(m.b) occupe[m.b]=1; break;
+      }
+    }
+    if(!pris.length){
+      var proch=reste.filter(pretDes).map(auPlusTot).filter(function(s){ return s>T; });
+      if(!proch.length) break;
+      T=Math.min.apply(null,proch); continue;
+    }
+    var L=Math.max.apply(null,pris.map(function(p){ return p.x.m.duree; }));
+    if(pause&&T<pf&&T+L>pd){ T=pf; continue; }
+    pris.forEach(function(p){
+      var m=Object.assign({},p.x.m), len=m.duree;
+      m.terrain=p.t+1; m.debut=trnHeure(T); m.fin=trnHeure(T+len); m.hors=T+len>cc(m.cat).fin;
+      if(m.hors) hors++;
+      finDe[m.id]=T+len;
+      [m.a,m.b].forEach(function(q){ if(q) pret[q]=T+len+bat+repos; suite[q]=derniere[q]===rot-1?(suite[q]||1)+1:1; derniere[q]=rot; });
+      out.push(m); reste.splice(reste.indexOf(p.x),1);
+    });
+    T+=L+bat; rot++;
   }
   out.sort(function(a,b){ return trnMin(a.debut)-trnMin(b.debut)||a.terrain-b.terrain; });
   var dernier=out.length?Math.max.apply(null,out.map(function(m){ return trnMin(m.fin); })):deb;
@@ -392,7 +455,9 @@ function trnOuvrir(eid){
     // Repos d'une équipe entre deux matchs : vide = au moins la durée d'un match (ancienne case cochée).
     var rep=inp("number",c.reposMin!=null?c.reposMin:(c.repos?"":0),{min:0,max:120,placeholder:"Durée d'un match"});
     var gR=champ("Repos minimum d'une équipe entre deux matchs (min)",rep); gR.style.maxWidth="360px"; zone.appendChild(gR);
-    var nR=document.createElement("div"); nR.style.cssText="font-size:11.5px;color:var(--mut);margin:-4px 0 10px"; nR.textContent="Vide : au moins la durée d'un match. 0 : pas de repos imposé."; zone.appendChild(nR);
+    var nR=document.createElement("div"); nR.style.cssText="font-size:11.5px;color:var(--mut);margin:-4px 0 10px"; nR.textContent="Vide : une équipe qui vient de jouer passe après les autres, sans laisser de terrain vide. Un nombre : repos imposé (des terrains peuvent rester vides)."; zone.appendChild(nR);
+    // Par défaut, tous les terrains démarrent ensemble (rotations). Case cochée = chaque terrain enchaîne seul.
+    var cbS=coche("Chaque terrain enchaîne ses matchs sans attendre les autres (horaires décalés)",!c.synchro);
     var cbM=coche("Afficher le classement des meilleurs marqueurs (moyenne de points par match) sur la page du tournoi",!!c.topMarqueurs);
     gmSection(zone,"Classement des poules","Points gagnés à chaque match, et ce qui départage deux équipes à égalité de points.");
     var gPts=document.createElement("div"); gPts.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px";
@@ -502,7 +567,7 @@ function trnOuvrir(eid){
       var fraisV=Math.round((parseFloat(String(fraisI.value).replace(",","."))||0)*100)/100;
       if(fraisV<0||fraisV>1000) return askAlert("Les frais d'inscription doivent être entre 0 et 1000 €.");
       var inscrAvant=!!c.inscr.ouvert;
-      var heE=trnHeuresEvent((typeof getEvents==="function"?getEvents():[]).find(function(x){ return x.id===eid; })); trnSauver(eid,{debut:deb.value===heE.debut?"":deb.value,fin:fin.value===heE.fin?"":fin.value,pause:pause,terrains:Math.max(1,Math.min(12,parseInt(ter.value,10)||1)),typesTerrains:types.slice(),battement:Math.max(0,parseInt(bat.value,10)||0),repos:repN==null?true:repN>0,reposMin:repN,points:trnPointsNet({v:pV.value,n:pN.value,d:pD.value,f:pFo.value,dep:selDep.value}),topMarqueurs:cbM.checked,cats:cs,inscr:{ouvert:cbI.checked,cats:catsL,frais:fraisV,info:String(infoI.value||"").trim().slice(0,300)}});
+      var heE=trnHeuresEvent((typeof getEvents==="function"?getEvents():[]).find(function(x){ return x.id===eid; })); trnSauver(eid,{debut:deb.value===heE.debut?"":deb.value,fin:fin.value===heE.fin?"":fin.value,pause:pause,terrains:Math.max(1,Math.min(12,parseInt(ter.value,10)||1)),typesTerrains:types.slice(),battement:Math.max(0,parseInt(bat.value,10)||0),repos:repN==null?true:repN>0,reposMin:repN,synchro:!cbS.checked,points:trnPointsNet({v:pV.value,n:pN.value,d:pD.value,f:pFo.value,dep:selDep.value}),topMarqueurs:cbM.checked,cats:cs,inscr:{ouvert:cbI.checked,cats:catsL,frais:fraisV,info:String(infoI.value||"").trim().slice(0,300)}});
       showToast("Réglages du tournoi enregistrés");
       // Inscriptions ouvertes (ou fermées) : la page publique est mise à jour tout de suite.
       if(cbI.checked||inscrAvant) trnPublier(eid).then(function(){ if(cbI.checked&&!inscrAvant) trnPartager(eid); }).catch(function(err){ askAlert("Page publique non mise à jour ("+((err&&err.code)||"réseau")+")."); });

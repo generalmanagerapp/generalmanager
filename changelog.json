@@ -1,5 +1,27 @@
 [
  {
+  "v": "1797362030",
+  "semver": "1.60.0",
+  "titre": "Tournoi : terrains en même temps et QR codes de la table",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Le planning du tournoi se fait par rotations : tous les terrains commencent en même temps, sans trou. Une équipe qui vient de jouer passe après les autres. Pour que chaque terrain avance à son rythme, cochez la case dans Journée et format. Regénérez le planning pour en profiter."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "benevole"
+    ],
+    "texte": "Codes à imprimer : chaque match a son QR code sous le code. Le bénévole de la table le scanne avec l'appareil photo du téléphone, ou avec le bouton « Scanner le QR code du match » de la table de marque."
+   }
+  ]
+ },
+ {
   "v": "1797360961",
   "semver": "1.59.0",
   "titre": "Planning : réglages",

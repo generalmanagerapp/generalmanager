@@ -420,16 +420,19 @@ function trnCodesPdf(eid,codes){
     var y=18;
     doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.setTextColor.apply(doc,rgb); doc.text((e.titre||"Tournoi")+" - "+trnTerrainTxt(trnCfg(e).typesTerrains,t),14,y); y+=7;
     doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(110,110,110);
-    doc.text("Codes de la table de marque : "+TRN_MARQUE_URL.replace("https://","")+"  -  à ne pas afficher au public",14,y); y+=10;
+    doc.text("Codes de la table de marque : "+TRN_MARQUE_URL.replace("https://","")+", ou scannez le QR code du match  -  à ne pas afficher au public",14,y); y+=10;
     ms.forEach(function(m){
-      if(y>275){ doc.addPage(); y=20; }
+      if(y>258){ doc.addPage(); y=20; }
       var x=parM[m.id];
-      doc.setDrawColor(220,220,220); doc.line(14,y+3,196,y+3);
       doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.setTextColor(20,20,20); doc.text(m.debut,14,y);
       doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(110,110,110); doc.text(m.cat+" - "+m.label,32,y-3.5);
       doc.setFont("helvetica","bold"); doc.setFontSize(10.5); doc.setTextColor(20,20,20); doc.text(doc.splitTextToSize((x.nomA||"")+"  -  "+(x.nomB||""),110)[0],32,y+1);
       doc.setFont("courier","bold"); doc.setFontSize(16); doc.setTextColor.apply(doc,rgb); doc.text(x._code,196,y,{align:"right"});
-      y+=12;
+      // QR code du match sous le code : le scanner ouvre directement la table de marque de ce match.
+      var q=(typeof afQr==="function")?afQr(TRN_MARQUE_URL+"="+x._code):null, src=q&&(q.toDataURL?q.toDataURL("image/png"):q.src);
+      if(src){ try{ doc.addImage(src,"PNG",176,y+2,20,20,"qr"+x._code,"FAST"); }catch(err){} }
+      doc.setDrawColor(220,220,220); doc.line(14,y+25,196,y+25);
+      y+=32;
     });
   }
   doc.save(clubSlug()+"_tournoi_codes_table.pdf");
@@ -447,10 +450,12 @@ function showMarque(code){
       '<div style="font-size:24px;font-weight:900;color:var(--txt);margin:6px 0 18px">Code du match</div>'+
       '<input id="mq-code" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="" style="width:100%;box-sizing:border-box;text-align:center;font-family:monospace;font-size:28px;font-weight:900;letter-spacing:6px;padding:14px;border-radius:14px;border:2px solid var(--bdr);background:var(--card);color:var(--txt)">'+
       (msg?'<div style="color:var(--red);font-size:13px;font-weight:700;margin-top:10px">'+authEsc(msg)+'</div>':'')+
-      '<button id="mq-go" style="width:100%;margin-top:14px;padding:15px;border-radius:14px;border:none;background:var(--dkg);color:#fff;font-size:16px;font-weight:900;cursor:pointer">Ouvrir le match</button></div>';
+      '<button id="mq-go" style="width:100%;margin-top:14px;padding:15px;border-radius:14px;border:none;background:var(--dkg);color:#fff;font-size:16px;font-weight:900;cursor:pointer">Ouvrir le match</button>'+
+      '<button id="mq-scan" style="width:100%;margin-top:10px;padding:14px;border-radius:14px;border:1.5px solid var(--dkg);background:transparent;color:var(--dkg);font-size:15px;font-weight:800;cursor:pointer">📷 Scanner le QR code du match</button></div>';
     var i=document.getElementById("mq-code"); i.focus();
     function go(){ var k=trnCodeNet(i.value); if(k.length!==6) return saisieCode("Le code fait 6 caractères."); ouvrir(k); }
     document.getElementById("mq-go").addEventListener("click",go);
+    document.getElementById("mq-scan").addEventListener("click",function(){ trnScannerMarque(function(k){ ouvrir(k); }); });
     i.addEventListener("keydown",function(ev){ if(ev.key==="Enter") go(); });
   }
   function ouvrir(k){
@@ -594,6 +599,51 @@ function showMarque(code){
   if(k.length===6) ouvrir(k); else saisieCode("");
 }
 
+// Code du match lu dans un QR code (lien …/?marque=CODE) ou un code tapé.
+function trnCodeDepuisQr(txt){
+  var t=String(txt||"").trim(), m=t.match(/[?&]marque=([A-Za-z0-9]{6})/);
+  if(m) return trnCodeNet(m[1]);
+  if(/[:\/.]/.test(t)) return "";
+  var k=String(t).toUpperCase().replace(/[^A-Z0-9]/g,"");
+  return k.length===6?k:"";
+}
+// Scanner du QR code imprimé sur la feuille des codes (caméra arrière ; BarcodeDetector, sinon jsQR).
+function trnScannerMarque(ok){
+  var o=document.createElement("div");
+  o.style.cssText="position:fixed;inset:0;z-index:360;background:#000;display:flex;flex-direction:column";
+  o.innerHTML='<video playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video>'+
+    '<div style="position:absolute;left:50%;top:45%;width:min(calc(68*var(--vw,1vw)),280px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:22px;box-shadow:0 0 0 9999px rgba(0,0,0,.55);border:3px solid rgba(255,255,255,.9)"></div>'+
+    '<div style="position:relative;padding:calc(env(safe-area-inset-top) + 14px) 16px;display:flex;justify-content:space-between;align-items:center;color:#fff">'+
+      '<div style="font-size:15px;font-weight:800">Placez le QR code du match dans le cadre</div>'+
+      '<button class="sc-x" aria-label="Fermer le scanner" style="border:none;background:rgba(255,255,255,.2);color:#fff;width:38px;height:38px;border-radius:50%;font-size:18px;cursor:pointer">✕</button></div>'+
+    '<div class="sc-msg" style="position:relative;margin:auto 16px calc(env(safe-area-inset-bottom) + 28px);color:#fff;text-align:center;font-size:13px;opacity:.9"></div>';
+  document.body.appendChild(o);
+  var video=o.querySelector("video"), msg=o.querySelector(".sc-msg"), stream=null, actif=true, det=null;
+  var cv=document.createElement("canvas"), ctx=cv.getContext("2d",{willReadFrequently:true});
+  function fermer(){ actif=false; if(stream) stream.getTracks().forEach(function(t){ t.stop(); }); o.remove(); }
+  o.querySelector(".sc-x").addEventListener("click",fermer);
+  function lu(txt){ var k=trnCodeDepuisQr(txt); if(!k){ msg.textContent="Ce QR code n'est pas celui d'un match."; return false; } fermer(); ok(k); return true; }
+  function boucle(){
+    if(!actif) return;
+    if(video.readyState>=2){
+      if(det){ det.detect(video).then(function(r){ if(r&&r.length&&lu(r[0].rawValue)) return; setTimeout(boucle,180); }).catch(function(){ setTimeout(boucle,180); }); return; }
+      if(window.jsQR){
+        var w=video.videoWidth, h=video.videoHeight, k=Math.min(1,640/Math.max(w,h));
+        cv.width=Math.round(w*k); cv.height=Math.round(h*k); ctx.drawImage(video,0,0,cv.width,cv.height);
+        var img=ctx.getImageData(0,0,cv.width,cv.height), r=window.jsQR(img.data,img.width,img.height,{inversionAttempts:"dontInvert"});
+        if(r&&r.data&&lu(r.data)) return;
+      }
+    }
+    setTimeout(boucle,200);
+  }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ msg.textContent="Caméra indisponible sur cet appareil : tapez le code du match."; return; }
+  var charger=(typeof entreeChargerJsQR==="function")?entreeChargerJsQR:function(){ return Promise.resolve(); };
+  var prep=("BarcodeDetector" in window)?(window.BarcodeDetector.getSupportedFormats?window.BarcodeDetector.getSupportedFormats():Promise.resolve(["qr_code"])).then(function(f){ if(f.indexOf("qr_code")>=0) det=new window.BarcodeDetector({formats:["qr_code"]}); else return charger(); }).catch(charger):charger();
+  prep.catch(function(){}).then(function(){ return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false}); })
+    .then(function(st){ if(!actif){ st.getTracks().forEach(function(t){ t.stop(); }); return; } stream=st; video.srcObject=st; return video.play(); })
+    .then(function(){ boucle(); })
+    .catch(function(){ msg.textContent="Accès à la caméra refusé : autorisez-le dans les réglages du navigateur, ou tapez le code du match."; });
+}
 // Fin du temps à la table de marque : bip (3 sons) + vibration.
 function trnBuzzer(court){
   try{ if(navigator.vibrate) navigator.vibrate(court?[300]:[600,200,600]); }catch(e){}
