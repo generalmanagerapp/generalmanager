@@ -1267,76 +1267,43 @@ describe("Plateau baby : inscription des clubs par le lien", () => {
   });
 });
 
-describe("Tournoi : table de marque (code du match)", () => {
+describe("Tournoi : table de marque (code du match + PIN, par la fonction trnMarque)", () => {
   const match = (o = {}) => Object.assign({ clubId: "A", eventId: "t1", matchId: "U13|PA1", nomA: "ASMB 1", nomB: "Firminy", sa: 0, sb: 0, statut: "prevu" }, o);
   beforeEach(async () => { await setDoc(doc(await as("coachA"), "trn_matchs/K7P2XR"), match()); });
-  it("sans compte : on lit le match avec son code, on saisit le score et on clôture", async () => {
+  it("sans compte : ni lecture, ni score, ni direct (même avec le code du match)", async () => {
     const db = await as(null);
-    await assertSucceeds(getDoc(doc(db, "trn_matchs/K7P2XR")));
-    await assertSucceeds(updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: 12, sb: 8, statut: "encours", majLe: 1 }));
-    await assertSucceeds(updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: 30, sb: 24, statut: "termine", clotureLe: 2 }));
-    await assertFails(updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: 31 }));
-  });
-  it("sans compte : le chrono du match part avec le score en cours, et passe dans le direct", async () => {
-    const db = await as(null), ch = { total: 600, reste: 600, depuis: 1797000000000, per: 1, nb: 2, pause: false };
-    await assertSucceeds(updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: 0, sb: 0, statut: "encours", chrono: ch, majLe: 1 }));
-    await assertFails(updateDoc(doc(db, "trn_matchs/K7P2XR"), { chrono: { total: 600, triche: 1 } }));
-    await assertSucceeds(setDoc(doc(db, "trn_live/A__t1__U13|PA1"), { clubId: "A", eventId: "t1", matchId: "U13|PA1", sa: 0, sb: 0, code: "K7P2XR", statut: "encours", le: 2, chrono: ch }));
-    await assertFails(setDoc(doc(db, "trn_live/A__t1__U13|PA1"), { clubId: "A", eventId: "t1", matchId: "U13|PA1", sa: 0, sb: 0, code: "K7P2XR", statut: "encours", le: 3, chrono: { x: 1 } }));
-  });
-  it("sans compte : pas de liste des codes, ni de changement d'équipe, de club ou de score impossible", async () => {
-    const db = await as(null);
+    await assertFails(getDoc(doc(db, "trn_matchs/K7P2XR")));
+    await assertFails(updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: 12, sb: 8, statut: "encours", majLe: 1 }));
+    await assertFails(setDoc(doc(db, "trn_live/A__t1__U13|PA1"), { clubId: "A", eventId: "t1", matchId: "U13|PA1", sa: 0, sb: 0, code: "K7P2XR", statut: "encours", le: 2 }));
     await assertFails(getDocs(query(collection(db, "trn_matchs"), where("eventId", "==", "t1"))));
-    await assertFails(updateDoc(doc(db, "trn_matchs/K7P2XR"), { nomA: "Autre" }));
-    await assertFails(updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: -2 }));
-    await assertFails(updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: 10.5 }));
-    await assertFails(updateDoc(doc(db, "trn_matchs/K7P2XR"), { statut: "prevu" }));
     await assertFails(setDoc(doc(db, "trn_matchs/ZZZZZZ"), match()));
   });
-  it("le staff liste, rouvre un match clôturé et déclare un forfait ; un autre club non", async () => {
-    await updateDoc(doc(await as(null), "trn_matchs/K7P2XR"), { sa: 30, sb: 24, statut: "termine" });
+  it("le staff lit, rouvre un match clôturé et déclare un forfait ; un autre club non", async () => {
+    await assertSucceeds(getDoc(doc(await as("coachA"), "trn_matchs/K7P2XR")));
     await assertSucceeds(getDocs(query(collection(await as("dirA"), "trn_matchs"), where("clubId", "==", "A"), where("eventId", "==", "t1"))));
     await assertSucceeds(updateDoc(doc(await as("dirA"), "trn_matchs/K7P2XR"), { statut: "encours" }));
     await assertSucceeds(updateDoc(doc(await as("coachA"), "trn_matchs/K7P2XR"), { sa: 20, sb: 0, statut: "termine", forfait: "b" }));
     await assertFails(updateDoc(doc(await as("dirB"), "trn_matchs/K7P2XR"), { statut: "encours" }));
+    await assertFails(getDoc(doc(await as("dirB"), "trn_matchs/K7P2XR")));
+  });
+  it("PIN de la table : staff du club seul, jamais lisible sans compte", async () => {
+    await assertSucceeds(setDoc(doc(await as("dirA"), "trn_pins/A__t1"), { clubId: "A", eventId: "t1", pin: "4821", le: 1 }));
+    await assertSucceeds(getDoc(doc(await as("coachA"), "trn_pins/A__t1")));
+    await assertSucceeds(updateDoc(doc(await as("coachA"), "trn_pins/A__t1"), { pin: "0007", le: 2 }));
+    await assertFails(getDoc(doc(await as(null), "trn_pins/A__t1")));
+    await assertFails(getDoc(doc(await as("dirB"), "trn_pins/A__t1")));
+    await assertFails(updateDoc(doc(await as("dirA"), "trn_pins/A__t1"), { pin: "12" }));
+    await assertFails(setDoc(doc(await as("dirA"), "trn_pins/A__t2x"), { clubId: "A", eventId: "t1", pin: "1234" }));
+    await assertFails(getDoc(doc(await as("dirA"), "trn_pin_essais/ip_x")));
   });
 });
 
-describe("Tournoi : résultat publié en cours et à la clôture (trn_live)", () => {
-  const match = (o = {}) => Object.assign({ clubId: "A", eventId: "t1", matchId: "U13|PA1", nomA: "ASMB 1", nomB: "Firminy", sa: 0, sb: 0, statut: "prevu" }, o);
-  const live = (o = {}) => Object.assign({ clubId: "A", eventId: "t1", matchId: "U13|PA1", sa: 30, sb: 24, code: "K7P2XR", le: 1 }, o);
+describe("Tournoi : résultat publié (trn_live)", () => {
   const ID = "trn_live/A__t1__U13|PA1";
-  beforeEach(async () => { await setDoc(doc(await as("coachA"), "trn_matchs/K7P2XR"), match()); });
-  it("la table de marque publie le score d'un match clôturé ; tout le monde le lit", async () => {
-    const db = await as(null);
-    await updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: 30, sb: 24, statut: "termine" });
-    await assertSucceeds(setDoc(doc(db, ID), live()));
-    await assertSucceeds(getDocs(query(collection(db, "trn_live"), where("clubId", "==", "A"), where("eventId", "==", "t1"))));
-  });
-  it("refusé : match pas clôturé, score différent, mauvais id, mauvais code, forfait posé sans compte", async () => {
-    const db = await as(null);
-    await updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: 30, sb: 24, statut: "encours" });
-    await assertFails(setDoc(doc(db, ID), live()));
-    await updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: 30, sb: 24, statut: "termine" });
-    await assertFails(setDoc(doc(db, ID), live({ sa: 40 })));
-    await assertFails(setDoc(doc(db, "trn_live/A__t1__U13|PA2"), live()));
-    await assertFails(setDoc(doc(db, ID), live({ code: "ZZZZZZ" })));
-    await assertFails(setDoc(doc(db, ID), live({ forfait: "b" })));
-    await assertFails(setDoc(doc(db, "trn_live/B__t1__U13|PA1"), live({ clubId: "B" })));
-  });
-  it("score en cours : publié seulement si le match est en cours avec le même score, puis remplacé à la clôture", async () => {
-    const db = await as(null);
-    await assertFails(setDoc(doc(db, ID), live({ sa: 6, sb: 1, statut: "encours" })));
-    await updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: 6, sb: 1, statut: "encours" });
-    await assertSucceeds(setDoc(doc(db, ID), live({ sa: 6, sb: 1, statut: "encours" })));
-    await assertFails(setDoc(doc(db, ID), live({ sa: 9, sb: 1, statut: "encours" })));
-    await assertFails(setDoc(doc(db, ID), live({ sa: 6, sb: 1, statut: "termine" })));
-    await assertFails(setDoc(doc(db, ID), live({ sa: 6, sb: 1, statut: "encours", forfait: "a" })));
-    await assertSucceeds(updateDoc(doc(db, "trn_matchs/K7P2XR"), { sa: 30, sb: 24, statut: "termine" }));
-    await assertSucceeds(setDoc(doc(db, ID), live()));
-    await assertFails(setDoc(doc(db, ID), live({ statut: "encours" })));
-  });
-  it("le staff corrige, déclare un forfait et retire ; un autre club non", async () => {
+  it("tout le monde lit le direct ; le staff publie, corrige, déclare un forfait et retire ; un autre club non", async () => {
+    await assertSucceeds(setDoc(doc(await as("dirA"), ID), { clubId: "A", eventId: "t1", matchId: "U13|PA1", sa: 6, sb: 1, statut: "encours", le: 1, chrono: { total: 600, reste: 420, depuis: 1, per: 1, nb: 2, pause: false } }));
+    await assertSucceeds(getDocs(query(collection(await as(null), "trn_live"), where("clubId", "==", "A"), where("eventId", "==", "t1"))));
+    await assertFails(setDoc(doc(await as("dirA"), ID), { clubId: "A", eventId: "t1", matchId: "U13|PA1", sa: 6, sb: 1, statut: "encours", le: 1, chrono: { triche: 1 } }));
     await assertSucceeds(setDoc(doc(await as("dirA"), ID), { clubId: "A", eventId: "t1", matchId: "U13|PA1", sa: 20, sb: 0, forfait: "b", le: 2 }));
     await assertFails(setDoc(doc(await as("dirB"), ID), { clubId: "A", eventId: "t1", matchId: "U13|PA1", sa: 0, sb: 20, le: 3 }));
     await assertSucceeds(setDoc(doc(await as("dirA"), "trn_live/A__t1__U11_U13|PA1"), { clubId: "A", eventId: "t1", matchId: "U11/U13|PA1", sa: 9, sb: 4, le: 4 }));
@@ -1367,13 +1334,10 @@ describe("Tournoi : joueurs des équipes (code « Mon équipe ») et stats", () 
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ inscrOuvertes: false }));
     await assertFails(setDoc(doc(db, "trn_equipes/K7P2XR"), eqDoc()));
   });
-  it("inscription avec joueurs et code acceptée ; table de marque : stats par joueur", async () => {
+  it("inscription avec joueurs et code acceptée ; direct avec stats par joueur (staff)", async () => {
     const db = await as(null);
     await assertSucceeds(setDoc(doc(db, "trn_inscriptions/i9"), { clubId: "A", eventId: "t1", nom: "BC Firminy", club: "BC Firminy", cat: "U13 M", contact: "M", tel: "0612345678", email: "", at: 1, joueurs: [{ n: "7", p: "Lina" }], code: "K7P2XR" }));
-    await setDoc(doc(await as("coachA"), "trn_matchs/M4TCH2"), { clubId: "A", eventId: "t1", matchId: "U13|PA1", nomA: "A", nomB: "B", sa: 0, sb: 0, statut: "prevu" });
-    await assertSucceeds(updateDoc(doc(db, "trn_matchs/M4TCH2"), { sa: 2, sb: 0, statut: "encours", majLe: 1, stats: { a: { "7": { p: 2, f: 1 } }, b: {} } }));
-    await assertSucceeds(updateDoc(doc(db, "trn_matchs/M4TCH2"), { sa: 4, sb: 1, statut: "termine", clotureLe: 2, stats: { a: { "7": { p: 4, f: 1 } }, b: { "?": { p: 1, f: 0 } } } }));
-    await assertSucceeds(setDoc(doc(db, "trn_live/A__t1__U13|PA1"), { clubId: "A", eventId: "t1", matchId: "U13|PA1", sa: 4, sb: 1, code: "M4TCH2", le: 3, stats: { a: { "7": { p: 4, f: 1 } }, b: {} } }));
+    await assertSucceeds(setDoc(doc(await as("coachA"), "trn_live/A__t1__U13|PA1"), { clubId: "A", eventId: "t1", matchId: "U13|PA1", sa: 4, sb: 1, code: "M4TCH2", le: 3, stats: { a: { "7": { p: 4, f: 1 } }, b: {} } }));
   });
 });
 

@@ -1,5 +1,27 @@
 [
  {
+  "v": "1797363858",
+  "semver": "1.61.0",
+  "titre": "Tournoi : PIN de la table de marque et lien « Mon équipe »",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "benevole"
+    ],
+    "texte": "Table de marque protégée : en plus du code du match (tapé ou scanné avec son QR code), il faut le PIN de la table (4 chiffres, onglet Jour J), à donner de vive voix aux bénévoles. Il est vérifié par le serveur : une photo de la feuille des codes ne suffit plus. « Changer le PIN » coupe les téléphones déjà ouverts."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Équipes ajoutées à la main : bouton « Envoyer le lien « Mon équipe » au club » dans la fenêtre Joueurs. Le responsable remplit numéros et prénoms sans compte, jusqu'au premier match."
+   }
+  ]
+ },
+ {
   "v": "1797362030",
   "semver": "1.60.0",
   "titre": "Tournoi : terrains en même temps et QR codes de la table",

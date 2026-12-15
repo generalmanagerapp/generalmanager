@@ -615,19 +615,12 @@ service cloud.firestore {
     // table ne peut que saisir le score et clôturer ; une fois clôturé, seul le
     // staff du club peut rouvrir, corriger ou déclarer un forfait.
     match /trn_matchs/{code} {
-      allow get: if code.matches('^[A-HJ-NP-Z2-9]{6}$');
-      allow list: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+      // La table de marque (sans compte) passe par la fonction trnMarque (code + PIN de la table) :
+      // ici, seul le staff du club lit et écrit.
+      allow get, list: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
       allow create: if staff(request.resource.data.clubId) && code.matches('^[A-HJ-NP-Z2-9]{6}$');
-      allow update: if (staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId
-                          && request.resource.data.eventId == resource.data.eventId)
-        || (resource.data.statut != 'termine'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sa','sb','statut','clotureLe','majLe','stats','chrono'])
-            && (!('stats' in request.resource.data) || (request.resource.data.stats is map && request.resource.data.stats.size() <= 2))
-            && (!('chrono' in request.resource.data) || (request.resource.data.chrono is map && request.resource.data.chrono.keys().hasOnly(['total','reste','depuis','per','nb','pause'])))
-            && request.resource.data.sa is int && request.resource.data.sb is int
-            && request.resource.data.sa >= 0 && request.resource.data.sa <= 250
-            && request.resource.data.sb >= 0 && request.resource.data.sb <= 250
-            && request.resource.data.statut in ['encours', 'termine']);
+      allow update: if staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId
+                          && request.resource.data.eventId == resource.data.eventId;
       allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }
 
@@ -646,22 +639,25 @@ service cloud.firestore {
         && d.clubId is string && d.eventId is string && d.matchId is string
         && lid == d.clubId + '__' + d.eventId + '__' + d.matchId.replace('/', '_')
         && d.sa is int && d.sb is int && d.sa >= 0 && d.sa <= 250 && d.sb >= 0 && d.sb <= 250; }
-      function liveTable(d) { return d.code is string && d.code.matches('^[A-HJ-NP-Z2-9]{6}$')
-        && !('forfait' in d)
-        && existsAfter(/databases/$(database)/documents/trn_matchs/$(d.code))
-        && getAfter(/databases/$(database)/documents/trn_matchs/$(d.code)).data.statut == d.get('statut', 'termine')
-        && getAfter(/databases/$(database)/documents/trn_matchs/$(d.code)).data.clubId == d.clubId
-        && getAfter(/databases/$(database)/documents/trn_matchs/$(d.code)).data.eventId == d.eventId
-        && getAfter(/databases/$(database)/documents/trn_matchs/$(d.code)).data.matchId == d.matchId
-        && getAfter(/databases/$(database)/documents/trn_matchs/$(d.code)).data.sa == d.sa
-        && getAfter(/databases/$(database)/documents/trn_matchs/$(d.code)).data.sb == d.sb; }
       allow get, list: if true;
-      allow create: if liveCles(id, request.resource.data)
-        && (staff(request.resource.data.clubId) || liveTable(request.resource.data));
+      allow create: if liveCles(id, request.resource.data) && staff(request.resource.data.clubId);
       allow update: if liveCles(id, request.resource.data) && request.resource.data.clubId == resource.data.clubId
-        && (staff(resource.data.clubId) || liveTable(request.resource.data));
+        && staff(resource.data.clubId);
       allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }
+
+    // ── PIN de la table de marque d'un tournoi : id = clubId__eventId, staff seul ──
+    // (vérifié par la fonction trnMarque ; jamais lisible sans compte)
+    match /trn_pins/{pid} {
+      allow get, list: if staff(resource.data.clubId);
+      allow create: if staff(request.resource.data.clubId) && pid == request.resource.data.clubId + '__' + request.resource.data.eventId
+        && request.resource.data.pin is string && request.resource.data.pin.matches('^[0-9]{4}$');
+      allow update: if staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId
+        && request.resource.data.eventId == resource.data.eventId && request.resource.data.pin.matches('^[0-9]{4}$');
+      allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+    }
+    // Essais de PIN / code faux (fonction trnMarque) : serveur seul.
+    match /trn_pin_essais/{id} { allow read, write: if false; }
 
     // ── Joueurs d'une équipe inscrite par le lien : id = code « Mon équipe » ──
     // Le responsable (sans compte) lit et modifie ses joueurs avec son code, tant que

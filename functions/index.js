@@ -2176,6 +2176,79 @@ function trnJoueursMinSrv(cat, titre) {
   if (m) return parseInt(m[1], 10) <= 11 ? 4 : 5;
   return /baby|micro|mini/i.test(String(cat || "")) ? 4 : 5;
 }
+/* ── Table de marque d'un tournoi (sans compte) ─────────────────────────
+   Code du match (trn_matchs/{CODE}) + PIN de la table (trn_pins/{clubId__eventId}, 4 chiffres,
+   donné de vive voix par le responsable, lisible du staff seul). Les règles n'autorisent plus
+   la table à écrire directement : tout passe ici, PIN vérifié à chaque appel.
+   Actions : ouvrir (renvoie le match), maj (score, points/fautes, chrono : match en cours),
+   clore (match terminé). Anti-devinette : 8 échecs (code ou PIN faux) par appareil sur 15 min. */
+const MARQUE_ESSAIS_MAX = 8, MARQUE_ESSAIS_FENETRE = 15 * 60 * 1000;
+function marqueStats(st) {
+  const o = { a: {}, b: {} };
+  if (!st || typeof st !== "object") return o;
+  ["a", "b"].forEach((c) => {
+    const x = st[c]; if (!x || typeof x !== "object") return;
+    Object.keys(x).slice(0, 20).forEach((n) => {
+      const k = String(n).slice(0, 3), v = x[n] || {};
+      o[c][k] = { p: Math.max(0, Math.min(250, parseInt(v.p, 10) || 0)), f: Math.max(0, Math.min(10, parseInt(v.f, 10) || 0)) };
+    });
+  });
+  return o;
+}
+function marqueChrono(c) {
+  if (!c || typeof c !== "object") return null;
+  const t = Math.max(0, Math.min(7200, Math.round(Number(c.total) || 0))), nb = Math.max(1, Math.min(4, parseInt(c.nb, 10) || 1));
+  return { total: t, reste: Math.max(0, Math.min(t, Math.round(Number(c.reste != null ? c.reste : t)))), depuis: c.depuis ? Math.round(Number(c.depuis)) : null,
+    per: Math.max(1, Math.min(nb, parseInt(c.per, 10) || 1)), nb, pause: !!c.pause };
+}
+exports.trnMarque = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const action = String(b.action || ""), code = String(b.code || "").toUpperCase(), pin = String(b.pin || "");
+  if (!["ouvrir", "maj", "clore"].includes(action) || !/^[A-HJ-NP-Z2-9]{6}$/.test(code)) { res.status(400).json({ erreur: "requete" }); return; }
+  const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const ipBrute = xff.length ? xff[xff.length - 1] : String(req.ip || "");
+  const ipRef = db.collection("trn_pin_essais").doc("ip_" + crypto.createHash("sha256").update("gm-marque|" + ipBrute).digest("hex").slice(0, 32));
+  try {
+    const maintenant = Date.now();
+    const ipSnap = await ipRef.get(), ipD = ipSnap.exists ? ipSnap.data() : null;
+    const n = ipD && maintenant - (ipD.depuis || 0) < MARQUE_ESSAIS_FENETRE ? (ipD.n || 0) : 0;
+    if (n >= MARQUE_ESSAIS_MAX) { res.status(429).json({ erreur: "trop" }); return; }
+    const echec = (statut, erreur) => ipRef.set(n === 0 ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 2 * MARQUE_ESSAIS_FENETRE) } : { n: FieldValue.increment(1) }, { merge: true })
+      .catch(() => {}).then(() => res.status(statut).json({ erreur }));
+    const mRef = db.collection("trn_matchs").doc(code), mSnap = await mRef.get();
+    if (!mSnap.exists) { await echec(404, "code"); return; }
+    const m = mSnap.data();
+    const pSnap = await db.collection("trn_pins").doc(String(m.clubId) + "__" + String(m.eventId)).get();
+    if (!pSnap.exists || !pSnap.data().pin) { res.status(409).json({ erreur: "sans_pin" }); return; }
+    if (!/^\d{4}$/.test(pin) || pin !== String(pSnap.data().pin)) { await echec(403, "pin"); return; }
+    const { chrono, stats, ...info } = m;
+    if (action === "ouvrir") { res.json({ ok: true, match: Object.assign(info, { stats: stats || null, chrono: chrono || null }) }); return; }
+    if (m.statut === "termine") { res.status(409).json({ erreur: "clos" }); return; }
+    const sa = parseInt(b.sa, 10), sb = parseInt(b.sb, 10);
+    if (!(sa >= 0 && sa <= 250 && sb >= 0 && sb <= 250)) { res.status(400).json({ erreur: "score" }); return; }
+    const st = marqueStats(b.stats), ch = marqueChrono(b.chrono);
+    const liveId = String(m.clubId) + "__" + String(m.eventId) + "__" + String(m.matchId).replace(/\//g, "_");
+    const live = { clubId: String(m.clubId), eventId: String(m.eventId), matchId: String(m.matchId), sa, sb, code, le: maintenant, stats: st };
+    if (action === "maj") {
+      const maj = { sa, sb, stats: st, statut: "encours", majLe: maintenant };
+      if (ch) maj.chrono = ch;
+      await mRef.update(maj);
+      const { stats: _s, ...enCours } = live; // score en cours sans les stats, comme avant
+      await db.collection("trn_live").doc(liveId).set(Object.assign(enCours, { statut: "encours" }, ch ? { chrono: ch } : {}));
+      res.json({ ok: true }); return;
+    }
+    if (sa === sb) { res.status(400).json({ erreur: "egalite" }); return; }
+    await mRef.update({ sa, sb, stats: st, statut: "termine", clotureLe: maintenant, majLe: maintenant });
+    await db.collection("trn_live").doc(liveId).set(live);
+    res.json({ ok: true });
+  } catch (e) {
+    console.error("trnMarque", e);
+    res.status(500).json({ erreur: "serveur" });
+  }
+});
+
 exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
   res.set("Cache-Control", "no-store");
   if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }

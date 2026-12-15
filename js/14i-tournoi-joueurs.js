@@ -86,6 +86,36 @@ function trnEquipeJoueurs(eid,qid,apres){
     c.textContent="Code « Mon équipe » du responsable : "+q.code+" (modifiable par lui jusqu'au premier match).";
     s.body.appendChild(c);
   }
+  // Équipe ajoutée à la main : on crée son accès « Mon équipe » pour que le club remplisse ses joueurs.
+  var rl=gmRow(s.body); rl.style.marginTop="8px";
+  rl.appendChild(gmBtn("Envoyer le lien « Mon équipe » au club","soft",function(){ s.modal.remove(); trnEquipeLien(eid,qid,apres); }));
+}
+// Lien « Mon équipe » d'une équipe du tournoi (créé au besoin) : le responsable du club saisit ses
+// numéros et prénoms sans compte, jusqu'au premier match (même page que les équipes inscrites par le lien).
+function trnEquipeLien(eid,qid,apres){
+  var e=getEvents().find(function(x){ return x.id===eid; }); if(!e) return;
+  var q=trnCfg(e).equipes.find(function(x){ return x.id===qid; }); if(!q) return;
+  var pret=q.code?Promise.resolve(q.code):(function(){
+    if(!window.fbSetDoc||window.GM_DEMO) return Promise.resolve("DEMO42");
+    var code=trnCodeMatch();
+    return window.fbSetDoc(window.fbDoc(window.fbDb,"trn_equipes",code),{clubId:window.CURRENT_CLUB_ID,eventId:String(eid),equipeId:q.id,nom:String(q.nom||"").slice(0,40),cat:String(q.cat||"").slice(0,20),joueurs:trnJoueursNet(q.joueurs||[]),majLe:Number(q.joueursLe)||Date.now()}).then(function(){
+      var e2=getEvents().find(function(x){ return x.id===eid; });
+      trnSauver(eid,{equipes:trnCfg(e2).equipes.map(function(x){ return x.id===qid?Object.assign({},x,{code:code}):x; })},true);
+      return code;
+    });
+  })();
+  pret.then(function(code){
+    var lien=TRN_EQUIPE_URL+code, txt=(e.titre||"Tournoi")+" : saisissez les numéros et prénoms de votre équipe « "+q.nom+" » (code "+code+"), jusqu'au premier match :\n"+lien;
+    var s=gmSheet("Mon équipe · "+q.nom);
+    var t=document.createElement("div"); t.style.cssText="font-size:12.5px;color:var(--txt2);line-height:1.5;margin-bottom:10px";
+    t.textContent="Envoyez ce lien au responsable de l'équipe : il remplit numéros et prénoms sans compte, jusqu'au premier match. Ils arrivent ici tout seuls.";
+    var box=document.createElement("div"); box.style.cssText="background:var(--card);border:1.5px dashed var(--bdr);border-radius:var(--rs);padding:12px;font-size:12px;word-break:break-all;color:var(--txt);font-family:monospace"; box.textContent=lien;
+    s.body.appendChild(t); s.body.appendChild(box);
+    var r=gmRow(s.body);
+    r.appendChild(gmBtn("WhatsApp","primary",function(){ window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank"); }));
+    r.appendChild(gmBtn("Copier le lien","soft",function(){ if(typeof copyToClipboard==="function") copyToClipboard(lien); }));
+    if(typeof apres==="function") apres();
+  }).catch(function(){ askAlert("Lien impossible à créer (connexion ?)."); });
 }
 // Joueurs saisis par les responsables (trn_equipes) recopiés sur les équipes du tournoi.
 function trnSyncJoueurs(eid){
