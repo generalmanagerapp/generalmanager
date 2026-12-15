@@ -1007,63 +1007,64 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(getDocs(collection(await as(null), "evt_pages")));
   });
   it("un visiteur s'inscrit avec le bon prix et le compteur monte de 1", async () => {
-    await assertSucceeds(inscrire(await as(null), "STG-12345", insc(), 1));
+    await assertSucceeds(inscrire(await as(null), "STG-12345-AB7K", insc(), 1));
   });
   it("code long (non devinable) accepté, suffixe mal formé refusé", async () => {
     const db = await as(null);
     await assertSucceeds(inscrire(db, "STG-12346-AB7K", insc(), 1));
+    await assertFails(inscrire(db, "STG-12340", insc(), 2)); // ancien code court (vieille version de l'appli) : refusé
     await assertFails(inscrire(db, "STG-12347-AB0K", insc(), 2));
     await assertFails(inscrire(db, "STG-12348-ABCDE", insc(), 2));
   });
   it("refusé : mauvais prix, code mal formé, compteur faux, champ en trop, déjà payé", async () => {
     const db = await as(null);
-    await assertFails(inscrire(db, "STG-11111", insc({ montant: 40 }), 1));
+    await assertFails(inscrire(db, "STG-11111-AB7K", insc({ montant: 40 }), 1));
     await assertFails(inscrire(db, "XYZ-11111", insc(), 1));
-    await assertFails(inscrire(db, "STG-11112", insc(), 2));
-    await assertFails(inscrire(db, "STG-11113", insc({ plan: "x" }), 1));
-    await assertFails(inscrire(db, "STG-11114", insc({ paye: true }), 1));
-    await assertFails(setDoc(doc(db, "clubs/A/evt_inscrits/STG-11115"), insc()));
-    await assertFails(updateDoc(doc(db, "evt_pages/A__e1"), { nb: 1, dernier: "STG-99999" }));
+    await assertFails(inscrire(db, "STG-11112-AB7K", insc(), 2));
+    await assertFails(inscrire(db, "STG-11113-AB7K", insc({ plan: "x" }), 1));
+    await assertFails(inscrire(db, "STG-11114-AB7K", insc({ paye: true }), 1));
+    await assertFails(setDoc(doc(db, "clubs/A/evt_inscrits/STG-11115-AB7K"), insc()));
+    await assertFails(updateDoc(doc(db, "evt_pages/A__e1"), { nb: 1, dernier: "STG-99999-AB7K" }));
   });
   it("fille ou garçon (tournoi) : F ou M seulement", async () => {
     const db = await as(null);
-    await assertSucceeds(inscrire(db, "TRN-12390", insc({ genre: "F" }), 1));
-    await assertSucceeds(inscrire(db, "TRN-12391", insc({ genre: "M" }), 2));
+    await assertSucceeds(inscrire(db, "TRN-12390-AB7K", insc({ genre: "F" }), 1));
+    await assertSucceeds(inscrire(db, "TRN-12391-AB7K", insc({ genre: "M" }), 2));
     await setDoc(doc(await as("dirA"), "evt_pages/A__e1"), page({ places: 0, nb: 2 }));
-    await assertFails(inscrire(db, "TRN-12392", insc({ genre: "X" }), 3));
-    await assertFails(inscrire(db, "TRN-12393", insc({ genre: 1 }), 3));
+    await assertFails(inscrire(db, "TRN-12392-AB7K", insc({ genre: "X" }), 3));
+    await assertFails(inscrire(db, "TRN-12393-AB7K", insc({ genre: 1 }), 3));
   });
   it("e-mail facultatif : accepté s'il est court", async () => {
     const db = await as(null);
-    await assertSucceeds(inscrire(db, "STG-12397", insc({ email: "parent@test.fr" }), 1));
-    await assertFails(inscrire(db, "STG-12396", insc({ email: "x".repeat(120) + "@test.fr" }), 2));
+    await assertSucceeds(inscrire(db, "STG-12397-AB7K", insc({ email: "parent@test.fr" }), 1));
+    await assertFails(inscrire(db, "STG-12396-AB7K", insc({ email: "x".repeat(120) + "@test.fr" }), 2));
   });
   it("catégorie de l'enfant : texte court accepté, trop long refusé", async () => {
     const db = await as(null);
-    await assertSucceeds(inscrire(db, "STG-12399", insc({ cat: "U13" }), 1));
-    await assertFails(inscrire(db, "STG-12398", insc({ cat: "U13-un-texte-beaucoup-trop-long" }), 2));
+    await assertSucceeds(inscrire(db, "STG-12399-AB7K", insc({ cat: "U13" }), 1));
+    await assertFails(inscrire(db, "STG-12398-AB7K", insc({ cat: "U13-un-texte-beaucoup-trop-long" }), 2));
   });
   it("tarif gratuit : mode « gratuit » seulement si le prix est 0", async () => {
     await updateDoc(doc(await as("dirA"), "evt_pages/A__e1"), { tarifs: [{ nom: "Gratuit", prix: 0, pour: "tous" }, { nom: "Extérieur", prix: 55, pour: "ext" }] });
     const db = await as(null);
-    await assertFails(inscrire(db, "SOI-60001", insc({ tarifIdx: 1, mode: "gratuit" }), 1));
-    await assertSucceeds(inscrire(db, "SOI-60002", insc({ tarifIdx: 0, tarifNom: "Gratuit", montant: 0, mode: "gratuit" }), 1));
+    await assertFails(inscrire(db, "SOI-60001-AB7K", insc({ tarifIdx: 1, mode: "gratuit" }), 1));
+    await assertSucceeds(inscrire(db, "SOI-60002-AB7K", insc({ tarifIdx: 0, tarifNom: "Gratuit", montant: 0, mode: "gratuit" }), 1));
   });
   it("complet : plus d'inscription au-delà des places", async () => {
     const db = await as(null);
-    await assertSucceeds(inscrire(db, "STG-20001", insc(), 1));
-    await assertSucceeds(inscrire(db, "STG-20002", insc(), 2));
-    await assertFails(inscrire(db, "STG-20003", insc(), 3));
+    await assertSucceeds(inscrire(db, "STG-20001-AB7K", insc(), 1));
+    await assertSucceeds(inscrire(db, "STG-20002-AB7K", insc(), 2));
+    await assertFails(inscrire(db, "STG-20003-AB7K", insc(), 3));
   });
   it("page fermée : refus", async () => {
     await updateDoc(doc(await as("dirA"), "evt_pages/A__e1"), { actif: false });
-    await assertFails(inscrire(await as(null), "STG-30001", insc(), 1));
+    await assertFails(inscrire(await as(null), "STG-30001-AB7K", insc(), 1));
   });
   it("un parent inscrit SON enfant (relié à sa fiche), pas celui d'un autre", async () => {
     const db = await as("parentA");
-    await assertSucceeds(inscrire(db, "STG-40001", insc({ tarifIdx: 0, tarifNom: "Licencié", montant: 40, playerId: "p1", auteurUid: "parentA", source: "app" }), 1));
-    await assertFails(inscrire(db, "STG-40002", insc({ tarifIdx: 0, tarifNom: "Licencié", montant: 40, playerId: "p2", auteurUid: "parentA", source: "app" }), 2));
-    await assertSucceeds(getDoc(doc(db, "clubs/A/evt_inscrits/STG-40001")));
+    await assertSucceeds(inscrire(db, "STG-40001-AB7K", insc({ tarifIdx: 0, tarifNom: "Licencié", montant: 40, playerId: "p1", auteurUid: "parentA", source: "app" }), 1));
+    await assertFails(inscrire(db, "STG-40002-AB7K", insc({ tarifIdx: 0, tarifNom: "Licencié", montant: 40, playerId: "p2", auteurUid: "parentA", source: "app" }), 2));
+    await assertSucceeds(getDoc(doc(db, "clubs/A/evt_inscrits/STG-40001-AB7K")));
   });
   it("dossier du participant : créé avec l'inscription, lu par le staff seul", async () => {
     await updateDoc(doc(await as("dirA"), "evt_pages/A__e1"), { dossier: { sante: true, signature: true, photo: false, docs: [], purgeLe: "2026-11-05" } });
@@ -1077,14 +1078,20 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
       return b.commit();
     }
     const db = await as(null);
-    await assertSucceeds(avecDossier(db, "STG-70001", dos(), 1));
-    await assertFails(avecDossier(db, "STG-70002", dos({ purgeLe: "2099-01-01" }), 2));
-    await assertFails(avecDossier(db, "STG-70003", dos({ extra: 1 }), 2));
-    await assertFails(setDoc(doc(db, "clubs/A/evt_dossiers/STG-70001"), dos()));
-    await assertFails(getDoc(doc(db, "clubs/A/evt_dossiers/STG-70001")));
-    await assertFails(getDoc(doc(await as("parentA"), "clubs/A/evt_dossiers/STG-70001")));
-    await assertSucceeds(getDoc(doc(await as("coachA"), "clubs/A/evt_dossiers/STG-70001")));
-    await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A/evt_dossiers/STG-70001"), { sante: deleteField() }));
+    await assertSucceeds(avecDossier(db, "STG-70001-AB7K", dos(), 1));
+    await assertFails(avecDossier(db, "STG-70002-AB7K", dos({ purgeLe: "2099-01-01" }), 2));
+    await assertFails(avecDossier(db, "STG-70003-AB7K", dos({ extra: 1 }), 2));
+    await assertFails(setDoc(doc(db, "clubs/A/evt_dossiers/STG-70001-AB7K"), dos())); // déjà rempli : pas de remplacement
+    // Dossier demandé : une inscription sans dossier est refusée…
+    await assertFails(inscrire(db, "STG-70004-AB7K", insc(), 2));
+    // …sauf saisie par le staff, qui peut ensuite le faire compléter par la famille (lien « compléter le dossier »).
+    await assertSucceeds(inscrire(await as("dirA"), "STG-70005-AB7K", insc(), 2));
+    await assertSucceeds(setDoc(doc(db, "clubs/A/evt_dossiers/STG-70005-AB7K"), dos()));
+    await assertFails(setDoc(doc(db, "clubs/A/evt_dossiers/STG-79999-AB7K"), dos())); // pas d'inscription : refusé
+    await assertFails(getDoc(doc(db, "clubs/A/evt_dossiers/STG-70001-AB7K")));
+    await assertFails(getDoc(doc(await as("parentA"), "clubs/A/evt_dossiers/STG-70001-AB7K")));
+    await assertSucceeds(getDoc(doc(await as("coachA"), "clubs/A/evt_dossiers/STG-70001-AB7K")));
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A/evt_dossiers/STG-70001-AB7K"), { sante: deleteField() }));
   });
   it("documents du club : le dirigeant les écrit, le coach les lit, le parent non", async () => {
     await assertSucceeds(setDoc(doc(await as("dirA"), "clubs/A/docs_club/d1"), { titre: "Règlement", texte: "…", ordre: 0 }));
@@ -1093,12 +1100,12 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(getDoc(doc(await as("parentA"), "clubs/A/docs_club/d1")));
   });
   it("seul le staff lit la liste et marque le paiement", async () => {
-    await assertSucceeds(inscrire(await as(null), "STG-50001", insc(), 1));
-    await assertFails(getDoc(doc(await as(null), "clubs/A/evt_inscrits/STG-50001")));
-    await assertFails(getDoc(doc(await as("parent2A"), "clubs/A/evt_inscrits/STG-50001")));
+    await assertSucceeds(inscrire(await as(null), "STG-50001-AB7K", insc(), 1));
+    await assertFails(getDoc(doc(await as(null), "clubs/A/evt_inscrits/STG-50001-AB7K")));
+    await assertFails(getDoc(doc(await as("parent2A"), "clubs/A/evt_inscrits/STG-50001-AB7K")));
     await assertSucceeds(getDocs(collection(await as("coachA"), "clubs/A/evt_inscrits")));
-    await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A/evt_inscrits/STG-50001"), { paye: true }));
-    await assertFails(updateDoc(doc(await as("parentA"), "clubs/A/evt_inscrits/STG-50001"), { paye: true }));
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A/evt_inscrits/STG-50001-AB7K"), { paye: true }));
+    await assertFails(updateDoc(doc(await as("parentA"), "clubs/A/evt_inscrits/STG-50001-AB7K"), { paye: true }));
   });
 });
 
@@ -1116,20 +1123,20 @@ describe("Soirée : réservation par famille", () => {
   }
   beforeEach(async () => { await setDoc(doc(await as("dirA"), "evt_pages/A__s1"), page()); });
   it("une famille réserve pour 3 personnes : bon prix, compteur +3, sans date de naissance", async () => {
-    await assertSucceeds(reserver(await as(null), "SOI-12345", resa(), 3));
+    await assertSucceeds(reserver(await as(null), "SOI-12345-AB7K", resa(), 3));
   });
   it("refusé : prix faux, total de personnes faux, compteur +1, places dépassées, tarif inexistant, naissance", async () => {
     const db = await as(null);
-    await assertFails(reserver(db, "SOI-11111", resa({ montant: 30 }), 3));
-    await assertFails(reserver(db, "SOI-11112", resa({ personnes: 2 }), 2));
-    await assertFails(reserver(db, "SOI-11113", resa(), 1));
-    await assertFails(reserver(db, "SOI-11114", resa({ qte: { 0: 10, 1: 1 }, personnes: 11, montant: 158 }), 11));
-    await assertFails(reserver(db, "SOI-11115", resa({ qte: { 0: 2, 2: 1 }, personnes: 3, montant: 30 }), 3));
-    await assertFails(reserver(db, "SOI-11116", resa({ naissance: "2016-05-04" }), 3));
+    await assertFails(reserver(db, "SOI-11111-AB7K", resa({ montant: 30 }), 3));
+    await assertFails(reserver(db, "SOI-11112-AB7K", resa({ personnes: 2 }), 2));
+    await assertFails(reserver(db, "SOI-11113-AB7K", resa(), 1));
+    await assertFails(reserver(db, "SOI-11114-AB7K", resa({ qte: { 0: 10, 1: 1 }, personnes: 11, montant: 158 }), 11));
+    await assertFails(reserver(db, "SOI-11115-AB7K", resa({ qte: { 0: 2, 2: 1 }, personnes: 3, montant: 30 }), 3));
+    await assertFails(reserver(db, "SOI-11116-AB7K", resa({ naissance: "2016-05-04" }), 3));
   });
   it("hors soirée, les quantités sont refusées", async () => {
     await setDoc(doc(await as("dirA"), "evt_pages/A__s1"), page({ resa: false, type: "stage" }));
-    await assertFails(reserver(await as(null), "STG-22222", resa({ naissance: "2016-05-04" }), 3));
+    await assertFails(reserver(await as(null), "STG-22222-AB7K", resa({ naissance: "2016-05-04" }), 3));
   });
 });
 
@@ -1150,34 +1157,34 @@ describe("Événements : jours au choix (prix par jour, forfait)", () => {
 
   it("prix = jours × tarif, forfait quand tous les jours sont pris", async () => {
     const db = await as(null);
-    await assertSucceeds(inscrire(db, "STG-70001", insc([J[0], J[2]], 40), 1, { [J[0]]: 1, [J[2]]: 1 }));
-    await assertSucceeds(inscrire(db, "STG-70002", insc(J, 50), 2, { [J[0]]: 2, [J[1]]: 1, [J[2]]: 2 }));
+    await assertSucceeds(inscrire(db, "STG-70001-AB7K", insc([J[0], J[2]], 40), 1, { [J[0]]: 1, [J[2]]: 1 }));
+    await assertSucceeds(inscrire(db, "STG-70002-AB7K", insc(J, 50), 2, { [J[0]]: 2, [J[1]]: 1, [J[2]]: 2 }));
   });
   it("refusé : mauvais total, jour inconnu, doublon, aucun jour, forfait avec moins de jours", async () => {
     const db = await as(null);
-    await assertFails(inscrire(db, "STG-71001", insc([J[0], J[1]], 20), 1, { [J[0]]: 1, [J[1]]: 1 }));
-    await assertFails(inscrire(db, "STG-71002", insc(["2026-10-30"], 20), 1, { "2026-10-30": 1 }));
-    await assertFails(inscrire(db, "STG-71003", insc([J[0], J[0]], 40), 1, { [J[0]]: 1 }));
-    await assertFails(inscrire(db, "STG-71004", insc([], 0), 1));
-    await assertFails(inscrire(db, "STG-71005", insc([J[0], J[1]], 50), 1, { [J[0]]: 1, [J[1]]: 1 }));
+    await assertFails(inscrire(db, "STG-71001-AB7K", insc([J[0], J[1]], 20), 1, { [J[0]]: 1, [J[1]]: 1 }));
+    await assertFails(inscrire(db, "STG-71002-AB7K", insc(["2026-10-30"], 20), 1, { "2026-10-30": 1 }));
+    await assertFails(inscrire(db, "STG-71003-AB7K", insc([J[0], J[0]], 40), 1, { [J[0]]: 1 }));
+    await assertFails(inscrire(db, "STG-71004-AB7K", insc([], 0), 1));
+    await assertFails(inscrire(db, "STG-71005-AB7K", insc([J[0], J[1]], 50), 1, { [J[0]]: 1, [J[1]]: 1 }));
   });
   it("un billet sans jours est refusé quand le choix des jours est actif", async () => {
     const sansJours = insc([J[0]], 20); delete sansJours.jours;
-    await assertFails(inscrire(await as(null), "STG-72001", sansJours, 1));
+    await assertFails(inscrire(await as(null), "STG-72001-AB7K", sansJours, 1));
   });
   it("les compteurs par jour ne bougent que pour les jours du billet", async () => {
     const db = await as(null);
-    await assertFails(inscrire(db, "STG-73001", insc([J[0]], 20), 1, { [J[1]]: 1 }));
+    await assertFails(inscrire(db, "STG-73001-AB7K", insc([J[0]], 20), 1, { [J[1]]: 1 }));
   });
   it("les places ne bloquent pas le total quand on compte par jour", async () => {
     const db = await as(null);
-    await assertSucceeds(inscrire(db, "STG-74001", insc([J[0]], 20), 1, { [J[0]]: 1 }));
-    await assertSucceeds(inscrire(db, "STG-74002", insc([J[1]], 20), 2, { [J[0]]: 1, [J[1]]: 1 }));
-    await assertSucceeds(inscrire(db, "STG-74003", insc([J[2]], 20), 3, { [J[0]]: 1, [J[1]]: 1, [J[2]]: 1 }));
+    await assertSucceeds(inscrire(db, "STG-74001-AB7K", insc([J[0]], 20), 1, { [J[0]]: 1 }));
+    await assertSucceeds(inscrire(db, "STG-74002-AB7K", insc([J[1]], 20), 2, { [J[0]]: 1, [J[1]]: 1 }));
+    await assertSucceeds(inscrire(db, "STG-74003-AB7K", insc([J[2]], 20), 3, { [J[0]]: 1, [J[1]]: 1, [J[2]]: 1 }));
   });
   it("sans choix des jours, un billet avec des jours est refusé", async () => {
     await updateDoc(doc(await as("dirA"), "evt_pages/A__e1"), { parJour: false, jours: [] });
-    await assertFails(inscrire(await as(null), "STG-75001", insc([J[0]], 20), 1));
+    await assertFails(inscrire(await as(null), "STG-75001-AB7K", insc([J[0]], 20), 1));
   });
 });
 

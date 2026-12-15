@@ -599,6 +599,7 @@ function initAuthGate(){
   if(urlParams.has("invite")){ showInviteScreen(urlParams.get("invite")); return; } // invitation staff
   if(urlParams.has("rejoindre")){ indRejoindre(urlParams.get("rejoindre")); return; } // client d'un indépendant : lien de l'indépendant
   if(urlParams.has("entree")){ showEntreeBenevole(urlParams.get("entree")); return; } // bénévole à l'entrée d'un événement : code, pas d'auth
+  if(urlParams.has("dossier")&&typeof showDossierCompleter==="function"){ showDossierCompleter(urlParams.get("dossier"), urlParams.get("evt")); return; } // dossier manquant d'une inscription
   if(urlParams.has("billet")){ showBilletPublic(urlParams.get("billet"), urlParams.get("evt")); return; }
   if(urlParams.has("marque")){ showMarque(urlParams.get("marque")); return; } // table de marque d'un tournoi : code du match, pas d'auth
   if(urlParams.has("trnequipe")){ showTrnEquipe(urlParams.get("trnequipe")); return; } // joueurs d'une équipe de tournoi : code, pas d'auth

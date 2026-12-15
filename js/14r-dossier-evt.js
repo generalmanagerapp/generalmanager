@@ -216,11 +216,66 @@ function dosFormPublic(host, p){
   }};
 }
 
+// ── Dossier manquant : la famille le complète par un lien (?dossier=CODE&evt=PID) ──
+function dosLienCompleter(x){ return "https://generalmanagerapp.fr/?dossier="+encodeURIComponent(x._id)+"&evt="+encodeURIComponent(window.CURRENT_CLUB_ID+"__"+String(x.eventId||"")); }
+function dosDemanderBoutons(host,x,e){
+  var lien=dosLienCompleter(x), qui=((x.prenom||"")+" "+(x.nom||"")).trim();
+  var txt="Bonjour, il manque le dossier de "+(qui||"votre enfant")+" pour « "+((e&&e.titre)||"l'événement")+" ». Vous pouvez le remplir ici en 2 minutes : "+lien;
+  var tel=String(x.tel||"").replace(/[^0-9+]/g,"");
+  var r=gmRow(host); r.style.marginTop="12px";
+  if(tel) r.appendChild(gmBtn("Demander par SMS","primary",function(){ window.location.href="sms:"+tel+"?&body="+encodeURIComponent(txt); }));
+  r.appendChild(gmBtn("WhatsApp","soft",function(){ window.open("https://wa.me/"+(tel?tel.replace(/^0/,"33").replace(/^\+/,""):"")+"?text="+encodeURIComponent(txt),"_blank"); }));
+  r.appendChild(gmBtn("Copier le lien","soft",function(){ if(typeof copyToClipboard==="function") copyToClipboard(lien); }));
+}
+// Page publique : la famille remplit le dossier d'une inscription déjà faite (même formulaire qu'à l'inscription).
+function showDossierCompleter(code,pid){
+  code=String(code||"").toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,20);
+  pid=String(pid||"").replace(/[^a-z0-9_-]/gi,"").slice(0,140);
+  if(typeof gmModePublic==="function") gmModePublic(true);
+  stack=["evt"]; showScr("evt");
+  var el=document.getElementById("evt-public-content"); if(!el) return;
+  el.innerHTML='<div style="padding:40px 20px;text-align:center;color:var(--mut)">Chargement…</div>';
+  var n=0;
+  (function attendre(){
+    if(!window.fbGetDoc||!window.fbDb){ if(n++<60){ setTimeout(attendre,100); return; } el.innerHTML=essaiErreur("Connexion impossible. Réessayez dans un instant."); return; }
+    window.fbGetDoc(window.fbDoc(window.fbDb,"evt_pages",pid)).then(function(snap){
+      if(!snap.exists()||!snap.data().dossier){ el.innerHTML=essaiErreur("Ce lien n'est plus valable. Demandez-en un nouveau au club."); return; }
+      var p=snap.data();
+      window.CURRENT_CLUB_ID=p.clubId;
+      window.CURRENT_CLUB={id:p.clubId,name:p.nom||"",logo:(typeof p.logo==="string"&&/^data:image\//.test(p.logo))?p.logo:null,couleur:p.couleur||null,couleur2:p.couleur2||null,liens:p.liens||{}};
+      if(typeof applyClubColor==="function") applyClubColor();
+      var eventId=pid.slice(pid.indexOf("__")+2);
+      el.innerHTML=(typeof evtEntete==="function"?evtEntete(p):"")+'<div style="max-width:560px;margin:0 auto;padding:16px">'+
+        '<div style="font-size:13.5px;color:var(--txt2);line-height:1.5;margin-bottom:12px">Votre inscription (billet <b>'+authEsc(code)+'</b>) est bien enregistrée. Il manque seulement le dossier : remplissez-le ci-dessous.</div>'+
+        '<div class="form-group"><label class="form-label" for="evt-prenom">Prénom du participant</label><input class="form-input" id="evt-prenom" maxlength="40"></div>'+
+        '<div class="form-group"><label class="form-label" for="evt-nom">Nom</label><input class="form-input" id="evt-nom" maxlength="40"></div>'+
+        '<div class="form-group"><label class="form-label" for="evt-naiss">Date de naissance</label><input class="form-input" id="evt-naiss" type="date"></div>'+
+        '<div id="evt-dossier"></div>'+
+        '<button id="dos-envoyer" style="width:100%;margin-top:10px;padding:15px;border-radius:14px;border:none;background:var(--dkg);color:#fff;font-size:16px;font-weight:900;cursor:pointer">Envoyer le dossier</button></div>';
+      var dos=dosFormPublic(document.getElementById("evt-dossier"),p);
+      document.getElementById("dos-envoyer").addEventListener("click",function(){
+        var btn=this, v=function(id){ return String((document.getElementById(id)||{}).value||"").trim(); };
+        if(!v("evt-prenom")||!v("evt-nom")) return askAlert("Indiquez le prénom et le nom du participant.");
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(v("evt-naiss"))) return askAlert("Indiquez la date de naissance.");
+        var d=dos&&dos.lire({naissance:v("evt-naiss")}); if(!d) return;
+        btn.disabled=true; btn.textContent="Envoi…";
+        window.fbSetDoc(window.fbDoc(window.fbDb,"evt_dossiers",code),Object.assign({},d,{eventId:eventId,at:window.fbServerTimestamp()})).then(function(){
+          el.innerHTML=(typeof evtEntete==="function"?evtEntete(p):"")+'<div style="max-width:560px;margin:0 auto;padding:30px 16px;text-align:center"><div style="font-size:40px">✓</div><div style="font-size:18px;font-weight:900;color:var(--txt);margin-top:6px">Dossier envoyé</div><div style="font-size:13px;color:var(--mut);margin-top:6px">Merci, le club l\'a bien reçu.</div></div>';
+        }).catch(function(){ btn.disabled=false; btn.textContent="Envoyer le dossier"; askAlert("Envoi impossible : le dossier a peut-être déjà été envoyé, ou le lien n'est plus valable. Contactez le club."); });
+      });
+    }).catch(function(){ el.innerHTML=essaiErreur("Connexion impossible. Réessayez dans un instant."); });
+  })();
+}
+
 // ── Vue du staff ───────────────────────────────────────────────────────────
 function dosVoir(x, e){
   window.fbGetDoc(window.fbDoc(window.fbDb,"evt_dossiers",x._id)).then(function(snap){
     var s=gmSheet("Dossier · "+((x.prenom||"")+" "+(x.nom||"")).trim());
-    if(!snap.exists()){ s.body.innerHTML='<div style="font-size:13px;color:var(--mut)">Pas de dossier pour cette inscription (inscrite avant l\'activation du dossier, ou depuis l\'appli).</div>'; return; }
+    if(!snap.exists()){
+      s.body.innerHTML='<div style="font-size:13px;color:var(--mut);line-height:1.5">Pas de dossier pour cette inscription (inscrite avant l\'activation du dossier, depuis l\'appli, ou avec une ancienne version de l\'appli). Envoyez le lien à la famille : elle le remplit et il arrive ici.</div>';
+      dosDemanderBoutons(s.body,x,e);
+      return;
+    }
     var d=snap.data()||{}, h="";
     if(d.photo) h+='<img src="'+authEsc(d.photo)+'" alt="" style="width:110px;height:110px;object-fit:cover;border-radius:14px;margin-bottom:10px">';
     if(d.sante) h+='<div style="background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px;line-height:1.5">'

@@ -232,9 +232,13 @@ function logoPremierPas(essai){
       '<div style="font-size:12px;font-weight:800;color:var(--txt);margin:10px 0 4px">iPhone (Safari)</div>'+
       '<ol class="ios-tuto"><li><b>Partager</b> › <b>Sur l\'écran d\'accueil</b> › <b>Ajouter</b>.</li></ol><div style="height:12px"></div>';
     var ok=document.createElement("button");
-    ok.textContent="C'est fait";
+    ok.textContent="Me montrer pas à pas";
     ok.style.cssText="width:100%;padding:12px;border-radius:12px;font-size:14px;font-weight:700;border:none;color:#fff;cursor:pointer;background:var(--dkg)";
-    ok.addEventListener("click",fin); box.appendChild(ok);
+    ok.addEventListener("click",function(){ fin(); if(typeof gmGuideInstall==="function") gmGuideInstall(); }); box.appendChild(ok);
+    var ok2=document.createElement("button");
+    ok2.textContent="C'est fait";
+    ok2.style.cssText="width:100%;margin-top:8px;padding:12px;border-radius:12px;font-size:14px;font-weight:700;border:none;color:var(--txt);cursor:pointer;background:var(--bdr)";
+    ok2.addEventListener("click",fin); box.appendChild(ok2);
   }
   box.innerHTML='<div style="font-size:16px;font-weight:800;color:var(--txt);text-align:center;margin-bottom:6px">Avant d\'installer l\'appli : ajoute ton logo</div>'+
     '<div style="font-size:12px;color:var(--txt2);text-align:center;line-height:1.45;margin-bottom:14px">L\'icône sur l\'écran d\'accueil se fixe au moment de l\'installation. Mets le logo de ton club <b>maintenant</b>, puis installe l\'appli : tout est réglé d\'un coup. Sinon l\'icône restera celle de General Manager et il faudra tout réinstaller.</div>';

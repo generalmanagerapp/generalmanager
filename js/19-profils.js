@@ -174,6 +174,7 @@ document.addEventListener("visibilitychange",function(){
 function initProfile(){
   var urlParams=new URLSearchParams(window.location.search);
   if(urlParams.has("entree") && typeof showEntreeBenevole==="function"){ showEntreeBenevole(urlParams.get("entree")); return; }
+  if(urlParams.has("dossier") && typeof showDossierCompleter==="function"){ showDossierCompleter(urlParams.get("dossier"), urlParams.get("evt")); return; }
   if(urlParams.has("billet") && typeof showBilletPublic==="function"){ showBilletPublic(urlParams.get("billet"), urlParams.get("evt")); return; }
   if(urlParams.has("marque") && typeof showMarque==="function"){ showMarque(urlParams.get("marque")); return; }
   if(urlParams.has("trnequipe") && typeof showTrnEquipe==="function"){ showTrnEquipe(urlParams.get("trnequipe")); return; }

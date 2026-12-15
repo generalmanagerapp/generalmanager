@@ -1160,9 +1160,7 @@ function maybeShowPwaHint(){
   var isIos=/iPad|iPhone|iPod/.test(ua);
   var txt=document.getElementById("pwa-install-txt");
   if(txt){
-    txt.textContent=isIos
-      ? "Sur iPhone : touchez le bouton Partager puis \"Sur l\'écran d\'accueil\"."
-      : "Ajoutez "+clubLabel()+" à votre écran d\'accueil pour un accès direct, sans passer par le navigateur.";
+    txt.textContent="L'appli arrive sur ton écran d'accueil, comme les autres : plus besoin de chercher le lien.";
   }
   var b=document.getElementById("pwa-install-btn");
   if(b)b.style.display=deferredPwaPrompt?"inline-block":"none";

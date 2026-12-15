@@ -1414,7 +1414,13 @@ service cloud.firestore {
                     ? p.tarifs[d.tarifIdx].forfait : p.tarifs[d.tarifIdx].prix * d.jours.size())) < 0.01);
         }
         allow create: if clubStatus(clubId) == 'active'
-          && code.matches('^(STG|TRN|SOI|EVT)-[0-9]{5}(-[A-HJ-NP-Z2-9]{4})?$')
+          // Code complet obligatoire : une ancienne version de l'appli (code court, sans dossier) est refusée.
+          && code.matches('^(STG|TRN|SOI|EVT)-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$')
+          // Dossier demandé par l'événement : une inscription publique (sans compte) le joint toujours.
+          // Pas exigé du staff, des familles connectées (appli) ni des réservations de soirée.
+          && (signedIn() || get(evtPage(request.resource.data.eventId)).data.get('dossier', null) == null
+              || get(evtPage(request.resource.data.eventId)).data.get('resa', false) == true
+              || existsAfter(/databases/$(database)/documents/clubs/$(clubId)/evt_dossiers/$(code)))
           && request.resource.data.keys().hasOnly(['eventId','prenom','nom','naissance','tel','clubOrigine','tarifIdx','tarifNom','montant','jours','cat','email','mode','statut','paye','present','playerId','auteurUid','source','at','qte','personnes','genre'])
           && request.resource.data.eventId is string
           && get(evtPage(request.resource.data.eventId)).data.actif == true
@@ -1458,7 +1464,9 @@ service cloud.firestore {
           && request.resource.data.eventId is string
           && get(dosPage(request.resource.data.eventId)).data.get('dossier', null) != null
           && request.resource.data.purgeLe == get(dosPage(request.resource.data.eventId)).data.dossier.purgeLe
-          && existsAfter(dosInsc()) && !exists(dosInsc())
+          // avec l'inscription (même écriture), ou plus tard par le lien « compléter le dossier »
+          // (inscription déjà là, dossier jamais créé : create seulement, pas de remplacement).
+          && existsAfter(dosInsc())
           && getAfter(dosInsc()).data.eventId == request.resource.data.eventId
           && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 150000))
           && (!('sante' in request.resource.data) || (request.resource.data.sante is map

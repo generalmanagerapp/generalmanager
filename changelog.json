@@ -1,5 +1,48 @@
 [
  {
+  "v": "1797366851",
+  "semver": "1.62.0",
+  "titre": "Calendrier, dossiers manquants, installation de l'appli",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Calendrier : un appui sur un événement l'ouvre directement dans le Planning, avec toutes ses actions."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Le dirigeant voit toujours tous les événements de la saison dans le calendrier, quel que soit l'espace ouvert."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Inscription sans dossier : « Dossier » propose d'envoyer le lien à la famille (SMS, WhatsApp ou copie). Elle remplit le dossier et il arrive tout seul. Les inscriptions faites avec une ancienne version de l'appli (sans dossier) sont maintenant refusées."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Installer l'appli : un guide pas à pas, en très gros, avec le dessin de chaque bouton à toucher (iPhone, Android, ordinateur)."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Tournoi : le PIN de la table s'affiche bien dans l'onglet Jour J."
+   }
+  ]
+ },
+ {
   "v": "1797363858",
   "semver": "1.61.0",
   "titre": "Tournoi : PIN de la table de marque et lien « Mon équipe »",

@@ -695,7 +695,7 @@ function buildPlanning(){
   }
   var plTous=getEvents();
   events.forEach(function(e){
-    var d=document.createElement("div");d.className="event-card";
+    var d=document.createElement("div");d.className="event-card";d.id="plan-ev-"+e.id;
     var evCol=eventTypeColor(e.type);
     var evDate=(e.dateFin&&e.dateFin!==e.date?(e.date+" → "+e.dateFin):e.date)+(e.heure?" · "+e.heure:"");
     var evLieu=e.lieu?"<div style=\"font-size:11px;color:var(--mut);margin-top:2px\">📍 "+authEsc(e.lieu)+"</div>"+(e.adresse?"<div style=\"font-size:11px;color:var(--mut);margin-top:1px;padding-left:16px\">"+authEsc(e.adresse)+"</div>":""):"";

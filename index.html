@@ -1899,9 +1899,10 @@ window.gmReprise=reprise;})();
       <div id="parent-reinscription"></div>
       <div id="parent-summary-row" style="display:flex;gap:10px;margin-bottom:16px"></div>
       <div id="pwa-install-hint" style="display:none;margin-bottom:14px;padding:12px 14px;border-radius:var(--r);background:rgba(27,92,40,.08);border:1px solid var(--bdr)">
-        <div style="font-size:12px;font-weight:800;color:var(--txt)">Installer l'application</div>
- <div style="font-size:11px;color:var(--mut);margin-top:4px" id="pwa-install-txt"></div>
- <div style="margin-top:8px">
+        <div style="font-size:15px;font-weight:900;color:var(--txt)">📲 Installe l'appli sur ton téléphone</div>
+ <div style="font-size:12px;color:var(--mut);margin-top:4px" id="pwa-install-txt"></div>
+ <div style="margin-top:10px">
+ <button id="pwa-install-guide" onclick="gmGuideInstall()" style="width:100%;padding:14px;border-radius:14px;background:var(--dkg);color:#fff;font-size:15px;font-weight:900;border:none;cursor:pointer;margin-bottom:8px">Me montrer comment (1 minute)</button>
  <button id="pwa-install-btn" onclick="triggerPwaInstall()" style="display:none;padding:7px 14px;border-radius:20px;background:var(--dkg);color:#fff;font-size:11px;font-weight:700;border:none;cursor:pointer">Installer</button>
  <button onclick="dismissPwaHint()" style="padding:7px 14px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:700;border:none;cursor:pointer">Plus tard</button>
  </div>
@@ -2140,6 +2141,7 @@ window.gmReprise=reprise;})();
 <script src="js/09e-rappels-jour.js"></script>
 <script src="js/09f-anniversaire.js"></script>
 <script src="js/09g-visite.js"></script>
+<script src="js/09h-installer.js"></script>
 <script src="js/10-annuaire-galerie.js"></script>
 <script src="js/11-admin.js"></script>
 <script src="js/12-equipes-planning.js"></script>

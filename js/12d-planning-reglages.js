@@ -92,7 +92,7 @@ function planDefautSauver(d){ try{ localStorage.setItem("gm_plan_defaut",JSON.st
 function planMasquerPasses(events){
   if(planDefaut().passes) return events;
   var a=(typeof planAujourdhui==="function")?planAujourdhui():new Date().toISOString().slice(0,10);
-  return events.filter(function(e){ return (e.dateFin||e.date)>=a; });
+  return events.filter(function(e){ return (e.dateFin||e.date)>=a||e.id===window.__planVoir; });
 }
 var PLAN_VUE_APPLIQUEE=false;
 // À la première ouverture du planning : la vue choisie (liste / calendrier).

@@ -159,6 +159,22 @@ function setCalVue(v){
   buildCalendrier();
 }
 function calChoisirJour(dStr){calJourSel=dStr;buildCalendrier();}
+// Staff : un appui sur un événement du calendrier ouvre sa carte dans le Planning (toutes ses actions).
+function calOuvrirEvenement(id){
+  var e=getEvents().find(function(x){ return x.id===id; }); if(!e) return;
+  try{ localStorage.removeItem("gm_plan_type"); }catch(err){}
+  window.__planVoir=id;
+  if(typeof gmDeskOn==="function"&&gmDeskOn()&&typeof gmDeskOuvrir==="function") gmDeskOuvrir("planning");
+  else if(typeof openAdminModule==="function") openAdminModule("planning");
+  if(typeof planViewMode!=="undefined"&&planViewMode==="calendar"&&typeof togglePlanningView==="function") togglePlanningView();
+  if(typeof buildPlanning==="function") buildPlanning();
+  // Deux passages : le planning finit de se dessiner (badges, filtres) juste après l'ouverture.
+  [250,800].forEach(function(t,i){ setTimeout(function(){
+    var c=document.getElementById("plan-ev-"+id); if(!c) return;
+    c.scrollIntoView({block:"center"});
+    if(i===0){ c.style.transition="box-shadow .3s"; c.style.boxShadow="0 0 0 3px var(--dkg)"; setTimeout(function(){ c.style.boxShadow=""; window.__planVoir=null; },2600); }
+  },t); });
+}
 
 function getMonday(d){
   var day=d.getDay();
@@ -230,7 +246,9 @@ function buildCalendrier(){
   fetchEventsFromCloud().then(function(events){
     // Parent / joueur : seulement les rendez-vous de leurs équipes (+ ce qui est ouvert à tout le club).
     var prof=localStorage.getItem("asmb_profile");
-    if(prof==="parent"||prof==="joueur"){
+    // Le dirigeant voit toujours tous les événements de la saison, quel que soit l'espace ouvert.
+    var estDir=((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")>=0;
+    if(!estDir&&(prof==="parent"||prof==="joueur")){
       var tids=(prof==="joueur"&&typeof joueurMesEquipes==="function")?joueurMesEquipes():((typeof familleMesEquipes==="function")?familleMesEquipes():[]);
       var noms=getTeams().filter(function(t){ return tids.indexOf(t.id)>=0&&t.name; }).map(function(t){ return String(t.name).toUpperCase(); });
       events=events.filter(function(e){
@@ -240,7 +258,7 @@ function buildCalendrier(){
         return noms.some(function(n){ return eq.indexOf(n)>=0; });
       });
     }
-    if(isCoach&&coachTeamObj&&calFilterMode==="mine"){
+    if(!estDir&&isCoach&&coachTeamObj&&calFilterMode==="mine"){
       events=events.filter(function(e){
         var eq=(e.equipe||"").toUpperCase();
         return eq.indexOf(coachTeamObj.name.toUpperCase())>=0;
@@ -308,7 +326,8 @@ function buildCalendrier(){
             ('<button onclick="showConvocation(\''+gmJs(e.id)+'\')" style="margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:rgba(26,46,90,.12);color:#1A2E5A;font-size:10px;font-weight:700;border:none;cursor:pointer"> Convocation</button>'+
             '<button onclick="openPresences(\''+gmJs(e.id)+'\')" style="margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg);font-size:10px;font-weight:700;border:none;cursor:pointer">✓ Présences</button>')
             :((isCoachOrDir&&e.type==="entrainement")?('<button onclick="openPresences(\''+gmJs(e.id)+'\')" style="margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg);font-size:10px;font-weight:700;border:none;cursor:pointer">✓ Présences</button>'):'');
-          eventsHtml+='<div style="background:var(--card);border:1px solid var(--bdr);border-left:3px solid '+eventTypeColor(e.type)+';border-radius:var(--rs);padding:9px 12px;margin-bottom:6px">'+
+          var ouvrable=isCoachOrDir||estDir;
+          eventsHtml+='<div'+(ouvrable?' onclick="if(!event.target.closest(\'button,a\'))calOuvrirEvenement(\''+gmJs(e.id)+'\')"':'')+' style="background:var(--card);border:1px solid var(--bdr);border-left:3px solid '+eventTypeColor(e.type)+';border-radius:var(--rs);padding:9px 12px;margin-bottom:6px'+(ouvrable?';cursor:pointer':'')+'">'+
             '<div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0">'+
             '<span style="display:inline-block;font-size:9px;font-weight:800;padding:2px 8px;border-radius:10px;color:#fff;background:'+eventTypeColor(e.type)+';text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px">'+authEsc(eventTypeLabel(e.type))+'</span>'+
             '<div style="font-size:12px;font-weight:700;color:var(--txt)"><span data-noic>'+authEsc(e.titre)+'</span></div>'+jourTxt+'<div style="font-size:10px;color:var(--mut);margin-top:1px">'+(authEsc(e.heure||""))+(authEsc(e.lieu?" · "+e.lieu:""))+'</div></div>'+(isMatch?'<div id="cal-counts-'+authEsc(e.id)+'" style="display:flex;gap:6px"></div>':"")+'</div>'+
