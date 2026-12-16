@@ -22,7 +22,7 @@ var PLUS_IC={
   plus:'<path d="M12 5v14M5 12h14"/>',
   fermer:'<path d="M6 6l12 12M18 6L6 18"/>'
 };
-function plusSvg(k,taille){ return '<svg width="'+(authEsc(taille||22))+'" height="'+(authEsc(taille||22))+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(PLUS_IC[k]||"")+'</svg>'; }
+function plusSvg(k,taille){ var t=(Number(taille)||22); return '<svg width="'+t+'" height="'+t+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(PLUS_IC[k]||"")+'</svg>'; }
 function plusProfil(){ return localStorage.getItem("asmb_profile")||""; }
 function plusPerm(id){ return typeof hasModulePermission==="function" && hasModulePermission(id); }
 

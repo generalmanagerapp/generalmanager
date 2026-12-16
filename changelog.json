@@ -1,5 +1,21 @@
 [
  {
+  "v": "1797412671",
+  "semver": "1.66.2",
+  "titre": "Correction : l'appli ne se chargeait pas sur certains iPhone",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Le bouton « + » plantait au démarrage sur certains iPhone et bloquait le chargement. C'est corrigé."
+   }
+  ]
+ },
+ {
   "v": "1797375804",
   "semver": "1.66.1",
   "titre": "Lisibilité de tous les thèmes",
