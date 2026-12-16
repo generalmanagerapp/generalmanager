@@ -135,7 +135,9 @@ function trnMatchsCat(cat,equipesCat,conf){
   });
   var tailles=poules.map(function(p){ return p.length; }), mini=Math.min.apply(null,tailles);
   var ok=trnSuitesPossibles(poules.length,mini,equipesCat.length);
-  var suite=ok.indexOf(conf.suite)>=0?conf.suite:"aucune";
+  var suite=ok.indexOf(conf.suite)>=0?conf.suite:"aucune", avert=[];
+  if(conf.suite&&conf.suite!=="aucune"&&suite==="aucune") avert.push(cat+" : la suite choisie n'est pas possible avec "+equipesCat.length+" équipes en "+poules.length+" poule"+(poules.length>1?"s":"")+" : il n'y aura que les matchs de poule (pas de finale ni de petite finale).");
+  if(suite==="finale"&&conf.petiteFinale&&poules.length===1&&equipesCat.length<4) avert.push(cat+" : pas de petite finale possible avec "+equipesCat.length+" équipes dans une seule poule (il en faut au moins 4, ou 2 poules).");
   function rang(L,n){ return {r:"rang",poule:L,rang:n}; }
   function fin(code,label,aRef,bRef,niveau){ var m={id:id(code),cat:cat,phase:"finale",niveau:niveau,label:label,a:null,b:null,aRef:aRef,bRef:bRef,duree:conf.duree}; out.push(m); return m; }
   var P=poules.length;
@@ -173,7 +175,7 @@ function trnMatchsCat(cat,equipesCat,conf){
     }
     if(plus.length){ var iF=-1; out.forEach(function(m,i){ if(iF<0&&m.phase==="finale") iF=i; }); if(iF<0) iF=out.length; out.splice.apply(out,[iF,0].concat(plus)); }
   }
-  return {poules:poules.map(function(p,i){ return {nom:TRN_LETTRES.charAt(i),equipes:p}; }),matchs:out,suite:suite};
+  return {poules:poules.map(function(p,i){ return {nom:TRN_LETTRES.charAt(i),equipes:p}; }),matchs:out,suite:suite,avert:avert};
 }
 function trnDeps(m,tous){
   if(m.phase==="poule") return [];
@@ -296,13 +298,13 @@ function trnPlanifierRotations(matchs,cfg){
 }
 // Génère tout le tournoi : poules + phases finales de chaque catégorie, puis le planning.
 function trnGenerer(cfg){
-  var cats=trnCatsDe(cfg.equipes), poules={}, tous=[], formats={};
+  var cats=trnCatsDe(cfg.equipes), poules={}, tous=[], formats={}, avert=[];
   cats.forEach(function(cat){
     var eq=cfg.equipes.filter(function(q){ return (q.cat||"Sans catégorie")===cat; });
     if(eq.length<2) return;
     var conf=trnConfCat(cfg,cat), r=trnMatchsCat(cat,eq,conf);
     poules[cat]=r.poules; formats[cat]={nbPoules:conf.nbPoules,suite:r.suite,petiteFinale:conf.petiteFinale,duree:conf.duree};
-    tous=tous.concat(r.matchs);
+    tous=tous.concat(r.matchs); avert=avert.concat(r.avert||[]);
   });
   // Priorité : on entrelace les catégories tour par tour (chacune avance au même rythme).
   var ordreCat={}; cats.forEach(function(c,i){ ordreCat[c]=i; });
@@ -313,7 +315,7 @@ function trnGenerer(cfg){
   });
   tous.forEach(function(m){ delete m._o; });
   var p=trnPlanifier(tous,cfg);
-  return {matchs:p.matchs,poules:poules,formats:formats,hors:p.hors,finReelle:p.finReelle};
+  return {matchs:p.matchs,poules:poules,formats:formats,hors:p.hors,finReelle:p.finReelle,avert:avert};
 }
 
 // ── Écran de préparation (staff) ──────────────────────────────────────
@@ -544,9 +546,11 @@ function trnOuvrir(eid){
         pfL.style.display=(selS.value==="demis"||selS.value==="finale")?"flex":"none";
         toL.style.display=(selS.value==="demis"||selS.value==="finale")&&nbP!==3?"flex":"none";
         var nbM=tailles.reduce(function(t,x){ return t+x*(x-1)/2; },0);
-        info.textContent="Poules de "+tailles.join(", ")+" équipes · "+nbM+" matchs de poule";
+        var pb=(selS.value==="finale"&&pfC.checked&&nbP===1&&n<4)?" · Attention : pas de petite finale possible avec "+n+" équipes dans une seule poule (il en faut au moins 4, ou 2 poules).":"";
+        info.textContent="Poules de "+tailles.join(", ")+" équipes · "+nbM+" matchs de poule"+pb;
+        info.style.color=pb?"var(--red)":"var(--mut)"; info.style.fontWeight=pb?"700":"400";
       }
-      selP.addEventListener("change",majS); selS.addEventListener("change",majS); majS();
+      selP.addEventListener("change",majS); selS.addEventListener("change",majS); pfC.addEventListener("change",majS); majS();
       gg.appendChild(champ("Poules",selP)); gg.appendChild(champ("Après les poules",selS)); gg.appendChild(champ("Périodes",selPer)); gDur=champ("Durée d'un match (min)",dur); gg.appendChild(gDur); gg.appendChild(gPau); gg.appendChild(champ("Joueur exclu à",selF)); gg.appendChild(totM); totM.style.gridColumn="1/-1"; majPer();
       var gh=document.createElement("div"); gh.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px";
       gh.appendChild(champ("Début de la catégorie",cDeb)); gh.appendChild(champ("Fin au plus tard",cFin));
@@ -588,7 +592,9 @@ function trnOuvrir(eid){
       if(!ok) return;
       var g=trnGenerer(c);
       trnSauver(eid,{matchs:g.matchs,poules:g.poules,formats:g.formats,genereLe:Date.now()},true);
-      if(g.hors) askAlert(g.hors+" match"+(g.hors>1?"s finissent":" finit")+" après l'heure de fin prévue (fin réelle : "+g.finReelle+"). Ajoutez un terrain, raccourcissez les matchs ou le battement, ou choisissez moins de matchs.");
+      var av=(g.avert||[]).join("\n");
+      if(g.hors) askAlert((av?av+"\n\n":"")+g.hors+" match"+(g.hors>1?"s finissent":" finit")+" après l'heure de fin prévue (fin réelle : "+g.finReelle+"). Ajoutez un terrain, raccourcissez les matchs ou le battement, ou choisissez moins de matchs.");
+      else if(av) askAlert(av);
       else showToast("Planning prêt : "+g.matchs.length+" matchs, fin vers "+g.finReelle);
       rendre();
     });

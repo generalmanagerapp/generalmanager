@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797436795",
+  "semver": "1.67.2",
+  "titre": "Tournoi : avertissement quand la petite finale est impossible",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Si la petite finale (ou la suite choisie) n'est pas possible pour une catégorie, par exemple 3 équipes dans une seule poule, l'appli le dit dans les réglages et à la génération du planning, au lieu de l'ignorer en silence."
+   }
+  ]
+ },
+ {
   "v": "1797436324",
   "semver": "1.67.1",
   "titre": "Date limite d'inscription des équipes au tournoi",

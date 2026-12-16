@@ -207,6 +207,19 @@ describe("Réglages de génération (1.57.0)", () => {
     const sans = J(c.trnMatchsCat("U13 M", eq(8), { nbPoules: 2, suite: "aucune", duree: 20, toutes: true }));
     assert.equal(sans.matchs.filter((m) => m.phase === "finale").length, 0);
   });
+  it("petite finale impossible (3 équipes, une poule) ou suite impossible : un avertissement, sans planning cassé", () => {
+    const a = J(c.trnMatchsCat("U9", eq(3, "U9"), { nbPoules: 1, suite: "finale", petiteFinale: true, duree: 10 }));
+    assert.equal(a.matchs.filter((m) => m.label === "Petite finale").length, 0);
+    assert.equal(a.avert.length, 1);
+    assert.match(a.avert[0], /pas de petite finale possible avec 3 équipes/);
+    const b = J(c.trnMatchsCat("U9", eq(4, "U9"), { nbPoules: 1, suite: "finale", petiteFinale: true, duree: 10 }));
+    assert.equal(b.avert.length, 0);
+    assert.equal(b.matchs.filter((m) => m.label === "Petite finale").length, 1);
+    const d = J(c.trnMatchsCat("U9", eq(3, "U9"), { nbPoules: 1, suite: "demis", petiteFinale: true, duree: 10 }));
+    assert.match(d.avert[0], /suite choisie n'est pas possible/);
+    const g = J(c.trnGenerer(cfg(eq(3, "U9"), { terrains: 1, cats: { U9: { nbPoules: 1, suite: "finale", petiteFinale: true, duree: 10 } } })));
+    assert.equal(g.avert.length, 1);
+  });
   it("le planning complet reste jouable avec toutes les places", () => {
     const g = J(c.trnGenerer(cfg(eq(8), { terrains: 2, cats: { "U13 M": { nbPoules: 2, suite: "demis", duree: 12, toutes: true } } })));
     const fin = g.matchs.find((m) => m.label === "Finale"), cl = g.matchs.filter((m) => /place/.test(m.label));
