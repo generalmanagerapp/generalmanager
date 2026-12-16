@@ -4,14 +4,14 @@
    La fonction onErreurApp (functions/index.js) les regroupe par signature dans erreurs_sig
    et prévient le super admin (au plus une alerte par bug et par jour) ; la Plateforme les liste.
    Bornes : 5 erreurs par ouverture de l'appli, une seule fois chaque erreur, bruit ignoré
-   (réseau coupé, extensions du navigateur, « Script error. » sans détail). */
+   (réseau coupé, délai du reCAPTCHA de Google, extensions du navigateur, « Script error. » sans détail). */
 (function(){
   var envoyes=0, vus={}, file=[], essais=0;
   function txt(s,n){ return String(s==null?"":s).slice(0,n); }
   function bruit(m,src){
     // « Script error. » = erreur d'un script d'un autre site (Safari masque tout) : sans détail, rien à corriger.
     if(/^Script error\.?$/i.test(String(m||"").trim())) return true;
-    return !m || /ResizeObserver loop|Failed to fetch|Load failed|NetworkError|network ?error|net::ERR|AbortError|The operation was aborted|chrome-extension:|moz-extension:|safari-(web-)?extension:|webkit-masked-url/i.test(m+" "+(src||""));
+    return !m || /ResizeObserver loop|Failed to fetch|Load failed|NetworkError|network ?error|net::ERR|AbortError|The operation was aborted|chrome-extension:|moz-extension:|safari-(web-)?extension:|webkit-masked-url|reCAPTCHA Timeout|recaptcha__/i.test(m+" "+(src||""));
   }
   function role(){ var r=window.ASMB_USER&&window.ASMB_USER.roles; return txt(r&&r[0]||"",20); }
   function vider(){

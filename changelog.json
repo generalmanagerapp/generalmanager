@@ -1,5 +1,25 @@
 [
  {
+  "v": "1797445270",
+  "semver": "1.68.0",
+  "titre": "Recherche : on trouve presque tout",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "La loupe cherche maintenant aussi dans les notes de frais, les factures, l'inventaire, l'annuaire, les championnats et les bénévoles des événements, en plus de ce qu'elle trouvait déjà."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Les rapports de bugs ignorent maintenant les délais du reCAPTCHA de Google (réseau lent), qui ne sont pas des bugs de l'appli."
+   }
+  ]
+ },
+ {
   "v": "1797444353",
   "semver": "1.67.4",
   "titre": "Notes de frais : la photo du justificatif s'ouvre",

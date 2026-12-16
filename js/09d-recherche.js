@@ -2,7 +2,7 @@
 // Loupe de l'en-tête (#hdr-search-btn) et Ctrl+K / Cmd+K sur ordinateur : une seule
 // recherche dans ce que le compte voit déjà (données locales synchronisées, rien de
 // nouveau n'est lu sur le serveur) : licences et parents, joueurs, équipes, événements,
-// comptabilité, sponsors, écrans de l'Espace Admin. Dirigeant et coach seulement ; chaque
+// comptabilité, sponsors, notes de frais, factures, inventaire, annuaire, championnats, bénévoles, écrans de l'Espace Admin. Dirigeant et coach seulement ; chaque
 // groupe suit le même droit que son écran (hasModulePermission, Premium pour la compta).
 // Téléphone : plein écran. Ordinateur (html.gm-desk) : fenêtre au milieu, flèches + Entrée.
 var RECH_MAX_GROUPE=5;
@@ -93,6 +93,43 @@ function rechIndex(){
       l.push({grp:"sponsors", titre:s.nom||"", sous:s.contactNom||"", cherche:[s.nom,s.contactNom].join(" "), go:function(){ openAdminModule("sponsors"); showEditSponsor(s.id); }});
     });
   }
+  // Bénévoles placés sur un événement (poste + nom)
+  (typeof getEvents==="function"?getEvents():[]).forEach(function(e){
+    (Array.isArray(e.benevoles)?e.benevoles:[]).forEach(function(b){
+      if(!b||(!b.nom&&!b.poste)) return;
+      l.push({grp:"benevoles", titre:b.nom||b.poste, sous:[b.poste,e.titre].filter(Boolean).join(" · "), cherche:[b.nom,b.poste,e.titre].join(" "), go:function(){ editEventDateTime(e.id); }});
+    });
+  });
+  if(rechPerm("notesfrais")){
+    (typeof getNotesFrais==="function"?getNotesFrais():[]).forEach(function(n){
+      var m=Number(n.montant)||0;
+      l.push({grp:"notes", titre:n.motif||n.categorie||gmT("Note de frais"), sous:[n.date?gmDateCourte(n.date):"",n.demandeurNom||n.demandeurEmail,n.categorie].filter(Boolean).join(" · "),
+        droite:m.toFixed(2).replace(".",",")+" €", cherche:[n.motif,n.categorie,n.demandeurNom,n.demandeurEmail,String(m)].join(" "), tri:-Date.parse(n.date||"2000-01-01"),
+        go:function(){ openNotesFrais(); }});
+    });
+  }
+  if(rechPerm("sponsors")&&(typeof hasPremium!=="function"||hasPremium())&&typeof getFactures==="function"){
+    getFactures().forEach(function(f){
+      l.push({grp:"factures", titre:(f.numero?gmT("Facture")+" "+f.numero:gmT("Facture"))+(f.client?" · "+f.client:""), sous:[f.date?gmDateCourte(f.date):"",typeof factStatut==="function"&&typeof FACT_STATUTS!=="undefined"&&FACT_STATUTS[factStatut(f)]?gmT(FACT_STATUTS[factStatut(f)][0]):""].filter(Boolean).join(" · "),
+        droite:typeof factEur==="function"?factEur(f.montantTtc):"", cherche:[f.numero,f.client,String(f.montantTtc||"")].join(" "), tri:-Date.parse(f.date||"2000-01-01"),
+        go:function(){ openAdminModule("sponsors"); if(typeof factOuvrir==="function") factOuvrir(); }});
+    });
+  }
+  if(rechPerm("inventaire")){
+    (typeof getInventaire==="function"?getInventaire():[]).forEach(function(it){
+      l.push({grp:"inventaire", titre:it.nom||"", sous:[it.qte!=null&&it.qte!==""?gmT("Stock")+" : "+it.qte:"",it.categorie||it.type].filter(Boolean).join(" · "), cherche:[it.nom,it.categorie,it.type].join(" "),
+        go:function(){ openAdminModule("inventaire"); if(typeof showEditInvItem==="function") showEditInvItem(it.id); }});
+    });
+  }
+  (typeof getAnnuaire==="function"?getAnnuaire():[]).forEach(function(c){
+    if(!c.nom) return;
+    l.push({grp:"annuaire", titre:c.nom, sous:c.role||"", tel:c.tel||c.telephone||"", cherche:[c.nom,c.role,String(c.tel||c.telephone||"").replace(/\D/g,""),c.email].join(" "), go:function(){ openAnnuaire(); }});
+  });
+  (typeof getChampionnats==="function"?getChampionnats():[]).forEach(function(c){
+    var nom=[c.equipe,c.phase].filter(Boolean).join(" · ")||c.division||"";
+    l.push({grp:"champ", titre:nom, sous:[c.division,c.saison].filter(Boolean).join(" · "), cherche:[c.equipe,c.phase,c.division,c.saison].join(" ")+" "+(c.rencontres||[]).map(function(r){ return (r.adversaire&&r.adversaire.nom)||r.adv||""; }).join(" "),
+      go:function(){ stack=["portal"]; openPole("competition"); }});
+  });
   if(typeof ADMIN_MODULES!=="undefined"){
     ADMIN_MODULES.forEach(function(m){
       if(!rechPerm(m.id)) return;
@@ -102,7 +139,7 @@ function rechIndex(){
   return l;
 }
 function gmDateCourte(d){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||""); return m?m[3]+"/"+m[2]+"/"+m[1]:d; }
-var RECH_GROUPES=[["licences","Licences"],["parents","Parents"],["joueurs","Joueurs"],["equipes","Équipes"],["evenements","Événements"],["compta","Comptabilité"],["sponsors","Sponsors"],["ecrans","Aller à"]];
+var RECH_GROUPES=[["licences","Licences"],["parents","Parents"],["joueurs","Joueurs"],["equipes","Équipes"],["evenements","Événements"],["compta","Comptabilité"],["sponsors","Sponsors"],["notes","Notes de frais"],["factures","Factures"],["inventaire","Inventaire"],["annuaire","Annuaire"],["champ","Championnats"],["benevoles","Bénévoles"],["ecrans","Aller à"]];
 
 function rechOuvrir(){
   if(!rechAutorise()) return;
