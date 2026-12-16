@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797444353",
+  "semver": "1.67.4",
+  "titre": "Notes de frais : la photo du justificatif s'ouvre",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Toucher la photo d'une note de frais l'affiche en grand dans l'appli, au lieu d'ouvrir une page blanche."
+   }
+  ]
+ },
+ {
   "v": "1797443903",
   "semver": "1.67.3",
   "titre": "Recherche : trouve les événements par leur type",

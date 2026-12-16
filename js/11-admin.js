@@ -1531,7 +1531,7 @@ function renderNotesFraisList(list,isDir){
       var img=document.createElement("img");
       img.src=n.photo;
       img.style.cssText="width:52px;height:52px;object-fit:cover;border-radius:8px;flex-shrink:0;cursor:pointer";
-      img.addEventListener("click",function(){window.open(gmUrl(n.photo),"_blank");});
+      img.addEventListener("click",function(){gmImageVoir(n.photo);});
       card.appendChild(img);
     }
     var body=document.createElement("div");

@@ -363,6 +363,16 @@ var GM_VIDE_SVG={
   sponsor:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3z"/>',
   loupe:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'
 };
+// Photo en grand dans l'appli (window.open sur une image data: reste blanc sur téléphone). Toucher = fermer.
+function gmImageVoir(src){
+  src=gmUrl(src); if(!src||src==="#") return;
+  var ov=document.createElement("div");
+  ov.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:12px;cursor:zoom-out";
+  var im=document.createElement("img"); im.src=src; im.alt="";
+  im.style.cssText="max-width:100%;max-height:100%;object-fit:contain;border-radius:8px";
+  ov.appendChild(im); ov.addEventListener("click",function(){ ov.remove(); });
+  document.body.appendChild(ov);
+}
 function gmVide(o){
   o=o||{};
   var esc=(typeof authEsc==="function")?authEsc:function(x){ return String(x==null?"":x); };
