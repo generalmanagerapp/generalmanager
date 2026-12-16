@@ -610,9 +610,10 @@ function evtAffiche(eid){
   }
   // Même fichier, fabriqué sans attendre : le partage doit partir dans le clic lui-même,
   // sinon Windows / le téléphone refusent d'ouvrir la fenêtre de partage.
-  function fichierSync(){
+  // image=true : toujours une image (WhatsApp montre une image en grand, un PDF seulement comme un fichier).
+  function fichierSync(image){
     afRendre(cv,afContenu(e,st,page,imgs));
-    if(st.format==="a4"){
+    if(st.format==="a4"&&!image){
       if(!window.jspdf||!window.jspdf.jsPDF) return null;
       var pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
       pdf.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",0,0,210,297);
@@ -641,19 +642,19 @@ function evtAffiche(eid){
       secours(f);
     });
   }
-  function fichierOuAlerte(){
+  function fichierOuAlerte(image){
     garder();
     // Modèle Libre : un QR code sans lien ne se scanne pas → on le montre au lieu de sortir l'affiche.
     if(st.modele==="libre"&&st.libre&&typeof afLibreLien==="function"){
       var C0=afContenu(e,st,page,imgs), vide=(st.libre.els||[]).find(function(x){ return x.t==="qr"&&!afLibreLien(x,C0); });
       if(vide){ libreSel=vide.id; majModele(); redessiner(); askAlert("Ce QR code n'a pas encore de lien : il ne pourrait pas être scanné. Choisissez où il mène (dans « QR code », juste sous l'affiche), puis recommencez."); var r=document.getElementById("af-libre-el"); if(r) r.scrollIntoView({block:"center"}); return null; }
     }
-    var f=null; try{ f=fichierSync(); }catch(err){}
+    var f=null; try{ f=fichierSync(image); }catch(err){}
     if(!f) askAlert("L'affiche n'a pas pu être créée.");
     return f;
   }
   function partager(){
-    var f=fichierOuAlerte(); if(!f) return;
+    var f=fichierOuAlerte(true); if(!f) return;
     var secours=function(ff){ telecharger(ff); copyToClipboard(message()); showToast("Image téléchargée et texte copié : collez-les dans votre publication"); };
     if(peutPartager(f)) partagerFichier(f,true,secours); else secours(f);
   }
@@ -664,7 +665,7 @@ function evtAffiche(eid){
   document.getElementById("af-dl").addEventListener("click",function(){ var f=fichierOuAlerte(); if(f) telecharger(f); });
   document.getElementById("af-share").addEventListener("click",partager);
   document.getElementById("af-wa").addEventListener("click",function(){
-    var f=fichierOuAlerte(); if(!f) return;
+    var f=fichierOuAlerte(true); if(!f) return;
     var lienWa="https://wa.me/?text="+encodeURIComponent(message());
     if(peutPartager(f)){
       // Fenêtre de partage : choisir WhatsApp, l'affiche part avec le texte et le lien.

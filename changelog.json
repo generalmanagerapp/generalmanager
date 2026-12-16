@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797415598",
+  "semver": "1.66.3",
+  "titre": "Affiche partagée en image sur WhatsApp",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Le partage d'une affiche A4 (bouton Partager et WhatsApp) envoie maintenant une image, visible en grand dans la conversation, au lieu d'un PDF. Le bouton Télécharger garde le PDF."
+   }
+  ]
+ },
+ {
   "v": "1797412671",
   "semver": "1.66.2",
   "titre": "Correction : l'appli ne se chargeait pas sur certains iPhone",
