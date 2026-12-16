@@ -22,6 +22,8 @@ function trnJoueursMin(cat, titre){
   if(m) return parseInt(m[1],10)<=11?4:5;
   return /baby|micro|mini/i.test(c)?4:5;
 }
+// Plafond : 3x3 = 4 joueurs (3 + 1 remplaçant), sinon 15.
+function trnJoueursMax(cat, titre){ return /3\s*[x×]\s*3/i.test(String(titre||"")+" "+String(cat||""))?4:TRN_JOUEURS_MAX; }
 function trnJoueursCompte(l){ return trnJoueursNet(l).filter(function(j){ return j.p; }).length; }
 function trnJoueursTri(l){ return l.slice().sort(function(a,b){ return (parseInt(a.n,10)||999)-(parseInt(b.n,10)||999)||a.p.localeCompare(b.p); }); }
 // Joueurs d'une équipe du club, avec leur numéro de maillot.
@@ -30,7 +32,7 @@ function trnJoueursClub(team){
   return trnJoueursTri(trnJoueursNet(ps.map(function(p){ return {n:p.maillot||"", p:p.prenom||String(p.nom||"").split(" ")[0]}; })));
 }
 // Éditeur : une ligne par joueur (numéro + prénom). Renvoie {lire()}.
-function trnEditeurJoueurs(host,joueurs){
+function trnEditeurJoueurs(host,joueurs,maxFn){
   var l=trnJoueursNet(joueurs); if(!l.length) l=[{n:"",p:""}];
   var box=document.createElement("div"); host.appendChild(box);
   function peindre(){
@@ -46,7 +48,9 @@ function trnEditeurJoueurs(host,joueurs){
       x.addEventListener("click",function(){ l.splice(i,1); if(!l.length) l.push({n:"",p:""}); peindre(); });
       r.appendChild(n); r.appendChild(p); r.appendChild(x); box.appendChild(r);
     });
-    if(l.length<TRN_JOUEURS_MAX){
+    var plafond=maxFn?maxFn():TRN_JOUEURS_MAX;
+    if(l.length>plafond&&l.filter(function(j){ return j.n||j.p; }).length>plafond) l.length=plafond;
+    if(l.length<plafond){
       var a=document.createElement("button"); a.type="button"; a.textContent="+ Ajouter un joueur";
       a.style.cssText="border:none;background:none;color:var(--dkg);font-size:13px;font-weight:800;cursor:pointer;padding:4px 0";
       a.addEventListener("click",function(){ l.push({n:"",p:""}); peindre(); var ins=box.querySelectorAll("input"); if(ins.length>1) ins[ins.length-2].focus(); });
@@ -54,7 +58,7 @@ function trnEditeurJoueurs(host,joueurs){
     }
   }
   peindre();
-  return {lire:function(){ return trnJoueursTri(trnJoueursNet(l)); }, doublons:function(){ var v={}, d=[]; trnJoueursNet(l).forEach(function(j){ if(!j.n) return; if(v[j.n]) d.push(j.n); v[j.n]=1; }); return d; }};
+  return {repeindre:peindre, lire:function(){ var m=maxFn?maxFn():TRN_JOUEURS_MAX; return trnJoueursTri(trnJoueursNet(l)).slice(0,m); }, doublons:function(){ var v={}, d=[]; trnJoueursNet(l).forEach(function(j){ if(!j.n) return; if(v[j.n]) d.push(j.n); v[j.n]=1; }); return d; }};
 }
 function trnCodeEquipe(){ return trnCodeMatch(); }
 
@@ -186,7 +190,7 @@ function showTrnEquipe(code){
       host.innerHTML=trnJoueursTri(trnJoueursNet(d.joueurs)).map(function(j){ return '<div style="display:flex;gap:10px;padding:9px 12px;margin-bottom:6px;border-radius:10px;background:var(--card);border:1px solid var(--bdr);font-size:15px;color:var(--txt)"><b style="width:36px">'+authEsc(j.n||"–")+'</b>'+authEsc(j.p)+'</div>'; }).join("")||'<div style="color:var(--mut)">Aucun joueur.</div>';
       return;
     }
-    var ed=trnEditeurJoueurs(host,d.joueurs), min=trnJoueursMin(d.cat,"");
+    var ed=trnEditeurJoueurs(host,d.joueurs,function(){ return trnJoueursMax(d.cat,""); }), min=trnJoueursMin(d.cat,"");
     var mi=document.createElement("div"); mi.style.cssText="font-size:12px;font-weight:700;color:var(--mut);margin-top:6px";
     function majMin(){ mi.textContent="Au moins "+min+" joueurs avec leur prénom."; }
     majMin(); host.appendChild(mi);

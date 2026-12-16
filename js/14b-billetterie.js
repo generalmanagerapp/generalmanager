@@ -277,6 +277,7 @@ function evtConfigurer(eid){
   var prog=document.createElement("textarea"); prog.className="form-input"; prog.rows=3; prog.maxLength=600;
   prog.placeholder="";
   prog.value=i.programme||""; s.body.appendChild(prog);
+  var regTa=resa?null:evtReglementChamp(s.body,i.reglement||"");
 
   var row=gmRow(s.body);
   row.appendChild(gmBtn("Enregistrer","primary",function(b){
@@ -292,7 +293,7 @@ function evtConfigurer(eid){
     if(!toutGratuit && md.indexOf("helloasso")>=0 && !/^https:\/\/([a-z0-9-]+\.)*helloasso\.com\//i.test(lienHa)){ askAlert("Collez le lien HelloAsso de l'événement (il commence par https://www.helloasso.com/)."); return; }
     var inscr={
       actif:cbA.checked, tarifs:tf, modes:md, helloasso:md.indexOf("helloasso")>=0?lienHa.slice(0,300):"",
-      parJour:parJour, places:Math.max(0,parseInt(iP.value,10)||0), limite:iL.value||"", programme:prog.value.trim().slice(0,600), majLe:Date.now(),
+      parJour:parJour, places:Math.max(0,parseInt(iP.value,10)||0), limite:iL.value||"", programme:prog.value.trim().slice(0,600), reglement:regTa?regTa.value.trim().slice(0,4000):"", majLe:Date.now(),
       dossier:dosEtat?dosEtat.get():(i.dossier||null), genre:!resa&&cbG.checked
     };
     b.disabled=true;
@@ -305,6 +306,28 @@ function evtConfigurer(eid){
     }).catch(function(err){ b.disabled=false; askAlert("Erreur : "+((err&&err.code)||err)); });
   }));
 }
+// ── Règlement d'un événement (tournoi, stage…) : texte libre du club, lu et accepté à l'inscription ──
+var EVT_REGLEMENT_3X3="RÈGLEMENT 3x3 (résumé du règlement officiel FIBA, traduit par la FFBB)\n\n1. Terrain : un demi-terrain, un seul panier.\n2. Équipes : 3 joueurs sur le terrain + 1 remplaçant, soit 4 joueurs au maximum par équipe.\n3. Durée : 10 minutes. Le match s'arrête dès qu'une équipe atteint 21 points. Sinon, l'équipe qui a le plus de points au bout des 10 minutes gagne.\n4. Égalité : prolongation, la première équipe qui marque 2 points gagne.\n5. Points : 1 point pour un tir dans l'arc, 2 points derrière l'arc, 1 point par lancer franc.\n6. Tir : 12 secondes maximum pour tirer après avoir pris le ballon. Après un panier, le jeu continue sans pause.\n7. Fautes : jusqu'à 6 fautes d'équipe, aucune sanction. De la 7e à la 9e, 2 lancers francs. À partir de la 10e, 2 lancers francs et la possession. Un joueur n'est pas exclu à cause du nombre de ses fautes.\n8. Remplacements : quand le ballon est mort, avant la remise en jeu.\n9. Fair-play : respect des arbitres, des adversaires et des organisateurs.\n\nLe règlement officiel complet fait foi : fiba3x3.basketball/rules";
+function evtReglementChamp(host,texte,titre){
+  gmSection(host,titre||"Règlement (facultatif)","Affiché sur la page d'inscription : la personne doit cocher qu'elle l'a lu et qu'elle l'accepte.");
+  var ta=document.createElement("textarea"); ta.className="form-input"; ta.rows=6; ta.maxLength=4000; ta.value=texte||""; host.appendChild(ta);
+  gmRow(host).appendChild(gmBtn("Insérer le règlement 3x3 officiel","soft",function(){
+    if(ta.value.trim()&&ta.value.trim()!==EVT_REGLEMENT_3X3){ askConfirm("Remplacer le règlement actuel par le règlement 3x3 ?",{confirmText:"Remplacer"}).then(function(ok){ if(ok) ta.value=EVT_REGLEMENT_3X3; }); }
+    else ta.value=EVT_REGLEMENT_3X3;
+  }));
+  return ta;
+}
+// Page publique : le règlement (défilant) + case obligatoire. Renvoie {ok()}.
+function evtReglementPublic(host,texte){
+  var w=document.createElement("div"); w.style.cssText="margin:4px 0 14px";
+  var t=document.createElement("div"); t.className="form-label"; t.textContent="Règlement"; w.appendChild(t);
+  var b=document.createElement("div"); b.setAttribute("data-notr",""); b.style.cssText="max-height:200px;overflow:auto;border:1px solid var(--bdr);border-radius:var(--rs);padding:10px 12px;font-size:12px;line-height:1.5;color:var(--txt2);white-space:pre-line;background:var(--card)"; b.textContent=String(texte||""); w.appendChild(b);
+  var l=document.createElement("label"); l.style.cssText="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;font-weight:700;color:var(--txt);cursor:pointer";
+  var cb=document.createElement("input"); cb.type="checkbox"; cb.style.cssText="margin-top:2px;width:18px;height:18px;flex:0 0 auto";
+  var sp=document.createElement("span"); sp.textContent="J'ai lu et j'accepte le règlement"; l.appendChild(cb); l.appendChild(sp); w.appendChild(l);
+  host.appendChild(w);
+  return {ok:function(){ return cb.checked; }};
+}
 // Publie (ou met à jour) la page publique. nb n'est posé qu'à la création.
 function evtPublierPage(e, inscr){
   var c=window.CURRENT_CLUB||{};
@@ -313,7 +336,7 @@ function evtPublierPage(e, inscr){
     clubId:window.CURRENT_CLUB_ID, eventId:String(e.id), actif:!!inscr.actif, type:e.type||"",
     titre:String(e.titre||"").slice(0,100), date:e.date||"", dateFin:e.dateFin||"", heure:e.heure||"", lieu:String(e.lieu||"").slice(0,120), adresse:String(e.adresse||"").slice(0,140),
     tarifs:inscr.tarifs, parJour:!!inscr.parJour, resa:evtResa(e), genre:!!inscr.genre&&!evtResa(e), jours:inscr.parJour?evtJoursPlage(e.date,e.dateFin):[], modes:inscr.modes, helloasso:inscr.helloasso||"", places:inscr.places||0, limite:inscr.limite||"",
-    programme:inscr.programme||"", nom:c.name||"", logo:c.logo||null, couleur:c.couleur||null, couleur2:c.couleur2||null,
+    programme:inscr.programme||"", reglement:String(inscr.reglement||"").slice(0,4000), nom:c.name||"", logo:c.logo||null, couleur:c.couleur||null, couleur2:c.couleur2||null,
     liens:c.liens||{}, majLe:Date.now()
   };
   var dos=(typeof dosPagePublique==="function")?dosPagePublique(e, inscr.dossier):Promise.resolve(null);
@@ -938,6 +961,7 @@ function rendreEvtPublic(el,p,pid){
       '<div class="form-group"><label class="form-label" for="evt-tel">Téléphone (parent si mineur)</label><input class="form-input" id="evt-tel" type="tel" maxlength="20" autocomplete="tel" placeholder="0612345678"></div>'+
       '<div class="form-group"><label class="form-label" for="evt-email">E-mail (facultatif)</label><input class="form-input" id="evt-email" type="email" inputmode="email" autocapitalize="off" maxlength="100" autocomplete="email" placeholder="mail@gmail.com"></div>'+
       '<div id="evt-dossier"></div>'+
+      '<div id="evt-reglement"></div>'+
       '<div id="evt-pay-g"><div class="form-label" style="margin-bottom:8px">Paiement</div><div id="evt-modes" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px"></div></div>'+
       '<input id="evt-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-5000px;width:1px;height:1px;opacity:0">'+
       '<button id="evt-envoyer" style="width:100%;padding:15px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:15px;font-weight:800;border:none;cursor:pointer">M\'inscrire</button>'+
@@ -995,6 +1019,7 @@ function rendreEvtPublic(el,p,pid){
     peindreG();
   })();
   var dos=(p.dossier&&typeof dosFormPublic==="function")?dosFormPublic(document.getElementById("evt-dossier"),p):null;
+  var reg=p.reglement?evtReglementPublic(document.getElementById("evt-reglement"),p.reglement):null;
   document.getElementById("evt-envoyer").addEventListener("click",function(){
     var btn=this;
     if(document.getElementById("evt-hp").value){ el.innerHTML=evtEntete(p)+essaiMerci(""); return; }
@@ -1005,6 +1030,7 @@ function rendreEvtPublic(el,p,pid){
     if(!v("evt-nom")) return askAlert("Indiquez le nom.");
     if(!/^\d{4}-\d{2}-\d{2}$/.test(v("evt-naiss"))) return askAlert("Indiquez la date de naissance.");
     if(p.genre&&!genre) return askAlert("Indiquez fille ou garçon.");
+    if(reg&&!reg.ok()) return askAlert("Cochez la case pour accepter le règlement.");
     if(!/^[+]?[0-9]{9,15}$/.test(tel)) return askAlert("Numéro de téléphone invalide.");
     var mail=v("evt-email").slice(0,100);
     if(mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return askAlert("Adresse e-mail invalide.");
@@ -1020,6 +1046,7 @@ function rendreEvtPublic(el,p,pid){
     };
     if(p.parJour) data.jours=sel.slice().sort();
     if(p.genre) data.genre=genre;
+    if(reg) data.reglementOk=true;
     if(mail) data.email=mail;
     if(t.pour!=="lic") data.cat=String((document.getElementById("evt-cat")||{}).value||"").slice(0,12);
     var dossier=null;

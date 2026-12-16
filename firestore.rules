@@ -733,8 +733,10 @@ service cloud.firestore {
     // Possible seulement si le club a ouvert les inscriptions sur la page publique.
     // Le contact du responsable n'est lisible que par le staff du club.
     match /trn_inscriptions/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['clubId','eventId','nom','club','cat','contact','tel','email','at','joueurs','code'])
-        && (!('joueurs' in request.resource.data) || (request.resource.data.joueurs is list && request.resource.data.joueurs.size() <= 15))
+      allow create: if request.resource.data.keys().hasOnly(['clubId','eventId','nom','club','cat','contact','tel','email','at','joueurs','code','reglementOk'])
+        && (!('joueurs' in request.resource.data) || (request.resource.data.joueurs is list && request.resource.data.joueurs.size() <= (request.resource.data.cat.matches('.*3 ?[xX×] ?3.*') ? 4 : 15)))
+        && (get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('reglement', '') == '' || request.resource.data.get('reglementOk', false) == true)
+        && request.resource.data.get('reglementOk', true) == true
         && (!('code' in request.resource.data) || (request.resource.data.code is string && request.resource.data.code.matches('^[A-HJ-NP-Z2-9]{6}$')))
         && request.resource.data.nom is string && request.resource.data.nom.size() > 0 && request.resource.data.nom.size() <= 40
         && request.resource.data.club is string && request.resource.data.club.size() <= 50
@@ -1479,7 +1481,12 @@ service cloud.firestore {
           && (signedIn() || get(evtPage(request.resource.data.eventId)).data.get('dossier', null) == null
               || get(evtPage(request.resource.data.eventId)).data.get('resa', false) == true
               || existsAfter(/databases/$(database)/documents/clubs/$(clubId)/evt_dossiers/$(code)))
-          && request.resource.data.keys().hasOnly(['eventId','prenom','nom','naissance','tel','clubOrigine','tarifIdx','tarifNom','montant','jours','cat','email','mode','statut','paye','present','playerId','auteurUid','source','at','qte','personnes','genre'])
+          && request.resource.data.keys().hasOnly(['eventId','prenom','nom','naissance','tel','clubOrigine','tarifIdx','tarifNom','montant','jours','cat','email','mode','statut','paye','present','playerId','auteurUid','source','at','qte','personnes','genre','reglementOk'])
+          // Règlement de l'événement : une inscription publique (sans compte) doit l'avoir accepté.
+          && (signedIn() || get(evtPage(request.resource.data.eventId)).data.get('reglement', '') == ''
+              || get(evtPage(request.resource.data.eventId)).data.get('resa', false) == true
+              || request.resource.data.get('reglementOk', false) == true)
+          && request.resource.data.get('reglementOk', true) == true
           && request.resource.data.eventId is string
           && get(evtPage(request.resource.data.eventId)).data.actif == true
           && get(evtPage(request.resource.data.eventId)).data.clubId == clubId

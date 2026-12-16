@@ -32,7 +32,7 @@ function trnCfg(e){
     premiers:(t.premiers||[]).slice(0,60), points:trnPointsNet(t.points), synchro:t.synchro!==false,
     plan:t.plan||null, topMarqueurs:!!t.topMarqueurs, typesTerrains:trnTypesTerrains(t.typesTerrains,Math.max(1,Math.min(12,parseInt(t.terrains,10)||2))),
     matchs:t.matchs||[], genereLe:t.genereLe||null, publieLe:t.publieLe||null, modifLe:t.modifLe||null,
-    inscr:trnInscrNet(t.inscr)
+    inscr:trnInscrNet(t.inscr), reglement:String(t.reglement||"").slice(0,4000)
   };
 }
 // Réglages d'inscription : l'ancienne liste par défaut (v1.41.0) est remplacée par la liste complète.
@@ -484,6 +484,7 @@ function trnOuvrir(eid){
     var gT=champ("Comment payer (affiché aux clubs)",infoI); zone.appendChild(gT);
     var limI=document.createElement("input"); limI.type="date"; limI.className="form-input"; limI.value=(c.inscr&&c.inscr.limite)||"";
     var gL=champ("Date limite d'inscription des équipes (vide = pas de limite)",limI); zone.appendChild(gL);
+    var regT=(typeof evtReglementChamp==="function")?evtReglementChamp(zone,c.reglement,"Règlement du tournoi (facultatif)"):null;
     function majI(){ var d=cbI.checked?"block":"none"; gI.style.display=d; gF.style.display=d; gT.style.display=d; gL.style.display=d; } cbI.addEventListener("change",majI); majI();
     var cats=trnCatsDe(c.equipes), confs={};
     if(cats.length) gmSection(zone,"Format par catégorie","Toujours une phase de poules (tous contre tous), puis la suite que vous choisissez.");
@@ -577,7 +578,7 @@ function trnOuvrir(eid){
       var fraisV=Math.round((parseFloat(String(fraisI.value).replace(",","."))||0)*100)/100;
       if(fraisV<0||fraisV>1000) return askAlert("Les frais d'inscription doivent être entre 0 et 1000 €.");
       var inscrAvant=!!c.inscr.ouvert;
-      var heE=trnHeuresEvent((typeof getEvents==="function"?getEvents():[]).find(function(x){ return x.id===eid; })); trnSauver(eid,{debut:deb.value===heE.debut?"":deb.value,fin:fin.value===heE.fin?"":fin.value,pause:pause,terrains:Math.max(1,Math.min(12,parseInt(ter.value,10)||1)),typesTerrains:types.slice(),battement:Math.max(0,parseInt(bat.value,10)||0),repos:repN==null?true:repN>0,reposMin:repN,synchro:!cbS.checked,points:trnPointsNet({v:pV.value,n:pN.value,d:pD.value,f:pFo.value,dep:selDep.value}),topMarqueurs:cbM.checked,cats:cs,inscr:{ouvert:cbI.checked,cats:catsL,frais:fraisV,info:String(infoI.value||"").trim().slice(0,300),limite:/^\d{4}-\d{2}-\d{2}$/.test(limI.value)?limI.value:""}});
+      var heE=trnHeuresEvent((typeof getEvents==="function"?getEvents():[]).find(function(x){ return x.id===eid; })); trnSauver(eid,{debut:deb.value===heE.debut?"":deb.value,fin:fin.value===heE.fin?"":fin.value,pause:pause,terrains:Math.max(1,Math.min(12,parseInt(ter.value,10)||1)),typesTerrains:types.slice(),battement:Math.max(0,parseInt(bat.value,10)||0),repos:repN==null?true:repN>0,reposMin:repN,synchro:!cbS.checked,points:trnPointsNet({v:pV.value,n:pN.value,d:pD.value,f:pFo.value,dep:selDep.value}),topMarqueurs:cbM.checked,cats:cs,inscr:{ouvert:cbI.checked,cats:catsL,frais:fraisV,info:String(infoI.value||"").trim().slice(0,300),limite:/^\d{4}-\d{2}-\d{2}$/.test(limI.value)?limI.value:""},reglement:regT?String(regT.value||"").trim().slice(0,4000):String(c.reglement||"")});
       showToast("Réglages du tournoi enregistrés");
       // Inscriptions ouvertes (ou fermées) : la page publique est mise à jour tout de suite.
       if(cbI.checked||inscrAvant) trnPublier(eid).then(function(){ if(cbI.checked&&!inscrAvant) trnPartager(eid); }).catch(function(err){ askAlert("Page publique non mise à jour ("+((err&&err.code)||"réseau")+")."); });
@@ -785,7 +786,7 @@ function trnPublier(eid){
     nom:club.name||"", logo:club.logo||null, couleur:club.couleur||null, couleur2:club.couleur2||null,
     terrains:c.terrains, typesTerrains:c.typesTerrains, plan:c.plan||null, pause:c.pause, equipes:c.equipes.map(function(q){ return {id:q.id,nom:q.nom,club:q.club||"",cat:q.cat||"",joueurs:(q.joueurs||[]).map(function(j){ return {n:j.n||"",p:j.p||""}; })}; }),
     poules:(e.trn&&e.trn.poules)||{}, formats:(e.trn&&e.trn.formats)||{},
-    jourJ:(typeof hasPremium!=='function'||hasPremium()), points:c.points, topMarqueurs:!!c.topMarqueurs, inscrOuvertes:!!c.inscr.ouvert, inscrLimite:(c.inscr.limite||""), inscrFinMs:(c.inscr.limite?new Date(c.inscr.limite+"T23:59:59").getTime()+1000:0), catsInscr:(c.inscr.cats||[]).slice(0,20), fraisEquipe:trnFrais(c), infoPaiement:String(c.inscr.info||"").slice(0,300), absentes:((e.trn&&e.trn.absentes)||[]).slice(0,60),
+    jourJ:(typeof hasPremium!=='function'||hasPremium()), points:c.points, topMarqueurs:!!c.topMarqueurs, reglement:String(c.reglement||"").slice(0,4000), inscrOuvertes:!!c.inscr.ouvert, inscrLimite:(c.inscr.limite||""), inscrFinMs:(c.inscr.limite?new Date(c.inscr.limite+"T23:59:59").getTime()+1000:0), catsInscr:(c.inscr.cats||[]).slice(0,20), fraisEquipe:trnFrais(c), infoPaiement:String(c.inscr.info||"").slice(0,300), absentes:((e.trn&&e.trn.absentes)||[]).slice(0,60),
     matchs:c.matchs.map(function(m){ var o={id:m.id,cat:m.cat,phase:m.phase,label:m.label,terrain:m.terrain,debut:m.debut,fin:m.fin,a:m.a||null,b:m.b||null}; if(m.poule) o.poule=m.poule; if(m.aRef) o.aRef=m.aRef; if(m.bRef) o.bRef=m.bRef; return o; }),
     majLe:Date.now()
   };

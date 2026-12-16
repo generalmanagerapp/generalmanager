@@ -1026,6 +1026,13 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(setDoc(doc(db, "clubs/A/evt_inscrits/STG-11115-AB7K"), insc()));
     await assertFails(updateDoc(doc(db, "evt_pages/A__e1"), { nb: 1, dernier: "STG-99999-AB7K" }));
   });
+  it("règlement : sans compte, l'inscription doit l'accepter quand l'événement en a un", async () => {
+    await setDoc(doc(await as("dirA"), "evt_pages/A__e1"), page({ reglement: "Règlement du camp" }));
+    const db = await as(null);
+    await assertFails(inscrire(db, "STG-21111-AB7K", insc(), 1));
+    await assertFails(inscrire(db, "STG-21112-AB7K", insc({ reglementOk: false }), 1));
+    await assertSucceeds(inscrire(db, "STG-21113-AB7K", insc({ reglementOk: true }), 1));
+  });
   it("fille ou garçon (tournoi) : F ou M seulement", async () => {
     const db = await as(null);
     await assertSucceeds(inscrire(db, "TRN-12390-AB7K", insc({ genre: "F" }), 1));
@@ -1367,6 +1374,14 @@ describe("Tournoi : inscription d'une équipe par le lien", () => {
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page());
     await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i3"), ins({ cat: "Seniors" })));
     await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i4"), ins({ valide: true })));
+  });
+  it("règlement : accepté obligatoire quand le tournoi en a un ; 3x3 = 4 joueurs au plus", async () => {
+    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ reglement: "Règlement", catsInscr: ["U13 M", "3x3"] }));
+    await assertFails(setDoc(doc(await as(null), "trn_inscriptions/r1"), ins()));
+    await assertSucceeds(setDoc(doc(await as(null), "trn_inscriptions/r2"), ins({ reglementOk: true })));
+    const j = (n) => Array.from({ length: n }, (_, i) => ({ n: String(i + 1), p: "x" }));
+    await assertSucceeds(setDoc(doc(await as(null), "trn_inscriptions/r3"), ins({ cat: "3x3", reglementOk: true, joueurs: j(4) })));
+    await assertFails(setDoc(doc(await as(null), "trn_inscriptions/r4"), ins({ cat: "3x3", reglementOk: true, joueurs: j(5) })));
   });
   it("date limite : avant elle l'inscription passe, après elle est refusée (demande et liste « Mon équipe »)", async () => {
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ inscrFinMs: Date.now() + 86400000 }));

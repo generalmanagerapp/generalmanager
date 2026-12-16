@@ -69,6 +69,9 @@ describe("Répartition des joueurs du tournoi", () => {
 
 describe("Nombre minimum de joueurs (inscription d'équipe par le lien)", () => {
   it("3x3 : 3 ; U9 à U11 : 4 ; au-dessus : 5", () => {
+    assert.equal(c.trnJoueursMax("3x3", ""), 4);
+    assert.equal(c.trnJoueursMax("U15 M", "3X3 TOURNAMENT"), 4);
+    assert.equal(c.trnJoueursMax("U13 M", "Tournoi de Noël"), 15);
     assert.equal(c.trnJoueursMin("U15 M", "3X3 TOURNAMENT"), 3);
     assert.equal(c.trnJoueursMin("U9", "Tournoi de l'amitié"), 4);
     assert.equal(c.trnJoueursMin("U11 F", "Tournoi de Noël"), 4);

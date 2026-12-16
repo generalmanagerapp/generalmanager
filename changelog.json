@@ -1,5 +1,37 @@
 [
  {
+  "v": "1797448345",
+  "semver": "1.69.0",
+  "titre": "Règlement des tournois et stages, 3x3 à 4 joueurs",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi, stage, formation… : un champ « Règlement » dans les réglages de l'inscription. Le bouton « Insérer le règlement 3x3 officiel » met un résumé du règlement FIBA/FFBB que tu peux modifier."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Le règlement s'affiche sur la fiche d'inscription (équipe ou participant) avec une case « J'ai lu et j'accepte » obligatoire, et sur la page publique du tournoi."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournois 3x3 : une équipe a 4 joueurs au maximum (3 + 1 remplaçant)."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Nouvel événement : le type se choisit dans une liste déroulante qui contient « Assemblée générale »."
+   }
+  ]
+ },
+ {
   "v": "1797445270",
   "semver": "1.68.0",
   "titre": "Recherche : on trouve presque tout",

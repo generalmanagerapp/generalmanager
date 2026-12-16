@@ -2392,9 +2392,11 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       const ps = await pageRef.get();
       const p = ps.exists ? ps.data() : null;
       if (!p || p.inscrOuvertes !== true || !(p.catsInscr || []).includes(f.cat) || (p.inscrFinMs && Date.now() >= p.inscrFinMs)) { res.status(403).json({ erreur: "ferme" }); return; }
+      if (String(p.reglement || "") && d.reglementOk !== true) { res.status(400).json({ erreur: "reglement" }); return; }
+      if (String(p.reglement || "")) f.reglementOk = true;
       let joueurs = null, code = "";
       if (Array.isArray(d.joueurs)) {
-        joueurs = d.joueurs.slice(0, 15).map((j) => ({ n: str(j && j.n, 3), p: str(j && j.p, 20) })).filter((j) => j.n || j.p);
+        joueurs = d.joueurs.slice(0, /3\s*[x×]\s*3/i.test(String(p.titre || "") + " " + f.cat) ? 4 : 15).map((j) => ({ n: str(j && j.n, 3), p: str(j && j.p, 20) })).filter((j) => j.n || j.p);
         if (joueurs.filter((j) => j.p).length < trnJoueursMinSrv(f.cat, p.titre)) { res.status(400).json({ erreur: "joueurs" }); return; }
         f.joueurs = joueurs;
         code = /^[A-HJ-NP-Z2-9]{6}$/.test(String(d.code || "")) ? String(d.code) : "";
