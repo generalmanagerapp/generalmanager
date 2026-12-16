@@ -172,13 +172,13 @@ function champId(division,saison){ return String(division||"").replace(/[^A-Za-z
 // Le classement officiel et les scores viennent de la FFBB (API non officielle) : si elle
 // ne répond pas, on garde ce qui est déjà là et on le dit.
 function champDemande(data){
-  if(!window.fbAddDoc||!window.fbDb) return Promise.reject(new Error("Connexion indisponible"));
+  if(!window.fbAddDoc||!window.fbDb||window.GM_DEMO) return Promise.reject(new Error("Connexion indisponible"));
   var d=Object.assign({at:new Date(),uid:window.ASMB_USER.uid},data);
   return window.fbAddDoc(window.fbCollection(window.fbDb,"ffbb_demandes"),d).then(function(ref){
     return new Promise(function(resolve,reject){
       var n=0, t=setInterval(function(){
         n++;
-        window.fbGetDoc(ref).then(function(sn){
+        Promise.resolve().then(function(){ return window.fbGetDoc(ref); }).then(function(sn){
           var r=sn&&sn.exists&&sn.exists()?sn.data():null;
           if(r&&typeof r.ok==="boolean"){ clearInterval(t); r.ok?resolve(r):reject(new Error(r.erreur||"Échec")); }
           else if(n>=30){ clearInterval(t); reject(new Error("Pas de réponse du serveur (fonctions déployées ?)")); }
@@ -516,6 +516,7 @@ function compRendre(){
   var bi=document.getElementById("comp-btn-import"), ba=document.getElementById("comp-btn-amical"), bg=document.getElementById("comp-btn-gerer");
   if(bi) bi.style.display=imp?"":"none";
   if(bg) bg.style.display=imp&&getChampionnats().length?"":"none";
+  var bp=document.getElementById("comp-btn-poules"); if(bp) bp.style.display=imp?"":"none";
   if(ba) ba.style.display=amical?"":"none";
   var groupes=compGroupes(), cnt=document.getElementById("competition-count");
   if(cnt) cnt.innerHTML='<span data-notr>'+groupes.length+'</span> <span>'+(groupes.length>1?"équipes en compétition":"équipe en compétition")+'</span>';
@@ -546,6 +547,7 @@ function compRendre(){
     if(sans.length) h+='<div class="comp-sans"><span>Sans championnat importé : </span><span data-notr>'+authEsc(sans.join(", "))+'</span></div>';
   }
   el.innerHTML=h;
+  if(imp) ffbbBanniere(el);
   var vieux=document.getElementById("pole-equipe-competition"); if(vieux) vieux.remove();
   compBandeau(avenir);
 }
@@ -645,6 +647,121 @@ function compBandeau(avenir,essai){
     requestAnimationFrame(pas);
   };
   requestAnimationFrame(pas);
+}
+
+
+// ── Poules du club trouvées à la FFBB (1.67.0) ──
+// Le serveur cherche chaque nuit les matchs du club d'après son nom (ffbb_decouvertes) ; le dirigeant ou la secrétaire
+// confirme l'équipe et la phase, la poule est alors liée et suivie toute seule.
+var FFBB_DEC={n:0,vu:0};
+function ffbbDecLire(){
+  if(!window.fbGetDocs||!window.fbDb) return Promise.resolve([]);
+  return window.fbGetDocs(window.fbCollection(window.fbDb,"ffbb_decouvertes")).then(function(sn){
+    var out=[]; sn.forEach(function(d){ var x=d.data(); x.id=d.id; if(x.etat==="nouveau") out.push(x); });
+    return out.sort(function(a,b){ return String(a.debut||"").localeCompare(String(b.debut||"")); });
+  }).catch(function(){ return []; });
+}
+// Bandeau en haut de Compétition : « N poule(s) à confirmer » (une lecture toutes les 5 minutes au plus).
+function ffbbBanniere(el){
+  if(Date.now()-FFBB_DEC.vu<300000){ ffbbBanniereDessiner(el); return; }
+  FFBB_DEC.vu=Date.now();
+  ffbbDecLire().then(function(l){ FFBB_DEC.n=l.length; var e2=document.getElementById("competition-list"); if(e2) ffbbBanniereDessiner(e2); });
+}
+function ffbbBanniereDessiner(el){
+  var vieux=document.getElementById("ffbb-banniere"); if(vieux) vieux.remove();
+  if(!FFBB_DEC.n) return;
+  var b=document.createElement("button"); b.type="button"; b.id="ffbb-banniere"; b.className="comp-btn";
+  b.style.cssText="display:block;width:calc(100% - 32px);margin:0 16px 10px;text-align:left;font-weight:800";
+  var t1=document.createElement("span"); t1.textContent=FFBB_DEC.n+" "; t1.setAttribute("data-notr","");
+  var t2=document.createElement("span"); t2.textContent=FFBB_DEC.n>1?"poules du club trouvées à la FFBB : à confirmer":"poule du club trouvée à la FFBB : à confirmer";
+  b.appendChild(t1); b.appendChild(t2);
+  b.onclick=function(){ ffbbDecouvrir(); };
+  el.insertBefore(b,el.firstChild);
+}
+function ffbbDecouvrir(){
+  if(!champPeutImporter()){ askAlert("Réservé au dirigeant et à la secrétaire."); return; }
+  var s=gmSheet("Poules du club sur la FFBB"), nom="", chargeNom=false;
+  var st="width:100%;padding:10px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:13px;margin-bottom:10px;box-sizing:border-box";
+  dessiner(null);
+  if(!chargeNom){
+    chargeNom=true;
+    champDemande({action:"lire_nom"}).then(function(r){ nom=r.nom||""; var i=document.getElementById("ffbb-nom"); if(i&&!i.value) i.value=nom; }).catch(function(){});
+  }
+  function dessiner(msg){
+    s.body.innerHTML="";
+    gmSection(s.body,"Nom du club à la FFBB","Le nom sous lequel vos équipes apparaissent sur le site de la FFBB. Il peut différer du nom actuel (ancien nom) : vous pouvez en mettre plusieurs, séparés par « ; ».");
+    var c1=gmCard();
+    var inp=document.createElement("input"); inp.type="text"; inp.id="ffbb-nom"; inp.value=nom; inp.setAttribute("data-notr","");
+    inp.placeholder="Nom du club"; inp.style.cssText=st; c1.appendChild(inp);
+    var r=gmRow(c1);
+    r.appendChild(gmBtn("Chercher les poules","primary",function(){ chercher(inp.value,this); }));
+    s.body.appendChild(c1);
+    if(msg){ var m=document.createElement("div"); m.style.cssText="font-size:12px;color:var(--mut);margin:0 0 10px;line-height:1.5"; m.textContent=msg; s.body.appendChild(m); }
+    var z=document.createElement("div"); z.innerHTML='<div style="font-size:12px;color:var(--mut)">Lecture des poules trouvées…</div>'; s.body.appendChild(z);
+    ffbbDecLire().then(function(liste){ FFBB_DEC.n=liste.length; FFBB_DEC.vu=Date.now(); liste_(z,liste); });
+  }
+  function chercher(valeur,btn){
+    if(!String(valeur||"").trim()){ askAlert("Entrez le nom du club tel qu'il apparaît sur le site de la FFBB."); return; }
+    btn.disabled=true; btn.textContent="Recherche…";
+    nom=valeur;
+    champDemande({action:"decouvrir",nom:valeur}).then(function(r){
+      dessiner(r.nouvelles?r.nouvelles+" nouvelle(s) poule(s) trouvée(s).":(r.total?"Rien de nouveau : les poules trouvées sont déjà dans la liste ou déjà liées.":"Aucune poule en cours trouvée avec ce nom. Essayez un autre nom (ancien nom, abréviation)."));
+    }).catch(function(e){ btn.disabled=false; btn.textContent="Chercher les poules"; askAlert("Recherche impossible : "+((e&&e.message)||e)); });
+  }
+  function liste_(z,liste){
+    z.innerHTML="";
+    if(!liste.length){ var v=document.createElement("div"); v.style.cssText="font-size:12px;color:var(--mut);line-height:1.5"; v.textContent="Aucune poule à confirmer pour l'instant. Le serveur cherche aussi chaque nuit et vous prévient quand une nouvelle phase apparaît."; z.appendChild(v); return; }
+    gmSection(z,"À confirmer","Vérifiez que c'est bien votre équipe, puis choisissez l'équipe de l'appli et la phase.");
+    var teams=(getTeams()||[]).filter(function(t){ return t.name; });
+    liste.forEach(function(d){
+      var card=gmCard();
+      var t=document.createElement("div"); t.style.cssText="font-size:14px;font-weight:800;color:var(--txt)"; t.setAttribute("data-notr",""); t.textContent=d.nom+(d.num!=null?" ("+d.num+")":""); card.appendChild(t);
+      var p=document.createElement("div"); p.style.cssText="font-size:12px;color:var(--txt2);margin:2px 0"; p.setAttribute("data-notr",""); p.textContent=[d.comp,d.pouleNom].filter(Boolean).join(" · ")||("Poule "+d.pouleId); card.appendChild(p);
+      var fr=function(x){ return String(x||"").split("-").reverse().join("/"); };
+      var i=document.createElement("div"); i.style.cssText="font-size:12px;color:var(--mut);margin:0 0 8px;line-height:1.5";
+      i.textContent=d.nb+" match(s)"+(d.debut?" · du "+fr(d.debut)+" au "+fr(d.fin):"")+((d.adv&&d.adv.length)?" · contre "+d.adv.join(", "):""); card.appendChild(i);
+      var se=document.createElement("select"); se.style.cssText=st; se.setAttribute("data-notr","");
+      var o0=document.createElement("option"); o0.value=""; o0.textContent="— Équipe de l'appli —"; se.appendChild(o0);
+      teams.forEach(function(tm){ var o=document.createElement("option"); o.value=tm.name; o.textContent=tm.name; se.appendChild(o); });
+      var devine=teams.filter(function(tm){ return d.nom&&String(d.nom).toLowerCase().indexOf(String(tm.name).toLowerCase())>=0; })[0]||teams.filter(function(tm){ return String(d.pouleNom||d.comp||"").toLowerCase().indexOf(String(tm.name).toLowerCase())>=0; })[0];
+      if(devine) se.value=devine.name;
+      card.appendChild(se);
+      var sp=document.createElement("select"); sp.style.cssText=st;
+      COMP_PHASES.forEach(function(ph){ var o=document.createElement("option"); o.value=ph; o.textContent=ph; if(ph===(d.phase||"")) o.selected=true; sp.appendChild(o); });
+      card.appendChild(sp);
+      var r=gmRow(card);
+      r.appendChild(gmBtn("C'est la bonne équipe","primary",function(){
+        if(!se.value){ askAlert("Choisissez l'équipe de l'appli."); return; }
+        valider(d,se.value,sp.value,this);
+      }));
+      r.appendChild(gmBtn("Ignorer","ghost",function(){
+        askConfirm("Ignorer cette poule ? Elle ne sera plus proposée.",{confirmText:"Ignorer"}).then(function(ok){
+          if(!ok) return;
+          window.fbUpdateDoc(window.fbDoc(window.fbDb,"ffbb_decouvertes",d.id),{etat:"ignore"}).then(function(){ FFBB_DEC.n=Math.max(0,FFBB_DEC.n-1); dessiner(null); }).catch(function(){ askAlert("Impossible d'ignorer pour l'instant."); });
+        });
+      }));
+      z.appendChild(card);
+    });
+  }
+  function valider(d,equipe,phase,btn){
+    btn.disabled=true; btn.textContent="Liaison…";
+    var saison=(typeof getCurrentSeason==="function")?getCurrentSeason():"";
+    var division=d.pouleNom||d.comp||("Poule "+d.pouleId);
+    var tous=getChampionnats(), id=champId(division,saison);
+    if(tous.some(function(x){ return x.id===id; })) id+="_"+String(equipe).replace(/[^A-Za-z0-9]+/g,"-");
+    if(tous.some(function(x){ return x.id===id; })) id+="_"+d.pouleId;
+    var c={id:id,division:division,saison:saison,equipe:equipe,phase:phase||"",nous:{nom:d.nom,num:d.num==null?null:d.num},rencontres:[],maj:0,ffbb:{pouleId:String(d.pouleId),maj:0,erreur:""}};
+    saveChampionnats(tous.concat([c]));
+    window.fbUpdateDoc(window.fbDoc(window.fbDb,"ffbb_decouvertes",d.id),{etat:"lie",champId:id,equipeGm:equipe}).catch(function(){});
+    FFBB_DEC.n=Math.max(0,FFBB_DEC.n-1);
+    // Laisse le temps à la liaison d'arriver sur le serveur, puis premier téléchargement des matchs.
+    setTimeout(function(){
+      champDemande({action:"actualiser",champId:id}).then(function(r){
+        showToast("Poule liée : "+equipe+" · "+(phase||division));
+        setTimeout(function(){ champSyncPlanning(); try{ compRendre(); }catch(e){} dessiner(null); },700);
+      }).catch(function(e){ askAlert("Poule liée, mais le premier téléchargement a échoué : "+((e&&e.message)||e)+"\nElle sera relue cette nuit."); dessiner(null); });
+    },1200);
+  }
 }
 
 // ── Import FBI : une équipe et une phase à la fois ──

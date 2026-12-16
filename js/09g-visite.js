@@ -101,6 +101,7 @@ var VISITES={
   ],
   "pole-competition":[
     {sel:"#comp-btn-import", t:"Importer depuis FBI", d:"Un fichier par équipe et par phase : calendrier, scores et classement arrivent seuls."},
+    {sel:"#comp-btn-poules", t:"Poules du club (FFBB)", d:"Entrez le nom du club à la FFBB : les poules et phases trouvées sont à confirmer, puis suivies toutes seules."},
     {sel:"#comp-prochains", t:"Prochains matchs", d:"Tous les matchs à venir du club. Le bandeau défile seul : touchez-le pour le parcourir."},
     {sel:"#comp-resultats", t:"Derniers résultats", d:"Les derniers scores. Touchez un match pour ouvrir sa fiche."},
     {sel:"#comp-equipes .comp-eq", t:"Vos équipes", d:"Phase, classement et prochain match. Touchez une équipe pour voir le classement."},

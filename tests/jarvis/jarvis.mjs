@@ -294,6 +294,16 @@ async function profil(navigateur, base, nom, taille, libTaille) {
         [...sh.querySelectorAll("button")].find((x) => x.textContent === "Enregistrer").click();
         sh.remove();
       });
+      // Compétition : recherche des poules du club à la FFBB (nom du club, poules à confirmer).
+      await action(page, journal, ou + " › poules du club (FFBB)", async () => {
+        window.ffbbDecouvrir();
+        for (let i = 0; i < 30 && !/Nom du club à la FFBB/.test((document.querySelector(".gm-sheet") || {}).textContent || ""); i++) await new Promise((r) => setTimeout(r, 50));
+        const sh = document.querySelector(".gm-sheet");
+        if (!sh || !/Nom du club à la FFBB/.test(sh.textContent)) throw new Error("fenêtre « Poules du club sur la FFBB » absente");
+        if (!sh.querySelector("#ffbb-nom")) throw new Error("champ du nom du club absent");
+        if (![...sh.querySelectorAll("button")].find((x) => x.textContent === "Chercher les poules")) throw new Error("bouton « Chercher les poules » absent");
+        sh.remove();
+      });
       // Tournoi : les joueurs inscrits par le lien sont répartis dans les équipes du club (prénoms seulement).
       await action(page, journal, ou + " › répartir les joueurs du tournoi", async () => {
         window.trnRepartir("demo-tournoi");

@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797422030",
+  "semver": "1.67.0",
+  "titre": "Les poules du club trouvées toutes seules à la FFBB",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Compétition › « Poules du club (FFBB) » : entrez le nom du club tel qu'il est sur le site de la FFBB (l'ancien nom marche aussi, plusieurs noms possibles). L'appli trouve les poules du club, vous confirmez l'équipe et la phase, et les matchs arrivent dans le planning. Chaque nuit elle cherche les nouvelles phases et vous prévient."
+   }
+  ]
+ },
+ {
   "v": "1797415598",
   "semver": "1.66.3",
   "titre": "Affiche partagée en image sur WhatsApp",

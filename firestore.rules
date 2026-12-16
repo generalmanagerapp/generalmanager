@@ -1129,6 +1129,14 @@ service cloud.firestore {
         allow read: if (staff(clubId) || secretaire(clubId)) && resource.data.get('uid', '') == request.auth.uid;
       }
 
+      // Poules du club trouvées à la FFBB (Function seule en création) : le dirigeant ou la secrétaire les valide ou les ignore.
+      match /ffbb_decouvertes/{id} {
+        allow read: if dirigeant(clubId) || secretaire(clubId);
+        allow update: if (dirigeant(clubId) || secretaire(clubId)) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['etat','champId','equipeGm'])
+          && request.resource.data.etat in ['nouveau','lie','ignore'];
+        allow create, delete: if false;
+      }
+
       // Indisponibilités des coachs et responsables : le staff voit les dates (sans motif), chacun écrit les siennes,
       // le dirigeant écrit pour tous. Le motif est dans indispos_motifs : lu par la personne et les dirigeants seulement
       // (un coach lit donc sa collection avec where uid == son uid).

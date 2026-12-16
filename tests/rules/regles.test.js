@@ -1914,6 +1914,28 @@ describe("Indisponibilités des coachs", () => {
   });
 });
 
+describe("Poules du club trouvées à la FFBB (ffbb_decouvertes)", () => {
+  const D = { pouleId: "123", nom: "SAINTE BASKET", num: 1, nb: 6, etat: "nouveau" };
+  const mettre = async () => (await getEnv()).withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "clubs/A/ffbb_decouvertes/123__1"), D));
+  it("le dirigeant et la secrétaire lisent et valident ; un coach, un parent ou un autre club non", async () => {
+    await mettre();
+    await assertSucceeds(getDoc(doc(await as("dirA"), "clubs/A/ffbb_decouvertes/123__1")));
+    await assertSucceeds(getDoc(doc(await as("secretaireA"), "clubs/A/ffbb_decouvertes/123__1")));
+    await assertFails(getDoc(doc(await as("parentA"), "clubs/A/ffbb_decouvertes/123__1")));
+    await assertFails(getDoc(doc(await as("coachA"), "clubs/A/ffbb_decouvertes/123__1")));
+    await assertFails(getDoc(doc(await as("dirB"), "clubs/A/ffbb_decouvertes/123__1")));
+    await assertSucceeds(updateDoc(doc(await as("secretaireA"), "clubs/A/ffbb_decouvertes/123__1"), { etat: "lie", champId: "U11_2026", equipeGm: "U11" }));
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A/ffbb_decouvertes/123__1"), { etat: "ignore" }));
+  });
+  it("seule la Function crée ou supprime ; les autres champs ne se modifient pas", async () => {
+    await assertFails(setDoc(doc(await as("dirA"), "clubs/A/ffbb_decouvertes/9__1"), D));
+    await mettre();
+    await assertFails(updateDoc(doc(await as("dirA"), "clubs/A/ffbb_decouvertes/123__1"), { pouleId: "999" }));
+    await assertFails(updateDoc(doc(await as("dirA"), "clubs/A/ffbb_decouvertes/123__1"), { etat: "n'importe quoi" }));
+    await assertFails(deleteDoc(doc(await as("dirA"), "clubs/A/ffbb_decouvertes/123__1")));
+  });
+});
+
 describe("Assemblée générale (ag_pages / ag_presences / ag_votes)", () => {
   const SIG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk";
   const pres = (o) => Object.assign({ clubId: "A", eventId: "ag1", nom: "Karim Benali", pouvoirs: ["Sofia R"], signature: SIG, mode: "perso", jeton: "ABCDEFGH12", at: serverTimestamp() }, o || {});

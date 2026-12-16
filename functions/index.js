@@ -96,6 +96,8 @@ const NOTIF_TXT = {
   "Sponsors & Partenaires": ["Sponsors & Partners", "الرعاة والشركاء", "Patrocinadores y socios", "Sponsor e partner", "Sponsoren & Partner"],
   "Notes de frais": ["Expense claims", "المصاريف", "Notas de gastos", "Note spese", "Spesenabrechnungen"],
   "Inventaire": ["Inventory", "الجرد", "Inventario", "Inventario", "Inventar"],
+  "Nouvelle phase trouvée": ["New phase found", "تم العثور على مرحلة جديدة", "Nueva fase encontrada", "Nuova fase trovata", "Neue Phase gefunden"],
+  "à confirmer dans Compétition": ["to confirm in Competition", "بانتظار التأكيد في المنافسة", "por confirmar en Competición", "da confermare in Competizione", "in Wettbewerb bestätigen"],
   "Parrainage : 1 mois offert": ["Referral: 1 free month", "الإحالة: شهر مجاني", "Padrinazgo: 1 mes gratis", "Presentazione: 1 mese gratis", "Empfehlung: 1 Gratismonat"],
   "vient de s'abonner : vous gagnez 1 mois offert sur votre abonnement.": ["has just subscribed: you earn 1 free month on your subscription.", "اشترك للتو: تربح شهراً مجانياً في اشتراكك.", "acaba de suscribirse: ganas 1 mes gratis en tu suscripción.", "si è appena abbonato: guadagni 1 mese gratis sul tuo abbonamento.", "hat gerade abonniert: du bekommst 1 Gratismonat auf dein Abo."]
 };
@@ -1070,6 +1072,112 @@ async function ffbbSyncChamp(clubId, ref, champ, notifier) {
   return r.changements;
 }
 
+// ── Découverte des poules du club (1.67.0) ──
+// Cherche à la FFBB les matchs du club d'après son nom (plusieurs noms possibles : l'ancien nom peut rester sur le site),
+// repère les poules pas encore liées et les range dans clubs/{id}/ffbb_decouvertes pour validation par le dirigeant ou la secrétaire.
+const FFBB_BRUIT = ["basket", "basketball", "club", "association", "sportive", "section", "union", "saint", "sainte"];
+function ffbbNomsClub(brut) {
+  return String(brut || "").split(/[;\n/]+/).map((x) => x.trim()).filter(Boolean).slice(0, 4);
+}
+function ffbbMotsClub(nom) {
+  return ffbbNomNorm(nom).split(" ").filter((w) => w.length >= 3 && FFBB_BRUIT.indexOf(w) < 0);
+}
+function ffbbPhaseDe(txt) {
+  const t = String(txt || "").toLowerCase();
+  if (/phases? finales?/.test(t)) return "Phases finales";
+  const m = t.match(/phase\s*([123])/);
+  return m ? "Phase " + m[1] : "";
+}
+// Retourne {nouvelles:[docs], total} ; ne lève pas pour une recherche vide.
+async function ffbbDecouvrirClub(clubId, opt) {
+  const clubRef = db.collection("clubs").doc(clubId);
+  const club = (await clubRef.get()).data() || {};
+  let nomBrut = opt && opt.nom != null ? String(opt.nom).slice(0, 200) : (club.ffbbNom || club.name || "");
+  if (opt && opt.nom != null) await clubRef.set({ ffbbNom: nomBrut.trim() }, { merge: true });
+  const noms = ffbbNomsClub(nomBrut);
+  const jeux = noms.map(ffbbMotsClub).filter((m) => m.length);
+  if (!jeux.length) throw new Error("nom du club trop court pour la recherche");
+  const tk = await ffbbTokens();
+  const liees = {};
+  (await clubRef.collection("championnats").get()).forEach((d) => { const f = (d.data() || {}).ffbb; if (f && f.pouleId) liees[String(f.pouleId)] = 1; });
+  const limite = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  const groupes = {};
+  for (const mots of jeux) {
+    for (let page = 0; page < 3; page++) {
+      const j = await ffbbJson(FFBB_MS, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + tk.ms, "user-agent": FFBB_UA },
+        body: JSON.stringify({ queries: [{ indexUid: "ffbbserver_rencontres", q: mots.join(" "), limit: 1000, offset: page * 1000 }] })
+      });
+      const hits = (j && j.results && j.results[0] && j.results[0].hits) || [];
+      hits.forEach((h) => {
+        const pid = String((h.idPoule && (h.idPoule.id || h.idPoule)) || "");
+        if (!pid || typeof h.idPoule !== "object") return;
+        const date = String(h.date_rencontre || "").slice(0, 10);
+        [[h.nomEquipe1, h.nomEquipe2], [h.nomEquipe2, h.nomEquipe1]].forEach(([moi, adv]) => {
+          const e = ffbbEquipe(moi), nn = ffbbNomNorm(e.nom);
+          if (!nn || !mots.every((w) => nn.indexOf(w) >= 0)) return;
+          const k = pid + "__" + (e.num == null ? 0 : e.num);
+          const g = (groupes[k] = groupes[k] || { pid, nom: e.nom, num: e.num, nb: 0, debut: "", fin: "", adv: [], pouleNom: h.idPoule.nom || "", comp: "" });
+          g.nb++;
+          if (date && (!g.debut || date < g.debut)) g.debut = date;
+          if (date && (!g.fin || date > g.fin)) g.fin = date;
+          const a = ffbbEquipe(adv).nom;
+          if (a && g.adv.length < 3 && g.adv.indexOf(a) < 0) g.adv.push(a);
+          const c = h.competitionId;
+          if (c && typeof c === "object" && !g.comp) g.comp = String(c.nom || c.libelle || "");
+        });
+      });
+      if (hits.length < 1000) break;
+    }
+  }
+  const nouvelles = [];
+  let total = 0;
+  for (const k of Object.keys(groupes)) {
+    const g = groupes[k];
+    if (liees[g.pid] || !g.fin || g.fin < limite) continue;   // déjà liée, ou saison passée
+    total++;
+    const ref = clubRef.collection("ffbb_decouvertes").doc(k.replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 120));
+    if ((await ref.get()).exists) continue;
+    const d = {
+      pouleId: g.pid, pouleNom: String(g.pouleNom).slice(0, 160), comp: String(g.comp).slice(0, 160),
+      nom: String(g.nom).slice(0, 120), num: g.num == null ? null : g.num, nb: g.nb, debut: g.debut, fin: g.fin,
+      adv: g.adv, phase: ffbbPhaseDe(g.pouleNom + " " + g.comp), etat: "nouveau", at: Date.now()
+    };
+    await ref.set(d);
+    nouvelles.push(d);
+  }
+  return { nouvelles, total, nom: nomBrut };
+}
+// Une notification par nuit et par club (pas une par poule) aux dirigeants.
+async function ffbbNotifierDecouvertes(clubId, nouvelles) {
+  if (!nouvelles.length) return;
+  const dirs = await db.collection("users").where("clubId", "==", clubId).where("roles", "array-contains", "dirigeant").get();
+  const lib = (d) => [d.nom, d.phase].filter(Boolean).join(" · ");
+  const items = nouvelles.slice(0, 3).map(lib);
+  for (const d of dirs.docs) {
+    await notifierCompte(clubId, uidDe(d), (l) => ({
+      titre: tn(l, "Nouvelle phase trouvée"),
+      corps: listeLangue(items, l) + (nouvelles.length > 3 ? " …" : "") + " : " + tn(l, "à confirmer dans Compétition")
+    }));
+  }
+}
+// Chaque nuit, après la synchro des poules liées : clubs qui ont un nom FFBB ou au moins un championnat lié.
+exports.ffbbDecouverteNuit = onSchedule({ schedule: "every day 05:45", timeoutSeconds: 540 }, async () => {
+  if (FFBB_EN_VEILLE) return;
+  const clubs = await db.collection("clubs").get();
+  for (const club of clubs.docs) {
+    if (["suspended", "deleted", "purging"].includes(club.get("status"))) continue;
+    try {
+      let actif = !!club.get("ffbbNom");
+      if (!actif) { const c = await club.ref.collection("championnats").get(); actif = c.docs.some((x) => ((x.data() || {}).ffbb || {}).pouleId); }
+      if (!actif) continue;
+      const r = await ffbbDecouvrirClub(club.id, null);
+      await ffbbNotifierDecouvertes(club.id, r.nouvelles);
+    } catch (e) { console.error("ffbbDecouverteNuit " + club.id + ":", e && e.message); }
+  }
+});
+
 // Demande du dirigeant/coach (écran Championnats) : action "trouver" (cherche la poule
 // d'après des numéros de match) ou "actualiser" (relit la poule d'un championnat).
 exports.onFfbbDemande = onDocumentCreated("clubs/{clubId}/ffbb_demandes/{id}", async (event) => {
@@ -1081,6 +1189,12 @@ exports.onFfbbDemande = onDocumentCreated("clubs/{clubId}/ffbb_demandes/{id}", a
     if (d.action === "trouver") {
       const poules = await ffbbTrouverPoule((d.numeros || []).map(String));
       await ref.update({ ok: true, poules });
+    } else if (d.action === "decouvrir") {
+      const r = await ffbbDecouvrirClub(clubId, { nom: d.nom == null ? null : String(d.nom) });
+      await ref.update({ ok: true, nouvelles: r.nouvelles.length, total: r.total, nom: r.nom });
+    } else if (d.action === "lire_nom") {
+      const c = (await db.collection("clubs").doc(clubId).get()).data() || {};
+      await ref.update({ ok: true, nom: c.ffbbNom || c.name || "" });
     } else if (d.action === "equipes_pro") {
       const r = await ffbbEquipesPro(String(d.nom || "").slice(0, 120));
       await ref.update({ ok: true, equipes: r.equipes, autres: r.autres });
