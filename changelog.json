@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797436324",
+  "semver": "1.67.1",
+  "titre": "Date limite d'inscription des équipes au tournoi",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Réglages du tournoi : une date limite pour l'inscription des équipes par le lien. Après cette date, le bouton « Inscrire une équipe » disparaît et les inscriptions sont refusées. Vide = pas de limite."
+   }
+  ]
+ },
+ {
   "v": "1797422030",
   "semver": "1.67.0",
   "titre": "Les poules du club trouvées toutes seules à la FFBB",

@@ -600,6 +600,9 @@ service cloud.firestore {
     // ── Planning public d'un tournoi (?trn=clubId__eventId) ─────────
     // Équipes, poules et horaires, sans donnée personnelle : lisible par tous,
     // écrit par le staff du club seulement.
+    // Date limite d'inscription des équipes (inscrFinMs = fin du jour choisi, en millisecondes ; 0 ou absent = pas de limite).
+    function trnDansLesDelais(page) { return page.get('inscrFinMs', 0) == 0 || request.time.toMillis() < page.get('inscrFinMs', 0); }
+
     match /trn_pages/{pid} {
       allow get: if true;
       allow list: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
@@ -717,7 +720,8 @@ service cloud.firestore {
         || (request.resource.data.keys().hasOnly(['clubId','eventId','inscId','nom','cat','joueurs','majLe'])
             && equipeJoueursOk(request.resource.data)
             && request.resource.data.nom is string && request.resource.data.nom.size() <= 40
-            && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('inscrOuvertes', false) == true));
+            && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('inscrOuvertes', false) == true
+            && trnDansLesDelais(get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data)));
       allow update: if (staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId)
         || (resource.data.get('verrou', false) == false
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joueurs','majLe'])
@@ -739,6 +743,7 @@ service cloud.firestore {
         && request.resource.data.tel is string && request.resource.data.tel.size() <= 20
         && request.resource.data.get('email', '') is string && request.resource.data.get('email', '').size() <= 100
         && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('inscrOuvertes', false) == true
+        && trnDansLesDelais(get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data)
         && request.resource.data.cat in get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('catsInscr', []);
       allow read, delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }

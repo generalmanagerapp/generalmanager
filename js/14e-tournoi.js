@@ -43,6 +43,10 @@ function trnInscrNet(i){
   if(ancien) return Object.assign({},i,{cats:TRN_INSCR_CATS_DEFAUT.slice()});
   return i;
 }
+// Inscriptions des équipes encore ouvertes ? (case cochée ET date limite pas dépassée ; la page publique est un instantané,
+// le contrôle se refait donc à l'affichage, dans les règles Firestore et dans la fonction trnPublic.)
+function trnInscrOuvertes(p){ return !!(p&&p.inscrOuvertes)&&!(p.inscrFinMs&&Date.now()>=p.inscrFinMs); }
+function trnLimiteTxt(l){ return String(l||"").split("-").reverse().join("/"); }
 // Frais d'inscription par équipe fixés par le staff (0 = gratuit).
 function trnFrais(c){ var f=Number(c&&c.inscr&&c.inscr.frais); return isFinite(f)&&f>0?Math.round(f*100)/100:0; }
 // Terrains intérieurs ou extérieurs : ["int","ext",…], un par terrain (intérieur par défaut).
@@ -476,7 +480,9 @@ function trnOuvrir(eid){
     var gF=champ("Frais d'inscription par équipe (€, vide ou 0 = gratuit)",fraisI); zone.appendChild(gF);
     var infoI=document.createElement("input"); infoI.className="form-input"; infoI.maxLength=300; infoI.value=(c.inscr&&c.inscr.info)||"";
     var gT=champ("Comment payer (affiché aux clubs)",infoI); zone.appendChild(gT);
-    function majI(){ var d=cbI.checked?"block":"none"; gI.style.display=d; gF.style.display=d; gT.style.display=d; } cbI.addEventListener("change",majI); majI();
+    var limI=document.createElement("input"); limI.type="date"; limI.className="form-input"; limI.value=(c.inscr&&c.inscr.limite)||"";
+    var gL=champ("Date limite d'inscription des équipes (vide = pas de limite)",limI); zone.appendChild(gL);
+    function majI(){ var d=cbI.checked?"block":"none"; gI.style.display=d; gF.style.display=d; gT.style.display=d; gL.style.display=d; } cbI.addEventListener("change",majI); majI();
     var cats=trnCatsDe(c.equipes), confs={};
     if(cats.length) gmSection(zone,"Format par catégorie","Toujours une phase de poules (tous contre tous), puis la suite que vous choisissez.");
     cats.forEach(function(k){
@@ -567,7 +573,7 @@ function trnOuvrir(eid){
       var fraisV=Math.round((parseFloat(String(fraisI.value).replace(",","."))||0)*100)/100;
       if(fraisV<0||fraisV>1000) return askAlert("Les frais d'inscription doivent être entre 0 et 1000 €.");
       var inscrAvant=!!c.inscr.ouvert;
-      var heE=trnHeuresEvent((typeof getEvents==="function"?getEvents():[]).find(function(x){ return x.id===eid; })); trnSauver(eid,{debut:deb.value===heE.debut?"":deb.value,fin:fin.value===heE.fin?"":fin.value,pause:pause,terrains:Math.max(1,Math.min(12,parseInt(ter.value,10)||1)),typesTerrains:types.slice(),battement:Math.max(0,parseInt(bat.value,10)||0),repos:repN==null?true:repN>0,reposMin:repN,synchro:!cbS.checked,points:trnPointsNet({v:pV.value,n:pN.value,d:pD.value,f:pFo.value,dep:selDep.value}),topMarqueurs:cbM.checked,cats:cs,inscr:{ouvert:cbI.checked,cats:catsL,frais:fraisV,info:String(infoI.value||"").trim().slice(0,300)}});
+      var heE=trnHeuresEvent((typeof getEvents==="function"?getEvents():[]).find(function(x){ return x.id===eid; })); trnSauver(eid,{debut:deb.value===heE.debut?"":deb.value,fin:fin.value===heE.fin?"":fin.value,pause:pause,terrains:Math.max(1,Math.min(12,parseInt(ter.value,10)||1)),typesTerrains:types.slice(),battement:Math.max(0,parseInt(bat.value,10)||0),repos:repN==null?true:repN>0,reposMin:repN,synchro:!cbS.checked,points:trnPointsNet({v:pV.value,n:pN.value,d:pD.value,f:pFo.value,dep:selDep.value}),topMarqueurs:cbM.checked,cats:cs,inscr:{ouvert:cbI.checked,cats:catsL,frais:fraisV,info:String(infoI.value||"").trim().slice(0,300),limite:/^\d{4}-\d{2}-\d{2}$/.test(limI.value)?limI.value:""}});
       showToast("Réglages du tournoi enregistrés");
       // Inscriptions ouvertes (ou fermées) : la page publique est mise à jour tout de suite.
       if(cbI.checked||inscrAvant) trnPublier(eid).then(function(){ if(cbI.checked&&!inscrAvant) trnPartager(eid); }).catch(function(err){ askAlert("Page publique non mise à jour ("+((err&&err.code)||"réseau")+")."); });
@@ -773,7 +779,7 @@ function trnPublier(eid){
     nom:club.name||"", logo:club.logo||null, couleur:club.couleur||null, couleur2:club.couleur2||null,
     terrains:c.terrains, typesTerrains:c.typesTerrains, plan:c.plan||null, pause:c.pause, equipes:c.equipes.map(function(q){ return {id:q.id,nom:q.nom,club:q.club||"",cat:q.cat||"",joueurs:(q.joueurs||[]).map(function(j){ return {n:j.n||"",p:j.p||""}; })}; }),
     poules:(e.trn&&e.trn.poules)||{}, formats:(e.trn&&e.trn.formats)||{},
-    jourJ:(typeof hasPremium!=='function'||hasPremium()), points:c.points, topMarqueurs:!!c.topMarqueurs, inscrOuvertes:!!c.inscr.ouvert, catsInscr:(c.inscr.cats||[]).slice(0,20), fraisEquipe:trnFrais(c), infoPaiement:String(c.inscr.info||"").slice(0,300), absentes:((e.trn&&e.trn.absentes)||[]).slice(0,60),
+    jourJ:(typeof hasPremium!=='function'||hasPremium()), points:c.points, topMarqueurs:!!c.topMarqueurs, inscrOuvertes:!!c.inscr.ouvert, inscrLimite:(c.inscr.limite||""), inscrFinMs:(c.inscr.limite?new Date(c.inscr.limite+"T23:59:59").getTime()+1000:0), catsInscr:(c.inscr.cats||[]).slice(0,20), fraisEquipe:trnFrais(c), infoPaiement:String(c.inscr.info||"").slice(0,300), absentes:((e.trn&&e.trn.absentes)||[]).slice(0,60),
     matchs:c.matchs.map(function(m){ var o={id:m.id,cat:m.cat,phase:m.phase,label:m.label,terrain:m.terrain,debut:m.debut,fin:m.fin,a:m.a||null,b:m.b||null}; if(m.poule) o.poule=m.poule; if(m.aRef) o.aRef=m.aRef; if(m.bRef) o.bRef=m.bRef; return o; }),
     majLe:Date.now()
   };
@@ -884,7 +890,7 @@ function showTrnPublic(pid){
       try{ document.title=(p.titre||"Tournoi")+" · "+(p.nom||""); }catch(e){}
       trnRendrePublic(el,p,liveSecours);
       // Lien « Inscrire une équipe » de la page /tournoi : le formulaire s'ouvre directement.
-      try{ if(new URLSearchParams(location.search).has("inscrire")&&p.inscrOuvertes&&typeof trnInscrireEquipe==="function") trnInscrireEquipe(p); }catch(e){}
+      try{ if(new URLSearchParams(location.search).has("inscrire")&&trnInscrOuvertes(p)&&typeof trnInscrireEquipe==="function") trnInscrireEquipe(p); }catch(e){}
     }
     function secours(){
       trnSecours({action:"page",pid:pid}).then(function(r){ window.__trnSecours=true; afficher(r.page,r.live||[]); })
@@ -921,10 +927,13 @@ function trnRendrePublic(el,p,liveSecours){
     var c={equipes:p.equipes||[],terrains:p.terrains||1,typesTerrains:p.typesTerrains||[],resultats:sc.r,resolus:sc.resolus};
     el.innerHTML=evtEntete(p)+'<div style="padding:14px 16px 40px" id="trn-pub"></div>';
     var z=el.querySelector("#trn-pub");
-    if(p.inscrOuvertes&&(p.catsInscr||[]).length&&typeof trnInscrireEquipe==="function"){
+    if(trnInscrOuvertes(p)&&(p.catsInscr||[]).length&&typeof trnInscrireEquipe==="function"){
       var bi=document.createElement("button"); bi.type="button"; bi.textContent="Inscrire une équipe";
-      bi.style.cssText="width:100%;padding:14px;border-radius:var(--rx);border:none;background:var(--dkg);color:#fff;font-size:15px;font-weight:900;cursor:pointer;margin-bottom:12px";
+      bi.style.cssText="width:100%;padding:14px;border-radius:var(--rx);border:none;background:var(--dkg);color:#fff;font-size:15px;font-weight:900;cursor:pointer;margin-bottom:"+(p.inscrLimite?"4":"12")+"px";
       bi.addEventListener("click",function(){ trnInscrireEquipe(p); }); z.appendChild(bi);
+      if(p.inscrLimite){ var lm=document.createElement("div"); lm.style.cssText="font-size:12px;color:var(--mut);text-align:center;margin-bottom:12px"; lm.textContent="Inscriptions jusqu'au "+trnLimiteTxt(p.inscrLimite); z.appendChild(lm); }
+    } else if(p.inscrOuvertes&&p.inscrFinMs){
+      var cl=document.createElement("div"); cl.style.cssText="font-size:12.5px;color:var(--mut);text-align:center;margin-bottom:12px"; cl.textContent="Les inscriptions d'équipes sont closes depuis le "+trnLimiteTxt(p.inscrLimite)+"."; z.appendChild(cl);
     }
     if(!cats.length){ var v=document.createElement("div"); v.style.cssText="font-size:13px;color:var(--mut);text-align:center;padding:16px 0"; v.textContent="Les poules et le planning seront publiés ici."; z.appendChild(v); return; }
     var f=document.createElement("div"); f.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px";

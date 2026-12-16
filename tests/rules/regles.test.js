@@ -1368,6 +1368,15 @@ describe("Tournoi : inscription d'une équipe par le lien", () => {
     await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i3"), ins({ cat: "Seniors" })));
     await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i4"), ins({ valide: true })));
   });
+  it("date limite : avant elle l'inscription passe, après elle est refusée (demande et liste « Mon équipe »)", async () => {
+    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ inscrFinMs: Date.now() + 86400000 }));
+    await assertSucceeds(setDoc(doc(await as(null), "trn_inscriptions/i5"), ins()));
+    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ inscrFinMs: Date.now() - 1000 }));
+    await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i6"), ins()));
+    await assertFails(setDoc(doc(await as(null), "trn_equipes/K7P2XR"), { clubId: "A", eventId: "t1", inscId: "i1", nom: "BC", cat: "U13 M", joueurs: [], majLe: 1 }));
+    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ inscrFinMs: 0 }));
+    await assertSucceeds(setDoc(doc(await as(null), "trn_inscriptions/i7"), ins()));
+  });
 });
 
 describe("Entrée d'un événement : code bénévole", () => {

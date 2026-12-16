@@ -2391,7 +2391,7 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       const pageRef = db.collection("trn_pages").doc(f.clubId + "__" + f.eventId);
       const ps = await pageRef.get();
       const p = ps.exists ? ps.data() : null;
-      if (!p || p.inscrOuvertes !== true || !(p.catsInscr || []).includes(f.cat)) { res.status(403).json({ erreur: "ferme" }); return; }
+      if (!p || p.inscrOuvertes !== true || !(p.catsInscr || []).includes(f.cat) || (p.inscrFinMs && Date.now() >= p.inscrFinMs)) { res.status(403).json({ erreur: "ferme" }); return; }
       let joueurs = null, code = "";
       if (Array.isArray(d.joueurs)) {
         joueurs = d.joueurs.slice(0, 15).map((j) => ({ n: str(j && j.n, 3), p: str(j && j.p, 20) })).filter((j) => j.n || j.p);
