@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797443903",
+  "semver": "1.67.3",
+  "titre": "Recherche : trouve les événements par leur type",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "La loupe retrouve maintenant un événement par son type, par exemple « Assemblée », « Tournoi » ou « Stage », et plus seulement par son titre."
+   }
+  ]
+ },
+ {
   "v": "1797436795",
   "semver": "1.67.2",
   "titre": "Tournoi : avertissement quand la petite finale est impossible",

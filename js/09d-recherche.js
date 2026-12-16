@@ -74,8 +74,9 @@ function rechIndex(){
   var auj=new Date().toISOString().slice(0,10);
   (typeof getEvents==="function"?getEvents():[]).forEach(function(e){
     if(!e.titre) return;
+    var typeNom=(typeof EVENT_TYPE_LABELS!=="undefined"&&EVENT_TYPE_LABELS[e.type])||"";
     l.push({grp:"evenements", titre:e.titre, sous:[rechDateFr(e.date)+(e.heure?" · "+e.heure:""),e.lieu].filter(Boolean).join(" · "),
-      cherche:[e.titre,e.lieu,e.equipe].join(" "), tri:Math.abs((Date.parse(e.date||auj)-Date.parse(auj))||0),
+      cherche:[e.titre,e.lieu,e.equipe,typeNom].join(" "), tri:Math.abs((Date.parse(e.date||auj)-Date.parse(auj))||0),
       go:function(){ editEventDateTime(e.id); }});
   });
   if(rechPerm("comptabilite")&&(typeof hasPremium!=="function"||hasPremium())){
