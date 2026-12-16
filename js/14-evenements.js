@@ -196,18 +196,36 @@ var evExternes=[];
 var evSelectedTeams=[], evSelInit="";
 var evEditId=null; // événement en cours de modification (même formulaire que la création)
 
-// Type d'événement : liste déroulante (le <select> d'index.html, qui contient tous les types dont « Assemblée générale »).
+// Type d'événement : liste déroulante maison (point de couleur par type). Le <select> d'index.html
+// (masqué) reste la source de vérité et contient tous les types, « Assemblée générale » comprise.
+var EV_TYPE_PASTILLES=[["match","Match"],["entrainement","Entraînement"],["tournoi","Tournoi"],["plateau","Plateau baby"],["stage","Stage / Camp"],["soiree","Soirée"],["formation","Formation"],["ag","Assemblée générale"],["autre","Autre"]];
+var evTypeOuvert=false;
 function evTypePastilles(){
   var sel=document.getElementById("ev-type"); if(!sel) return;
-  var z=document.getElementById("ev-type-pastilles"); if(z) z.remove();
-  sel.style.display="";
+  var z=document.getElementById("ev-type-pastilles");
+  if(!z){
+    z=document.createElement("div"); z.id="ev-type-pastilles";
+    sel.parentNode.insertBefore(z,sel); sel.style.display="none";
+  }
+  var col=function(k){ return (typeof eventTypeColor==="function")?eventTypeColor(k):"var(--dkg)"; };
+  var cur=EV_TYPE_PASTILLES.filter(function(t){ return t[0]===sel.value; })[0]||EV_TYPE_PASTILLES[EV_TYPE_PASTILLES.length-1];
+  var h='<button type="button" onclick="evTypeBascule()" aria-expanded="'+evTypeOuvert+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border-radius:var(--rs);cursor:pointer;font-size:15px;font-weight:700;border:1.5px solid var(--bdr);background:var(--card);color:var(--txt);text-align:left"><span style="width:12px;height:12px;border-radius:50%;flex:0 0 auto;background:'+col(cur[0])+'"></span><span style="flex:1">'+cur[1]+'</span><span aria-hidden="true" style="font-size:12px;color:var(--mut)">'+(evTypeOuvert?"▲":"▼")+'</span></button>';
+  if(evTypeOuvert){
+    h+='<div style="margin-top:6px;border:1.5px solid var(--bdr);border-radius:var(--rs);background:var(--card);overflow:hidden">'+EV_TYPE_PASTILLES.map(function(t,i){
+      var on=sel.value===t[0], c=col(t[0]);
+      return '<button type="button" onclick="evTypeChoisir(\''+gmJs(t[0])+'\')" aria-pressed="'+on+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;cursor:pointer;font-size:14px;font-weight:'+(on?'800':'600')+';border:none;'+(i?'border-top:1px solid var(--bdr);':'')+'background:'+(on?'var(--bg)':'transparent')+';color:var(--txt);text-align:left"><span style="width:12px;height:12px;border-radius:50%;flex:0 0 auto;background:'+c+'"></span><span style="flex:1">'+t[1]+'</span>'+(on?'<span aria-hidden="true" style="color:'+c+'">✓</span>':'')+'</button>';
+    }).join("")+'</div>';
+  }
+  z.innerHTML=h;
 }
+function evTypeBascule(){ evTypeOuvert=!evTypeOuvert; evTypePastilles(); }
 function evTypeChoisir(t){
   var sel=document.getElementById("ev-type"); if(!sel) return;
-  sel.value=t; toggleEvEvalOption();
+  sel.value=t; evTypeOuvert=false; toggleEvEvalOption();
 }
 function toggleEvEvalOption(){
   var type=document.getElementById("ev-type").value;
+  evTypeOuvert=false;
   evTypePastilles();
   var box=document.getElementById("ev-eval-option");
   if(box)box.style.display=(type==="stage")?"block":"none";

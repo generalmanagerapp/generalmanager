@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797449445",
+  "semver": "1.69.1",
+  "titre": "Nouvel événement : liste des types avec les couleurs",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Le type d'événement se choisit dans une liste déroulante avec un point de couleur par type, « Assemblée générale » comprise."
+   }
+  ]
+ },
+ {
   "v": "1797448345",
   "semver": "1.69.0",
   "titre": "Règlement des tournois et stages, 3x3 à 4 joueurs",
