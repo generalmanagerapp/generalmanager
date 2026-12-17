@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797496565",
+  "semver": "1.69.2",
+  "titre": "Rapports de bugs : moins de bruit",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Les erreurs venues du navigateur intégré de Snapchat ou de Facebook/Instagram ne sont plus signalées comme des bugs de l'appli."
+   }
+  ]
+ },
+ {
   "v": "1797449445",
   "semver": "1.69.1",
   "titre": "Nouvel événement : liste des types avec les couleurs",
