@@ -1472,6 +1472,34 @@ service cloud.firestore {
       }
 
       // ── Fiches d'inscription déposées publiquement ──
+      // Fiche d'adhésion publique : texte obligatoire de min à max caractères.
+      function insPlein(f, k, mn, mx) { return f.get(k, '') is string && f.get(k, '').trim().size() >= mn && f.get(k, '').size() <= mx; }
+      // Mineur / majeur nets (1,5 jour de marge autour des 18 ans : entre les deux, ni l'un ni l'autre n'est exigé).
+      function insMineur(n) { return timestamp.value(n + 'T12:00:00Z') > request.time - duration.value(6573, 'd'); }
+      function insMajeur(n) { return timestamp.value(n + 'T12:00:00Z') < request.time - duration.value(6576, 'd'); }
+      function insDossierOk(f, dos) {
+        return dos == null || (
+          (dos.get('charte', {}).get('texte', '').trim() == '' || f.get('charteLue', false) == true)
+          && (dos.get('sante', {}).get('actif', false) != true || dos.get('sante', {}).get('questions', []).size() == 0
+              || (f.get('questionnaireSanteNon', null) is bool && (f.questionnaireSanteNon == false || f.get('attestationSante', false) == true)))
+          && f.get('autorisations', []).size() == dos.get('autorisations', []).size());
+      }
+      function insFicheOk(f, dos) {
+        return insPlein(f, 'prenom', 1, 60) && insPlein(f, 'nom', 1, 80) && naissOk(f.naissance)
+          && insPlein(f, 'genre', 1, 12)
+          && f.get('photo', '') is string && f.get('photo', '').size() >= 100 && f.photo.matches('data:image/.*')
+          && insPlein(f, 'adresse', 1, 300)
+          && (!insMineur(f.naissance) || (insPlein(f, 'respNom', 1, 100) && insPlein(f, 'respLien', 1, 40)
+                && insPlein(f, 'respTel', 1, 25) && insPlein(f, 'respEmail', 1, 120)))
+          && (!insMajeur(f.naissance) || (insPlein(f, 'telephone', 1, 25) && insPlein(f, 'emailLic', 1, 120)))
+          && insPlein(f, 'urgenceNom', 1, 100) && insPlein(f, 'urgenceTel', 1, 25)
+          && (f.get('surclassement', false) != true || (f.get('certificat', '') is string && f.get('certificat', '').size() >= 100 && insPlein(f, 'certDate', 1, 10)))
+          && txtMax(f, 'telephone', 25) && txtMax(f, 'emailLic', 120) && txtMax(f, 'respNom', 100) && txtMax(f, 'respTel', 25) && txtMax(f, 'respEmail', 120)
+          && txtMax(f, 'resp2Nom', 100) && txtMax(f, 'resp2Lien', 40) && txtMax(f, 'resp2Tel', 25) && txtMax(f, 'resp2Email', 120)
+          && txtMax(f, 'villeNaiss', 80) && txtMax(f, 'paysNaiss', 80) && txtMax(f, 'notes', 2000) && txtMax(f, 'certMedecin', 100)
+          && txtMax(f, 'paiementPrevu', 60) && txtMax(f, 'passSport', 40) && txtMax(f, 'passRegionNumero', 40)
+          && insDossierOk(f, dos);
+      }
       match /inscription_submissions/{id} {
         // Dépôt public : champs imposés (pas de champ en plus), statut de départ fixe,
         // tailles bornées. Le code doit exister et appartenir à CE club.
@@ -1484,7 +1512,10 @@ service cloud.firestore {
           && request.resource.data.fiche.keys().size() <= 150
           && (!('typeLicence' in request.resource.data) || request.resource.data.typeLicence == null
               || (request.resource.data.typeLicence is string && request.resource.data.typeLicence.size() <= 60))
-          && get(/databases/$(database)/documents/inscription_codes/$(request.resource.data.code)).data.clubId == clubId;
+          && get(/databases/$(database)/documents/inscription_codes/$(request.resource.data.code)).data.clubId == clubId
+          // Champs obligatoires contrôlés par le serveur (comme sur la page) ; le staff en est dispensé.
+          && (staff(clubId) || insFicheOk(request.resource.data.fiche,
+                get(/databases/$(database)/documents/inscription_codes/$(request.resource.data.code)).data.get('dossier', null)));
         allow read: if readStaff(clubId);
         allow update, delete: if staff(clubId);
       }

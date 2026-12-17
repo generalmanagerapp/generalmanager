@@ -1,5 +1,25 @@
 [
  {
+  "v": "1797522291",
+  "semver": "1.79.3",
+  "titre": "Sécurité : la fiche d'adhésion en ligne est contrôlée par le serveur",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Fiche d'adhésion par le lien : photo, adresse, responsable légal (mineur), coordonnées (majeur), contact d'urgence, date de naissance, charte et questionnaire de santé sont exigés aussi par le serveur."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "parent"
+    ],
+    "texte": "La photo de la fiche est réduite avant l'envoi : une photo prise au téléphone ne bloque plus l'envoi."
+   }
+  ]
+ },
+ {
   "v": "1797521913",
   "semver": "1.79.2",
   "titre": "Sécurité : galerie, demandes, essais et réinscriptions contrôlés par le serveur",

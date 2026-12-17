@@ -880,7 +880,12 @@ describe("Avis des dirigeants à la plateforme", () => {
 
 // ───────────────────────────────────────────────────────────────
 describe("Fiches d'inscription publiques", () => {
-  const fiche = (extra = {}) => ({ code: "INSA", typeLicence: "Jeune", fiche: { nom: "Léa" }, status: "nouvelle", ...extra });
+  const PHOTO = "data:image/jpeg;base64," + "A".repeat(200);
+  const mineur = { prenom: "Léa", nom: "Martin", naissance: "2015-03-08", genre: "F", photo: PHOTO, adresse: "1 rue du Parc, 42000 Saint-Étienne",
+    respNom: "Nadia Martin", respLien: "Mère", respTel: "0612345678", respEmail: "nadia@exemple.fr", urgenceNom: "Karim Martin", urgenceTel: "0698765432" };
+  const majeur = { prenom: "Yanis", nom: "Ben", naissance: "1995-06-01", genre: "M", photo: PHOTO, adresse: "2 rue Haute, 42000 Saint-Étienne",
+    telephone: "0611223344", emailLic: "yanis@exemple.fr", urgenceNom: "Sara Ben", urgenceTel: "0655443322" };
+  const fiche = (extra = {}) => ({ code: "INSA", typeLicence: "Jeune", fiche: mineur, status: "nouvelle", ...extra });
   it("dépôt possible avec le code du club, lecture réservée au staff", async () => {
     await assertSucceeds(setDoc(doc(await as(null), "clubs/A/inscription_submissions/f1"), fiche()));
     await assertFails(setDoc(doc(await as(null), "clubs/B/inscription_submissions/f2"), fiche()));
@@ -897,6 +902,37 @@ describe("Fiches d'inscription publiques", () => {
     const grosse = {}; for (let i = 0; i < 151; i++) grosse["k" + i] = "x";
     await assertFails(setDoc(doc(db, "clubs/A/inscription_submissions/g5"), fiche({ fiche: grosse })));
     await assertSucceeds(setDoc(doc(db, "clubs/A/inscription_submissions/g6"), fiche({ typeLicence: null })));
+  });
+  it("champs obligatoires contrôlés par le serveur (mineur, majeur, date, photo)", async () => {
+    const db = await as(null);
+    const sans = (base, k) => { const f = { ...base }; delete f[k]; return fiche({ fiche: f }); };
+    await assertSucceeds(addDoc(collection(db, "clubs/A/inscription_submissions"), fiche({ fiche: majeur })));
+    for (const k of ["prenom", "nom", "naissance", "genre", "photo", "adresse", "respNom", "respLien", "respTel", "respEmail", "urgenceNom", "urgenceTel"])
+      await assertFails(addDoc(collection(db, "clubs/A/inscription_submissions"), sans(mineur, k)));
+    for (const k of ["telephone", "emailLic"]) await assertFails(addDoc(collection(db, "clubs/A/inscription_submissions"), sans(majeur, k)));
+    // Majeur : pas besoin de responsable légal ; mineur : pas besoin de son propre e-mail.
+    await assertSucceeds(addDoc(collection(db, "clubs/A/inscription_submissions"), sans(mineur, "emailLic")));
+    await assertFails(addDoc(collection(db, "clubs/A/inscription_submissions"), fiche({ fiche: { ...mineur, adresse: "   " } })));
+    await assertFails(addDoc(collection(db, "clubs/A/inscription_submissions"), fiche({ fiche: { ...mineur, naissance: "2031-01-01" } })));
+    await assertFails(addDoc(collection(db, "clubs/A/inscription_submissions"), fiche({ fiche: { ...mineur, naissance: "2015-02-30" } })));
+    await assertFails(addDoc(collection(db, "clubs/A/inscription_submissions"), fiche({ fiche: { ...mineur, photo: "https://x.example/p.jpg" } })));
+    await assertFails(addDoc(collection(db, "clubs/A/inscription_submissions"), fiche({ fiche: { ...mineur, notes: "x".repeat(2100) } })));
+    await assertFails(addDoc(collection(db, "clubs/A/inscription_submissions"), fiche({ fiche: { ...mineur, surclassement: true } })));
+    await assertSucceeds(addDoc(collection(db, "clubs/A/inscription_submissions"), fiche({ fiche: { ...mineur, surclassement: true, certificat: PHOTO, certDate: "2026-09-01" } })));
+    // Le staff qui dépose pour quelqu'un reste libre.
+    await assertSucceeds(addDoc(collection(await as("coachA"), "clubs/A/inscription_submissions"), fiche({ fiche: { nom: "Léa" } })));
+  });
+  it("dossier du club : charte, santé et autorisations exigées par le serveur", async () => {
+    await setDoc(doc(await as("dirA"), "inscription_codes/INSD"), { clubId: "A",
+      dossier: { v: 1, charte: { titre: "Charte", texte: "Respect" }, sante: { actif: true, questions: ["Q1"] }, autorisations: [{ titre: "Photos", texte: "", type: "choix" }] } });
+    const db = await as(null);
+    const ok = { ...mineur, charteLue: true, questionnaireSanteNon: true, attestationSante: true, autorisations: [{ t: "Photos", v: "oui" }] };
+    const d = (f) => ({ code: "INSD", typeLicence: null, fiche: f, status: "nouvelle" });
+    await assertSucceeds(addDoc(collection(db, "clubs/A/inscription_submissions"), d(ok)));
+    await assertSucceeds(addDoc(collection(db, "clubs/A/inscription_submissions"), d({ ...ok, questionnaireSanteNon: false, attestationSante: false })));
+    await assertFails(addDoc(collection(db, "clubs/A/inscription_submissions"), d({ ...ok, charteLue: false })));
+    await assertFails(addDoc(collection(db, "clubs/A/inscription_submissions"), d({ ...ok, attestationSante: false })));
+    await assertFails(addDoc(collection(db, "clubs/A/inscription_submissions"), d({ ...ok, autorisations: [] })));
   });
 });
 

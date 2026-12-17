@@ -1626,15 +1626,19 @@ function selectGenre(g){
   }
 }
 
+// Photo d'identité réduite (≤ 800 px, JPEG) : une photo de téléphone brute dépassait la taille maximale
+// d'un document (1 Mo) et l'envoi de la fiche échouait.
 function handlePhoto(input){
   if(!input.files||!input.files[0])return;
-  var reader=new FileReader();
-  reader.onload=function(e){
-    fichePhoto=e.target.result;
+  var file=input.files[0];
+  function poser(url){
+    fichePhoto=url;
     var prev=document.getElementById("photo-preview");
     if(prev){ prev.innerHTML='<img src="'+authEsc(fichePhoto)+'" style="width:100%;height:100%;object-fit:cover">'; prev.style.borderColor=""; prev.style.outline=""; }
-  };
-  reader.readAsDataURL(input.files[0]);
+  }
+  function brut(){ var reader=new FileReader(); reader.onload=function(e){ poser(e.target.result); }; reader.readAsDataURL(file); }
+  if(typeof compressImageFile!=="function"){ brut(); return; }
+  compressImageFile(file,800,0.75).then(poser).catch(brut);
 }
 
 function handleCertificat(input){
@@ -1706,6 +1710,7 @@ function soumettreFiche(){
   var naissance=(document.getElementById("f-naissance")||{}).value||"";
   if(!prenom||!nom||!naissance){askAlert("Prénom, nom et date de naissance sont obligatoires");return;}
   if(!ficheGenre){askAlert("Sélectionnez votre genre");return;}
+  if(typeof evtNaissanceVerif==="function"){ var errN=evtNaissanceVerif(naissance); if(errN){ askAlert(errN); return; } }
   if(!isStaffUser() && ficheBloquer(naissance)) return;
   if(ficheSurclassement){
     var certDateVal=(document.getElementById("f-certDate")||{}).value||"";
@@ -1749,6 +1754,10 @@ function soumettreFiche(){
     soumisLe:new Date().toLocaleDateString("fr-FR")+" a "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}),
   };
   Object.keys(dossierF).forEach(function(k){ fiche[k]=dossierF[k]; });
+  // Mêmes longueurs maximales que les règles du serveur (inscription_submissions).
+  var LIM={prenom:60,nom:80,adresse:300,telephone:25,emailLic:120,respNom:100,respLien:40,respTel:25,respEmail:120,resp2Nom:100,resp2Lien:40,resp2Tel:25,resp2Email:120,
+    urgenceNom:100,urgenceTel:25,villeNaiss:80,paysNaiss:80,notes:2000,certMedecin:100,certDate:10,paiementPrevu:60,passSport:40,passRegionNumero:40};
+  Object.keys(LIM).forEach(function(k){ if(typeof fiche[k]==="string") fiche[k]=fiche[k].trim().slice(0,LIM[k]); });
   var lics=getLicences();
   var idx=lics.findIndex(function(l){return l.code===licCurrentCode;});
 
