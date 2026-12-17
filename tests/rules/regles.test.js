@@ -907,6 +907,7 @@ describe("Fiches d'inscription publiques", () => {
     const db = await as(null);
     const sans = (base, k) => { const f = { ...base }; delete f[k]; return fiche({ fiche: f }); };
     await assertSucceeds(addDoc(collection(db, "clubs/A/inscription_submissions"), fiche({ fiche: majeur })));
+    await assertSucceeds(addDoc(collection(db, "clubs/A/inscription_submissions"), fiche({ fiche: { ...majeur, naissance: "1962-03-09" } })));
     for (const k of ["prenom", "nom", "naissance", "genre", "photo", "adresse", "respNom", "respLien", "respTel", "respEmail", "urgenceNom", "urgenceTel"])
       await assertFails(addDoc(collection(db, "clubs/A/inscription_submissions"), sans(mineur, k)));
     for (const k of ["telephone", "emailLic"]) await assertFails(addDoc(collection(db, "clubs/A/inscription_submissions"), sans(majeur, k)));
@@ -1089,12 +1090,17 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(inscrire(db, "STG-31120-AB7K", insc({ naissance: iso(-41000) }), 2)); // ~112 ans
     await assertSucceeds(inscrire(db, "STG-31121-AB7K", insc({ naissance: iso(-37800) }), 2)); // ~103 ans
     await assertSucceeds(inscrire(db, "STG-31122-AB7K", insc({ naissance: iso(-40000) }), 3)); // ~109,5 ans
+    // Nés avant 1970 : acceptés (un timestamp d'avant 1970 faisait échouer l'évaluation).
+    await assertSucceeds(inscrire(db, "STG-31123-AB7K", insc({ naissance: "1965-06-15" }), 4));
+    await assertSucceeds(inscrire(db, "STG-31124-AB7K", insc({ naissance: "1969-12-31" }), 5));
+    await assertFails(inscrire(db, "STG-31125-AB7K", insc({ naissance: "1965-02-29" }), 6));
+    await assertFails(inscrire(db, "STG-31126-AB7K", insc({ naissance: "1965-13-01" }), 6));
     // Catégorie incohérente avec la date (plus d'une catégorie d'écart) : refusée sans compte.
     const n = new Date(), saison = n.getMonth() >= 8 ? n.getFullYear() : n.getFullYear() - 1;
     const ne10 = (saison - 10) + "-05-04"; // U11 cette saison
     await assertFails(inscrire(db, "STG-31117-AB7K", insc({ naissance: ne10, cat: "U18" }), 2));
     await assertFails(inscrire(db, "STG-31118-AB7K", insc({ naissance: ne10, cat: "Baby basket" }), 2));
-    await assertSucceeds(inscrire(db, "STG-31119-AB7K", insc({ naissance: ne10, cat: "U13" }), 4));
+    await assertSucceeds(inscrire(db, "STG-31119-AB7K", insc({ naissance: ne10, cat: "U13" }), 6));
   });
   it("règlement : sans compte, l'inscription doit l'accepter quand l'événement en a un", async () => {
     await setDoc(doc(await as("dirA"), "evt_pages/A__e1"), page({ reglement: "Règlement du camp" }));
