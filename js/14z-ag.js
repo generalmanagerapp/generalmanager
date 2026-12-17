@@ -9,6 +9,11 @@
      ag_pages/{pid}      infos publiques + émargement ouvert (actif) + vote en cours (voteOuvert) — staff écrit, get public
      ag_presences/{id}   {clubId, eventId, nom, pouvoirs[], signature, mode, jeton, at} — création publique, lecture staff
      ag_votes/{presId__resId}  {clubId, eventId, presenceId, resId, choix, jeton, at} — création publique si le vote est ouvert
+     ag_codes/{pid}      {clubId, eventId, code} — code de séance (6 chiffres), staff seul (jamais lisible par le public) ;
+                         exigé dans chaque signature (`code`) dès que ce document existe (règles). Le lien WhatsApp ne suffit plus :
+                         le code se donne dans la salle (écran) ou en visio, et se change à tout moment.
+   Clôture (1.80.0) : ag_pages.cloture + clotureLe ; plus de signature ni de retrait ; la rouvrir ajoute une date à `reouvertures`
+   (visible sur la feuille PDF). Fermeture automatique : ag_pages.finMs (règles : plus de signature après).
    Poids d'un vote = 1 + nombre de pouvoirs. Le staff peut ajouter un vote à main levée par résolution. */
 
 var AG_CHOIX={pour:"Pour",contre:"Contre",abst:"Abstention"};
@@ -16,11 +21,29 @@ var AG_CHOIX={pour:"Pour",contre:"Contre",abst:"Abstention"};
 var AG_MAJ={"simple":{lib:"Majorité simple (plus de pour que de contre)",num:1,den:2,strict:true},"2/3":{lib:"Majorité des 2/3",num:2,den:3},"3/4":{lib:"Majorité des 3/4",num:3,den:4}};
 function agMajLib(m){ return (AG_MAJ[m]||AG_MAJ.simple).lib; }
 function agPageId(eid){ return window.CURRENT_CLUB_ID+"__"+String(eid); }
-function agLien(eid,tablette){ return "https://generalmanagerapp.fr/?ag="+encodeURIComponent(agPageId(eid))+(tablette?"&t=1":""); }
+function agLien(eid,tablette,code){ return "https://generalmanagerapp.fr/?ag="+encodeURIComponent(agPageId(eid))+(tablette?"&t=1"+(code?"&c="+encodeURIComponent(code):""):""); }
+// Code de séance : 6 chiffres tirés au hasard (jamais dans la page publique, voir ag_codes).
+function agCodeNouveau(){
+  var n=0; try{ var o=new Uint32Array(1); crypto.getRandomValues(o); n=o[0]%1000000; }catch(x){ n=Math.floor(Math.random()*1000000); }
+  return ("000000"+n).slice(-6);
+}
+function agCodeTxt(c){ c=String(c||""); return c.length===6?c.slice(0,3)+" "+c.slice(3):c; }
+// Heure de fin proposée d'après l'heure de l'événement (« 19h - 21h » → « 21:00 »).
+function agHeureFinDefaut(e){
+  var m=String((e&&e.heure)||"").match(/(\d{1,2})h(\d{2})?/g); if(!m||m.length<2) return "";
+  var x=m[m.length-1].match(/(\d{1,2})h(\d{2})?/); return ("0"+x[1]).slice(-2)+":"+(x[2]||"00");
+}
+// Moment de fin (ms) : date de l'événement + heure de fin ; 0 = pas de fermeture automatique.
+function agFinMs(e,c){
+  var d=String((e&&e.date)||"").match(/^(\d{4})-(\d{2})-(\d{2})$/), h=String((c&&c.heureFin)||"").match(/^(\d{2}):(\d{2})$/);
+  if(!d||!h) return 0;
+  return new Date(+d[1],+d[2]-1,+d[3],+h[1],+h[2],0).getTime();
+}
+function agDateHeure(ms){ var d=new Date(ms); return d.toLocaleDateString("fr-FR")+" à "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); }
 function agCfg(e){
   var a=(e&&e.ag)||{};
   var nature=a.nature==="extraordinaire"?"extraordinaire":"ordinaire";
-  return {nature:nature, majorite:AG_MAJ[a.majorite]?a.majorite:(nature==="extraordinaire"?"2/3":"simple"), quorumOn:a.quorumOn===true, heureMasquee:a.heureMasquee===true, membres:Math.max(0,parseInt(a.membres,10)||0),
+  return {nature:nature, majorite:AG_MAJ[a.majorite]?a.majorite:(nature==="extraordinaire"?"2/3":"simple"), quorumOn:a.quorumOn===true, heureMasquee:a.heureMasquee===true, heureFin:/^\d{2}:\d{2}$/.test(a.heureFin||"")?a.heureFin:"", membres:Math.max(0,parseInt(a.membres,10)||0),
     quorum:Math.max(0,Math.min(100,a.quorum!=null?parseInt(a.quorum,10)||0:25)), maxPouvoirs:Math.max(0,Math.min(10,a.maxPouvoirs!=null?parseInt(a.maxPouvoirs,10)||0:2)),
     resolutions:(a.resolutions||[]).filter(function(r){ return r&&r.id&&r.texte; }).slice(0,30)};
 }
@@ -71,15 +94,20 @@ function agPublier(eid,maj){
   var c=agCfg(e), club=window.CURRENT_CLUB||{};
   var page=Object.assign({clubId:window.CURRENT_CLUB_ID, eventId:String(eid), titre:String(e.titre||"Assemblée générale").slice(0,100), nature:c.nature,
     date:e.date||"", heure:e.heure||"", lieu:String(e.lieu||"").slice(0,120), nom:club.name||"", logo:club.logo||null, couleur:club.couleur||null, couleur2:club.couleur2||null,
-    maxPouvoirs:c.maxPouvoirs, resolutions:c.resolutions.map(function(r){ return {id:r.id,texte:String(r.texte).slice(0,400)}; }), majLe:Date.now()},maj||{});
+    maxPouvoirs:c.maxPouvoirs, resolutions:c.resolutions.map(function(r){ return {id:r.id,texte:String(r.texte).slice(0,400)}; }), finMs:agFinMs(e,c), majLe:Date.now()},maj||{});
   if(window.GM_DEMO||!window.fbSetDoc) return Promise.resolve(page);
   return window.fbSetDoc(window.fbDoc(window.fbDb,"ag_pages",agPageId(eid)),page,{merge:true}).then(function(){ return page; });
+}
+
+function agCodeEcrire(eid,code){
+  if(window.GM_DEMO||!window.fbSetDoc) return Promise.resolve(code);
+  return window.fbSetDoc(window.fbDoc(window.fbDb,"ag_codes",agPageId(eid)),{clubId:window.CURRENT_CLUB_ID,eventId:String(eid),code:code,majLe:Date.now()}).then(function(){ return code; });
 }
 
 // ── Écran du staff ──────────────────────────────────────────────────
 function agOuvrir(eid){
   var e=getEvents().find(function(x){ return x.id===eid; }); if(!e) return;
-  var s=gmSheet("AG · "+(e.titre||"Assemblée générale")), b=s.body, onglet="emarg", presences=[], votes=[], page={}, unsubs=[];
+  var s=gmSheet("AG · "+(e.titre||"Assemblée générale")), b=s.body, onglet="emarg", presences=[], votes=[], page={}, unsubs=[], codeVal="", codeCharge=false;
   var tabs=document.createElement("div"); tabs.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"; b.appendChild(tabs);
   var zone=document.createElement("div"); b.appendChild(zone);
   function fermer(){ unsubs.forEach(function(u){ try{ u(); }catch(x){} }); }
@@ -94,6 +122,8 @@ function agOuvrir(eid){
     });
   }
   function cfg(){ return agCfg(getEvents().find(function(x){ return x.id===eid; })||e); }
+  // Le code de séance existe avant toute ouverture ; un code déjà donné n'est jamais écrasé sans demande.
+  function assurerCode(){ if(codeVal) return Promise.resolve(codeVal); var c=agCodeNouveau(); return agCodeEcrire(eid,c).then(function(){ codeVal=c; return c; }); }
   function rendre(){ peindreTabs(); zone.innerHTML=""; if(onglet==="regl") rendreRegl(); else if(onglet==="votes") rendreVotes(); else rendreEmarg(); }
   // Écoute en direct (staff)
   if(window.fbOnSnapshot&&!window.GM_DEMO){
@@ -101,6 +131,7 @@ function agOuvrir(eid){
     unsubs.push(window.fbOnSnapshot(q("ag_presences"),function(sn){ presences=[]; sn.forEach(function(d){ var p=d.data(); p._id=d.id; presences.push(p); }); presences.sort(function(a,b){ return ((a.at&&a.at.seconds)||0)-((b.at&&b.at.seconds)||0); }); rendre(); },function(){}));
     unsubs.push(window.fbOnSnapshot(q("ag_votes"),function(sn){ votes=[]; sn.forEach(function(d){ votes.push(d.data()); }); if(onglet==="votes") rendre(); },function(){}));
     unsubs.push(window.fbOnSnapshot(window.fbDoc(window.fbDb,"ag_pages",agPageId(eid)),function(sn){ page=sn.exists()?sn.data():{}; rendre(); },function(){}));
+    unsubs.push(window.fbOnSnapshot(window.fbDoc(window.fbDb,"ag_codes",agPageId(eid)),function(sn){ codeVal=sn.exists()?String(sn.data().code||""):""; codeCharge=true; rendre(); },function(){ codeCharge=true; }));
   }
 
   function rendreEmarg(){
@@ -111,13 +142,60 @@ function agOuvrir(eid){
       (!c.quorumOn?'':c.membres?'<div style="font-size:13px;font-weight:800;margin-top:4px;color:'+(qr.atteint?"var(--grn)":"#E8670A")+'">'+(qr.atteint?"✓ Quorum atteint":"Quorum : "+qr.voix+" / "+qr.besoin+" voix nécessaires")+' ('+c.quorum+' % de '+c.membres+' membres)</div>'
         :'<div style="font-size:12px;color:var(--mut);margin-top:4px">Indiquez le nombre de membres convoqués (Réglages) pour suivre le quorum.</div>');
     zone.appendChild(bandeau);
-    var r=gmRow(zone); r.style.marginTop="0";
-    r.appendChild(gmBtn(ouvert?"Fermer l'émargement":"Ouvrir l'émargement",ouvert?"danger":"primary",function(){
-      agPublier(eid,{actif:!ouvert}).then(function(){ showToast(ouvert?"Émargement fermé":"Émargement ouvert"); if(window.GM_DEMO){ page.actif=!ouvert; rendre(); } }).catch(function(){ askAlert("Enregistrement impossible (connexion ?)."); });
-    }));
-    r.appendChild(gmBtn("Mode tablette","soft",function(){ if(!ouvert) return askAlert("Ouvrez d'abord l'émargement."); window.open(agLien(eid,true),"_blank"); }));
-    r.appendChild(gmBtn("QR code à l'entrée","soft",function(){ agPartager(eid); }));
-    r.appendChild(gmBtn("PDF signé","soft",function(){ agPdf(eid,presences,votes); }));
+    var clos=page.cloture===true, finMs=page.finMs||0, fini=!!finMs&&Date.now()>finMs;
+    // Émargement ouvert avant 1.80.0 (donc sans code) : on en crée un, sans toucher à un code déjà posé.
+    if(ouvert&&!clos&&codeCharge&&!codeVal&&!window.GM_DEMO){ assurerCode().then(rendre).catch(function(){}); }
+    if(clos){
+      var cb=document.createElement("div"); cb.style.cssText="padding:12px 14px;border-radius:14px;margin-bottom:10px;background:color-mix(in srgb, var(--grn) 12%, var(--card));border:1px solid var(--bdr);font-size:13px;font-weight:800;color:var(--txt);line-height:1.5";
+      cb.textContent="✓ Émargement clôturé"+(page.clotureLe?" le "+agDateHeure(page.clotureLe):"")+". Les signatures sont figées."+((page.reouvertures||[]).length?" Rouvert "+page.reouvertures.length+" fois (dernière : "+agDateHeure(page.reouvertures[page.reouvertures.length-1])+").":"");
+      zone.appendChild(cb);
+    } else {
+      var cc=gmCard(); cc.style.padding="12px";
+      cc.innerHTML='<div style="font-size:11px;font-weight:900;color:var(--mut);text-transform:uppercase;letter-spacing:.5px">Code de séance</div>'+
+        '<div style="font-size:30px;font-weight:900;letter-spacing:4px;color:var(--txt);margin:4px 0" data-notr>'+authEsc(codeVal?agCodeTxt(codeVal):"······")+'</div>'+
+        '<div style="font-size:12px;color:var(--txt2);line-height:1.5">Donnez ce code dans la salle ou en visio, pas dans le message WhatsApp : sans lui, le lien ne permet pas de signer.'+(finMs?(fini?' L\'heure de fin est passée : plus de signature.':' Fermeture automatique à '+authEsc(cfg().heureFin)+'.'):'')+'</div>';
+      var rc=gmRow(cc); rc.style.marginTop="8px";
+      rc.appendChild(gmBtn("Changer le code","soft",function(){
+        askConfirm("Changer le code ? Ceux qui n'ont pas encore signé devront saisir le nouveau.",{confirmText:"Changer"}).then(function(ok){
+          if(!ok) return; var c=agCodeNouveau();
+          agCodeEcrire(eid,c).then(function(){ codeVal=c; if(window.GM_DEMO) rendre(); showToast("Nouveau code : "+agCodeTxt(c)); }).catch(function(){ askAlert("Enregistrement impossible (connexion ?)."); });
+        });
+      }));
+      zone.appendChild(cc);
+    }
+    var r=gmRow(zone); r.style.marginTop="8px";
+    if(!clos){
+      r.appendChild(gmBtn(ouvert?"Fermer l'émargement":"Ouvrir l'émargement",ouvert?"danger":"primary",function(){
+        (ouvert?Promise.resolve():assurerCode()).then(function(){ return agPublier(eid,{actif:!ouvert}); })
+          .then(function(){ showToast(ouvert?"Émargement fermé":"Émargement ouvert"); if(window.GM_DEMO){ page.actif=!ouvert; rendre(); } }).catch(function(){ askAlert("Enregistrement impossible (connexion ?)."); });
+      }));
+      r.appendChild(gmBtn("Mode tablette","soft",function(){ if(!ouvert) return askAlert("Ouvrez d'abord l'émargement."); window.open(agLien(eid,true,codeVal),"_blank"); }));
+      r.appendChild(gmBtn("QR code à l'entrée","soft",function(){ agPartager(eid); }));
+    }
+    r.appendChild(gmBtn("PDF signé","soft",function(){ agPdf(eid,presences,votes,page); }));
+    var r2=gmRow(zone); r2.style.marginTop="0";
+    if(!clos){
+      r2.appendChild(gmBtn("Clôturer l'émargement","danger",function(){
+        askConfirm("Clôturer l'émargement ? Plus aucune signature ne pourra être ajoutée ni retirée. Faites-le quand la feuille est complète.",{danger:true,confirmText:"Clôturer"}).then(function(ok){
+          if(!ok) return;
+          agPublier(eid,{actif:false,cloture:true,clotureLe:Date.now()}).then(function(){
+            showToast("Émargement clôturé"); if(window.GM_DEMO){ page.actif=false; page.cloture=true; page.clotureLe=Date.now(); rendre(); }
+            askConfirm("Télécharger la feuille de présence signée ?",{confirmText:"Télécharger"}).then(function(oui){ if(oui) agPdf(eid,presences,votes,Object.assign({},page,{cloture:true,clotureLe:page.clotureLe||Date.now()})); });
+          }).catch(function(){ askAlert("Enregistrement impossible (connexion ?)."); });
+        });
+      }));
+    } else {
+      r2.appendChild(gmBtn("Rouvrir (exceptionnel)","ghost",function(){
+        askConfirm("Rouvrir une feuille clôturée ? C'est noté sur la feuille de présence (date de réouverture).",{danger:true,confirmText:"Continuer"}).then(function(ok){
+          if(!ok) return;
+          askConfirm("Dernière confirmation : les signatures pourront de nouveau être modifiées.",{danger:true,confirmText:"Rouvrir"}).then(function(ok2){
+            if(!ok2) return;
+            var re=(page.reouvertures||[]).concat([Date.now()]);
+            agPublier(eid,{cloture:false,actif:false,reouvertures:re}).then(function(){ showToast("Émargement rouvert (fermé : ouvrez-le quand vous voulez)"); if(window.GM_DEMO){ page.cloture=false; page.actif=false; page.reouvertures=re; rendre(); } }).catch(function(){ askAlert("Enregistrement impossible (connexion ?)."); });
+          });
+        });
+      }));
+    }
     var l=document.createElement("div"); l.style.cssText="margin-top:10px";
     if(!presences.length) l.innerHTML='<div style="font-size:12.5px;color:var(--mut);padding:10px 2px">Personne n\'a encore signé.</div>';
     presences.slice().reverse().forEach(function(p){
@@ -127,7 +205,7 @@ function agOuvrir(eid){
         '<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800;color:var(--txt)" data-notr>'+authEsc(p.nom||"")+'</div>'+
         '<div style="font-size:11.5px;color:var(--mut)">'+authEsc(h)+((p.pouvoirs||[]).length?(h?' · ':'')+'pouvoirs : <span data-notr>'+authEsc(p.pouvoirs.join(", "))+'</span>':'')+'</div></div>';
       var del=gmBtn("✕","ghost",function(){ askConfirm("Retirer la signature de « "+p.nom+" » ?",{danger:true,confirmText:"Retirer"}).then(function(ok){ if(ok) window.fbDeleteDoc(window.fbDoc(window.fbDb,"ag_presences",p._id)).catch(function(){ askAlert("Suppression impossible."); }); }); });
-      del.style.flex="0 0 auto"; d.appendChild(del); l.appendChild(d);
+      del.style.flex="0 0 auto"; if(!clos) d.appendChild(del); l.appendChild(d);
     });
     zone.appendChild(l);
   }
@@ -177,6 +255,9 @@ function agOuvrir(eid){
     var hLab=document.createElement("label"); hLab.style.cssText="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--txt);margin:10px 0 2px;cursor:pointer";
     var hCase=document.createElement("input"); hCase.type="checkbox"; hCase.checked=c.heureMasquee;
     hLab.appendChild(hCase); hLab.appendChild(document.createTextNode("Masquer l'heure des signatures (liste et PDF)")); zone.appendChild(hLab);
+    var iF=document.createElement("input"); iF.type="time"; iF.className="form-input"; iF.value=c.heureFin||agHeureFinDefaut(e)||"";
+    var gF=document.createElement("div"); gF.style.cssText="margin-top:10px;max-width:260px"; gF.appendChild(champ("Fermeture automatique à (heure de fin)",iF)); zone.appendChild(gF);
+    var fN=document.createElement("div"); fN.style.cssText="font-size:11.5px;color:var(--mut);margin:-4px 0 4px"; fN.textContent="Passée cette heure (le jour de l'AG), plus personne ne peut signer. Laissez vide pour ne pas fermer automatiquement."; zone.appendChild(fN);
     var tR=document.createElement("div"); tR.style.cssText="font-size:13px;font-weight:900;color:var(--txt);margin:12px 0 6px"; tR.textContent="Résolutions soumises au vote"; zone.appendChild(tR);
     var lst=document.createElement("div"); zone.appendChild(lst);
     var res=c.resolutions.map(function(r){ return Object.assign({},r); });
@@ -196,7 +277,7 @@ function agOuvrir(eid){
     var rs=gmRow(zone);
     rs.appendChild(gmBtn("Enregistrer","primary",function(){
       var propres=res.map(function(r){ return Object.assign({},r,{texte:String(r.texte||"").trim().slice(0,400)}); }).filter(function(r){ return r.texte; });
-      agSauver(eid,{nature:selN.value,majorite:selM.value,quorumOn:qCase.checked,heureMasquee:hCase.checked,membres:Math.max(0,parseInt(iM.value,10)||0),quorum:Math.max(0,Math.min(100,parseInt(iQ.value,10)||0)),maxPouvoirs:Math.max(0,Math.min(10,parseInt(iP.value,10)||0)),resolutions:propres});
+      agSauver(eid,{nature:selN.value,majorite:selM.value,quorumOn:qCase.checked,heureMasquee:hCase.checked,heureFin:iF.value||"",membres:Math.max(0,parseInt(iM.value,10)||0),quorum:Math.max(0,Math.min(100,parseInt(iQ.value,10)||0)),maxPouvoirs:Math.max(0,Math.min(10,parseInt(iP.value,10)||0)),resolutions:propres});
       agPublier(eid).catch(function(){});
       showToast("Réglages de l'AG enregistrés"); onglet="emarg"; rendre();
     }));
@@ -220,7 +301,7 @@ function agMainLevee(eid,res,apres){
 function agPartager(eid){
   var lien=agLien(eid,false), s=gmSheet("Émargement par QR code");
   var t=document.createElement("div"); t.style.cssText="font-size:12.5px;color:var(--txt2);line-height:1.5;margin-bottom:10px";
-  t.textContent="Affichez ce QR code à l'entrée : chacun le scanne, écrit son nom, ses éventuels pouvoirs, et signe au doigt. Il pourra ensuite voter depuis son téléphone.";
+  t.textContent="Affichez ce QR code à l'entrée : chacun le scanne, écrit son nom, ses éventuels pouvoirs, et signe au doigt. Il pourra ensuite voter depuis son téléphone. Le code de séance n'est pas dans le QR code : donnez-le dans la salle.";
   var qr=document.createElement("div"); qr.style.cssText="display:flex;justify-content:center;padding:12px;background:#fff;border-radius:var(--rs);margin-bottom:10px";
   var box=document.createElement("div"); box.style.cssText="background:var(--card);border:1.5px dashed var(--bdr);border-radius:var(--rs);padding:12px;font-size:12px;word-break:break-all;font-family:monospace"; box.textContent=lien;
   s.body.appendChild(t); s.body.appendChild(qr); s.body.appendChild(box);
@@ -229,7 +310,7 @@ function agPartager(eid){
 }
 
 // ── PDF : feuille de présence signée + quorum + résultats des votes ───
-function agPdf(eid,presences,votes){
+function agPdf(eid,presences,votes,pg){
   if(typeof window.jspdf==="undefined") return askAlert("Chargement du générateur PDF, réessayez dans quelques secondes");
   var e=getEvents().find(function(x){ return x.id===eid; })||{}, c=agCfg(e), q=agQuorum(presences,c);
   var doc=new window.jspdf.jsPDF(), rgb=(typeof clubPdfRgb==="function")?clubPdfRgb():[27,92,40], y=18, club=(window.CURRENT_CLUB||{}).name||"";
@@ -266,7 +347,13 @@ function agPdf(eid,presences,votes){
       doc.setFont("helvetica","normal"); doc.text("Pour "+o.pour+" - Contre "+o.contre+" - Abstention "+o.abst+(o.exprimes?" - "+(o.adoptee?"adoptée":"rejetée"):""),14,y); y+=8;
     });
   }
-  doc.setFontSize(8); doc.setTextColor(140,140,140); doc.text(c.heureMasquee?"Signatures recueillies sur General Manager.":"Signatures recueillies sur General Manager, horodatées à la signature.",14,290);
+  if(pg&&pg.cloture){
+    if(y>270){ doc.addPage(); y=20; }
+    doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(60,60,60);
+    var cl="Émargement clôturé le "+agDateHeure(pg.clotureLe||Date.now())+"."+((pg.reouvertures||[]).length?" Rouvert "+pg.reouvertures.length+" fois : "+pg.reouvertures.map(agDateHeure).join(" ; ")+".":" Jamais rouvert.");
+    doc.text(doc.splitTextToSize(cl,182),14,y+2);
+  }
+  doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(140,140,140); doc.text(c.heureMasquee?"Signatures recueillies sur General Manager.":"Signatures recueillies sur General Manager, horodatées à la signature.",14,290);
   doc.save((typeof clubSlug==="function"?clubSlug():"club")+"_AG_feuille_de_presence.pdf");
 }
 
@@ -277,7 +364,9 @@ function showAgPublic(pid,tablette,dans){
   var el=dans||document.getElementById("evt-public-content"); if(!el) return;
   el.innerHTML='<div style="padding:40px 20px;text-align:center;color:var(--mut)">Chargement…</div>';
   var memo="gm_ag_"+pid, moi=null; try{ moi=JSON.parse(localStorage.getItem(memo)||"null"); }catch(x){}
-  var page=null, n=0, dejaVote={};
+  var page=null, n=0, dejaVote={}, codeUrl="";
+  try{ if(tablette&&!dans) codeUrl=String(new URLSearchParams(location.search).get("c")||"").replace(/\D/g,"").slice(0,6); }catch(x){}
+  if(codeUrl.length!==6) codeUrl="";
   try{ dejaVote=JSON.parse(localStorage.getItem(memo+"_v")||"{}")||{}; }catch(x){}
   function entete(){
     return '<div style="background:linear-gradient(135deg,var(--dkg),var(--ltg));color:#fff;padding:20px 18px"><div style="font-size:12px;font-weight:800;opacity:.85;text-transform:uppercase;letter-spacing:.6px" data-notr>'+authEsc(page.nom||"")+'</div>'+
@@ -285,10 +374,14 @@ function showAgPublic(pid,tablette,dans){
       '<div style="font-size:13px;opacity:.9;margin-top:4px">'+authEsc([page.date,page.heure,page.lieu].filter(Boolean).join(" · "))+'</div></div>';
   }
   function formulaire(msg){
+    if(page.cloture===true){ el.innerHTML=entete()+'<div style="padding:30px 18px;text-align:center;font-size:15px;color:var(--mut)">L\'émargement est clôturé.</div>'; return; }
+    if(page.actif===true&&page.finMs&&Date.now()>page.finMs){ el.innerHTML=entete()+'<div style="padding:30px 18px;text-align:center;font-size:15px;color:var(--mut)">L\'heure de fin est passée : l\'émargement est terminé.</div>'; return; }
     if(page.actif!==true){ el.innerHTML=entete()+'<div style="padding:30px 18px;text-align:center;font-size:15px;color:var(--mut)">L\'émargement n\'est pas ouvert. Attendez le signal de l\'organisateur.</div>'; return; }
     var maxP=Math.max(0,parseInt(page.maxPouvoirs,10)||0);
     el.innerHTML=entete()+'<div style="max-width:560px;margin:0 auto;padding:16px 16px 40px">'+
       (msg?'<div style="padding:12px;border-radius:12px;background:color-mix(in srgb, var(--grn) 14%, var(--card));font-weight:800;color:var(--grn);margin-bottom:12px;text-align:center">'+authEsc(msg)+'</div>':'')+
+      (tablette?'':'<div style="padding:10px 12px;border-radius:12px;background:color-mix(in srgb, #E8670A 12%, var(--card));font-size:13px;font-weight:700;color:var(--txt);margin-bottom:12px;line-height:1.5">Signez maintenant, avant de quitter cette page : votre présence ne sera pas comptée sinon.</div>')+
+      (codeUrl?'':'<div class="form-group"><label class="form-label" for="ag-code">Code de séance</label><input class="form-input" id="ag-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="6 chiffres, donnés dans la salle" style="font-size:18px;padding:14px;letter-spacing:3px"></div>')+
       '<div class="form-group"><label class="form-label" for="ag-nom">Nom et prénom</label><input class="form-input" id="ag-nom" maxlength="60" autocomplete="name" style="font-size:18px;padding:14px"></div>'+
       (maxP?'<div class="form-group"><label class="form-label">Pouvoirs (procurations) : je représente aussi</label><div id="ag-pouv"></div><button type="button" id="ag-pouv-plus" style="border:none;background:none;color:var(--dkg);font-weight:800;font-size:14px;cursor:pointer;padding:6px 0">+ Ajouter une personne représentée</button><div style="font-size:11.5px;color:var(--mut)">'+maxP+' au maximum. Gardez le pouvoir papier signé : l\'organisateur peut le demander.</div></div>':'')+
       '<div class="form-group"><label class="form-label">Signature</label><div id="ag-sig"></div></div>'+
@@ -301,6 +394,8 @@ function showAgPublic(pid,tablette,dans){
     peindreP();
     document.getElementById("ag-go").addEventListener("click",function(){
       var btn=this, nom=String(document.getElementById("ag-nom").value||"").trim().replace(/\s+/g," ").slice(0,60);
+      var code=codeUrl||String((document.getElementById("ag-code")||{}).value||"").replace(/\D/g,"");
+      if(!codeUrl&&code.length!==6) return askAlert("Saisissez le code de séance à 6 chiffres.");
       if(nom.length<3) return askAlert("Écrivez votre nom et votre prénom.");
       if(pad.vide()) return askAlert("Signez dans le cadre avec votre doigt.");
       var p=pouv.map(function(v){ return String(v||"").trim().slice(0,60); }).filter(function(v){ return v.length>=3; });
@@ -309,11 +404,11 @@ function showAgPublic(pid,tablette,dans){
       var idp=""; try{ var oct=new Uint8Array(20); crypto.getRandomValues(oct); idp=Array.prototype.map.call(oct,function(x){ return "abcdefghijklmnopqrstuvwxyz0123456789".charAt(x%36); }).join(""); }catch(x){ idp=(String(Math.random()).slice(2,12)+String(Date.now())).slice(0,20); }
       var ref=window.fbDoc(window.fbDb,"ag_presences",idp);
       btn.disabled=true; btn.textContent="Envoi…";
-      window.fbSetDoc(ref,{clubId:page.clubId,eventId:page.eventId,nom:nom,pouvoirs:p,signature:pad.image(),mode:tablette?"tablette":"perso",jeton:jeton,at:window.fbServerTimestamp()}).then(function(){
+      window.fbSetDoc(ref,{clubId:page.clubId,eventId:page.eventId,nom:nom,pouvoirs:p,signature:pad.image(),mode:tablette?"tablette":"perso",jeton:jeton,code:code,at:window.fbServerTimestamp()}).then(function(){
         if(tablette){ formulaire("Merci "+nom+" : c'est signé. Passez la tablette à la personne suivante."); window.scrollTo(0,0); return; }
         moi={id:ref.id,jeton:jeton,nom:nom,voix:1+p.length}; try{ localStorage.setItem(memo,JSON.stringify(moi)); }catch(x){}
         suiteVote();
-      }).catch(function(){ btn.disabled=false; btn.textContent="Je signe la feuille de présence"; askAlert("Signature non enregistrée : vérifiez la connexion, ou l'émargement vient d'être fermé."); });
+      }).catch(function(){ btn.disabled=false; btn.textContent="Je signe la feuille de présence"; askAlert("Signature non enregistrée : vérifiez le code de séance et la connexion, ou l'émargement vient d'être fermé."); });
     });
   }
   // Après la signature (téléphone perso) : attend l'ouverture d'un vote et le propose.

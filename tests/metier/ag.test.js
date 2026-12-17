@@ -33,4 +33,18 @@ describe("Assemblée générale", () => {
     assert.equal(r(5, 2, "3/4"), false);
     assert.equal(r(0, 0, "simple"), false);
   });
+  it("code de séance : 6 chiffres, affiché en 2 groupes de 3", () => {
+    for (let k = 0; k < 50; k++) assert.match(c.agCodeNouveau(), /^[0-9]{6}$/);
+    assert.equal(c.agCodeTxt("482913"), "482 913");
+  });
+  it("heure de fin : proposée d'après « 19h - 21h », ms = date + heure, vide = pas de fermeture", () => {
+    assert.equal(c.agHeureFinDefaut({ heure: "19h - 21h" }), "21:00");
+    assert.equal(c.agHeureFinDefaut({ heure: "9h30 - 11h15" }), "11:15");
+    assert.equal(c.agHeureFinDefaut({ heure: "19h" }), "");
+    assert.equal(c.agCfg({ ag: { heureFin: "21:00" } }).heureFin, "21:00");
+    assert.equal(c.agCfg({ ag: { heureFin: "n'importe" } }).heureFin, "");
+    assert.equal(c.agFinMs({ date: "2026-12-04" }, { heureFin: "21:00" }), new Date(2026, 11, 4, 21, 0, 0).getTime());
+    assert.equal(c.agFinMs({ date: "2026-12-04" }, { heureFin: "" }), 0);
+    assert.equal(c.agFinMs({ date: "" }, { heureFin: "21:00" }), 0);
+  });
 });

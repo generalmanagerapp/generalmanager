@@ -1,5 +1,36 @@
 [
  {
+  "v": "1797533090",
+  "semver": "1.80.0",
+  "titre": "Assemblée générale : émargement sécurisé",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Code de séance à 6 chiffres : le lien d'émargement ne suffit plus pour signer, il faut le code donné dans la salle ou en visio. Vous pouvez le changer à tout moment."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Bouton « Clôturer l'émargement » : les signatures sont figées (plus d'ajout ni de retrait). Rouvrir reste possible, avec double confirmation, et c'est noté sur la feuille PDF."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Heure de fin dans les réglages de l'AG : passée cette heure, plus personne ne peut signer."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Un message rappelle de signer avant de quitter la page."
+   }
+  ]
+ },
+ {
   "v": "1797529774",
   "semver": "1.79.5",
   "titre": "Logo du club sur les PDF, âge maximal à 110 ans",

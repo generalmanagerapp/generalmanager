@@ -2125,6 +2125,42 @@ describe("Assemblée générale (ag_pages / ag_presences / ag_votes)", () => {
     await assertFails(getDoc(doc(await as("dirB"), "ag_presences/p1")));
     await assertSucceeds(getDocs(query(collection(await as("dirA"), "ag_presences"), where("clubId", "==", "A"), where("eventId", "==", "ag1"))));
   });
+  it("code de séance : exigé dès qu'il existe, illisible pour le public, changeable", async () => {
+    await assertSucceeds(setDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { clubId: "A", eventId: "ag1", actif: true, maxPouvoirs: 2 }));
+    await assertFails(getDoc(doc(await as(null), "ag_codes/A__ag1")));
+    await assertFails(setDoc(doc(await as(null), "ag_codes/A__ag1"), { clubId: "A", eventId: "ag1", code: "111111" }));
+    await assertFails(setDoc(doc(await as("dirB"), "ag_codes/A__ag1"), { clubId: "A", eventId: "ag1", code: "111111" }));
+    await assertSucceeds(setDoc(doc(await as("dirA"), "ag_codes/A__ag1"), { clubId: "A", eventId: "ag1", code: "482913" }));
+    await assertSucceeds(getDoc(doc(await as("dirA"), "ag_codes/A__ag1")));
+    await assertFails(setDoc(doc(await as(null), "ag_presences/c0"), pres()));
+    await assertFails(setDoc(doc(await as(null), "ag_presences/c1"), pres({ code: "000000" })));
+    await assertFails(setDoc(doc(await as(null), "ag_presences/c2"), pres({ code: 482913 })));
+    await assertSucceeds(setDoc(doc(await as(null), "ag_presences/c3"), pres({ code: "482913" })));
+    await assertSucceeds(setDoc(doc(await as("dirA"), "ag_codes/A__ag1"), { clubId: "A", eventId: "ag1", code: "777777" }));
+    await assertFails(setDoc(doc(await as(null), "ag_presences/c4"), pres({ code: "482913" })));
+    await assertSucceeds(setDoc(doc(await as(null), "ag_presences/c5"), pres({ code: "777777" })));
+  });
+  it("heure de fin : plus de signature après finMs", async () => {
+    await assertSucceeds(setDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { clubId: "A", eventId: "ag1", actif: true, maxPouvoirs: 2, finMs: Date.now() - 60000 }));
+    await assertFails(setDoc(doc(await as(null), "ag_presences/f1"), pres()));
+    await assertSucceeds(setDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { clubId: "A", eventId: "ag1", actif: true, maxPouvoirs: 2, finMs: Date.now() + 3600000 }));
+    await assertSucceeds(setDoc(doc(await as(null), "ag_presences/f2"), pres()));
+  });
+  it("clôture : plus de signature ni de retrait ; rouvrir laisse une trace", async () => {
+    await assertSucceeds(setDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { clubId: "A", eventId: "ag1", actif: true, maxPouvoirs: 2 }));
+    await assertSucceeds(setDoc(doc(await as(null), "ag_presences/k1"), pres()));
+    // clôturée ne peut pas rester ouverte
+    await assertFails(updateDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { cloture: true, clotureLe: Date.now() }));
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { actif: false, cloture: true, clotureLe: Date.now() }));
+    await assertFails(setDoc(doc(await as(null), "ag_presences/k2"), pres()));
+    await assertFails(deleteDoc(doc(await as("dirA"), "ag_presences/k1")));
+    await assertFails(updateDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { actif: true }));
+    // rouvrir sans trace : refusé ; avec trace : accepté
+    await assertFails(updateDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { cloture: false }));
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { cloture: false, reouvertures: [Date.now()] }));
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { actif: true }));
+    await assertSucceeds(deleteDoc(doc(await as("dirA"), "ag_presences/k1")));
+  });
   it("vote : seulement la résolution ouverte, avec le bon jeton, une seule fois", async () => {
     await assertSucceeds(setDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { clubId: "A", eventId: "ag1", actif: true, maxPouvoirs: 2 }));
     await assertSucceeds(setDoc(doc(await as(null), "ag_presences/p1"), pres()));

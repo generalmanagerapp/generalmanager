@@ -687,17 +687,31 @@ service cloud.firestore {
     match /ag_pages/{pid} {
       allow get: if true;
       allow list: if staff(resource.data.clubId);
+      // Clôture (1.80.0) : clôturée = actif forcé à faux ; la rouvrir ajoute une date à `reouvertures` (visible dans la feuille).
       allow create, update: if staff(pid.split('__')[0]) && request.resource.data.clubId == pid.split('__')[0]
-        && pid == request.resource.data.clubId + '__' + request.resource.data.eventId;
+        && pid == request.resource.data.clubId + '__' + request.resource.data.eventId
+        && (request.resource.data.get('cloture', false) != true || request.resource.data.get('actif', false) != true)
+        && !(resource != null && resource.data.get('cloture', false) == true && request.resource.data.get('cloture', false) != true
+             && !(request.resource.data.get('reouvertures', []).size() > resource.data.get('reouvertures', []).size()));
       allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+    }
+    // Code de séance (1.80.0) : jamais lisible par le public (sinon le lien suffirait) ; seul le staff le voit, le change, et les règles
+    // des signatures le comparent. Pas de document = pas de code exigé (anciennes AG).
+    match /ag_codes/{pid} {
+      allow read, create, update: if staff(pid.split('__')[0]);
+      allow delete: if staff(pid.split('__')[0]) || purgeWindow(pid.split('__')[0]);
     }
     // Signature d'un présent (sans compte, nom libre) tant que l'émargement est ouvert.
     match /ag_presences/{id} {
       function agPresOk(d) {
         let page = get(/databases/$(database)/documents/ag_pages/$(d.clubId + '__' + d.eventId));
-        return d.keys().hasOnly(['clubId','eventId','nom','pouvoirs','signature','mode','jeton','at'])
+        let codes = /databases/$(database)/documents/ag_codes/$(d.clubId + '__' + d.eventId);
+        return d.keys().hasOnly(['clubId','eventId','nom','pouvoirs','signature','mode','jeton','at','code'])
           && d.keys().hasAll(['clubId','eventId','nom','pouvoirs','signature','mode','jeton','at'])
           && d.clubId is string && d.eventId is string && page.data.get('actif', false) == true
+          && page.data.get('cloture', false) != true
+          && (page.data.get('finMs', 0) == 0 || request.time.toMillis() <= page.data.finMs)
+          && (!exists(codes) || (d.get('code', '') is string && d.get('code', '') == get(codes).data.get('code', '-')))
           && d.nom is string && d.nom.size() >= 3 && d.nom.size() <= 60
           && d.pouvoirs is list && d.pouvoirs.size() <= page.data.get('maxPouvoirs', 0) && d.pouvoirs.size() <= 10
           && d.signature is string && d.signature.size() < 300000 && d.signature.matches('data:image/png;base64,[A-Za-z0-9+/=]+')
@@ -706,7 +720,11 @@ service cloud.firestore {
       }
       allow create: if agPresOk(request.resource.data);
       allow read: if staff(resource.data.clubId);
-      allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+      // Une signature d'une AG clôturée ne se retire plus (sauf purge du club) ; il faut d'abord la rouvrir.
+      allow delete: if (staff(resource.data.clubId)
+          && (!exists(/databases/$(database)/documents/ag_pages/$(resource.data.clubId + '__' + resource.data.eventId))
+              || get(/databases/$(database)/documents/ag_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('cloture', false) != true))
+        || purgeWindow(resource.data.clubId);
     }
     // Vote d'un présent (id = presenceId__resId : un seul vote par résolution, jamais modifié),
     // seulement pendant le vote de cette résolution et avec le jeton reçu à la signature.
