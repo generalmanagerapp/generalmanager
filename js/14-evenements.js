@@ -1407,7 +1407,7 @@ function shareCovoiturage(eventId){
   if(navigator.share){
     navigator.share({title:e.titre,text:txt}).catch(function(){});
   } else {
-    window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank");
+    gmWhatsApp(txt);
   }
 }
 

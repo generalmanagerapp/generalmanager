@@ -454,6 +454,19 @@ function canalIconeHtml(icon,px){
   return '<svg viewBox="0 0 24 24" width="'+n+'" height="'+n+'" fill="none" stroke="'+c+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+CANAL_ICONES[k]+'</svg>';
 }
 
+// Ouvre WhatsApp avec un texte (et un numéro facultatif). Sur iPhone, un lien https://wa.me ouvert
+// en « nouvel onglet » laisse un navigateur intégré à l'écran blanc : on passe par le schéma whatsapp://
+// (ouvre l'appli directement), avec wa.me en secours si l'appli ne s'ouvre pas.
+function gmWhatsApp(txt,tel){
+  var num=tel?String(tel).replace(/[^\d+]/g,"").replace(/^0/,"33").replace(/^\+/,""):"";
+  var q="text="+encodeURIComponent(txt||"");
+  var web="https://wa.me/"+num+"?"+q;
+  var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(!ios){ window.open(web,"_blank","noopener"); return; }
+  var t0=Date.now();
+  window.location.href="whatsapp://send?"+(num?"phone="+num+"&":"")+q;
+  setTimeout(function(){ if(!document.hidden&&Date.now()-t0<2500) window.location.href=web; },1200);
+}
 function makeCard(p,onclick){
  var d=document.createElement("div");
  if(p.ready&&p.id!=null) d.setAttribute("data-ordre",String(p.id));

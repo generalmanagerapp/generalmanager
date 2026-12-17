@@ -144,7 +144,7 @@ function plateauRendre(s,eid,page,liste){
   s.body.appendChild(qr); s.body.appendChild(box);
   if(typeof QRCode!=="undefined"){ try{ new QRCode(qr,{text:url,width:180,height:180,colorDark:"#0b1630",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M}); }catch(err){} } else qr.style.display="none";
   var row=gmRow(s.body), txt=clubLabel()+" : "+(e.titre||"Plateau baby")+(e.date?" le "+evtDateTxt(e):"")+". Inscrivez vos équipes et vos petits ici : "+url;
-  row.appendChild(gmBtn("WhatsApp","primary",function(){ window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank"); }));
+  row.appendChild(gmBtn("WhatsApp","primary",function(){ gmWhatsApp(txt); }));
   row.appendChild(gmBtn("SMS","soft",function(){ location.href="sms:?&body="+encodeURIComponent(txt); }));
   row.appendChild(gmBtn("Copier le lien","soft",function(){ copyToClipboard(url); }));
   // Clubs inscrits

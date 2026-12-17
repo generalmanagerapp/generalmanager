@@ -396,7 +396,7 @@ function aboParrainBloc(box,c){
     bz.innerHTML="";
     var lien=aboParrainLien(code);
     var txt="Pour notre club, on utilise General Manager (licences, paiements, convocations, tournois, compta). Avec mon code "+code+", vous avez 45 jours d'essai gratuit au lieu de 30 : "+lien;
-    bz.appendChild(gmBtn("Envoyer par WhatsApp","primary",function(){ window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank","noopener"); }));
+    bz.appendChild(gmBtn("Envoyer par WhatsApp","primary",function(){ gmWhatsApp(txt); }));
     bz.appendChild(gmBtn("Copier le lien","soft",function(){ if(typeof copyToClipboard==="function") copyToClipboard(lien); else { try{ navigator.clipboard.writeText(lien); showToast("Lien copié"); }catch(e){ askAlert(lien); } } }));
     Array.prototype.forEach.call(bz.children,function(b){ b.style.flex="1"; });
   }

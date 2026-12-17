@@ -116,7 +116,7 @@ function trnEquipeLien(eid,qid,apres){
     var box=document.createElement("div"); box.style.cssText="background:var(--card);border:1.5px dashed var(--bdr);border-radius:var(--rs);padding:12px;font-size:12px;word-break:break-all;color:var(--txt);font-family:monospace"; box.textContent=lien;
     s.body.appendChild(t); s.body.appendChild(box);
     var r=gmRow(s.body);
-    r.appendChild(gmBtn("WhatsApp","primary",function(){ window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank"); }));
+    r.appendChild(gmBtn("WhatsApp","primary",function(){ gmWhatsApp(txt); }));
     r.appendChild(gmBtn("Copier le lien","soft",function(){ if(typeof copyToClipboard==="function") copyToClipboard(lien); }));
     if(typeof apres==="function") apres();
   }).catch(function(){ askAlert("Lien impossible à créer (connexion ?)."); });

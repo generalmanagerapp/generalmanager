@@ -50,8 +50,19 @@ function agResultat(res,votes,presences,majorite){
 // ── Carte du Planning ───────────────────────────────────────────────
 function agBoutonCarte(e){
   if(!e||e.type!=="ag") return "";
-  if(typeof isStaffUser==="function"&&!isStaffUser()) return "";
-  return "<button onclick=\"agOuvrir('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:#0B7285;color:#fff;font-size:10px;font-weight:700;border:none;cursor:pointer\">Émargement · votes</button>";
+  var h="<button onclick=\"agEmarger('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:var(--dkg);color:#fff;font-size:10px;font-weight:700;border:none;cursor:pointer\">Je signe ma présence</button>";
+  if(typeof isStaffUser==="function"&&isStaffUser()) h+="<button onclick=\"agOuvrir('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:#0B7285;color:#fff;font-size:10px;font-weight:700;border:none;cursor:pointer\">Émargement · votes</button>";
+  return h;
+}
+// Émargement depuis l'appli (compte connecté) : même formulaire que la page publique, mais ouvert par-dessus l'écran, sans changer de lien.
+function agEmarger(eid){
+  var ov=document.getElementById("ag-dans-appli"); if(ov) ov.remove();
+  ov=document.createElement("div"); ov.id="ag-dans-appli";
+  ov.style.cssText="position:fixed;inset:0;z-index:300;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch";
+  var fer=document.createElement("button"); fer.textContent="✕"; fer.setAttribute("aria-label","Fermer"); fer.style.cssText="position:fixed;top:10px;right:10px;z-index:301;width:38px;height:38px;border-radius:50%;border:none;background:rgba(0,0,0,.4);color:#fff;font-size:18px;cursor:pointer";
+  fer.onclick=function(){ ov.remove(); };
+  var zone=document.createElement("div"); ov.appendChild(zone); ov.appendChild(fer); document.body.appendChild(ov);
+  showAgPublic(agPageId(eid),false,zone);
 }
 
 // Publie la page publique (infos, émargement ouvert ou non, vote en cours).
@@ -252,11 +263,10 @@ function agPdf(eid,presences,votes){
 }
 
 // ── Page publique : ?ag=PID (&t=1 = tablette du club) ─────────────────
-function showAgPublic(pid,tablette){
+function showAgPublic(pid,tablette,dans){
   pid=String(pid||"").replace(/[^a-z0-9_-]/gi,"").slice(0,140);
-  if(typeof gmModePublic==="function") gmModePublic(true);
-  stack=["evt"]; showScr("evt");
-  var el=document.getElementById("evt-public-content"); if(!el) return;
+  if(!dans){ if(typeof gmModePublic==="function") gmModePublic(true); stack=["evt"]; showScr("evt"); }
+  var el=dans||document.getElementById("evt-public-content"); if(!el) return;
   el.innerHTML='<div style="padding:40px 20px;text-align:center;color:var(--mut)">Chargement…</div>';
   var memo="gm_ag_"+pid, moi=null; try{ moi=JSON.parse(localStorage.getItem(memo)||"null"); }catch(x){}
   var page=null, n=0, dejaVote={};
@@ -275,6 +285,7 @@ function showAgPublic(pid,tablette){
       (maxP?'<div class="form-group"><label class="form-label">Pouvoirs (procurations) : je représente aussi</label><div id="ag-pouv"></div><button type="button" id="ag-pouv-plus" style="border:none;background:none;color:var(--dkg);font-weight:800;font-size:14px;cursor:pointer;padding:6px 0">+ Ajouter une personne représentée</button><div style="font-size:11.5px;color:var(--mut)">'+maxP+' au maximum. Gardez le pouvoir papier signé : l\'organisateur peut le demander.</div></div>':'')+
       '<div class="form-group"><label class="form-label">Signature</label><div id="ag-sig"></div></div>'+
       '<button id="ag-go" style="width:100%;padding:17px;border-radius:14px;border:none;background:var(--dkg);color:#fff;font-size:17px;font-weight:900;cursor:pointer">Je signe la feuille de présence</button></div>';
+    if(dans&&window.ASMB_USER){ var ni=document.getElementById("ag-nom"), u=window.ASMB_USER; if(ni&&!ni.value) ni.value=((u.prenom||"")+" "+(u.nom||"")).trim().slice(0,60); }
     var pad=dosPadSignature(document.getElementById("ag-sig")), pouv=[];
     var pz=document.getElementById("ag-pouv"), pp=document.getElementById("ag-pouv-plus");
     function peindreP(){ if(!pz) return; pz.innerHTML=""; pouv.forEach(function(v,i){ var w=document.createElement("div"); w.style.cssText="display:flex;gap:6px;margin-bottom:6px"; var inp=document.createElement("input"); inp.className="form-input"; inp.maxLength=60; inp.placeholder="Nom et prénom de la personne représentée"; inp.value=v; inp.addEventListener("input",function(){ pouv[i]=inp.value; }); var x=document.createElement("button"); x.type="button"; x.textContent="✕"; x.style.cssText="border:none;background:var(--bdr);border-radius:10px;width:42px;cursor:pointer"; x.addEventListener("click",function(){ pouv.splice(i,1); peindreP(); }); w.appendChild(inp); w.appendChild(x); pz.appendChild(w); }); if(pp) pp.style.display=pouv.length>=maxP?"none":""; }
@@ -321,15 +332,18 @@ function showAgPublic(pid,tablette){
   (function attendre(){
     if(!window.fbGetDoc||!window.fbDb){ if(n++<60){ setTimeout(attendre,100); return; } el.innerHTML=essaiErreur("Connexion impossible. Réessayez dans un instant."); return; }
     var ref=window.fbDoc(window.fbDb,"ag_pages",pid), premier=true;
+    var unsub=null;
     var rendu=function(sn){
+      if(dans&&!dans.isConnected){ if(typeof unsub==="function") unsub(); return; }
       if(!sn.exists()){ el.innerHTML=essaiErreur("Cette assemblée n'existe pas. Vérifiez le lien."); return; }
       var avant=page; page=sn.data();
+      if(premier&&dans){ premier=false; }
       if(premier){ premier=false; window.CURRENT_CLUB={id:page.clubId,name:page.nom||"",logo:null,couleur:page.couleur||null,couleur2:page.couleur2||null}; if(typeof applyClubColor==="function") applyClubColor(); try{ document.title=(page.titre||"AG")+" · "+(page.nom||""); }catch(x){} }
       if(!tablette&&moi&&moi.id) return suiteVote();
       // Ne redessine pas le formulaire pendant qu'on écrit, sauf ouverture / fermeture de l'émargement.
       if(!avant||avant.actif!==page.actif||!document.getElementById("ag-nom")) formulaire("");
     };
-    if(window.fbOnSnapshot) window.fbOnSnapshot(ref,rendu,function(){ el.innerHTML=essaiErreur("Connexion impossible. Réessayez dans un instant."); });
+    if(window.fbOnSnapshot) unsub=window.fbOnSnapshot(ref,rendu,function(){ el.innerHTML=essaiErreur("Connexion impossible. Réessayez dans un instant."); });
     else window.fbGetDoc(ref).then(rendu);
   })();
 }

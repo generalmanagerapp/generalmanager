@@ -760,7 +760,7 @@ function trnInscrireEquipe(p,apres){
         (d.code?'<div style="margin-top:16px;padding:14px;border-radius:14px;background:var(--card);border:1.5px dashed var(--bdr)"><div style="font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.6px">Code « Mon équipe »</div><div style="font-family:monospace;font-size:28px;font-weight:900;letter-spacing:5px;color:var(--dkg);margin:4px 0">'+authEsc(d.code)+'</div><div style="font-size:12px;color:var(--txt2)">Gardez-le : il sert à modifier vos joueurs jusqu\'au premier match.</div></div>':'')+'</div>';
       if(d.code){
         var r=gmRow(s.body), txt="Tournoi : mon code équipe "+d.nom+" = "+d.code+" ("+lien+")";
-        r.appendChild(gmBtn("M'envoyer par WhatsApp","primary",function(){ window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank"); }));
+        r.appendChild(gmBtn("M'envoyer par WhatsApp","primary",function(){ gmWhatsApp(txt); }));
         r.appendChild(gmBtn("Copier le lien","soft",function(){ if(typeof copyToClipboard==="function") copyToClipboard(lien); }));
         try{ var mem=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}"); mem[p.clubId+"__"+p.eventId]=d.code; localStorage.setItem("gm_trn_codes",JSON.stringify(mem)); }catch(e){}
       }

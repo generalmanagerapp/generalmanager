@@ -804,7 +804,7 @@ function trnPartager(eid){
   s.body.appendChild(t); s.body.appendChild(qr); s.body.appendChild(box);
   if(typeof QRCode!=="undefined"){ try{ new QRCode(qr,{text:url,width:200,height:200,colorDark:"#0b1630",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M}); }catch(err){} } else qr.style.display="none";
   var row=gmRow(s.body), txt=clubLabel()+" : "+(e.titre||"Tournoi")+". Poules et planning : "+url;
-  row.appendChild(gmBtn("WhatsApp","primary",function(){ window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank"); }));
+  row.appendChild(gmBtn("WhatsApp","primary",function(){ gmWhatsApp(txt); }));
   row.appendChild(gmBtn("Copier le lien","soft",function(){ copyToClipboard(url); }));
 }
 // Lien du formulaire d'inscription des équipes (sans compte), distinct de la page poules/planning.
@@ -839,7 +839,7 @@ function trnLienInscription(eid,apres){
   s2.body.appendChild(t2); s2.body.appendChild(qr); s2.body.appendChild(box);
   if(typeof QRCode!=="undefined"){ try{ new QRCode(qr,{text:url,width:200,height:200,colorDark:"#0b1630",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M}); }catch(err){} } else qr.style.display="none";
   var row=gmRow(s2.body), txt=clubLabel()+" : "+(e.titre||"Tournoi")+". Inscrivez votre équipe ici : "+url;
-  row.appendChild(gmBtn("WhatsApp","primary",function(){ window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank"); }));
+  row.appendChild(gmBtn("WhatsApp","primary",function(){ gmWhatsApp(txt); }));
   row.appendChild(gmBtn("Copier le lien","soft",function(){ copyToClipboard(url); }));
 }
 // Frais payés par une équipe : suivi « payée » (Premium, comme les autres événements) + ligne de compta.

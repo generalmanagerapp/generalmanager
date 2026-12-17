@@ -224,7 +224,7 @@ function dosDemanderBoutons(host,x,e){
   var tel=String(x.tel||"").replace(/[^0-9+]/g,"");
   var r=gmRow(host); r.style.marginTop="12px";
   if(tel) r.appendChild(gmBtn("Demander par SMS","primary",function(){ window.location.href="sms:"+tel+"?&body="+encodeURIComponent(txt); }));
-  r.appendChild(gmBtn("WhatsApp","soft",function(){ window.open("https://wa.me/"+(tel?tel.replace(/^0/,"33").replace(/^\+/,""):"")+"?text="+encodeURIComponent(txt),"_blank"); }));
+  r.appendChild(gmBtn("WhatsApp","soft",function(){ gmWhatsApp(txt,tel); }));
   r.appendChild(gmBtn("Copier le lien","soft",function(){ if(typeof copyToClipboard==="function") copyToClipboard(lien); }));
 }
 // Page publique : la famille remplit le dossier d'une inscription déjà faite (même formulaire qu'à l'inscription).

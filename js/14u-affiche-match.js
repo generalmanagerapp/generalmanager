@@ -157,7 +157,7 @@ function afficheMatch(eid){
   document.getElementById("afm-wa").addEventListener("click",function(){
     var f=fichier();
     if(peutPartager(f)) navigator.share({files:[f],text:message()}).catch(function(err){ var n=err&&err.name; if(n==="AbortError"||n==="InvalidStateError") return; secours(f); });
-    else { telecharger(f); window.open("https://wa.me/?text="+encodeURIComponent(message()),"_blank"); }
+    else { telecharger(f); gmWhatsApp(message()); }
   });
   // Polices et logo puis premier dessin.
   maj();

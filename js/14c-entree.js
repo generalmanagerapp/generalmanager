@@ -448,7 +448,7 @@ function entreeEnvoyerCode(code,e){
   big.textContent=code; s.body.appendChild(big);
   var l=document.createElement("div"); l.style.cssText="font-size:12px;color:var(--mut);text-align:center;word-break:break-all;margin-bottom:12px"; l.textContent=url; s.body.appendChild(l);
   var row=gmRow(s.body);
-  row.appendChild(gmBtn("WhatsApp","primary",function(){ window.open("https://wa.me/?text="+encodeURIComponent(txt),"_blank"); }));
+  row.appendChild(gmBtn("WhatsApp","primary",function(){ gmWhatsApp(txt); }));
   row.appendChild(gmBtn("SMS","soft",function(){ window.location.href="sms:?&body="+encodeURIComponent(txt); }));
   row.appendChild(gmBtn("Copier","soft",function(){ copyToClipboard(txt); }));
 }

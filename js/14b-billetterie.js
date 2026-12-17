@@ -1019,7 +1019,7 @@ function evtBrancherGarder(root){
       var x=EVT_BILLETS_VUS[g.dataset.code]; if(!x) return;
       var lien=evtLienBillet(x.b,x.pid);
       var msg="Mon billet pour "+(x.p.titre||"l'événement")+" ("+((x.b.prenom||"")+" "+(x.b.nom||"")).trim()+") : code "+x.b.code+". Pour réafficher le QR code : "+lien;
-      if(t.dataset.act==="wa") return void window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");
+      if(t.dataset.act==="wa") return void gmWhatsApp(msg);
       if(t.dataset.act==="sms") return void (window.location.href="sms:?&body="+encodeURIComponent(msg));
       evtEnregistrerImage(x.b,x.p,root.querySelector('.evt-qr[data-code="'+x.b.code+'"]'));
     });

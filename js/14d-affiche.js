@@ -669,11 +669,11 @@ function evtAffiche(eid){
     var lienWa="https://wa.me/?text="+encodeURIComponent(message());
     if(peutPartager(f)){
       // Fenêtre de partage : choisir WhatsApp, l'affiche part avec le texte et le lien.
-      partagerFichier(f,false,function(ff){ telecharger(ff); window.location.href=lienWa; });
+      partagerFichier(f,false,function(ff){ telecharger(ff); gmWhatsApp(message()); });
       return;
     }
     // Navigateur sans fenêtre de partage : WhatsApp s'ouvre avec le texte, l'affiche est téléchargée.
-    window.open(lienWa,"_blank");
+    gmWhatsApp(message());
     telecharger(f); showToast("Affiche téléchargée : ajoutez-la dans la conversation WhatsApp");
   });
   function garder(){

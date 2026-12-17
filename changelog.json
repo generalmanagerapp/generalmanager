@@ -1,5 +1,27 @@
 [
  {
+  "v": "1797507879",
+  "semver": "1.76.0",
+  "titre": "Assemblée générale : signer depuis l'appli",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Quand l'émargement d'une assemblée générale est ouvert, un bouton « Je signe ma présence » sur la carte de l'événement permet de signer directement dans l'appli, sans ouvrir de lien. Le lien et le QR code restent pour les personnes sans l'appli."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Envoi par WhatsApp : sur iPhone, WhatsApp s'ouvre directement, plus d'écran blanc après l'envoi d'un lien."
+   }
+  ]
+ },
+ {
   "v": "1797507437",
   "semver": "1.75.2",
   "titre": "Flèche de retour du pôle Formation",
