@@ -1079,6 +1079,7 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(updateDoc(doc(db, "evt_pages/A__e1"), { nb: 1, dernier: "STG-99999-AB7K" }));
   });
   it("date de naissance : future, inexistante, moins de 2 ans ou 111 ans et plus refusée ; 103 ans et 110 ans acceptés", async () => {
+    await setDoc(doc(await as("dirA"), "evt_pages/A__e1"), page({ places: 10 }));
     const db = await as(null);
     const iso = (j) => new Date(Date.now() + j * 86400000).toISOString().slice(0, 10);
     await assertFails(inscrire(db, "STG-31111-AB7K", insc({ naissance: iso(30) }), 1));
