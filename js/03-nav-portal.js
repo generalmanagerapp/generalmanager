@@ -671,21 +671,21 @@ function buildDashboard(){
  recentEvents.forEach(function(e){Object.keys(e.presences).forEach(function(k){totSlots++;if(e.presences[k]==="present")totPres++;});});
  var avgPresence=totSlots?Math.round(totPres/totSlots*100):null;
 
- var html='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
+ var html='<div id="chiffresCles" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
 
-  html+='<div onclick="showLicenciesList()" style="cursor:pointer;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">'+
+  html+='<div data-ordre="licencies" onclick="showLicenciesList()" style="cursor:pointer;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">'+
     '<div style="font-size:22px;font-weight:900;color:var(--dkg)">'+players.length+'</div>'+
     '<div style="font-size:10px;color:var(--mut);margin-top:2px">Licenciés'+(authEsc(topCat&&byCat[topCat]>0?" · "+topCat+" majoritaire":""))+'</div></div>';
 
-  html+='<div onclick="showPendingLicences()" style="cursor:pointer;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">'+
+  html+='<div data-ordre="attente" onclick="showPendingLicences()" style="cursor:pointer;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">'+
     '<div style="font-size:22px;font-weight:900;color:'+(licencesEnAttente>0?"#E8670A":"var(--ltg)")+'">'+licencesEnAttente+'</div>'+
     '<div style="font-size:10px;color:var(--mut);margin-top:2px">Licences en attente</div></div>';
 
-  html+='<div onclick="showTeamsList()" style="cursor:pointer;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">'+
+  html+='<div data-ordre="equipes" onclick="showTeamsList()" style="cursor:pointer;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">'+
     '<div style="font-size:22px;font-weight:900;color:var(--txt)">'+teams.length+'</div>'+
     '<div style="font-size:10px;color:var(--mut);margin-top:2px">Équipes actives</div></div>';
 
-  html+='<div onclick="showAssiduiteChart()" style="cursor:pointer;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">'+
+  html+='<div data-ordre="assiduite" onclick="showAssiduiteChart()" style="cursor:pointer;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">'+
     '<div style="font-size:22px;font-weight:900;color:var(--txt)">'+(avgPresence!==null?avgPresence+"%":"—")+'</div>'+
     '<div style="font-size:10px;color:var(--mut);margin-top:2px">Assiduité 30 derniers jours</div></div>';
 
@@ -725,6 +725,8 @@ function buildDashboard(){
   }
 
   el.innerHTML=html;
+  var gc=document.getElementById("chiffresCles");
+  if(gc&&typeof gmOrdreActiver==="function"){ gmOrdreAppliquer(gc,"chiffres"); gmOrdreActiver(gc,"chiffres"); }
 
   fillTodayHero("portal-next-event","portal-no-event",null);
 }

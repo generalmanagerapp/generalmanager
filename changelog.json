@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797506974",
+  "semver": "1.75.1",
+  "titre": "Chiffres clés déplaçables",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Sur l'accueil, les 4 chiffres clés se déplacent aussi : appui long, puis glisse pour changer l'ordre."
+   }
+  ]
+ },
+ {
   "v": "1797506478",
   "semver": "1.75.0",
   "titre": "Accueil : cartes déplaçables",

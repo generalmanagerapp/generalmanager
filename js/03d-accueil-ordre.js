@@ -40,7 +40,11 @@ function gmOrdreActiver(conteneur,zone){
       if(navigator.vibrate){ try{ navigator.vibrate(20); }catch(e){} }
     },520);
   });
-  document.addEventListener("pointermove",function(e){
+  function surDoc(type,fn,opt){
+    var h=function(e){ if(!conteneur.isConnected){ document.removeEventListener(type,h,opt); return; } fn(e); };
+    document.addEventListener(type,h,opt);
+  }
+  surDoc("pointermove",function(e){
     if(!depart) return;
     if(!drag){ if(Math.abs(e.clientX-depart.x)>10||Math.abs(e.clientY-depart.y)>10){ clearTimeout(tmr); tmr=null; depart=null; } return; }
     var z=(typeof gmZoom==="function")?gmZoom():1;
@@ -61,7 +65,13 @@ function gmOrdreActiver(conteneur,zone){
       el.style.transform="translate("+((e.clientX-drag.x)/z)+"px,"+((e.clientY-drag.y)/z)+"px)";
     }
   });
-  document.addEventListener("touchmove",function(e){ if(drag&&e.cancelable) e.preventDefault(); },{passive:false});
-  document.addEventListener("pointerup",function(){ fin(true); });
-  document.addEventListener("pointercancel",function(){ fin(true); });
+  surDoc("touchmove",function(e){ if(drag&&e.cancelable) e.preventDefault(); },{passive:false});
+  surDoc("pointerup",function(){ fin(true); });
+  surDoc("pointercancel",function(){ fin(true); });
+}
+
+// Remet dans l'ordre gardé les enfants [data-ordre] d'un conteneur déjà construit.
+function gmOrdreAppliquer(conteneur,zone){
+  var o=gmOrdreLire()[zone]; if(!conteneur||!o||!o.length) return;
+  o.slice().reverse().forEach(function(k){ var b=conteneur.querySelector('[data-ordre="'+k+'"]'); if(b&&b.parentNode===conteneur) conteneur.insertBefore(b,conteneur.firstChild); });
 }
