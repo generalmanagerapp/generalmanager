@@ -683,7 +683,7 @@ function uploadGalleryPhoto(input){
   }).then(function(dataUrl){
     if(addBtn)addBtn.textContent="Envoi...";
     return window.fbAddDoc(window.fbCollection(window.fbDb,"gallery"),{
-      url:dataUrl,caption:"",uploadedBy:savedPseudo||clubLabel("Membre"),ts:window.fbServerTimestamp()
+      uid:(window.ASMB_USER&&window.ASMB_USER.uid)||"",url:dataUrl,caption:"",uploadedBy:String(savedPseudo||clubLabel("Membre")).slice(0,80),ts:window.fbServerTimestamp()
     });
   }).then(function(){
     input.value="";

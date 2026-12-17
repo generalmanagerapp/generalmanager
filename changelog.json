@@ -1,5 +1,36 @@
 [
  {
+  "v": "1797521913",
+  "semver": "1.79.2",
+  "titre": "Sécurité : galerie, demandes, essais et réinscriptions contrôlés par le serveur",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent"
+    ],
+    "texte": "Galerie : chacun ajoute ses photos, seul le staff peut en modifier ou en retirer une."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent"
+    ],
+    "texte": "Demandes pour rejoindre une équipe : chaque parent ne voit et ne touche que la sienne."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent"
+    ],
+    "texte": "Séance d'essai et réinscription : une date de naissance impossible est refusée, aussi par le serveur."
+   }
+  ]
+ },
+ {
   "v": "1797520556",
   "semver": "1.79.1",
   "titre": "Tournoi et stages : contrôles impossibles à contourner",

@@ -915,7 +915,7 @@ describe("Codes d'inscription (index public)", () => {
 
 // ───────────────────────────────────────────────────────────────
 describe("Réinscriptions en ligne", () => {
-  const demande = (uid, playerId, saison) => ({ auteurUid: uid, playerId, saison, statut: "nouvelle", fiche: { prenom: "Lucas" }, ts: serverTimestamp() });
+  const demande = (uid, playerId, saison) => ({ auteurUid: uid, playerId, saison, statut: "nouvelle", typeLicence: "loisir", fiche: { prenom: "Lucas", nom: "Martin", naissance: "2015-03-08", reglementAccepte: true }, ts: serverTimestamp() });
   const ouvrir = async (ouvert) => setDoc(doc(await as("dirA"), "clubs/A/app_data/reinscriptions"), { ouvert, saison: "2027-2028" });
 
   it("fermées : aucun parent ne peut réinscrire", async () => {
@@ -931,6 +931,18 @@ describe("Réinscriptions en ligne", () => {
     await assertFails(addDoc(collection(db, "clubs/A/reinscriptions"), demande("parent2A", "p1", "2027-2028")));
     await assertFails(addDoc(collection(db, "clubs/A/reinscriptions"), { ...demande("parentA", "p1", "2027-2028"), statut: "importee" }));
     await assertFails(addDoc(collection(await as("dirB"), "clubs/A/reinscriptions"), demande("dirB", "p1", "2027-2028")));
+  });
+  it("fiche contrôlée par le serveur : date réelle, champs connus, tailles limitées", async () => {
+    await ouvrir(true);
+    const db = await as("parentA");
+    const d = demande("parentA", "p1", "2027-2028");
+    await assertFails(addDoc(collection(db, "clubs/A/reinscriptions"), { ...d, fiche: { ...d.fiche, naissance: "2030-01-01" } }));
+    await assertFails(addDoc(collection(db, "clubs/A/reinscriptions"), { ...d, fiche: { ...d.fiche, naissance: "2015-02-31" } }));
+    await assertFails(addDoc(collection(db, "clubs/A/reinscriptions"), { ...d, fiche: { ...d.fiche, nom: "" } }));
+    await assertFails(addDoc(collection(db, "clubs/A/reinscriptions"), { ...d, fiche: { ...d.fiche, pirate: "x" } }));
+    await assertFails(addDoc(collection(db, "clubs/A/reinscriptions"), { ...d, fiche: { ...d.fiche, adresse: "x".repeat(400) } }));
+    await assertFails(addDoc(collection(db, "clubs/A/reinscriptions"), { ...d, typeLicence: "pro" }));
+    await assertFails(addDoc(collection(db, "clubs/A/reinscriptions"), { ...d, licenceId: "L1" }));
   });
   it("le parent relit ses demandes, pas celles des autres ; le staff les traite", async () => {
     await ouvrir(true);
@@ -967,6 +979,9 @@ describe("Séances d'essai (page publique du club)", () => {
     await assertFails(addDoc(collection(db, "clubs/A/essais"), { ...demande(), naissance: "04/05/2016" }));
     await assertFails(addDoc(collection(db, "clubs/A/essais"), { ...demande(), statut: "planifie" }));
     await assertFails(addDoc(collection(db, "clubs/A/essais"), { ...demande(), message: "x".repeat(400) }));
+    await assertFails(addDoc(collection(db, "clubs/A/essais"), { ...demande(), naissance: "2035-05-04" }));
+    await assertFails(addDoc(collection(db, "clubs/A/essais"), { ...demande(), naissance: "2016-02-31" }));
+    await assertFails(addDoc(collection(db, "clubs/A/essais"), { ...demande(), naissance: "1900-01-01" }));
   });
   it("page fermée, absente ou club suspendu : refus", async () => {
     await setDoc(doc(await as("dirA"), "essai_pages/A"), page(false));
@@ -2077,5 +2092,46 @@ describe("Assemblée générale (ag_pages / ag_presences / ag_votes)", () => {
     await assertFails(getDoc(doc(await as(null), "ag_votes/p1__r1")));
     await assertSucceeds(getDoc(doc(await as("coachA"), "ag_votes/p1__r1")));
     await assertSucceeds(deleteDoc(doc(await as("dirA"), "ag_presences/p1")));
+  });
+});
+
+// ───────────────────────────────────────────────────────────────
+describe("Galerie et demandes pour rejoindre une équipe (1.79.2)", () => {
+  const IMG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==";
+  const photo = (uid) => ({ uid, url: IMG, caption: "", uploadedBy: "Nadia", ts: serverTimestamp() });
+  const req = (uid) => ({ uid, phone: "0612345678", childName: "Léo", teamIds: ["t1"], teamNames: "U11", status: "pending", ts: serverTimestamp() });
+
+  it("galerie : un membre ajoute SA photo, jamais pour un autre ni autre chose qu'une image", async () => {
+    const db = await as("parentA");
+    await assertSucceeds(addDoc(collection(db, "clubs/A/gallery"), photo("parentA")));
+    await assertFails(addDoc(collection(db, "clubs/A/gallery"), photo("parent2A")));
+    await assertFails(addDoc(collection(db, "clubs/A/gallery"), { ...photo("parentA"), url: "https://pirate.example/x.png" }));
+    await assertFails(addDoc(collection(db, "clubs/A/gallery"), { ...photo("parentA"), pirate: true }));
+    await assertFails(addDoc(collection(await as("dirB"), "clubs/A/gallery"), photo("dirB")));
+  });
+  it("galerie : un membre ne modifie ni ne retire la photo d'un autre ; le staff si", async () => {
+    await assertSucceeds(setDoc(doc(await as("parent2A"), "clubs/A/gallery/g1"), photo("parent2A")));
+    const db = await as("parentA");
+    await assertFails(setDoc(doc(db, "clubs/A/gallery/g1"), { deleted: true }, { merge: true }));
+    await assertFails(updateDoc(doc(db, "clubs/A/gallery/g1"), { url: IMG }));
+    await assertFails(deleteDoc(doc(db, "clubs/A/gallery/g1")));
+    await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/gallery/g1"), { deleted: true }, { merge: true }));
+    await assertSucceeds(deleteDoc(doc(await as("dirA"), "clubs/A/gallery/g1")));
+  });
+  it("demandes : le parent crée la sienne, ne voit et ne touche que la sienne ; le staff décide", async () => {
+    await assertSucceeds(setDoc(doc(await as("parent2A"), "clubs/A/joinRequests/j2"), req("parent2A")));
+    const db = await as("parentA");
+    await assertSucceeds(setDoc(doc(db, "clubs/A/joinRequests/j1"), req("parentA")));
+    await assertFails(addDoc(collection(db, "clubs/A/joinRequests"), req("parent2A")));
+    await assertFails(addDoc(collection(db, "clubs/A/joinRequests"), { ...req("parentA"), status: "accepted" }));
+    await assertFails(addDoc(collection(db, "clubs/A/joinRequests"), { ...req("parentA"), childName: "x".repeat(60) }));
+    await assertSucceeds(getDoc(doc(db, "clubs/A/joinRequests/j1")));
+    await assertFails(getDoc(doc(db, "clubs/A/joinRequests/j2")));
+    await assertFails(getDocs(collection(db, "clubs/A/joinRequests")));
+    await assertFails(updateDoc(doc(db, "clubs/A/joinRequests/j2"), { status: "rejected" }));
+    await assertFails(updateDoc(doc(db, "clubs/A/joinRequests/j1"), { status: "accepted" }));
+    await assertFails(deleteDoc(doc(db, "clubs/A/joinRequests/j2")));
+    await assertSucceeds(getDocs(collection(await as("coachA"), "clubs/A/joinRequests")));
+    await assertSucceeds(updateDoc(doc(await as("coachA"), "clubs/A/joinRequests/j1"), { status: "accepted" }));
   });
 });

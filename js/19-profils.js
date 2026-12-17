@@ -1038,9 +1038,10 @@ async function submitJoinRequest(phone,teamIds){
   var teamNames=teams.map(function(t){return t.name;}).join(", ");
   var childName=(await askPrompt("Prénom de votre enfant", {placeholder:"Pour la demande envoyée au coach", confirmText:"Envoyer"}))||"Parent";
   window.fbAddDoc(window.fbCollection(window.fbDb,"joinRequests"),{
-    phone:phone,childName:childName,teamIds:teamIds,teamNames:teamNames,
+    uid:(window.ASMB_USER&&window.ASMB_USER.uid)||"",
+    phone:String(phone).replace(/[^0-9+]/g,""),childName:String(childName).slice(0,40),teamIds:teamIds.slice(0,20),teamNames:teamNames.slice(0,600),
     status:"pending",ts:window.fbServerTimestamp()
-  });
+  }).catch(function(e){ console.log("joinRequests:",e&&e.code); });
   askAlert("Votre demande a été envoyée au coach. Vous aurez accès au canal de l'équipe une fois validée.");
 }
 

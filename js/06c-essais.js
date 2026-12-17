@@ -387,6 +387,7 @@ function rendreFormEssai(el,p){
     if(!eq) return askAlert("Choisissez une équipe.");
     if(!v("essai-prenom")) return askAlert("Indiquez le prénom.");
     if(!/^\d{4}-\d{2}-\d{2}$/.test(v("essai-naiss"))) return askAlert("Indiquez la date de naissance.");
+    if(typeof evtNaissanceVerif==="function"){ var errN=evtNaissanceVerif(v("essai-naiss")); if(errN) return askAlert(errN); }
     if(v("essai-parent").length<2) return askAlert("Indiquez votre nom.");
     if(!/^[+]?[0-9]{9,15}$/.test(tel)) return askAlert("Numéro de téléphone invalide.");
     btn.disabled=true; btn.textContent="Envoi…";

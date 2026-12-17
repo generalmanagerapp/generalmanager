@@ -230,6 +230,8 @@ function ouvrirFicheReinscription(pid){
   var envoyer=gmBtn("Envoyer au club","primary",function(b){
     var v=function(k){ var e=document.getElementById("rf-"+k); return e?String(e.value||"").trim():""; };
     if(!v("prenom")||!v("nom")||!v("naissance")){ askAlert("Prénom, nom et date de naissance sont obligatoires."); return; }
+    var errN=(typeof evtNaissanceVerif==="function")?evtNaissanceVerif(v("naissance")):"";
+    if(errN){ askAlert(errN); return; }
     if(!type){ askAlert("Choisissez Compétition ou Loisir."); return; }
     if(!regl.checked){ askAlert("Cochez l'acceptation du règlement du club."); return; }
     var fiche={};
