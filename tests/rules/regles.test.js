@@ -1088,13 +1088,13 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(inscrire(db, "STG-31116-AB7K", insc({ naissance: "1900-01-01" }), 2));
     await assertFails(inscrire(db, "STG-31120-AB7K", insc({ naissance: iso(-41000) }), 2)); // ~112 ans
     await assertSucceeds(inscrire(db, "STG-31121-AB7K", insc({ naissance: iso(-37800) }), 2)); // ~103 ans
-    await assertSucceeds(inscrire(db, "STG-31122-AB7K", insc({ naissance: iso(-40000) }), 2)); // ~109,5 ans
+    await assertSucceeds(inscrire(db, "STG-31122-AB7K", insc({ naissance: iso(-40000) }), 3)); // ~109,5 ans
     // Catégorie incohérente avec la date (plus d'une catégorie d'écart) : refusée sans compte.
     const n = new Date(), saison = n.getMonth() >= 8 ? n.getFullYear() : n.getFullYear() - 1;
     const ne10 = (saison - 10) + "-05-04"; // U11 cette saison
     await assertFails(inscrire(db, "STG-31117-AB7K", insc({ naissance: ne10, cat: "U18" }), 2));
     await assertFails(inscrire(db, "STG-31118-AB7K", insc({ naissance: ne10, cat: "Baby basket" }), 2));
-    await assertSucceeds(inscrire(db, "STG-31119-AB7K", insc({ naissance: ne10, cat: "U13" }), 2));
+    await assertSucceeds(inscrire(db, "STG-31119-AB7K", insc({ naissance: ne10, cat: "U13" }), 4));
   });
   it("règlement : sans compte, l'inscription doit l'accepter quand l'événement en a un", async () => {
     await setDoc(doc(await as("dirA"), "evt_pages/A__e1"), page({ reglement: "Règlement du camp" }));
