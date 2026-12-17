@@ -299,7 +299,7 @@ function dosPdf(x, e, d){
   doc.setFontSize(15); doc.setTextColor.apply(doc,clubPdfRgb()); doc.text("Dossier de "+nom,14,y); y+=7;
   doc.setFontSize(10); doc.setTextColor(90,90,90); doc.text((e.titre||"")+" · "+(e.date||"")+" · "+clubLabel(),14,y); y+=10;
   doc.setTextColor(30,30,30);
-  if(d.photo){ try{ doc.addImage(d.photo,"JPEG",150,12,40,40); }catch(er){} }
+  if(d.photo){ try{ doc.addImage(d.photo,"JPEG",150,24,40,40); }catch(er){} }
   doc.text("Né(e) le : "+(x.naissance||"")+"   Téléphone : "+(x.tel||""),14,y); y+=8;
   if(d.sante){
     doc.setFont(undefined,"bold"); doc.text("Fiche santé",14,y); doc.setFont(undefined,"normal"); y+=6;

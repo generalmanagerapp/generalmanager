@@ -602,7 +602,7 @@ function evtAffiche(eid){
       afRendre(cv,afContenu(e,st,page,imgs));
       if(st.format==="a4"){
         if(!window.jspdf||!window.jspdf.jsPDF){ ko("pdf"); return; }
-        var pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+        var pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4"}); pdf._gmSansLogo=true;
         pdf.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",0,0,210,297);
         ok(new File([pdf.output("blob")],nomFichier("pdf"),{type:"application/pdf"}));
       } else cv.toBlob(function(b){ b?ok(new File([b],nomFichier("png"),{type:"image/png"})):ko("png"); },"image/png");
@@ -615,7 +615,7 @@ function evtAffiche(eid){
     afRendre(cv,afContenu(e,st,page,imgs));
     if(st.format==="a4"&&!image){
       if(!window.jspdf||!window.jspdf.jsPDF) return null;
-      var pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+      var pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4"}); pdf._gmSansLogo=true;
       pdf.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",0,0,210,297);
       return new File([pdf.output("blob")],nomFichier("pdf"),{type:"application/pdf"});
     }

@@ -1,5 +1,25 @@
 [
  {
+  "v": "1797529774",
+  "semver": "1.79.5",
+  "titre": "Logo du club sur les PDF, âge maximal à 110 ans",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Le logo du club apparaît en haut à droite de chaque page de tous les PDF (feuilles, bilans, factures, billets, plannings…)."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Date de naissance : la limite passe de 100 à 110 ans (refusée à partir de 111 ans), pour qu'un grand-parent puisse s'inscrire à une soirée."
+   }
+  ]
+ },
+ {
   "v": "1797529143",
   "semver": "1.79.4",
   "titre": "Assemblée générale : masquer l'heure des signatures",

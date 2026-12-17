@@ -536,7 +536,7 @@ function pfcFacturePdf(l, etat, rafraichir) {
   Promise.all([numPromise, (typeof ribCharger === "function" ? ribCharger() : Promise.resolve(null))]).then(function (r) {
     var num = r[0], rib = r[1] || {};
     var jsPDF = window.jspdf && window.jspdf.jsPDF; if (!jsPDF) { askAlert("Le générateur de PDF n'est pas chargé."); return; }
-    var doc = new jsPDF(), y = 18;
+    var doc = new jsPDF(), y = 18; doc._gmSansLogo = true;
     doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.text(cfg.nom, 14, y); y += 6;
     doc.setFont("helvetica", "normal"); doc.setFontSize(10);
     doc.text(cfg.adresse, 14, y); y += 5;

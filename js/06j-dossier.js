@@ -526,7 +526,7 @@ function dossierPdf(d,partie){
   var e=d.entete||{}, coord=[e.adresse,e.telephone?"Tél. "+e.telephone:"",e.email,e.web].filter(Boolean).join("  ·  "), leg=[e.rna?"RNA : "+e.rna:"",e.siret?"SIRET : "+e.siret:""].filter(Boolean).join("  ·  ");
   try{
     var logo=window.CURRENT_CLUB&&window.CURRENT_CLUB.logo;
-    if(logo&&/^data:image\/(png|jpe?g)/i.test(logo)) doc.addImage(logo,/png/i.test(logo.slice(0,20))?"PNG":"JPEG",W-M-16,3,16,16);
+    if(logo&&/^data:image\/(png|jpe?g)/i.test(logo)) { doc.addImage(logo,/png/i.test(logo.slice(0,20))?"PNG":"JPEG",W-M-16,3,16,16); doc._gmLogo=true; }
   }catch(err){}
   if(coord) para(coord,8.5);
   if(leg) para(leg,8.5);

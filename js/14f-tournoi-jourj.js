@@ -425,7 +425,7 @@ function trnCodesPdf(eid,codes){
     doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(110,110,110);
     doc.text("Table de marque : "+TRN_MARQUE_URL.replace("https://","")+" + code du match (ou son QR code), puis le PIN de la table donné de vive voix",14,y); y+=10;
     ms.forEach(function(m){
-      if(y>258){ doc.addPage(); y=20; }
+      if(y>258){ doc.addPage(); y=28; }
       var x=parM[m.id];
       doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.setTextColor(20,20,20); doc.text(m.debut,14,y);
       doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(110,110,110); doc.text(m.cat+" - "+m.label,32,y-3.5);

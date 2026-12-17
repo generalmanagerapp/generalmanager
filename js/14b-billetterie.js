@@ -127,7 +127,7 @@ function evtOuvertes(e){
 // Catégorie d'un inscrit : saisie (extérieurs) ou connue par sa fiche joueur (licenciés du club).
 var EVT_CATS=["Micro","Baby basket","U7","U9","U11","U13","U15","U18","U21","Senior"];
 // Contrôle de la date de naissance d'un inscrit (lien public, appli, dossier à compléter) : "" si elle tient la route,
-// sinon le message à montrer. Date d'aujourd'hui ou du futur, moins de 2 ans, plus de 100 ans = refusée.
+// sinon le message à montrer. Date d'aujourd'hui ou du futur, moins de 2 ans, 111 ans et plus = refusée (110 ans passent : un grand-parent peut s'inscrire à une soirée).
 // Avec une catégorie : une catégorie d'écart est tolérée (surclassement), au-delà on demande de corriger.
 var EVT_CAT_NIV={"Micro":0,"Baby basket":1,"U7":1,"U9":2,"U11":3,"U13":4,"U15":5,"U17":6,"U18":6,"U21":7,"Senior":7};
 function evtNaissanceVerif(naiss,cat){
@@ -138,7 +138,7 @@ function evtNaissanceVerif(naiss,cat){
   var a=n.getFullYear()-d.getFullYear();
   if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate())) a--;
   if(a<2) return "Cette date de naissance donne moins de 2 ans : vérifiez-la.";
-  if(a>100) return "Cette date de naissance donne plus de 100 ans : vérifiez-la.";
+  if(a>110) return "Cette date de naissance donne plus de 110 ans : vérifiez-la.";
   if(cat&&typeof categorieFromNaissance==="function"){
     var c=categorieFromNaissance(naiss);
     if(c&&EVT_CAT_NIV[c]!=null&&EVT_CAT_NIV[cat]!=null&&Math.abs(EVT_CAT_NIV[c]-EVT_CAT_NIV[cat])>1)

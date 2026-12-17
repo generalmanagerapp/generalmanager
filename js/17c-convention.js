@@ -28,7 +28,7 @@ function sponsorConventionPdf(){
   var eur=function(n){ return n.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2}).replace(/ | /g," ")+" EUR"; };
   var doc=new window.jspdf.jsPDF(), rgb=clubPdfRgb(), y=18, L=14, W=182;
   var logo=(typeof clubLogo==="function")?clubLogo():null;
-  if(logo&&/^data:image\/(png|jpe?g)/.test(logo)){ try{ doc.addImage(logo,/png/.test(logo)?"PNG":"JPEG",170,10,26,26); }catch(e){} }
+  if(logo&&/^data:image\/(png|jpe?g)/.test(logo)){ try{ doc.addImage(logo,/png/.test(logo)?"PNG":"JPEG",170,10,26,26); doc._gmLogo=true; }catch(e){} }
   doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.setTextColor.apply(doc,rgb); doc.text(club,L,y); y+=9;
   doc.setFontSize(14); doc.setTextColor(25,25,25); doc.text(mec?"Convention de mécénat":"Convention de partenariat (parrainage)",L,y); y+=6;
   doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(110,110,110);

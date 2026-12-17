@@ -234,10 +234,15 @@ function agPdf(eid,presences,votes){
   var e=getEvents().find(function(x){ return x.id===eid; })||{}, c=agCfg(e), q=agQuorum(presences,c);
   var doc=new window.jspdf.jsPDF(), rgb=(typeof clubPdfRgb==="function")?clubPdfRgb():[27,92,40], y=18, club=(window.CURRENT_CLUB||{}).name||"";
   function ligne(){ doc.setDrawColor(220,220,220); doc.line(14,y,196,y); }
+  // Le logo du club est posé en haut à droite par gmPdfLogoPoser (js/01-config.js) ; le titre s'arrête avant lui.
+  var logo=(typeof clubLogo==="function")?clubLogo():((window.CURRENT_CLUB||{}).logo||null), largeur=(logo&&/^data:image\/(png|jpe?g)/i.test(logo))?158:182;
   doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.setTextColor.apply(doc,rgb);
-  doc.text("Feuille de présence - Assemblée générale "+c.nature,14,y); y+=7;
+  var titre=doc.splitTextToSize("Feuille de présence - Assemblée générale "+c.nature,largeur);
+  doc.text(titre,14,y); y+=7*titre.length;
   doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.setTextColor(60,60,60);
-  doc.text(doc.splitTextToSize(club+" - "+(e.titre||"")+" - "+(e.date?String(e.date).split("-").reverse().join("/"):"")+(e.heure?" "+e.heure:"")+(e.lieu?" - "+e.lieu:""),182),14,y); y+=8;
+  var sous=doc.splitTextToSize(club+" - "+(e.titre||"")+" - "+(e.date?String(e.date).split("-").reverse().join("/"):"")+(e.heure?" "+e.heure:"")+(e.lieu?" - "+e.lieu:""),largeur);
+  doc.text(sous,14,y); y+=5*sous.length+3;
+  if(y<36) y=36;
   doc.text(q.presents+" présent(s), "+q.pouvoirs+" pouvoir(s), "+q.voix+" voix"+(c.quorumOn&&c.membres?" - quorum "+c.quorum+" % de "+c.membres+" membres = "+q.besoin+" voix : "+(q.atteint?"atteint":"non atteint"):""),14,y); y+=8;
   ligne(); y+=6;
   presences.forEach(function(p,i){
@@ -261,7 +266,7 @@ function agPdf(eid,presences,votes){
       doc.setFont("helvetica","normal"); doc.text("Pour "+o.pour+" - Contre "+o.contre+" - Abstention "+o.abst+(o.exprimes?" - "+(o.adoptee?"adoptée":"rejetée"):""),14,y); y+=8;
     });
   }
-  doc.setFontSize(8); doc.setTextColor(140,140,140); doc.text("Signatures recueillies sur General Manager, horodatées à la signature.",14,290);
+  doc.setFontSize(8); doc.setTextColor(140,140,140); doc.text(c.heureMasquee?"Signatures recueillies sur General Manager.":"Signatures recueillies sur General Manager, horodatées à la signature.",14,290);
   doc.save((typeof clubSlug==="function"?clubSlug():"club")+"_AG_feuille_de_presence.pdf");
 }
 

@@ -1077,7 +1077,7 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(setDoc(doc(db, "clubs/A/evt_inscrits/STG-11115-AB7K"), insc()));
     await assertFails(updateDoc(doc(db, "evt_pages/A__e1"), { nb: 1, dernier: "STG-99999-AB7K" }));
   });
-  it("date de naissance : future, inexistante, moins de 2 ans ou plus de 100 ans refusée ; normale acceptée", async () => {
+  it("date de naissance : future, inexistante, moins de 2 ans ou 111 ans et plus refusée ; 103 ans et 110 ans acceptés", async () => {
     const db = await as(null);
     const iso = (j) => new Date(Date.now() + j * 86400000).toISOString().slice(0, 10);
     await assertFails(inscrire(db, "STG-31111-AB7K", insc({ naissance: iso(30) }), 1));
@@ -1086,6 +1086,9 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(inscrire(db, "STG-31113-AB7K", insc({ naissance: "2016-02-31" }), 2));
     await assertFails(inscrire(db, "STG-31115-AB7K", insc({ naissance: iso(-300) }), 2));
     await assertFails(inscrire(db, "STG-31116-AB7K", insc({ naissance: "1900-01-01" }), 2));
+    await assertFails(inscrire(db, "STG-31120-AB7K", insc({ naissance: iso(-41000) }), 2)); // ~112 ans
+    await assertSucceeds(inscrire(db, "STG-31121-AB7K", insc({ naissance: iso(-37800) }), 2)); // ~103 ans
+    await assertSucceeds(inscrire(db, "STG-31122-AB7K", insc({ naissance: iso(-40000) }), 2)); // ~109,5 ans
     // Catégorie incohérente avec la date (plus d'une catégorie d'écart) : refusée sans compte.
     const n = new Date(), saison = n.getMonth() >= 8 ? n.getFullYear() : n.getFullYear() - 1;
     const ne10 = (saison - 10) + "-05-04"; // U11 cette saison

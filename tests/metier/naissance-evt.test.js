@@ -17,9 +17,11 @@ describe("Date de naissance d'un inscrit (evtNaissanceVerif)", () => {
     assert.match(c.evtNaissanceVerif(iso(40)), /futur/);
     assert.match(c.evtNaissanceVerif("2016-02-31"), /n'existe pas/);
   });
-  it("moins de 2 ans ou plus de 100 ans : refusées", () => {
+  it("moins de 2 ans ou 111 ans et plus : refusées, 103 ans et 110 ans passent", () => {
     assert.match(c.evtNaissanceVerif(anneesAvant(0).slice(0, 4) + "-01-01"), /moins de 2 ans/);
-    assert.match(c.evtNaissanceVerif(anneesAvant(101)), /plus de 100 ans/);
+    assert.match(c.evtNaissanceVerif(anneesAvant(111)), /plus de 110 ans/);
+    assert.equal(c.evtNaissanceVerif(anneesAvant(103)), "");
+    assert.equal(c.evtNaissanceVerif(anneesAvant(110)), "");
   });
   it("une date normale passe, avec ou sans catégorie cohérente", () => {
     const n = anneesAvant(10);

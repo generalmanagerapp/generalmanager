@@ -442,3 +442,47 @@ const KC=["#16A085","#8E44AD","var(--ltg)","#1A2E5A","#E8670A"];
 
 var activeCatId="u13";
 
+
+// ── Logo du club sur chaque PDF ──────────────────────────────────────
+// À la sortie d'un PDF (save / output), le logo du club est posé en haut à droite de CHAQUE page.
+// Un PDF qui a déjà posé son logo met doc._gmLogo=true ; un PDF qui ne doit pas en avoir (affiche en image,
+// documents d'un indépendant ou de la plateforme) met doc._gmSansLogo=true.
+function gmPdfLogoPoser(doc){
+  try{
+    if(!doc||doc._gmLogo||doc._gmSansLogo) return;
+    doc._gmLogo=true;
+    var logo=clubLogo();
+    if(!logo||!/^data:image\/(png|jpe?g)/i.test(logo)) return;
+    if(window.CURRENT_CLUB&&window.CURRENT_CLUB.type==="independant") return;
+    var fmt=/^data:image\/png/i.test(logo)?"PNG":"JPEG", bw=22, bh=14, w=bw, h=bh;
+    try{ var ip=doc.getImageProperties(logo); if(ip&&ip.width&&ip.height){ var r=ip.width/ip.height; if(r>bw/bh){ w=bw; h=bw/r; } else { h=bh; w=bh*r; } } }catch(e){}
+    var n=doc.getNumberOfPages(), cur=doc.internal.getCurrentPageInfo?doc.internal.getCurrentPageInfo().pageNumber:n;
+    for(var i=1;i<=n;i++){
+      doc.setPage(i);
+      var W=doc.internal.pageSize.getWidth(), x=W-8-w, y=5+(bh-h)/2;
+      doc.setFillColor(255,255,255); doc.roundedRect(x-1.2,y-1.2,w+2.4,h+2.4,1.5,1.5,"F");
+      doc.addImage(logo,fmt,x,y,w,h,"gmlogo","FAST");
+    }
+    doc.setPage(cur);
+  }catch(e){}
+}
+(function(){
+  function installer(){
+    var J=window.jspdf&&window.jspdf.jsPDF; if(!J) return false;
+    if(J._gmLogo) return true;
+    var Orig=J;
+    var Neuf=function(){
+      var d=new (Function.prototype.bind.apply(Orig,[null].concat(Array.prototype.slice.call(arguments))))();
+      var sortir=d.output, sauver=d.save;
+      d.output=function(){ gmPdfLogoPoser(d); return sortir.apply(d,arguments); };
+      d.save=function(){ gmPdfLogoPoser(d); return sauver.apply(d,arguments); };
+      return d;
+    };
+    Neuf.prototype=Orig.prototype; Neuf._gmLogo=true;
+    Object.keys(Orig).forEach(function(k){ try{ Neuf[k]=Orig[k]; }catch(e){} });
+    Neuf.API=Orig.API;
+    window.jspdf.jsPDF=Neuf;
+    return true;
+  }
+  if(!installer()&&typeof setInterval==="function"){ var t=0, iv=setInterval(function(){ if(installer()||++t>40) clearInterval(iv); },500); }
+})();
