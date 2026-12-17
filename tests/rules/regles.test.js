@@ -1249,6 +1249,14 @@ describe("Plateau baby : inscription des clubs par le lien", () => {
     await updateDoc(doc(await as("dirA"), "plateau_pages/A__p1"), { ouvert: false });
     await assertFails(inscrire(db, "PLT-30003-ABCD", insc(), 2));
   });
+  it("le staff du club organisateur ajoute un club à la main, même fermé ou complet ; pas un autre club", async () => {
+    await updateDoc(doc(await as("dirA"), "plateau_pages/A__p1"), { ouvert: false });
+    const dirA = await as("dirA");
+    await assertSucceeds(inscrire(dirA, "PLT-45001-ABCD", insc({ club: "Mon club", equipes: 5 }), 5));
+    await assertSucceeds(inscrire(dirA, "PLT-45002-ABCD", insc({ club: "Mon club 2", equipes: 3 }), 8));
+    await assertFails(inscrire(await as("dirB"), "PLT-45003-ABCD", insc({ club: "Intrus" }), 10));
+    await assertFails(inscrire(await as(null), "PLT-45004-ABCD", insc({ club: "Public" }), 10));
+  });
   it("refusé : équipes hors 1 à 10, téléphone invalide, code de billet invalide, champ inconnu", async () => {
     const db = await as(null);
     await assertFails(inscrire(db, "PLT-40001-ABCD", insc({ equipes: 0 }), 0));

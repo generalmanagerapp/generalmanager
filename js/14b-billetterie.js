@@ -329,6 +329,8 @@ function evtReglementLireFichier(f){
   if(/\.(txt|md)$/.test(nom)||/^text\//.test(f.type||"")) return f.text();
   return Promise.reject(new Error("bad_format"));
 }
+// Modèle proposé (bouton « Modèle : règlement 3x3 ») : résumé du règlement officiel, modifiable.
+var EVT_REGLEMENT_3X3="RÈGLEMENT 3x3 (résumé du règlement officiel FIBA, traduit par la FFBB)\n\n1. Terrain : un demi-terrain, un seul panier.\n2. Équipes : 3 joueurs sur le terrain + 1 remplaçant, soit 4 joueurs au maximum par équipe.\n3. Durée : 10 minutes. Le match s'arrête dès qu'une équipe atteint 21 points. Sinon, l'équipe qui a le plus de points au bout des 10 minutes gagne.\n4. Égalité : prolongation, la première équipe qui marque 2 points gagne.\n5. Points : 1 point pour un tir dans l'arc, 2 points derrière l'arc, 1 point par lancer franc.\n6. Tir : 12 secondes maximum pour tirer après avoir pris le ballon. Après un panier, le jeu continue sans pause.\n7. Fautes : jusqu'à 6 fautes d'équipe, aucune sanction. De la 7e à la 9e, 2 lancers francs. À partir de la 10e, 2 lancers francs et la possession. Un joueur n'est pas exclu à cause du nombre de ses fautes.\n8. Remplacements : quand le ballon est mort, avant la remise en jeu.\n9. Fair-play : respect des arbitres, des adversaires et des organisateurs.\n\nLe règlement officiel complet fait foi : fiba3x3.basketball/rules";
 function evtReglementChamp(host,texte,titre){
   gmSection(host,titre||"Règlement (facultatif)","Écris-le ici ou importe un fichier. Il s'affiche sur la page d'inscription : la personne doit cocher qu'elle l'a lu et qu'elle l'accepte.");
   var ta=document.createElement("textarea"); ta.className="form-input"; ta.rows=8; ta.maxLength=4000; ta.value=texte||"";
@@ -347,7 +349,13 @@ function evtReglementChamp(host,texte,titre){
       info.textContent=long?"Le règlement est long : il a été coupé à 4000 caractères. Relis-le.":"Règlement importé : relis-le et corrige si besoin.";
     }).catch(function(e){ info.style.color="var(--red)"; info.textContent=(e&&e.message==="bad_format")?"Choisis un fichier PDF ou texte (.txt).":"Lecture impossible : colle le texte dans la zone."; });
   });
-  gmRow(host).appendChild(gmBtn("Importer un fichier (PDF, texte)","soft",function(){ fi.click(); }));
+  var rb=gmRow(host);
+  rb.appendChild(gmBtn("Importer un fichier (PDF, texte)","soft",function(){ fi.click(); }));
+  rb.appendChild(gmBtn("Modèle : règlement 3x3","soft",function(){
+    function poser(){ ta.value=EVT_REGLEMENT_3X3; info.style.color="var(--mut)"; info.textContent="Modèle 3x3 inséré : relis-le et modifie-le si besoin."; }
+    if(ta.value.trim()&&ta.value.trim()!==EVT_REGLEMENT_3X3) askConfirm("Remplacer le règlement actuel par le modèle 3x3 ?",{confirmText:"Remplacer"}).then(function(ok){ if(ok) poser(); });
+    else poser();
+  }));
   host.appendChild(info);
   return ta;
 }

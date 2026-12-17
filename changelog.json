@@ -1,5 +1,24 @@
 [
  {
+  "v": "1797503148",
+  "semver": "1.70.0",
+  "titre": "Plateau baby : ajouter un club à la main · règlement 3x3 en modèle",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Plateau baby : le club qui reçoit peut ajouter lui-même un club ou ses propres équipes (bouton « Ajouter un club ou mes équipes »), même si les inscriptions sont fermées ou complètes."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Règlement d'un événement : un bouton « Modèle : règlement 3x3 » remet le résumé du règlement officiel, que tu peux modifier. Le texte libre et l'import de fichier restent possibles."
+   }
+  ]
+ },
+ {
   "v": "1797501630",
   "semver": "1.69.3",
   "titre": "Règlement : n'importe lequel, par fichier ou écrit",

@@ -149,6 +149,9 @@ function plateauRendre(s,eid,page,liste){
   row.appendChild(gmBtn("Copier le lien","soft",function(){ copyToClipboard(url); }));
   // Clubs inscrits
   gmSection(s.body,"Clubs inscrits · "+t.clubs);
+  gmRow(s.body).appendChild(gmBtn("+ Ajouter un club ou mes équipes","soft",function(){
+    plateauFormulaire({clubId:window.CURRENT_CLUB_ID,eventId:String(eid),_id:plateauPageId(eid),max:max,nb:nb},recharger,true);
+  }));
   if(!liste.length){
     var v=document.createElement("div"); v.style.cssText="font-size:13px;color:var(--mut);text-align:center;padding:14px 0";
     v.textContent="Aucun club inscrit pour l'instant. Envoyez le lien ci-dessus.";
@@ -259,34 +262,38 @@ function plateauRendrePublic(el,p){
   z.appendChild(bi);
 }
 // Écrit l'inscription et monte le compteur dans la même opération (jamais au-delà du maximum).
-function plateauInscrire(pid,data,essai){
+function plateauInscrire(pid,data,essai,orga){
   essai=essai||0;
   var pageRef=window.fbDoc(window.fbDb,"plateau_pages",pid);
   return window.fbGetDoc(pageRef).then(function(snap){
     if(!snap.exists()) throw {code:"introuvable"};
     var p=snap.data();
-    if(p.ouvert===false) throw {code:"ferme"};
+    // Le club organisateur (staff) peut toujours ajouter un club ou ses équipes, même fermé ou complet.
     var reste=Math.max(0,(Number(p.max)||0)-(Number(p.nb)||0));
-    if(data.equipes>reste) throw {code:"complet",reste:reste};
+    if(!orga){
+      if(p.ouvert===false) throw {code:"ferme"};
+      if(data.equipes>reste) throw {code:"complet",reste:reste};
+    }
     var code=plateauCode(), b=window.fbWriteBatch();
     b.set(window.fbDoc(window.fbDb,"plateau_inscriptions",code),Object.assign({},data,{at:window.fbServerTimestamp()}));
     b.update(pageRef,{nb:(Number(p.nb)||0)+data.equipes,dernier:code});
     return b.commit().then(function(){ return {code:code}; }).catch(function(err){
-      if(essai<3) return plateauInscrire(pid,data,essai+1); // compteur modifié entre-temps : on relit et on retente
+      if(essai<3) return plateauInscrire(pid,data,essai+1,orga); // compteur modifié entre-temps : on relit et on retente
       throw err;
     });
   });
 }
-function plateauFormulaire(p,apres){
-  var s=gmSheet("Inscrire mon club");
-  var reste=Math.max(0,(Number(p.max)||0)-(Number(p.nb)||0)), maxEq=Math.min(PLT_MAX_EQUIPES_CLUB,reste);
+function plateauFormulaire(p,apres,orga){
+  var s=gmSheet(orga?"Ajouter un club ou mes équipes":"Inscrire mon club");
+  var reste=Math.max(0,(Number(p.max)||0)-(Number(p.nb)||0)), maxEq=orga?PLT_MAX_EQUIPES_CLUB:Math.min(PLT_MAX_EQUIPES_CLUB,reste);
   var f=document.createElement("div");
   function champ(id,lab,attrs){ return '<div class="form-group"><label class="form-label" for="'+id+'">'+lab+'</label><input class="form-input" id="'+id+'" '+(attrs||"")+'></div>'; }
   var opts=""; for(var i=1;i<=maxEq;i++) opts+='<option value="'+i+'">'+i+'</option>';
   f.innerHTML=champ("pl-club","Club *",'maxlength="50"')+champ("pl-contact","Responsable (coach) *",'maxlength="60" placeholder="Prénom Nom"')+champ("pl-tel","Téléphone *",'type="tel" maxlength="20"')+
     '<div class="form-group"><label class="form-label" for="pl-eq">Nombre d\'équipes *</label><select class="form-select" id="pl-eq">'+opts+'</select></div>';
   s.body.appendChild(f);
-  gmSection(s.body,"Vos petits","Prénom et année de naissance (pas de nom de famille).");
+  if(orga){ var ic=document.getElementById("pl-club"); if(ic) ic.value=String((window.CURRENT_CLUB||{}).name||"").slice(0,50); }
+  gmSection(s.body,orga?"Les petits":"Vos petits","Prénom et année de naissance (pas de nom de famille).");
   var zone=document.createElement("div"); s.body.appendChild(zone);
   var lignes=[];
   function ligne(){
@@ -313,9 +320,9 @@ function plateauFormulaire(p,apres){
     if(!/^[+]?[0-9 .]{8,20}$/.test(d.tel)) return askAlert("Numéro de téléphone invalide.");
     var err=plateauEnfantsErreur(enfants); if(err) return askAlert(err);
     btn.disabled=true;
-    plateauInscrire(p._id||(p.clubId+"__"+p.eventId),d).then(function(r){
-      s.body.innerHTML='<div style="text-align:center;padding:20px 6px"><div style="font-size:18px;font-weight:900;color:var(--txt)">✅ Club inscrit</div>'+
-        '<div style="font-size:13px;color:var(--txt2);margin-top:8px;line-height:1.5">'+authEsc(d.club)+' : '+d.equipes+' équipe'+(d.equipes>1?'s':'')+', '+enfants.length+' enfant'+(enfants.length>1?'s':'')+'.<br>Le club organisateur a bien reçu votre inscription.</div>'+
+    plateauInscrire(p._id||(p.clubId+"__"+p.eventId),d,0,orga).then(function(r){
+      s.body.innerHTML='<div style="text-align:center;padding:20px 6px"><div style="font-size:18px;font-weight:900;color:var(--txt)">✅ '+(orga?"Club ajouté":"Club inscrit")+'</div>'+
+        '<div style="font-size:13px;color:var(--txt2);margin-top:8px;line-height:1.5">'+authEsc(d.club)+' : '+d.equipes+' équipe'+(d.equipes>1?'s':'')+', '+enfants.length+' enfant'+(enfants.length>1?'s':'')+'.<br>'+(orga?"C\'est enregistré dans la liste.":"Le club organisateur a bien reçu votre inscription.")+'</div>'+
         '<div style="margin-top:14px;font-size:11px;color:var(--mut)">Référence : '+authEsc(r.code)+'</div></div>';
       gmRow(s.body).appendChild(gmBtn("Fermer","primary",function(){ s.modal.remove(); }));
       if(apres) apres(d.equipes);
