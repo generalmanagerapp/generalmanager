@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797504909",
+  "semver": "1.72.0",
+  "titre": "Règlement : joindre une image",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Règlement d'un événement ou d'un tournoi : le bouton « Joindre l'image du règlement » ajoute une ou plusieurs photos (3 au plus), affichées telles quelles sur la fiche d'inscription avec la case « J'accepte ». Le texte, l'import de fichier, la photo lue par l'IA et le modèle 3x3 restent possibles."
+   }
+  ]
+ },
+ {
   "v": "1797504242",
   "semver": "1.71.0",
   "titre": "Règlement : lire une photo avec l'IA",

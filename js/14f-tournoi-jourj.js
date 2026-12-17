@@ -736,7 +736,7 @@ function trnInscrireEquipe(p,apres){
     var majMinTi=function(){ var c=String((document.getElementById("ti-cat")||{}).value||""); miTi.textContent="Au moins "+trnJoueursMin(c,p.titre)+" joueurs pour cette catégorie."; };
     var selTi=document.getElementById("ti-cat"); if(selTi) selTi.addEventListener("change",function(){ majMinTi(); if(ed&&ed.repeindre) ed.repeindre(); }); majMinTi();
   }
-  var regE=(p.reglement&&typeof evtReglementPublic==="function")?evtReglementPublic(s.body,p.reglement):null;
+  var regE=(p.reglement&&typeof evtReglementPublic==="function")?evtReglementPublic(s.body,p.reglement,p.reglementImgs):null;
   gmRow(s.body).appendChild(gmBtn("Envoyer l'inscription","primary",function(btn){
     function v(id){ return String((document.getElementById(id)||{}).value||"").trim(); }
     var d={clubId:p.clubId,eventId:p.eventId,nom:v("ti-nom").slice(0,40),club:v("ti-club").slice(0,50),cat:v("ti-cat").slice(0,20),contact:v("ti-contact").slice(0,60),tel:v("ti-tel").slice(0,20),email:v("ti-email").slice(0,100),at:Date.now()};

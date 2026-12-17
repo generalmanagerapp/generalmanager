@@ -513,7 +513,11 @@ var TRN=(function(){
     fin.reverse();
     var ouv=P.inscrOuvertes&&!(P.inscrFinMs&&Date.now()>=P.inscrFinMs);
     var h=(ouv&&(P.catsInscr||[]).length?'<a href="/?trn='+encodeURIComponent(PID)+'&inscrire=1" style="display:block;text-align:center;text-decoration:none;font-weight:900;font-size:15px;padding:14px;border-radius:12px;background:var(--club);color:var(--club-ink);margin-bottom:12px">Inscrire une équipe</a>'+(P.inscrLimite?'<div style="font-size:12px;color:var(--mut);text-align:center;margin:-6px 0 12px">Inscriptions jusqu\'au '+String(P.inscrLimite).split("-").reverse().join("/")+'</div>':''):(P.inscrOuvertes&&P.inscrFinMs?'<div style="font-size:12.5px;color:var(--mut);text-align:center;margin-bottom:12px">Les inscriptions d\'équipes sont closes depuis le '+String(P.inscrLimite).split("-").reverse().join("/")+'.</div>':''))+filtres();
-    if(P.reglement) h+='<details style="margin:0 0 12px;background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:10px 14px"><summary style="font-weight:800;cursor:pointer">Règlement du tournoi</summary><div style="white-space:pre-line;font-size:13px;line-height:1.5;margin-top:8px">'+esc(P.reglement)+'</div></details>';
+    if(P.reglement){
+      var rImgs=(Array.isArray(P.reglementImgs)?P.reglementImgs:[]).filter(function(x){ return typeof x==="string"&&x.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x); }).slice(0,3);
+      var rSeul=rImgs.length&&P.reglement==="Règlement : voir l'image ci-dessous.";
+      h+='<details style="margin:0 0 12px;background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:10px 14px"><summary style="font-weight:800;cursor:pointer">Règlement du tournoi</summary>'+rImgs.map(function(x){ return '<img src="'+x+'" alt="Règlement" style="display:block;width:100%;height:auto;margin-top:8px;border-radius:8px">'; }).join("")+(rSeul?'':'<div style="white-space:pre-line;font-size:13px;line-height:1.5;margin-top:8px">'+esc(P.reglement)+'</div>')+'</details>';
+    }
     if(!ms.length) return h+'<p class="empty">Le planning sera publié ici.</p>';
     if(live.length) h+='<h2 class="sec live">En cours <small>'+live.length+' match'+(live.length>1?"s":"")+'</small></h2><div class="grid">'+live.map(function(m){ return carte(m); }).join("")+'</div>';
     h+='<h2 class="sec">À venir <small>'+(avenir.length?avenir.length+" match"+(avenir.length>1?"s":""):"")+'</small></h2>';

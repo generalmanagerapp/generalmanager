@@ -277,7 +277,7 @@ function evtConfigurer(eid){
   var prog=document.createElement("textarea"); prog.className="form-input"; prog.rows=3; prog.maxLength=600;
   prog.placeholder="";
   prog.value=i.programme||""; s.body.appendChild(prog);
-  var regTa=resa?null:evtReglementChamp(s.body,i.reglement||"");
+  var regTa=resa?null:evtReglementChamp(s.body,i.reglement||"","",i.reglementImgs);
 
   var row=gmRow(s.body);
   row.appendChild(gmBtn("Enregistrer","primary",function(b){
@@ -293,7 +293,7 @@ function evtConfigurer(eid){
     if(!toutGratuit && md.indexOf("helloasso")>=0 && !/^https:\/\/([a-z0-9-]+\.)*helloasso\.com\//i.test(lienHa)){ askAlert("Collez le lien HelloAsso de l'événement (il commence par https://www.helloasso.com/)."); return; }
     var inscr={
       actif:cbA.checked, tarifs:tf, modes:md, helloasso:md.indexOf("helloasso")>=0?lienHa.slice(0,300):"",
-      parJour:parJour, places:Math.max(0,parseInt(iP.value,10)||0), limite:iL.value||"", programme:prog.value.trim().slice(0,600), reglement:regTa?regTa.value.trim().slice(0,4000):"", majLe:Date.now(),
+      parJour:parJour, places:Math.max(0,parseInt(iP.value,10)||0), limite:iL.value||"", programme:prog.value.trim().slice(0,600), reglement:regTa?regTa.value.trim().slice(0,4000):"", reglementImgs:regTa?evtReglementImgsNet(regTa.imgs()):[], majLe:Date.now(),
       dossier:dosEtat?dosEtat.get():(i.dossier||null), genre:!resa&&cbG.checked
     };
     b.disabled=true;
@@ -352,13 +352,60 @@ function evtReglementLirePhoto(file){
 }
 // Modèle proposé (bouton « Modèle : règlement 3x3 ») : résumé du règlement officiel, modifiable.
 var EVT_REGLEMENT_3X3="RÈGLEMENT 3x3 (résumé du règlement officiel FIBA, traduit par la FFBB)\n\n1. Terrain : un demi-terrain, un seul panier.\n2. Équipes : 3 joueurs sur le terrain + 1 remplaçant, soit 4 joueurs au maximum par équipe.\n3. Durée : 10 minutes. Le match s'arrête dès qu'une équipe atteint 21 points. Sinon, l'équipe qui a le plus de points au bout des 10 minutes gagne.\n4. Égalité : prolongation, la première équipe qui marque 2 points gagne.\n5. Points : 1 point pour un tir dans l'arc, 2 points derrière l'arc, 1 point par lancer franc.\n6. Tir : 12 secondes maximum pour tirer après avoir pris le ballon. Après un panier, le jeu continue sans pause.\n7. Fautes : jusqu'à 6 fautes d'équipe, aucune sanction. De la 7e à la 9e, 2 lancers francs. À partir de la 10e, 2 lancers francs et la possession. Un joueur n'est pas exclu à cause du nombre de ses fautes.\n8. Remplacements : quand le ballon est mort, avant la remise en jeu.\n9. Fair-play : respect des arbitres, des adversaires et des organisateurs.\n\nLe règlement officiel complet fait foi : fiba3x3.basketball/rules";
-function evtReglementChamp(host,texte,titre){
+// Règlement en image : jusqu'à 3 photos (JPEG réduit, ~150 Ko chacune) gardées dans la config et publiées sur la page.
+var EVT_REGL_MARQUEUR="Règlement : voir l'image ci-dessous.";
+function evtReglementImgsNet(a){
+  var tot=0;
+  return (Array.isArray(a)?a:[]).filter(function(x){ return typeof x==="string"&&x.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x); }).slice(0,3).filter(function(x){ tot+=x.length; return tot<=450000; });
+}
+// Texte publié : le texte du club, ou une phrase d'appel si le règlement n'est qu'en image (la case d'acceptation reste exigée).
+function evtReglementTexte(texte,imgs){
+  texte=String(texte||"").trim().slice(0,4000);
+  return texte||(evtReglementImgsNet(imgs).length?EVT_REGL_MARQUEUR:"");
+}
+function evtReglementReduire(file){
+  var essais=[[1400,0.6],[1200,0.5],[1000,0.45],[900,0.4]], i=0;
+  return (function suite(){
+    return comptaTicketReduire(file,essais[i][0],essais[i][1]).then(function(d){
+      if(d.length<=190000||i>=essais.length-1) return d;
+      i++; return suite();
+    });
+  })();
+}
+function evtReglementChamp(host,texte,titre,imgsInit){
   gmSection(host,titre||"Règlement (facultatif)","Écris-le ici ou importe un fichier. Il s'affiche sur la page d'inscription : la personne doit cocher qu'elle l'a lu et qu'elle l'accepte.");
   var ta=document.createElement("textarea"); ta.className="form-input"; ta.rows=8; ta.maxLength=4000; ta.value=texte||"";
   ta.placeholder="Ex : tenue, forfait, fair-play, durée des matchs…"; host.appendChild(ta);
   var fi=document.createElement("input"); fi.type="file"; fi.accept=".pdf,.txt,.md,application/pdf,text/plain"; fi.style.display="none"; host.appendChild(fi);
   var info=document.createElement("div"); info.style.cssText="font-size:12px;color:var(--mut);margin-top:6px"; 
   var ph=document.createElement("input"); ph.type="file"; ph.accept="image/*"; ph.multiple=true; ph.style.display="none"; host.appendChild(ph);
+  var im=document.createElement("input"); im.type="file"; im.accept="image/*"; im.multiple=true; im.style.display="none"; host.appendChild(im);
+  var imgs=evtReglementImgsNet(imgsInit), vign=document.createElement("div"); vign.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+  function peindre(){
+    vign.innerHTML="";
+    imgs.forEach(function(src,k){
+      var w=document.createElement("div"); w.style.cssText="position:relative";
+      var g=document.createElement("img"); g.src=src; g.alt=""; g.style.cssText="height:90px;border-radius:8px;border:1px solid var(--bdr);display:block";
+      var x=document.createElement("button"); x.type="button"; x.textContent="✕"; x.setAttribute("aria-label","Retirer l'image");
+      x.style.cssText="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:none;background:var(--red);color:#fff;font-size:11px;cursor:pointer";
+      x.addEventListener("click",function(){ imgs.splice(k,1); peindre(); });
+      w.appendChild(g); w.appendChild(x); vign.appendChild(w);
+    });
+  }
+  peindre();
+  im.addEventListener("change",function(){
+    var fs=Array.prototype.slice.call(im.files||[]); im.value=""; if(!fs.length) return;
+    if(imgs.length>=3){ info.style.color="var(--red)"; info.textContent="3 images au maximum."; return; }
+    fs=fs.slice(0,3-imgs.length); info.style.color="var(--mut)"; info.textContent="Préparation de l'image…";
+    (function suite(i){
+      if(i>=fs.length){ info.textContent="Image jointe : elle s'affichera telle quelle sur la fiche d'inscription."; return; }
+      evtReglementReduire(fs[i]).then(function(d){
+        if(d.length>200000){ info.style.color="var(--red)"; info.textContent="Image trop lourde : essaie une photo moins détaillée."; return suite(i+1); }
+        imgs.push(d); peindre(); suite(i+1);
+      }).catch(function(){ info.style.color="var(--red)"; info.textContent="Image illisible : choisis une photo."; });
+    })(0);
+  });
+  ta.imgs=function(){ return imgs.slice(); };
   function ajouter(t,msg){
     t=String(t||"").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
     if(!t) return false;
@@ -396,6 +443,7 @@ function evtReglementChamp(host,texte,titre){
     }).catch(function(e){ info.style.color="var(--red)"; info.textContent=(e&&e.message==="bad_format")?"Choisis un fichier PDF ou texte (.txt).":"Lecture impossible : colle le texte dans la zone."; });
   });
   var rb=gmRow(host);
+  rb.appendChild(gmBtn("Joindre l'image du règlement","primary",function(){ im.click(); }));
   rb.appendChild(gmBtn("Photo du règlement","soft",function(){ ph.click(); }));
   rb.appendChild(gmBtn("Importer un fichier (PDF, texte)","soft",function(){ fi.click(); }));
   rb.appendChild(gmBtn("Modèle : règlement 3x3","soft",function(){
@@ -403,13 +451,27 @@ function evtReglementChamp(host,texte,titre){
     if(ta.value.trim()&&ta.value.trim()!==EVT_REGLEMENT_3X3) askConfirm("Remplacer le règlement actuel par le modèle 3x3 ?",{confirmText:"Remplacer"}).then(function(ok){ if(ok) poser(); });
     else poser();
   }));
+  host.appendChild(vign);
   host.appendChild(info);
   return ta;
 }
 // Page publique : le règlement (défilant) + case obligatoire. Renvoie {ok()}.
-function evtReglementPublic(host,texte){
+function evtReglementPublic(host,texte,imgs){
+  imgs=evtReglementImgsNet(imgs);
   var w=document.createElement("div"); w.style.cssText="margin:4px 0 14px";
   var t=document.createElement("div"); t.className="form-label"; t.textContent="Règlement"; w.appendChild(t);
+  imgs.forEach(function(src){
+    var g=document.createElement("img"); g.src=src; g.alt="Règlement"; g.style.cssText="display:block;width:100%;height:auto;border:1px solid var(--bdr);border-radius:var(--rs);margin-bottom:8px";
+    if(typeof gmImageVoir==="function"){ g.style.cursor="zoom-in"; g.addEventListener("click",function(){ gmImageVoir(src); }); }
+    w.appendChild(g);
+  });
+  if(imgs.length&&String(texte||"")===EVT_REGL_MARQUEUR){
+    var l0=document.createElement("label"); l0.style.cssText="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;font-weight:700;color:var(--txt);cursor:pointer";
+    var cb0=document.createElement("input"); cb0.type="checkbox"; cb0.style.cssText="margin-top:2px;width:18px;height:18px;flex:0 0 auto";
+    var sp0=document.createElement("span"); sp0.textContent="J'ai lu et j'accepte le règlement"; l0.appendChild(cb0); l0.appendChild(sp0); w.appendChild(l0);
+    host.appendChild(w);
+    return {ok:function(){ return cb0.checked; }};
+  }
   var b=document.createElement("div"); b.setAttribute("data-notr",""); b.style.cssText="max-height:200px;overflow:auto;border:1px solid var(--bdr);border-radius:var(--rs);padding:10px 12px;font-size:12px;line-height:1.5;color:var(--txt2);white-space:pre-line;background:var(--card)"; b.textContent=String(texte||""); w.appendChild(b);
   var l=document.createElement("label"); l.style.cssText="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;font-weight:700;color:var(--txt);cursor:pointer";
   var cb=document.createElement("input"); cb.type="checkbox"; cb.style.cssText="margin-top:2px;width:18px;height:18px;flex:0 0 auto";
@@ -425,7 +487,7 @@ function evtPublierPage(e, inscr){
     clubId:window.CURRENT_CLUB_ID, eventId:String(e.id), actif:!!inscr.actif, type:e.type||"",
     titre:String(e.titre||"").slice(0,100), date:e.date||"", dateFin:e.dateFin||"", heure:e.heure||"", lieu:String(e.lieu||"").slice(0,120), adresse:String(e.adresse||"").slice(0,140),
     tarifs:inscr.tarifs, parJour:!!inscr.parJour, resa:evtResa(e), genre:!!inscr.genre&&!evtResa(e), jours:inscr.parJour?evtJoursPlage(e.date,e.dateFin):[], modes:inscr.modes, helloasso:inscr.helloasso||"", places:inscr.places||0, limite:inscr.limite||"",
-    programme:inscr.programme||"", reglement:String(inscr.reglement||"").slice(0,4000), nom:c.name||"", logo:c.logo||null, couleur:c.couleur||null, couleur2:c.couleur2||null,
+    programme:inscr.programme||"", reglement:evtReglementTexte(inscr.reglement,inscr.reglementImgs), reglementImgs:evtReglementImgsNet(inscr.reglementImgs), nom:c.name||"", logo:c.logo||null, couleur:c.couleur||null, couleur2:c.couleur2||null,
     liens:c.liens||{}, majLe:Date.now()
   };
   var dos=(typeof dosPagePublique==="function")?dosPagePublique(e, inscr.dossier):Promise.resolve(null);
@@ -1108,7 +1170,7 @@ function rendreEvtPublic(el,p,pid){
     peindreG();
   })();
   var dos=(p.dossier&&typeof dosFormPublic==="function")?dosFormPublic(document.getElementById("evt-dossier"),p):null;
-  var reg=p.reglement?evtReglementPublic(document.getElementById("evt-reglement"),p.reglement):null;
+  var reg=p.reglement?evtReglementPublic(document.getElementById("evt-reglement"),p.reglement,p.reglementImgs):null;
   document.getElementById("evt-envoyer").addEventListener("click",function(){
     var btn=this;
     if(document.getElementById("evt-hp").value){ el.innerHTML=evtEntete(p)+essaiMerci(""); return; }
