@@ -107,6 +107,12 @@ var VISITES={
     {sel:"#comp-equipes .comp-eq", t:"Vos équipes", d:"Phase, classement et prochain match. Touchez une équipe pour voir le classement."},
     {sel:"#comp-btn-amical", t:"Match amical", d:"Un amical s'ajoute au planning et aux prochains matchs, hors classement."}
   ],
+  "pole-entrainement":[
+    {sel:"#ent-btn-creneau", t:"Les créneaux", d:"Ajoutez les entraînements qui reviennent chaque semaine : jour, heure, salle et équipe."},
+    {sel:"#ent-barre .ent-vue", t:"Quand", d:"Cette semaine, à venir ou passés : choisissez ce que vous voulez voir."},
+    {sel:"#ent-equipe", t:"Par équipe", d:"Affichez les séances d'une seule équipe."},
+    {sel:"#ent-liste", t:"Les séances", d:"Faites l'appel, modifiez l'horaire ou annulez une séance : l'équipe est prévenue dans son canal."}
+  ],
   "pole-evenement":[
     {sel:"button[onclick='showAddEvent()']", t:"Nouvel événement", d:"Un loto, une soirée, un stage : avec inscriptions, billets et bénévoles si besoin."},
     {sel:"button[onclick=\"showAddEvent('tournoi')\"]", t:"Un tournoi", d:"Équipes, poules, planning des matchs et une page publique pour suivre les résultats."},
@@ -138,7 +144,7 @@ var VISITES_COACH={
   ],
   "pole-evenement":[
     {sel:"button[onclick='showAddEvent()']", t:"Nouvel événement", d:"Un loto, une soirée, un stage : avec inscriptions, billets et bénévoles si besoin."},
-    {sel:"#real-events-list", t:"Vos rendez-vous", d:"Entraînements, matchs, événements : touchez Gérer les présences pour faire l'appel."}
+    {sel:"#real-events-list", t:"Vos rendez-vous", d:"Séances et événements de votre équipe. Les matchs sont dans Compétition."}
   ],
   communaute:VISITES.communaute
 };

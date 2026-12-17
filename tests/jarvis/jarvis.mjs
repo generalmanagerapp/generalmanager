@@ -172,6 +172,7 @@ const VISITE_OUVRIR = {
   calendrier: () => { window.stack = ["portal"]; window.openCalendrier(); }, communaute: () => { window.stack = ["portal"]; window.navTo("communaute"); },
   parametres: () => { window.stack = ["portal"]; window.openParametres(); }, "pole-evenement": () => { window.stack = ["portal"]; window.openPole("evenement"); },
   "pole-competition": () => { window.stack = ["portal"]; window.openPole("competition"); },
+  "pole-entrainement": () => { window.stack = ["portal"]; window.openPole("entrainement"); },
   papiers: () => { window.stack = ["admin", "licences"]; window.papOuvrir(); },
   "admin-comm": () => { window.stack = ["admin"]; window.openAdminModule("communaute"); },
 };
@@ -243,7 +244,7 @@ async function profil(navigateur, base, nom, taille, libTaille) {
       } else {
         const mods = await page.evaluate(() => (window.ADMIN_MODULES || []).map((m) => m.id));
         for (const id of mods) await action(page, journal, ou + " › admin " + id, (i) => { window.stack = ["admin"]; window.openAdminModule(i); }, id);
-        for (const pole of ["formation", "competition", "evenement"])
+        for (const pole of ["formation", "competition", "entrainement", "evenement"])
           await action(page, journal, ou + " › pôle " + pole, (p) => { window.stack = ["portal"]; window.openPole(p); }, pole);
         await action(page, journal, ou + " › paramètres", () => { window.stack = ["portal"]; window.openParametres(); });
       }

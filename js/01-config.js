@@ -232,7 +232,7 @@ function clubSlug(){
 // joueur) n'est pas un pole : c'est une brique transverse du socle, jamais
 // retiree. Elite Academy reste propre au club d'origine : le suivi
 // individualise demande une autre structure, il n'est pas proposable en option.
-const BASE_POLES=["formation","competition","evenement"];   // Standard
+const BASE_POLES=["formation","competition","entrainement","evenement"];   // Standard
 const PREMIUM_POLES=["3x3","basketsante"];                  // Premium (ouverts pendant l'essai de 30 jours)
 // Élite Academy et Basket Pour Tous : réservés au club d'origine (ASMB).
 
@@ -358,6 +358,7 @@ const POLES=[
  {id:"3x3",name:"3x3",sub:"Rapide · Urbain · Accessible",desc:"Compétitions · Événements · Détection",icon:"🏀",color:"#E8670A",ready:true,
  about:"Le 3x3 est une pratique dynamique qui complète notre projet. Plus rapide, plus libre, il permet à chacun de s'exprimer dans un format moderne.",
  items:["Compétitions 3x3 · Tournois locaux","Détection et formation des talents","Événements et animations urbaines","Mixité et inclusion favorisées"]},
+ {id:"entrainement",name:"Entraînements",sub:"Les séances de chaque équipe",desc:"Créneaux · Présences · Annulations",icon:"🏃",color:"#0F7B5F",ready:true},
  {id:"evenement",name:"Événements",sub:"Des rendez-vous qui nous rassemblent",desc:"Tournois · Soirées · Journées club",icon:"🎉",color:"#8E44AD",ready:true,
  about:"Le club organise des événements tout au long de la saison pour faire vivre notre passion, créer du lien et faire rayonner notre territoire.",
  items:["Création de tournois 3x3 et 5x5","Soirées et journées club","Échanges inter-clubs · Tournoi international","Journées formation et arbitrage"]},

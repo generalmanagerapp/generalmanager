@@ -32,7 +32,8 @@ function openPoleScreen(poleId){
 }
 
 function buildPoleScreen(poleId){
-  if(poleId==="competition"&&typeof compRendre==="function"){ compRendre(); return; }   // écran à part : js/14p-championnats.js
+  if(poleId==="competition"&&typeof compRendre==="function"){ compRendre(); return; }
+  if(poleId==="entrainement"&&typeof entRendre==="function"){ entRendre(); return; }   // js/17e-entrainements.js   // écran à part : js/14p-championnats.js
   if(poleId==="evenement"){var rel=document.getElementById("real-events-list");if(rel)buildRealEventsList();}
   var data=getPoleData(poleId);
   var pole=POLES.find(function(p){return p.id===poleId;});

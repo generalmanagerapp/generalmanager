@@ -134,7 +134,7 @@ var EMOJI={"🎂": ["cake"], "🙈": ["eye-off"], "✕": ["x"], "✓": ["check"]
 window.GM_IC_TOUT=true;   // étape 4 : tous les écrans (la liste ci-dessous reste pour mémoire)
 window.GM_IC_PORTEE=window.GM_IC_PORTEE||["scr-portal","scr-admin","scr-parametres","bnav-main",
   // étape 2 : Communauté, messagerie, événements, licences
-  "scr-communaute","scr-channel-detail","scr-chat","scr-admin-comm","scr-annuaire","scr-evt","scr-calendrier","scr-parent-events","scr-pole-evenement","scr-licences","scr-licence-detail","scr-inscriptions","scr-inscription",
+  "scr-communaute","scr-channel-detail","scr-chat","scr-admin-comm","scr-annuaire","scr-evt","scr-calendrier","scr-parent-events","scr-pole-evenement","scr-pole-entrainement","scr-licences","scr-licence-detail","scr-inscriptions","scr-inscription",
   // étape 3 : compta, inventaire et buvette, sponsors, tournoi, documents
   "scr-comptabilite","scr-inventaire","scr-sponsors","scr-documents","scr-trn","scr-trnequipe","scr-marque","scr-matchday","scr-plateau"];
 var CLES=Object.keys(EMOJI).sort(function(a,b){ return b.length-a.length; });

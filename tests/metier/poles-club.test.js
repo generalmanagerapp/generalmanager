@@ -12,11 +12,11 @@ const ids = (c) => Array.from(c.activePoles().map((p) => p.id));
 
 describe("Pôles du club", () => {
   it("sans réglage : les pôles standard + premium, comme avant", () => {
-    assert.deepEqual(ids(app({})), ["formation", "competition", "3x3", "evenement", "basketsante"]);
+    assert.deepEqual(ids(app({})), ["formation", "competition", "3x3", "entrainement", "evenement", "basketsante"]);
   });
   it("un pôle masqué disparaît pour ce club, les autres restent", () => {
     const c = app({ polesMasques: ["3x3", "formation"] });
-    assert.deepEqual(ids(c), ["competition", "evenement", "basketsante"]);
+    assert.deepEqual(ids(c), ["competition", "entrainement", "evenement", "basketsante"]);
   });
   it("un pôle créé apparaît avec son nom et son id pc_", () => {
     const c = app({ polesCustom: [{ id: "pc_a1", name: "Féminin", about: "Section filles" }] });

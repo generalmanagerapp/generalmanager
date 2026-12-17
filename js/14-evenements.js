@@ -17,8 +17,10 @@ function evHeureEcrire(txt){
 }
 function buildRealEventsList(){
   var el=document.getElementById("real-events-list");if(!el)return;
-  var events=getVisibleEvents();
+  if(typeof entRendreSiVisible==="function") entRendreSiVisible();
   var profile=localStorage.getItem("asmb_profile");
+  // Matchs : pôle Compétition. Entraînements : pôle Entraînements (le coach, sans ce pôle, les garde ici).
+  var events=getVisibleEvents().filter(function(e){ return e.type!=="match"&&(e.type!=="entrainement"||profile==="coach"); });
   if(profile==="coach"){
     var teamId=getCoachTeam();
     var team=getTeams().find(function(t){return t.id===teamId;});
@@ -828,6 +830,7 @@ function cancelEvent(eventId){
     ev.cancelled=true;
     saveEvents(events);
     buildPlanning();
+    if(typeof buildRealEventsList==="function") buildRealEventsList();
     if(window.fbReady){
       var channelId=findChannelForTeamText(ev.equipe);
       window.fbAddDoc(window.fbCollection(window.fbDb,"channels",channelId,"messages"),{
@@ -1302,6 +1305,7 @@ function openMatchday(eventId){
 }
 
 function buildMatchday(eventId){
+  window.__gmMatchdayId=eventId;
   var ev=getEvents().find(function(e){return e.id===eventId;});
   var el=document.getElementById("matchday-content");
   if(!ev){el.innerHTML='<div class="empty-state"><div>Match introuvable</div></div>';return;}
@@ -1320,6 +1324,11 @@ function buildMatchday(eventId){
     '</div>'+
     '<div style="padding:16px">'+
       '<div style="display:flex;gap:10px;margin-bottom:18px">'+mapsBtn+weatherBtn+'</div>'+
+      (((typeof isStaffUser!=="function")||isStaffUser())?'<div id="md-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 18px">'+
+        '<button type="button" onclick="openPresences(\''+gmJs(ev.id)+'\')" style="padding:8px 14px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:color-mix(in srgb, var(--ltg) 14%, transparent);color:var(--ltg)">✓ Présences</button>'+
+        '<button type="button" onclick="editEventDateTime(\''+gmJs(ev.id)+'\')" style="padding:8px 14px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:var(--bdr);color:var(--mut)">Modifier</button>'+
+        '<button type="button" onclick="deleteEvent(\''+gmJs(ev.id)+'\')" style="padding:8px 14px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:rgba(192,57,43,.1);color:var(--red)">Supprimer</button>'+
+      '</div>':'')+
       '<div id="md-counts" style="display:flex;gap:10px;margin-bottom:14px"></div>'+
       '<div class="sec" style="padding:0 0 8px">Effectif convoqué</div>'+
       '<div id="md-players"></div>'+

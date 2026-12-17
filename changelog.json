@@ -1,5 +1,31 @@
 [
  {
+  "v": "1797506105",
+  "semver": "1.73.0",
+  "titre": "Nouveau pôle Entraînements · les matchs dans Compétition",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Nouvelle carte « Entraînements » à l'accueil : les séances de la semaine, à venir ou passées, filtre par équipe, avec Présences, Modifier et Annuler sur chaque séance."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Les matchs ne sont plus dans Événements : ils sont dans Compétition. Touchez un match pour ouvrir sa fiche, avec maintenant Présences, Modifier et Supprimer."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Événements ne montre plus que les tournois, stages, soirées, AG, plateaux…"
+   }
+  ]
+ },
+ {
   "v": "1797504909",
   "semver": "1.72.0",
   "titre": "Règlement : joindre une image",

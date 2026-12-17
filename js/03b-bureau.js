@@ -19,6 +19,7 @@ var GM_DESK_ITEMS=[
   // Pôles du club : seuls ceux ouverts pour ce club (isPoleActive) apparaissent.
   {id:"formation", label:"Formation", grp:"Pôles", ic:"book", pole:"formation", scr:["elite","u13home","cycle","seance"], go:function(){ stack=["portal"]; openPole("formation"); }},
   {id:"competition", label:"Compétition 5x5", grp:"Pôles", ic:"trophy", pole:"competition", scr:["pole-competition"], go:function(){ stack=["portal"]; openPole("competition"); }},
+  {id:"entrainement", label:"Entraînements", grp:"Pôles", ic:"chrono", pole:"entrainement", scr:["pole-entrainement"], go:function(){ stack=["portal"]; openPole("entrainement"); }},
   {id:"evenement", label:"Événements", grp:"Pôles", ic:"flag", pole:"evenement", scr:["pole-evenement"], go:function(){ stack=["portal"]; openPole("evenement"); }},
   {id:"elite-academy", label:"Élite Academy", grp:"Pôles", ic:"star", pole:"elite", scr:["pole-elite"], go:function(){ stack=["portal"]; openPole("elite"); }},
   {id:"pole-3x3", label:"3x3", grp:"Pôles", ic:"ball", pole:"3x3", scr:["pole-3x3"], go:function(){ stack=["portal"]; openPole("3x3"); }},
@@ -53,6 +54,7 @@ var GM_DESK_SVG={
   sac:'<path d="M5 8h14l-1.2 12H6.2L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
   trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M10 17h4"/>',
   flag:'<path d="M5 21V4M5 5h11l-2 4 2 4H5"/>',
+  chrono:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4M12 2v3M19 6l1.5-1.5"/>',
   ball:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/>',
   heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'

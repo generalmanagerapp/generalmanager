@@ -16,13 +16,13 @@ describe("Pôles", () => {
     // Club Standard (hasPremium absent du contexte) : Compétition seulement
     assert.deepEqual(JSON.parse(JSON.stringify(c.polesJoueursActifs().map((p) => p.id))), ["competition"]);
   });
-  it("Standard : 3 pôles ; Premium : + 3x3 et Basket Santé ; Basket Pour Tous jamais hors ASMB", () => {
+  it("Standard : 4 pôles ; Premium : + 3x3 et Basket Santé ; Basket Pour Tous jamais hors ASMB", () => {
     const ids = (c) => JSON.parse(JSON.stringify(c.activePoles().map((p) => p.id)));
     const std = app({ uid: "d", roles: ["dirigeant"] }, { id: "x", plan: "standard" });
-    assert.deepEqual(ids(std), ["formation", "competition", "evenement"]);
+    assert.deepEqual(ids(std), ["formation", "competition", "entrainement", "evenement"]);
     const prem = app({ uid: "d", roles: ["dirigeant"] }, { id: "x", plan: "premium" });
     prem.hasPremium = () => true;
-    assert.deepEqual(ids(prem), ["formation", "competition", "3x3", "evenement", "basketsante"]);
+    assert.deepEqual(ids(prem), ["formation", "competition", "3x3", "entrainement", "evenement", "basketsante"]);
     const asmb = app({ uid: "d", roles: ["dirigeant"] }, { id: "asmb" });
     assert.equal(ids(asmb).includes("basketpourtous"), true);
   });
