@@ -414,7 +414,9 @@ function trnOuvrir(eid){
       var card=gmCard(); card.style.padding="4px 12px";
       eq.forEach(function(q){
         var l=document.createElement("div"); l.style.cssText="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bdr)";
-        l.innerHTML='<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800;color:var(--txt)">'+authEsc(q.nom)+'</div><div style="font-size:11.5px;color:var(--mut)">'+authEsc(q.club||"")+(q.source==="lien"?" · inscrite par le lien":"")+'</div></div>';
+        l.innerHTML='<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800;color:var(--txt)">'+authEsc(q.nom)+'</div><div style="font-size:11.5px;color:var(--mut)">'+authEsc(q.club||"")+(q.source==="lien"?" · inscrite par le lien":"")+'</div>'+
+          ((q.contact||q.tel||q.email)?'<div style="font-size:11.5px;color:var(--txt2);margin-top:2px" data-notr>'+authEsc([q.contact,q.tel,q.email].filter(Boolean).join(" · "))+'</div>':'')+
+          (q.tel?'<div style="display:flex;gap:6px;margin-top:4px"><a href="'+authEsc(gmUrl("tel:"+String(q.tel).replace(/[^0-9+]/g,"")))+'" style="font-size:11px;font-weight:700;color:var(--dkg)">Appeler</a>'+(q.email?'<a href="'+authEsc(gmUrl("mailto:"+q.email))+'" style="font-size:11px;font-weight:700;color:var(--dkg)">E-mail</a>':'')+'</div>':'')+'</div>';
         var frais=trnFrais(c);
         if(frais>0&&typeof evtPrem==="function"&&evtPrem()){
           var bp=gmBtn(q.paye?"Payée · "+(q.payeMode||""):"À payer · "+evtPrix(frais),q.paye?"primary":"soft",function(){ trnEquipePayee(eid,q,rendre); });

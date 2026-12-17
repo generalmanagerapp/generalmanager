@@ -162,7 +162,7 @@ function plateauRendre(s,eid,page,liste){
     var h=document.createElement("div"); h.style.cssText="font-size:13.5px;font-weight:800;color:var(--txt)";
     h.textContent=x.club+" · "+x.equipes+" équipe"+(x.equipes>1?"s":"");
     var sub=document.createElement("div"); sub.style.cssText="font-size:12px;color:var(--txt2);margin-top:2px";
-    sub.textContent=x.contact+" · "+x.tel+" · "+(x.enfants||[]).length+" enfant"+((x.enfants||[]).length>1?"s":"");
+    sub.textContent=x.contact+" · "+x.tel+(x.email?" · "+x.email:"")+" · "+(x.enfants||[]).length+" enfant"+((x.enfants||[]).length>1?"s":"");
     var en=document.createElement("div"); en.style.cssText="font-size:12px;color:var(--mut);margin-top:6px;line-height:1.5";
     en.textContent=(x.enfants||[]).map(function(c){ return c.p+" ("+c.a+")"; }).join(", ");
     card.appendChild(h); card.appendChild(sub); card.appendChild(en);
@@ -215,7 +215,7 @@ function plateauPdf(eid,liste){
     doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.setTextColor(20,20,20);
     doc.text(x.club+"  -  "+x.equipes+" équipe"+(x.equipes>1?"s":""),14,y);
     doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(110,110,110);
-    doc.text(x.contact+"  -  "+x.tel,W-14,y,{align:"right"});
+    doc.text(x.contact+"  -  "+x.tel+(x.email?"  -  "+x.email:""),W-14,y,{align:"right"});
     y+=6;
     doc.setFontSize(10); doc.setTextColor(30,30,30);
     doc.text(lignes,14,y+1);
@@ -289,7 +289,7 @@ function plateauFormulaire(p,apres,orga){
   var f=document.createElement("div");
   function champ(id,lab,attrs){ return '<div class="form-group"><label class="form-label" for="'+id+'">'+lab+'</label><input class="form-input" id="'+id+'" '+(attrs||"")+'></div>'; }
   var opts=""; for(var i=1;i<=maxEq;i++) opts+='<option value="'+i+'">'+i+'</option>';
-  f.innerHTML=champ("pl-club","Club *",'maxlength="50"')+champ("pl-contact","Responsable (coach) *",'maxlength="60" placeholder="Prénom Nom"')+champ("pl-tel","Téléphone *",'type="tel" maxlength="20"')+
+  f.innerHTML=champ("pl-club","Club *",'maxlength="50"')+champ("pl-contact","Responsable (coach) *",'maxlength="60" placeholder="Prénom Nom"')+champ("pl-tel","Téléphone *",'type="tel" maxlength="20" autocomplete="tel"')+champ("pl-email",orga?"E-mail":"E-mail *",'type="email" maxlength="100" autocomplete="email"')+
     '<div class="form-group"><label class="form-label" for="pl-eq">Nombre d\'équipes *</label><select class="form-select" id="pl-eq">'+opts+'</select></div>';
   s.body.appendChild(f);
   if(orga){ var ic=document.getElementById("pl-club"); if(ic) ic.value=String((window.CURRENT_CLUB||{}).name||"").slice(0,50); }
@@ -316,7 +316,9 @@ function plateauFormulaire(p,apres,orga){
     function v(id){ return String((document.getElementById(id)||{}).value||"").trim(); }
     var enfants=plateauEnfantsNet(lignes.map(function(o){ return {p:o.p.value,a:o.a.value}; }));
     var d={clubId:p.clubId,eventId:p.eventId,club:v("pl-club").slice(0,50),contact:v("pl-contact").slice(0,60),tel:v("pl-tel").slice(0,20),equipes:parseInt(v("pl-eq"),10)||1,enfants:enfants};
-    if(!d.club||!d.contact||!d.tel) return askAlert("Remplissez les champs marqués d'une étoile.");
+    var mel=v("pl-email").slice(0,100); if(mel) d.email=mel;
+    if(!d.club||!d.contact||!d.tel||(!orga&&!mel)) return askAlert("Remplissez les champs marqués d'une étoile.");
+    if(mel&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mel)) return askAlert("Adresse e-mail invalide.");
     if(!/^[+]?[0-9 .]{8,20}$/.test(d.tel)) return askAlert("Numéro de téléphone invalide.");
     var err=plateauEnfantsErreur(enfants); if(err) return askAlert(err);
     btn.disabled=true;

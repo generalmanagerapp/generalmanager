@@ -1063,6 +1063,15 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertSucceeds(inscrire(db, "STG-20002-AB7K", insc(), 2));
     await assertFails(inscrire(db, "STG-20003-AB7K", insc(), 3));
   });
+  it("stage : prénom et nom du responsable obligatoires pour une inscription publique", async () => {
+    await updateDoc(doc(await as("dirA"), "evt_pages/A__e1"), { type: "stage" });
+    const db = await as(null);
+    await assertFails(inscrire(db, "STG-25001-AB7K", insc(), 1));
+    await assertFails(inscrire(db, "STG-25002-AB7K", insc({ respPrenom: "Sara", respNom: "" }), 1));
+    await assertSucceeds(inscrire(db, "STG-25003-AB7K", insc({ respPrenom: "Sara", respNom: "Kaci" }), 1));
+    // Le staff n'est pas concerné.
+    await assertSucceeds(inscrire(await as("dirA"), "STG-25004-AB7K", insc(), 2));
+  });
   it("page fermée : refus", async () => {
     await updateDoc(doc(await as("dirA"), "evt_pages/A__e1"), { actif: false });
     await assertFails(inscrire(await as(null), "STG-30001-AB7K", insc(), 1));
@@ -1076,7 +1085,7 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
   it("dossier du participant : créé avec l'inscription, lu par le staff seul", async () => {
     await updateDoc(doc(await as("dirA"), "evt_pages/A__e1"), { dossier: { sante: true, signature: true, photo: false, docs: [], purgeLe: "2026-11-05" } });
     const dos = (o = {}) => ({ eventId: "e1", sante: { allergies: "", infos: "", urgenceNom: "Mère", urgenceTel: "0611111111" },
-      signature: "data:image/png;base64,xx", signataire: "Mère", mineur: true, purgeLe: "2026-11-05", at: serverTimestamp(), ...o });
+      signature: "data:image/png;base64," + "A".repeat(120), signataire: "Mère", mineur: true, purgeLe: "2026-11-05", at: serverTimestamp(), ...o });
     async function avecDossier(db, code, d, nb) {
       const b = writeBatch(db);
       b.set(doc(db, "clubs/A/evt_inscrits/" + code), insc());
@@ -1088,6 +1097,11 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertSucceeds(avecDossier(db, "STG-70001-AB7K", dos(), 1));
     await assertFails(avecDossier(db, "STG-70002-AB7K", dos({ purgeLe: "2099-01-01" }), 2));
     await assertFails(avecDossier(db, "STG-70003-AB7K", dos({ extra: 1 }), 2));
+    // Signature demandée : obligatoire, avec le nom de la personne qui signe.
+    await assertFails(avecDossier(db, "STG-70006-AB7K", dos({ signature: "" }), 2));
+    await assertFails(avecDossier(db, "STG-70007-AB7K", dos({ signataire: "" }), 2));
+    const sansSig = dos(); delete sansSig.signature;
+    await assertFails(avecDossier(db, "STG-70008-AB7K", sansSig, 2));
     await assertFails(setDoc(doc(db, "clubs/A/evt_dossiers/STG-70001-AB7K"), dos())); // déjà rempli : pas de remplacement
     // Dossier demandé : une inscription sans dossier est refusée…
     await assertFails(inscrire(db, "STG-70004-AB7K", insc(), 2));
@@ -1215,7 +1229,7 @@ describe("Planning public d'un tournoi", () => {
 
 describe("Plateau baby : inscription des clubs par le lien", () => {
   const page = (o = {}) => Object.assign({ clubId: "A", eventId: "p1", type: "plateau", titre: "Plateau baby", max: 6, ouvert: true, nb: 0 }, o);
-  const insc = (o = {}) => Object.assign({ clubId: "A", eventId: "p1", club: "BC Voisin", contact: "Coach Sam", tel: "06 12 34 56 78",
+  const insc = (o = {}) => Object.assign({ clubId: "A", eventId: "p1", club: "BC Voisin", contact: "Coach Sam", tel: "06 12 34 56 78", email: "sam@club.fr",
     equipes: 2, enfants: [{ p: "Léo", a: 2018 }, { p: "Inès", a: 2019 }], at: serverTimestamp() }, o);
   async function inscrire(db, code, data, nb) {
     const b = writeBatch(db);
@@ -1235,6 +1249,13 @@ describe("Plateau baby : inscription des clubs par le lien", () => {
     const db = await as(null);
     await assertSucceeds(inscrire(db, "PLT-10001-ABCD", insc(), 2));
     await assertSucceeds(inscrire(db, "PLT-10002-ABCD", insc({ club: "AS Nord", equipes: 3 }), 5));
+  });
+  it("e-mail du responsable obligatoire par le lien public", async () => {
+    const db = await as(null);
+    await assertFails(inscrire(db, "PLT-15001-ABCD", insc({ email: "" }), 2));
+    await assertFails(inscrire(db, "PLT-15002-ABCD", insc({ email: "pas-un-mail" }), 2));
+    const sans = insc(); delete sans.email;
+    await assertFails(inscrire(db, "PLT-15003-ABCD", sans, 2));
   });
   it("jamais au-delà du maximum d'équipes", async () => {
     const db = await as(null);
@@ -1360,13 +1381,13 @@ describe("Tournoi : joueurs des équipes (code « Mon équipe ») et stats", () 
   });
   it("inscription avec joueurs et code acceptée ; direct avec stats par joueur (staff)", async () => {
     const db = await as(null);
-    await assertSucceeds(setDoc(doc(db, "trn_inscriptions/i9"), { clubId: "A", eventId: "t1", nom: "BC Firminy", club: "BC Firminy", cat: "U13 M", contact: "M", tel: "0612345678", email: "", at: 1, joueurs: [{ n: "7", p: "Lina" }], code: "K7P2XR" }));
+    await assertSucceeds(setDoc(doc(db, "trn_inscriptions/i9"), { clubId: "A", eventId: "t1", nom: "BC Firminy", club: "BC Firminy", cat: "U13 M", contact: "Marc D.", tel: "0612345678", email: "marc@club.fr", at: 1, joueurs: [{ n: "7", p: "Lina" }], code: "K7P2XR" }));
     await assertSucceeds(setDoc(doc(await as("coachA"), "trn_live/A__t1__U13|PA1"), { clubId: "A", eventId: "t1", matchId: "U13|PA1", sa: 4, sb: 1, code: "M4TCH2", le: 3, stats: { a: { "7": { p: 4, f: 1 } }, b: {} } }));
   });
 });
 
 describe("Tournoi : inscription d'une équipe par le lien", () => {
-  const ins = (o = {}) => Object.assign({ clubId: "A", eventId: "t1", nom: "BC Firminy U13", club: "BC Firminy", cat: "U13 M", contact: "Marc D.", tel: "0611223344", email: "", at: 1 }, o);
+  const ins = (o = {}) => Object.assign({ clubId: "A", eventId: "t1", nom: "BC Firminy U13", club: "BC Firminy", cat: "U13 M", contact: "Marc D.", tel: "0611223344", email: "marc@club.fr", at: 1 }, o);
   const page = (o = {}) => Object.assign({ clubId: "A", eventId: "t1", titre: "Tournoi", inscrOuvertes: true, catsInscr: ["U13 M", "U11"] }, o);
   it("ouverte : une équipe s'inscrit sans compte ; seul le staff lit les demandes", async () => {
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page());
@@ -1382,6 +1403,15 @@ describe("Tournoi : inscription d'une équipe par le lien", () => {
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page());
     await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i3"), ins({ cat: "Seniors" })));
     await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i4"), ins({ valide: true })));
+  });
+  it("responsable : nom, téléphone et e-mail obligatoires", async () => {
+    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page());
+    await assertFails(setDoc(doc(await as(null), "trn_inscriptions/c1"), ins({ email: "" })));
+    await assertFails(setDoc(doc(await as(null), "trn_inscriptions/c2"), ins({ email: "pas-un-mail" })));
+    await assertFails(setDoc(doc(await as(null), "trn_inscriptions/c3"), ins({ contact: "" })));
+    await assertFails(setDoc(doc(await as(null), "trn_inscriptions/c4"), ins({ tel: "12" })));
+    const sans = ins(); delete sans.email;
+    await assertFails(setDoc(doc(await as(null), "trn_inscriptions/c5"), sans));
   });
   it("règlement : accepté obligatoire quand le tournoi en a un ; 3x3 = 4 joueurs au plus", async () => {
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ reglement: "Règlement", catsInscr: ["U13 M", "3x3"] }));

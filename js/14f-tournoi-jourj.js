@@ -719,7 +719,7 @@ function trnInscrireEquipe(p,apres){
   function champ(id,lab,attrs){ return '<div class="form-group"><label class="form-label" for="'+id+'">'+lab+'</label><input class="form-input" id="'+id+'" '+(attrs||"")+'></div>'; }
   f.innerHTML=champ("ti-nom","Nom de l'équipe *",'maxlength="40" placeholder=""')+champ("ti-club","Club *",'maxlength="50"')+
     '<div class="form-group"><label class="form-label" for="ti-cat">Catégorie *</label><select class="form-select" id="ti-cat">'+cats.map(function(c){ return '<option>'+authEsc(c)+'</option>'; }).join("")+'</select></div>'+
-    champ("ti-contact","Responsable *",'maxlength="60" placeholder="Prénom Nom"')+champ("ti-tel","Téléphone *",'type="tel" maxlength="20"')+champ("ti-email","E-mail (facultatif)",'type="email" maxlength="100"');
+    champ("ti-prenom","Prénom du responsable *",'maxlength="29" autocomplete="given-name"')+champ("ti-contact","Nom du responsable *",'maxlength="30" autocomplete="family-name"')+champ("ti-tel","Téléphone *",'type="tel" maxlength="20" autocomplete="tel"')+champ("ti-email","E-mail *",'type="email" maxlength="100" autocomplete="email"');
   var frais=Number(p.fraisEquipe)||0;
   if(frais>0){
     var fr=document.createElement("div"); fr.style.cssText="background:color-mix(in srgb, var(--ltg) 10%, transparent);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:var(--txt);line-height:1.45";
@@ -739,8 +739,9 @@ function trnInscrireEquipe(p,apres){
   var regE=(p.reglement&&typeof evtReglementPublic==="function")?evtReglementPublic(s.body,p.reglement,p.reglementImgs):null;
   gmRow(s.body).appendChild(gmBtn("Envoyer l'inscription","primary",function(btn){
     function v(id){ return String((document.getElementById(id)||{}).value||"").trim(); }
-    var d={clubId:p.clubId,eventId:p.eventId,nom:v("ti-nom").slice(0,40),club:v("ti-club").slice(0,50),cat:v("ti-cat").slice(0,20),contact:v("ti-contact").slice(0,60),tel:v("ti-tel").slice(0,20),email:v("ti-email").slice(0,100),at:Date.now()};
-    if(!d.nom||!d.club||!d.cat||!d.contact||!d.tel) return askAlert("Remplissez les champs marqués d'une étoile.");
+    var d={clubId:p.clubId,eventId:p.eventId,nom:v("ti-nom").slice(0,40),club:v("ti-club").slice(0,50),cat:v("ti-cat").slice(0,20),contact:(v("ti-prenom")+" "+v("ti-contact")).trim().slice(0,60),tel:v("ti-tel").slice(0,20),email:v("ti-email").slice(0,100),at:Date.now()};
+    if(!d.nom||!d.club||!d.cat||!v("ti-prenom")||!v("ti-contact")||!d.tel||!d.email) return askAlert("Remplissez les champs marqués d'une étoile.");
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return askAlert("Adresse e-mail invalide.");
     if(!/^[0-9 +.]{8,20}$/.test(d.tel)) return askAlert("Numéro de téléphone invalide.");
     if(regE&&!regE.ok()) return askAlert("Cochez la case pour accepter le règlement.");
     if(regE) d.reglementOk=true;

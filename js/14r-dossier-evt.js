@@ -78,15 +78,16 @@ function dosBibliotheque(apres){
 
 // ── Réglage par événement (dans « Inscriptions ») ──────────────────────────
 // Renvoie {get()} : l'état choisi, sauvé dans e.inscr.dossier.
-function dosConfigSection(host, actuel){
-  var etat={photo:!!(actuel&&actuel.photo), sante:!!(actuel&&actuel.sante), signature:!!(actuel&&actuel.signature), docs:((actuel&&actuel.docs)||[]).slice()};
+function dosConfigSection(host, actuel, sigForcee){
+  var etat={photo:!!(actuel&&actuel.photo), sante:!!(actuel&&actuel.sante), signature:!!(actuel&&actuel.signature)||!!sigForcee, docs:((actuel&&actuel.docs)||[]).slice()};
   gmSection(host,"Dossier du participant","Ce que vous demandez à l'inscription, en plus des coordonnées. Visible par le staff seul.");
   var opts=document.createElement("div"); opts.style.cssText="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"; host.appendChild(opts);
   [["photo","Photo du participant"],["sante","Fiche santé (allergies, points à savoir, contact d'urgence), effacée "+DOS_SANTE_JOURS+" jours après l'événement"],["signature","Signature (du responsable légal pour un mineur)"]].forEach(function(o){
     var l=document.createElement("label"); l.style.cssText="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--txt);cursor:pointer;line-height:1.35";
     var c=document.createElement("input"); c.type="checkbox"; c.checked=etat[o[0]]; c.style.cssText="width:18px;height:18px;accent-color:var(--dkg);flex-shrink:0";
     c.addEventListener("change",function(){ etat[o[0]]=c.checked; });
-    l.appendChild(c); l.appendChild(document.createTextNode(o[1])); opts.appendChild(l);
+    if(o[0]==="signature"&&sigForcee){ c.checked=true; c.disabled=true; }
+    l.appendChild(c); l.appendChild(document.createTextNode(o[1]+(o[0]==="signature"&&sigForcee?" · toujours demandée pour un stage":""))); opts.appendChild(l);
   });
   var dl=document.createElement("div"); dl.style.cssText="font-size:12px;font-weight:800;color:var(--txt);margin:6px 0 4px"; dl.textContent="Documents à accepter"; host.appendChild(dl);
   var dBox=document.createElement("div"); dBox.innerHTML='<div style="font-size:12px;color:var(--mut)">Chargement…</div>'; host.appendChild(dBox);
@@ -185,6 +186,9 @@ function dosFormPublic(host, p){
   peindreTextes();
   ["evt-prenom","evt-nom","evt-naiss"].forEach(function(id){ var el=document.getElementById(id); if(el) el.addEventListener("input",peindreTextes); });
   var photo=null, pad=d.signature?dosPadSignature(document.getElementById("dos-sig")):null;
+  (function(){ var sgi=document.getElementById("dos-signataire"), rp=document.getElementById("evt-rprenom"), rn=document.getElementById("evt-rnom"), touche=false; if(!sgi||!rp||!rn) return;
+    sgi.addEventListener("input",function(){ touche=true; });
+    var maj=function(){ if(!touche) sgi.value=(String(rp.value||"").trim()+" "+String(rn.value||"").trim()).trim(); }; rp.addEventListener("input",maj); rn.addEventListener("input",maj); })();
   var fi=document.getElementById("dos-photo");
   if(fi) fi.addEventListener("change",function(){
     var f=fi.files&&fi.files[0]; if(!f) return;

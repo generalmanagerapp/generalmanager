@@ -271,7 +271,7 @@ function evtConfigurer(eid){
 
   // Dossier du participant (photo, santé, documents, signature) : js/14r-dossier-evt.js
   var dosHost=document.createElement("div"); s.body.appendChild(dosHost);
-  var dosEtat=(!resa&&typeof dosConfigSection==="function")?dosConfigSection(dosHost,i.dossier):null;
+  var dosEtat=(!resa&&typeof dosConfigSection==="function")?dosConfigSection(dosHost,i.dossier,e.type==="stage"):null;
 
   // Réservation de soirée : programme seul. Sinon : programme et règlement dans un seul champ.
   var prog=null, pr=null;
@@ -623,7 +623,9 @@ function evtPublierPage(e, inscr){
     programme:String(inscr.programme||"").slice(0,4000), programmeImgs:evtReglementImgsNet(inscr.programmeImgs), reglement:evtReglementTexte(inscr.reglement,inscr.reglementImgs), reglementImgs:evtReglementImgsNet(inscr.reglementImgs), nom:c.name||"", logo:c.logo||null, couleur:c.couleur||null, couleur2:c.couleur2||null,
     liens:c.liens||{}, majLe:Date.now()
   };
-  var dos=(typeof dosPagePublique==="function")?dosPagePublique(e, inscr.dossier):Promise.resolve(null);
+  var dosCfg=inscr.dossier;
+  if(e.type==="stage"&&!evtResa(e)) dosCfg=Object.assign({docs:[]},dosCfg||{},{signature:true}); // stage : signature toujours obligatoire
+  var dos=(typeof dosPagePublique==="function")?dosPagePublique(e, dosCfg):Promise.resolve(null);
   return dos.then(function(d){
     page.dossier=d||null;
     return window.fbGetDoc(ref);
@@ -785,7 +787,7 @@ function evtListe(list, items, e, page, repeindre){
     d.textContent=(x.tarifNom||"")+(evtCat(x)?" · "+evtCat(x):"")+(evtGenreTxt(x.genre)?" · "+evtGenreTxt(x.genre):"")+" · "+evtTarifTxt(x.montant)+(EVT_MODES[x.mode]?" · "+EVT_MODES[x.mode]:"")+(x.clubOrigine?" · "+x.clubOrigine:"");
     if(x.jours&&x.jours.length){ var dj=document.createElement("div"); dj.style.cssText="font-size:12px;color:var(--dkg);font-weight:700;margin-top:2px"; dj.textContent="📅 "+evtJoursTxt(x.jours,(page.jours||[]).length); g.appendChild(dj); }
     var c=document.createElement("div"); c.style.cssText="font-size:11px;color:var(--mut);margin-top:2px;font-family:monospace";
-    c.textContent=x._id+(x.tel?" · "+x.tel:"")+(x.email?" · "+x.email:"");
+    c.textContent=x._id+((x.respPrenom||x.respNom)?" · Resp. "+((x.respPrenom||"")+" "+(x.respNom||"")).trim():"")+(x.tel?" · "+x.tel:"")+(x.email?" · "+x.email:"");
     g.insertBefore(n,g.firstChild); g.insertBefore(d,n.nextSibling); g.appendChild(c);
     var pills=document.createElement("div"); pills.style.cssText="display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex-shrink:0";
     function pill(t,bg,fg){ var p=document.createElement("span"); p.style.cssText="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;background:"+bg+";color:"+(fg||"#fff"); p.textContent=t; pills.appendChild(p); }
@@ -1242,6 +1244,8 @@ function rendreEvtPublic(el,p,pid){
       (p.genre?'<div class="form-group"><div class="form-label">Fille ou garçon</div><div id="evt-genre" style="display:flex;gap:8px"><button type="button" data-g="F" style="flex:1">Fille</button><button type="button" data-g="M" style="flex:1">Garçon</button></div></div>':'')+
       '<div id="evt-club-g"><div class="form-group"><label class="form-label" for="evt-cat">Catégorie</label><select class="form-select" id="evt-cat">'+EVT_CATS.map(function(c){ return '<option value="'+authEsc(c)+'">'+authEsc(c)+'</option>'; }).join("")+'</select><div style="font-size:11px;color:var(--mut);margin-top:4px">Calculée d\'après la date de naissance, modifiable.</div></div>'+
         '<div class="form-group"><label class="form-label" for="evt-club">Club actuel (facultatif)</label><input class="form-input" id="evt-club" maxlength="60" autocomplete="off"></div></div>'+
+      (p.type==="stage"?'<div class="form-group"><label class="form-label" for="evt-rprenom">Prénom du responsable (parent si mineur)</label><input class="form-input" id="evt-rprenom" maxlength="40" autocomplete="given-name"></div>'+
+        '<div class="form-group"><label class="form-label" for="evt-rnom">Nom du responsable</label><input class="form-input" id="evt-rnom" maxlength="60" autocomplete="family-name"></div>':'')+
       '<div class="form-group"><label class="form-label" for="evt-tel">Téléphone (parent si mineur)</label><input class="form-input" id="evt-tel" type="tel" maxlength="20" autocomplete="tel" placeholder="0612345678"></div>'+
       '<div class="form-group"><label class="form-label" for="evt-email">E-mail (facultatif)</label><input class="form-input" id="evt-email" type="email" inputmode="email" autocapitalize="off" maxlength="100" autocomplete="email" placeholder="mail@gmail.com"></div>'+
       '<div id="evt-dossier"></div>'+
@@ -1315,6 +1319,7 @@ function rendreEvtPublic(el,p,pid){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(v("evt-naiss"))) return askAlert("Indiquez la date de naissance.");
     if(p.genre&&!genre) return askAlert("Indiquez fille ou garçon.");
     if(reg&&!reg.ok()) return askAlert("Cochez la case pour accepter le règlement.");
+    if(p.type==="stage"&&(!v("evt-rprenom")||!v("evt-rnom"))) return askAlert("Indiquez le prénom et le nom du responsable.");
     if(!/^[+]?[0-9]{9,15}$/.test(tel)) return askAlert("Numéro de téléphone invalide.");
     var mail=v("evt-email").slice(0,100);
     if(mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return askAlert("Adresse e-mail invalide.");
@@ -1332,6 +1337,7 @@ function rendreEvtPublic(el,p,pid){
     if(p.genre) data.genre=genre;
     if(reg) data.reglementOk=true;
     if(mail) data.email=mail;
+    if(p.type==="stage"){ data.respPrenom=v("evt-rprenom").slice(0,40); data.respNom=v("evt-rnom").slice(0,60); }
     if(t.pour!=="lic") data.cat=String((document.getElementById("evt-cat")||{}).value||"").slice(0,12);
     var dossier=null;
     if(dos){ dossier=dos.lire(data); if(!dossier) return; }

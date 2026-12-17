@@ -2398,7 +2398,7 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
       const f = { clubId: str(d.clubId, 60), eventId: str(d.eventId, 60), nom: str(d.nom, 40), club: str(d.club, 50), cat: str(d.cat, 20),
         contact: str(d.contact, 60), tel: str(d.tel, 20), email: str(d.email, 100), at: Date.now() };
-      if (!f.clubId || !f.eventId || !f.nom || !f.club || !f.cat || !f.contact || !/^[0-9 +.]{8,20}$/.test(f.tel)) { res.status(400).json({ erreur: "champs" }); return; }
+      if (!f.clubId || !f.eventId || !f.nom || !f.club || !f.cat || f.contact.length < 3 || !/^[0-9 +.]{8,20}$/.test(f.tel) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)) { res.status(400).json({ erreur: "champs" }); return; }
       const pageRef = db.collection("trn_pages").doc(f.clubId + "__" + f.eventId);
       const ps = await pageRef.get();
       const p = ps.exists ? ps.data() : null;

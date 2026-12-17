@@ -552,11 +552,14 @@ service cloud.firestore {
     match /plateau_inscriptions/{code} {
       function platPage(d) { return /databases/$(database)/documents/plateau_pages/$(d.clubId + '__' + d.eventId); }
       allow create: if code.matches('^PLT-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$')
-        && request.resource.data.keys().hasOnly(['clubId', 'eventId', 'club', 'contact', 'tel', 'equipes', 'enfants', 'at'])
+        && request.resource.data.keys().hasOnly(['clubId', 'eventId', 'club', 'contact', 'tel', 'email', 'equipes', 'enfants', 'at'])
         && request.resource.data.clubId is string && request.resource.data.eventId is string
         && request.resource.data.club is string && request.resource.data.club.size() >= 1 && request.resource.data.club.size() <= 50
         && request.resource.data.contact is string && request.resource.data.contact.size() >= 1 && request.resource.data.contact.size() <= 60
         && request.resource.data.tel is string && request.resource.data.tel.matches('^[+]?[0-9 .]{8,20}$')
+        && request.resource.data.get('email', '') is string && request.resource.data.get('email', '').size() <= 100
+        // E-mail du responsable obligatoire par le lien public (facultatif quand le club organisateur ajoute lui-même).
+        && (staff(request.resource.data.clubId) || request.resource.data.get('email', '').matches('^[^@ ]+@[^@ ]+[.][^@ ]+$'))
         && request.resource.data.equipes is int && request.resource.data.equipes >= 1 && request.resource.data.equipes <= 10
         && request.resource.data.enfants is list && request.resource.data.enfants.size() <= 60
         && request.resource.data.at == request.time
@@ -743,9 +746,9 @@ service cloud.firestore {
         && request.resource.data.nom is string && request.resource.data.nom.size() > 0 && request.resource.data.nom.size() <= 40
         && request.resource.data.club is string && request.resource.data.club.size() <= 50
         && request.resource.data.cat is string && request.resource.data.cat.size() <= 20
-        && request.resource.data.contact is string && request.resource.data.contact.size() <= 60
-        && request.resource.data.tel is string && request.resource.data.tel.size() <= 20
-        && request.resource.data.get('email', '') is string && request.resource.data.get('email', '').size() <= 100
+        && request.resource.data.contact is string && request.resource.data.contact.size() >= 3 && request.resource.data.contact.size() <= 60
+        && request.resource.data.tel is string && request.resource.data.tel.matches('^[0-9 +.]{8,20}$')
+        && request.resource.data.email is string && request.resource.data.email.size() <= 100 && request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
         && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('inscrOuvertes', false) == true
         && trnDansLesDelais(get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data)
         && request.resource.data.cat in get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('catsInscr', []);
@@ -1483,7 +1486,7 @@ service cloud.firestore {
           && (signedIn() || get(evtPage(request.resource.data.eventId)).data.get('dossier', null) == null
               || get(evtPage(request.resource.data.eventId)).data.get('resa', false) == true
               || existsAfter(/databases/$(database)/documents/clubs/$(clubId)/evt_dossiers/$(code)))
-          && request.resource.data.keys().hasOnly(['eventId','prenom','nom','naissance','tel','clubOrigine','tarifIdx','tarifNom','montant','jours','cat','email','mode','statut','paye','present','playerId','auteurUid','source','at','qte','personnes','genre','reglementOk'])
+          && request.resource.data.keys().hasOnly(['eventId','prenom','nom','naissance','tel','clubOrigine','tarifIdx','tarifNom','montant','jours','cat','email','mode','statut','paye','present','playerId','auteurUid','source','at','qte','personnes','genre','reglementOk','respPrenom','respNom'])
           // Règlement de l'événement : une inscription publique (sans compte) doit l'avoir accepté.
           && (signedIn() || get(evtPage(request.resource.data.eventId)).data.get('reglement', '') == ''
               || get(evtPage(request.resource.data.eventId)).data.get('resa', false) == true
@@ -1505,6 +1508,11 @@ service cloud.firestore {
           && request.resource.data.get('cat', '') is string && request.resource.data.get('cat', '').size() <= 12
           && request.resource.data.get('email', '') is string && request.resource.data.get('email', '').size() <= 100
           && request.resource.data.get('genre', '') in ['', 'F', 'M']
+          && request.resource.data.get('respPrenom', '') is string && request.resource.data.get('respPrenom', '').size() <= 40
+          && request.resource.data.get('respNom', '') is string && request.resource.data.get('respNom', '').size() <= 60
+          // Stage : une inscription publique (sans compte) donne le prénom et le nom du responsable.
+          && (signedIn() || get(evtPage(request.resource.data.eventId)).data.get('type', '') != 'stage'
+              || (request.resource.data.get('respPrenom', '').size() >= 1 && request.resource.data.get('respNom', '').size() >= 1))
           && request.resource.data.tarifIdx is int
           && evtMontantOk(get(evtPage(request.resource.data.eventId)).data, request.resource.data)
           && request.resource.data.mode in ['especes','cheque','cb','helloasso','gratuit']
@@ -1545,6 +1553,10 @@ service cloud.firestore {
           && (!('docs' in request.resource.data) || (request.resource.data.docs is list && request.resource.data.docs.size() <= 10))
           && (!('signature' in request.resource.data) || (request.resource.data.signature is string && request.resource.data.signature.size() <= 150000))
           && request.resource.data.get('signataire', '') is string && request.resource.data.get('signataire', '').size() <= 60
+          // Signature demandée par l'événement (toujours pour un stage) : obligatoire, avec le nom du signataire.
+          && (get(dosPage(request.resource.data.eventId)).data.dossier.get('signature', false) != true
+              || (request.resource.data.get('signature', '') is string && request.resource.data.get('signature', '').size() >= 100
+                  && request.resource.data.get('signataire', '').size() >= 2))
           && request.resource.data.get('mineur', false) is bool
           && request.resource.data.at == request.time;
         allow read: if readStaff(clubId);

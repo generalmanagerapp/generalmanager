@@ -1,5 +1,30 @@
 [
  {
+  "v": "1797508471",
+  "semver": "1.77.0",
+  "titre": "Coordonnées des responsables obligatoires",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : une équipe inscrite par le lien donne le prénom, le nom, le téléphone et l'e-mail de son responsable. Ils s'affichent dans la liste des équipes, avec Appeler et E-mail."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Stage : le responsable (parent si mineur) donne son prénom, son nom et son téléphone, et signe toujours avant d'envoyer l'inscription."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Plateau baby : l'e-mail du responsable est demandé à l'inscription d'un club."
+   }
+  ]
+ },
+ {
   "v": "1797507879",
   "semver": "1.76.0",
   "titre": "Assemblée générale : signer depuis l'appli",
