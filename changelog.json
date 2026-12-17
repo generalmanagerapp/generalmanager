@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797501630",
+  "semver": "1.69.3",
+  "titre": "Règlement : n'importe lequel, par fichier ou écrit",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Le règlement d'un événement se tape librement ou s'importe depuis un PDF ou un fichier texte (à relire ensuite). Le modèle 3x3 n'est plus proposé."
+   }
+  ]
+ },
+ {
   "v": "1797496565",
   "semver": "1.69.2",
   "titre": "Rapports de bugs : moins de bruit",

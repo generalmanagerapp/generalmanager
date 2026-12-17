@@ -307,14 +307,48 @@ function evtConfigurer(eid){
   }));
 }
 // ── Règlement d'un événement (tournoi, stage…) : texte libre du club, lu et accepté à l'inscription ──
-var EVT_REGLEMENT_3X3="RÈGLEMENT 3x3 (résumé du règlement officiel FIBA, traduit par la FFBB)\n\n1. Terrain : un demi-terrain, un seul panier.\n2. Équipes : 3 joueurs sur le terrain + 1 remplaçant, soit 4 joueurs au maximum par équipe.\n3. Durée : 10 minutes. Le match s'arrête dès qu'une équipe atteint 21 points. Sinon, l'équipe qui a le plus de points au bout des 10 minutes gagne.\n4. Égalité : prolongation, la première équipe qui marque 2 points gagne.\n5. Points : 1 point pour un tir dans l'arc, 2 points derrière l'arc, 1 point par lancer franc.\n6. Tir : 12 secondes maximum pour tirer après avoir pris le ballon. Après un panier, le jeu continue sans pause.\n7. Fautes : jusqu'à 6 fautes d'équipe, aucune sanction. De la 7e à la 9e, 2 lancers francs. À partir de la 10e, 2 lancers francs et la possession. Un joueur n'est pas exclu à cause du nombre de ses fautes.\n8. Remplacements : quand le ballon est mort, avant la remise en jeu.\n9. Fair-play : respect des arbitres, des adversaires et des organisateurs.\n\nLe règlement officiel complet fait foi : fiba3x3.basketball/rules";
+// Lit un fichier de règlement : PDF (texte, pas un scan) ou fichier texte → texte à relire et corriger.
+function evtReglementLireFichier(f){
+  if(!f) return Promise.reject(new Error("no_file"));
+  var nom=String(f.name||"").toLowerCase();
+  if(/\.pdf$/.test(nom)||f.type==="application/pdf"){
+    return f.arrayBuffer().then(function(buf){
+      return chargerPdfjs().then(function(){ return window.pdfjsLib.getDocument({data:buf}).promise; });
+    }).then(function(pdf){
+      var pages=[], n=Math.min(pdf.numPages,30), i=1;
+      function suite(){
+        if(i>n) return Promise.resolve(pages.join("\n\n"));
+        return pdf.getPage(i++).then(function(pg){ return pg.getTextContent(); }).then(function(tc){
+          pages.push(impPdfLignesPage(tc.items).map(function(l){ return l.items.map(function(m){ return m.s; }).join(" "); }).join("\n"));
+          return suite();
+        });
+      }
+      return suite();
+    });
+  }
+  if(/\.(txt|md)$/.test(nom)||/^text\//.test(f.type||"")) return f.text();
+  return Promise.reject(new Error("bad_format"));
+}
 function evtReglementChamp(host,texte,titre){
-  gmSection(host,titre||"Règlement (facultatif)","Affiché sur la page d'inscription : la personne doit cocher qu'elle l'a lu et qu'elle l'accepte.");
-  var ta=document.createElement("textarea"); ta.className="form-input"; ta.rows=6; ta.maxLength=4000; ta.value=texte||""; host.appendChild(ta);
-  gmRow(host).appendChild(gmBtn("Insérer le règlement 3x3 officiel","soft",function(){
-    if(ta.value.trim()&&ta.value.trim()!==EVT_REGLEMENT_3X3){ askConfirm("Remplacer le règlement actuel par le règlement 3x3 ?",{confirmText:"Remplacer"}).then(function(ok){ if(ok) ta.value=EVT_REGLEMENT_3X3; }); }
-    else ta.value=EVT_REGLEMENT_3X3;
-  }));
+  gmSection(host,titre||"Règlement (facultatif)","Écris-le ici ou importe un fichier. Il s'affiche sur la page d'inscription : la personne doit cocher qu'elle l'a lu et qu'elle l'accepte.");
+  var ta=document.createElement("textarea"); ta.className="form-input"; ta.rows=8; ta.maxLength=4000; ta.value=texte||"";
+  ta.placeholder="Ex : tenue, forfait, fair-play, durée des matchs…"; host.appendChild(ta);
+  var fi=document.createElement("input"); fi.type="file"; fi.accept=".pdf,.txt,.md,application/pdf,text/plain"; fi.style.display="none"; host.appendChild(fi);
+  var info=document.createElement("div"); info.style.cssText="font-size:12px;color:var(--mut);margin-top:6px"; 
+  fi.addEventListener("change",function(){
+    var f=fi.files&&fi.files[0]; fi.value=""; if(!f) return;
+    info.textContent="Lecture du fichier…"; info.style.color="var(--mut)";
+    evtReglementLireFichier(f).then(function(t){
+      t=String(t||"").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+      if(!t){ info.style.color="var(--red)"; info.textContent="Aucun texte trouvé : ce PDF est peut-être une photo. Colle le texte dans la zone."; return; }
+      var long=t.length>4000;
+      ta.value=(ta.value.trim()?ta.value.trim()+"\n\n":"")+t; if(ta.value.length>4000) ta.value=ta.value.slice(0,4000);
+      info.style.color=long?"var(--red)":"var(--mut)";
+      info.textContent=long?"Le règlement est long : il a été coupé à 4000 caractères. Relis-le.":"Règlement importé : relis-le et corrige si besoin.";
+    }).catch(function(e){ info.style.color="var(--red)"; info.textContent=(e&&e.message==="bad_format")?"Choisis un fichier PDF ou texte (.txt).":"Lecture impossible : colle le texte dans la zone."; });
+  });
+  gmRow(host).appendChild(gmBtn("Importer un fichier (PDF, texte)","soft",function(){ fi.click(); }));
+  host.appendChild(info);
   return ta;
 }
 // Page publique : le règlement (défilant) + case obligatoire. Renvoie {ok()}.
