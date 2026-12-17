@@ -135,7 +135,7 @@ function showAssiduiteChart(){
 }
 
 function openPole(id){
-  if(id==="formation"){stack.push("elite");buildElite();showScr("elite");}
+  if(id==="formation"){window.__gmEliteRetour=true;stack.push("elite");buildElite();showScr("elite");}
   else if(id==="elite"||id==="competition"||id==="3x3"||id==="evenement"||id==="entrainement"||id==="basketpourtous"||id==="basketsante"){
     openPoleScreen(id);
   }

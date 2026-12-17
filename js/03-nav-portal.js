@@ -77,7 +77,7 @@ function showScr(id){
  }
  var nb=navKey?document.getElementById("bni-"+navKey):null;
  if(nb)nb.classList.add("on");
- document.getElementById("hbk").classList.toggle("show", stack.length>1 && !ROOTS.includes(id) && SCR_PUBLICS.indexOf(id)<0);
+ document.getElementById("hbk").classList.toggle("show", stack.length>1 && (!ROOTS.includes(id)||(id==="elite"&&window.__gmEliteRetour)) && SCR_PUBLICS.indexOf(id)<0);
  var navEl=document.getElementById("bnav-main");
  if(navEl)navEl.style.display=(id==="role-select"||id==="auth"||id==="plateforme"||SCR_PUBLICS.indexOf(id)>=0)?"none":"flex";
  if(SCR_PUBLICS.indexOf(id)>=0){ var hd=document.querySelector(".hdr"); if(hd) hd.style.display="none"; }
@@ -364,7 +364,7 @@ function goBack(){
 function navTo(id){
  // L'Espace Admin n'est ouvert qu'au dirigeant (coach/bureau passent par navToCoach, avec leurs cases).
  if(id==="admin"&&localStorage.getItem("asmb_profile")!=="dirigeant") return;
- stack=["portal"];
+ stack=["portal"]; window.__gmEliteRetour=false;
  if(id==="admin"){stack.push("admin");buildAdminHome();showScr("admin");}
  else if(id==="inscription"){stack.push("inscription");showScr("inscription");buildInscriptionPublic();}
  else if(id==="communaute"){stack.push("communaute");showScr("communaute");buildCommunaute();}

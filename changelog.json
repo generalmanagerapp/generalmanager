@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797507437",
+  "semver": "1.75.2",
+  "titre": "Flèche de retour du pôle Formation",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Le pôle Formation ouvert depuis l'accueil a de nouveau sa flèche de retour."
+   }
+  ]
+ },
+ {
   "v": "1797506974",
   "semver": "1.75.1",
   "titre": "Chiffres clés déplaçables",
