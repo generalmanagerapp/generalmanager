@@ -7,6 +7,7 @@
 //     sur ordinateur, chaque rubrique du menu latéral
 //   - pages publiques : tournoi, buvette, bénévole, fil d'événement, formulaire d'inscription
 //   - réseau qui coupe juste après une mise à jour (le bug du 31/10/2026)
+//   - en CI, les morceaux tournent en parallèle sur plusieurs machines (JARVIS_PART, voir plus bas)
 // Firebase n'est jamais contacté : la démo remplace Firestore, firebase-init.js est remplacé
 // par un module vide. Lancement : cd tests && npm run jarvis
 import { createRequire } from "node:module";
@@ -547,6 +548,11 @@ async function reseauCoupe(navigateur, base) {
   await ctx.close();
 }
 
+// JARVIS_PART = morceaux à passer (séparés par des virgules), pour les répartir sur plusieurs machines en parallèle :
+// dirigeant-tel, dirigeant-ordi, coach, parent, joueur, benevole (ou <profil>-tel / <profil>-ordi), divers (petits écrans,
+// pages publiques, réseau coupé). Sans rien : tout (comme avant).
+const PARTS = (process.env.JARVIS_PART || "").split(",").map((x) => x.trim()).filter(Boolean);
+const veut = (p) => !PARTS.length || PARTS.includes(p);
 const t0 = Date.now();
 await rm(CAPTURES, { recursive: true, force: true });
 const srv = await serveur();
@@ -554,19 +560,19 @@ const base = "http://127.0.0.1:" + srv.address().port;
 const navigateur = await chromium.launch();
 try {
   for (const nom of ["dirigeant", "coach", "parent", "joueur", "benevole"]) {
-    await profil(navigateur, base, nom, TELEPHONE, "téléphone");
-    await profil(navigateur, base, nom, ORDI, "ordinateur");
+    if (veut(nom) || veut(nom + "-tel")) await profil(navigateur, base, nom, TELEPHONE, "téléphone");
+    if (veut(nom) || veut(nom + "-ordi")) await profil(navigateur, base, nom, ORDI, "ordinateur");
   }
   // Visite guidée sur des écrans plus petits (petit téléphone, fenêtre basse d'ordinateur) : rien coupé au milieu.
-  for (const [taille, lib] of [[{ width: 375, height: 667 }, "petit téléphone"], [{ width: 800, height: 600 }, "fenêtre basse"]]) {
+  if (veut("divers")) for (const [taille, lib] of [[{ width: 375, height: 667 }, "petit téléphone"], [{ width: 800, height: 600 }, "fenêtre basse"]]) {
     const ou = "dirigeant (" + lib + ")";
     console.log("• " + ou + " · visite guidée");
     const { ctx, page, journal } = await nouvelOnglet(navigateur, base, taille);
     try { await ouvrirDemo(page, journal, base, "dirigeant", ou); await fermer(page); await visites(page, journal, ou, "téléphone"); }
     finally { await ctx.close(); }
   }
-  await pagesPubliques(navigateur, base);
-  await reseauCoupe(navigateur, base);
+  if (veut("divers")) await pagesPubliques(navigateur, base);
+  if (veut("divers")) await reseauCoupe(navigateur, base);
 } finally {
   await navigateur.close();
   srv.close();

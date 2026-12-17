@@ -2,11 +2,11 @@ name: Mise en ligne du site
 
 # Le site (generalmanagerapp.fr) n'est publié que si Jarvis (le robot) a tout validé :
 # 1. contrôles rapides (tests métier : scripts présents, lisibles, mis en réserve…)
-# 2. Jarvis (tests/jarvis/jarvis.mjs) : l'appli ouverte dans Chrome en mode démo, 4 profils,
-#    téléphone et ordinateur, tous les écrans, pages publiques, réseau coupé
+# 2. Jarvis (tests/jarvis/jarvis.mjs) : l'appli ouverte dans Chrome en mode démo, 5 profils,
+#    téléphone et ordinateur, tous les écrans, pages publiques, réseau coupé ; 5 machines en parallèle
 # 3. publication sur GitHub Pages
 # Si une étape échoue, les clubs gardent la version d'avant. Captures des écrans fautifs (Jarvis) :
-# onglet Actions › le passage en échec › « captures-jarvis ».
+# onglet Actions › le passage en échec › « captures-jarvis-<morceau> ».
 # Réglage GitHub nécessaire une fois : Settings › Pages › Source : « GitHub Actions ».
 
 on:
@@ -24,9 +24,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  jarvis:
+  metier:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -34,23 +34,46 @@ jobs:
           node-version: 22
       - name: Contrôles rapides
         run: node --test tests/metier/*.test.js
+
+  # Jarvis est coupé en 5 morceaux qui tournent en même temps (JARVIS_PART, tests/jarvis/jarvis.mjs) :
+  # chaque machine installe le navigateur puis passe sa part. Tout doit être vert pour publier.
+  jarvis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: dirigeant-tel, part: "dirigeant-tel" }
+          - { nom: dirigeant-ordi, part: "dirigeant-ordi" }
+          - { nom: coach, part: "coach" }
+          - { nom: famille, part: "parent,joueur,benevole" }
+          - { nom: divers, part: "divers" }
+    name: jarvis (${{ matrix.nom }})
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
       - name: Installer le navigateur de Jarvis
         run: |
           npm i --prefix tests/jarvis --no-audit --no-fund playwright@1.63.0
           npx --prefix tests/jarvis playwright install --with-deps chromium
-      - name: Jarvis (tous les écrans, 4 profils)
+      - name: Jarvis (${{ matrix.nom }})
         run: node tests/jarvis/jarvis.mjs
+        env:
+          JARVIS_PART: ${{ matrix.part }}
       - name: Captures des écrans fautifs (Jarvis)
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: captures-jarvis
+          name: captures-jarvis-${{ matrix.nom }}
           path: tests/jarvis/captures/
           if-no-files-found: ignore
           retention-days: 14
 
   publier:
-    needs: jarvis
+    needs: [metier, jarvis]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

@@ -24,7 +24,7 @@ peu d'explications, et on **présente l'idée avant de coder** les fonctionnalit
    parent, joueur × téléphone/ordinateur), passe sur tous les écrans, les pages publiques et simule un réseau
    coupé après une mise à jour. **La mise en ligne du site passe par lui** (`.github/workflows/pages.yml` :
    tests métier → Jarvis → GitHub Pages) : s'il échoue, le site n'est pas publié ; captures dans
-   l'artefact « captures-jarvis ». Un nouvel écran ou module = l'ajouter au parcours de Jarvis s'il
+   l'artefact « captures-jarvis-<morceau> » (en CI, Jarvis tourne en 5 morceaux en parallèle : `JARVIS_PART`, voir `.github/workflows/pages.yml`). Un nouvel écran ou module = l'ajouter au parcours de Jarvis s'il
    n'est pas atteint par la barre du bas, `ADMIN_MODULES` ou `GM_DESK_ITEMS`.
    Nouvel écran du dirigeant ou du coach = lui donner sa visite guidée dans `VISITES` / `VISITES_COACH` (js/09g-visite.js, sélecteurs sans texte,
    textes traduits) ; Jarvis vérifie que chaque bulle tient dans l'écran et pointe sur son élément.
