@@ -18,7 +18,7 @@ describe("règlement en image", () => {
   it("refuse une image trop lourde ou un total trop lourd", () => {
     const gros = "data:image/jpeg;base64," + "A".repeat(200000);
     assert.equal(net([gros]).length, 0);
-    const moyen = "data:image/jpeg;base64," + "A".repeat(180000);
+    const moyen = "data:image/jpeg;base64," + "A".repeat(150000);
     assert.equal(net([moyen, moyen, moyen]).length, 2);
   });
   it("texte publié : le texte du club, sinon la phrase d'appel si image, sinon vide", () => {

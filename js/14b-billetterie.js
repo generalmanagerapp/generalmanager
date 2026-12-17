@@ -273,11 +273,13 @@ function evtConfigurer(eid){
   var dosHost=document.createElement("div"); s.body.appendChild(dosHost);
   var dosEtat=(!resa&&typeof dosConfigSection==="function")?dosConfigSection(dosHost,i.dossier):null;
 
-  gmSection(s.body,"Programme (facultatif)","Affiché sur la page d'inscription.");
-  var prog=document.createElement("textarea"); prog.className="form-input"; prog.rows=3; prog.maxLength=600;
-  prog.placeholder="";
-  prog.value=i.programme||""; s.body.appendChild(prog);
-  var regTa=resa?null:evtReglementChamp(s.body,i.reglement||"","",i.reglementImgs);
+  // Réservation de soirée : programme seul. Sinon : programme et règlement dans un seul champ.
+  var prog=null, pr=null;
+  if(resa){
+    gmSection(s.body,"Programme (facultatif)","Affiché sur la page d'inscription.");
+    prog=document.createElement("textarea"); prog.className="form-input"; prog.rows=3; prog.maxLength=4000;
+    prog.value=i.programme||""; s.body.appendChild(prog);
+  } else pr=evtProgRegChamp(s.body,{programme:i.programme,programmeImgs:i.programmeImgs,reglement:i.reglement,reglementImgs:i.reglementImgs});
 
   var row=gmRow(s.body);
   row.appendChild(gmBtn("Enregistrer","primary",function(b){
@@ -293,7 +295,7 @@ function evtConfigurer(eid){
     if(!toutGratuit && md.indexOf("helloasso")>=0 && !/^https:\/\/([a-z0-9-]+\.)*helloasso\.com\//i.test(lienHa)){ askAlert("Collez le lien HelloAsso de l'événement (il commence par https://www.helloasso.com/)."); return; }
     var inscr={
       actif:cbA.checked, tarifs:tf, modes:md, helloasso:md.indexOf("helloasso")>=0?lienHa.slice(0,300):"",
-      parJour:parJour, places:Math.max(0,parseInt(iP.value,10)||0), limite:iL.value||"", programme:prog.value.trim().slice(0,600), reglement:regTa?regTa.value.trim().slice(0,4000):"", reglementImgs:regTa?evtReglementImgsNet(regTa.imgs()):[], majLe:Date.now(),
+      parJour:parJour, places:Math.max(0,parseInt(iP.value,10)||0), limite:iL.value||"", programme:pr?pr.programme():prog.value.trim().slice(0,4000), programmeImgs:pr?pr.programmeImgs():[], reglement:pr?pr.reglement():"", reglementImgs:pr?pr.reglementImgs():[], majLe:Date.now(),
       dossier:dosEtat?dosEtat.get():(i.dossier||null), genre:!resa&&cbG.checked
     };
     b.disabled=true;
@@ -356,7 +358,7 @@ var EVT_REGLEMENT_3X3="RÈGLEMENT 3x3 (résumé du règlement officiel FIBA, tra
 var EVT_REGL_MARQUEUR="Règlement : voir l'image ci-dessous.";
 function evtReglementImgsNet(a){
   var tot=0;
-  return (Array.isArray(a)?a:[]).filter(function(x){ return typeof x==="string"&&x.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x); }).slice(0,3).filter(function(x){ tot+=x.length; return tot<=450000; });
+  return (Array.isArray(a)?a:[]).filter(function(x){ return typeof x==="string"&&x.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x); }).slice(0,3).filter(function(x){ tot+=x.length; return tot<=330000; });
 }
 // Texte publié : le texte du club, ou une phrase d'appel si le règlement n'est qu'en image (la case d'acceptation reste exigée).
 function evtReglementTexte(texte,imgs){
@@ -455,6 +457,137 @@ function evtReglementChamp(host,texte,titre,imgsInit){
   host.appendChild(info);
   return ta;
 }
+// ── Programme et règlement dans un seul champ (1.74.0) ──
+// Deux onglets (Programme / Règlement) sur une même zone, boutons communs dessous ; à chaque import
+// (image, photo lue par l'IA, fichier), l'appli demande si c'est le programme ou le règlement.
+function evtPrDemander(){
+  return new Promise(function(ok){
+    var s=gmSheet("C'est le programme ou le règlement ?"), fini=false;
+    var t=document.createElement("div"); t.style.cssText="font-size:13px;color:var(--txt2);line-height:1.45;margin-bottom:12px";
+    t.textContent="Le règlement doit être accepté (case à cocher) ; le programme est seulement affiché.";
+    s.body.appendChild(t);
+    var r=gmRow(s.body);
+    function choisir(v){ if(fini) return; fini=true; s.modal.remove(); ok(v); }
+    r.appendChild(gmBtn("Programme","primary",function(){ choisir("programme"); }));
+    r.appendChild(gmBtn("Règlement","primary",function(){ choisir("reglement"); }));
+    var obs=new MutationObserver(function(){ if(!document.body.contains(s.modal)){ obs.disconnect(); if(!fini){ fini=true; ok(null); } } });
+    obs.observe(document.body,{childList:true});
+  });
+}
+function evtProgRegChamp(host,init){
+  init=init||{};
+  gmSection(host,"Programme et règlement (facultatif)","Affichés sur la page d'inscription. Le règlement doit être accepté par une case à cocher.");
+  var onglets=document.createElement("div"); onglets.style.cssText="display:flex;gap:6px;margin-bottom:8px"; host.appendChild(onglets);
+  var zones={}, info=document.createElement("div"); info.style.cssText="font-size:12px;color:var(--mut);margin-top:6px";
+  var actif="programme";
+  function zone(cle,max,ph,texte,imgs){
+    var w=document.createElement("div");
+    var ta=document.createElement("textarea"); ta.className="form-input"; ta.rows=7; ta.maxLength=max; ta.placeholder=ph; ta.value=texte||"";
+    var v=document.createElement("div"); v.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+    w.appendChild(ta); w.appendChild(v); host.appendChild(w);
+    var z={w:w,ta:ta,v:v,imgs:evtReglementImgsNet(imgs)};
+    z.peindre=function(){
+      v.innerHTML="";
+      z.imgs.forEach(function(src,k){
+        var c=document.createElement("div"); c.style.cssText="position:relative";
+        var g=document.createElement("img"); g.src=src; g.alt=""; g.style.cssText="height:90px;border-radius:8px;border:1px solid var(--bdr);display:block";
+        var x=document.createElement("button"); x.type="button"; x.textContent="✕"; x.setAttribute("aria-label","Retirer l'image");
+        x.style.cssText="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:none;background:var(--red);color:#fff;font-size:11px;cursor:pointer";
+        x.addEventListener("click",function(){ z.imgs.splice(k,1); z.peindre(); });
+        c.appendChild(g); c.appendChild(x); v.appendChild(c);
+      });
+    };
+    z.peindre(); zones[cle]=z; return z;
+  }
+  zone("programme",4000,"Ex : horaires, déroulé de la journée, ce qu'il faut apporter…",init.programme,init.programmeImgs);
+  zone("reglement",4000,"Ex : tenue, forfait, fair-play, durée des matchs…",init.reglement,init.reglementImgs);
+  var btnsO={};
+  function montrer(cle){
+    actif=cle;
+    Object.keys(zones).forEach(function(k){ zones[k].w.style.display=k===cle?"":"none"; });
+    Object.keys(btnsO).forEach(function(k){ var on=k===cle, b=btnsO[k];
+      b.style.background=on?"var(--dkg)":"var(--card)"; b.style.color=on?"#fff":"var(--mut)"; b.style.borderColor=on?"var(--dkg)":"var(--bdr)"; });
+  }
+  [["programme","Programme"],["reglement","Règlement"]].forEach(function(o){
+    var b=document.createElement("button"); b.type="button"; b.textContent=o[1];
+    b.style.cssText="flex:1;padding:8px 10px;border-radius:20px;border:1.5px solid var(--bdr);font-size:12px;font-weight:700;cursor:pointer";
+    b.addEventListener("click",function(){ montrer(o[0]); }); btnsO[o[0]]=b; onglets.appendChild(b);
+  });
+  montrer(init.reglement&&!init.programme?"reglement":"programme");
+  function ajouter(cle,t,msg){
+    var ta=zones[cle].ta;
+    t=String(t||"").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+    if(!t) return false;
+    ta.value=(ta.value.trim()?ta.value.trim()+"\n\n":"")+t;
+    var long=ta.value.length>4000; if(long) ta.value=ta.value.slice(0,4000);
+    info.style.color=long?"var(--red)":"var(--mut)";
+    info.textContent=long?"Le texte est long : il a été coupé à 4000 caractères. Relis-le.":msg;
+    return true;
+  }
+  function fichierInput(accept,multi,fn){
+    var i=document.createElement("input"); i.type="file"; i.accept=accept; i.multiple=!!multi; i.style.display="none"; host.appendChild(i);
+    i.addEventListener("change",function(){ var fs=Array.prototype.slice.call(i.files||[]); i.value=""; if(fs.length) fn(fs); });
+    return i;
+  }
+  var cible=null;
+  function demanderPuis(input){ evtPrDemander().then(function(c){ if(!c) return; cible=c; montrer(c); input.click(); }); }
+  var inImg=fichierInput("image/*",true,function(fs){
+    var z=zones[cible||actif];
+    if(z.imgs.length>=3){ info.style.color="var(--red)"; info.textContent="3 images au maximum."; return; }
+    fs=fs.slice(0,3-z.imgs.length); info.style.color="var(--mut)"; info.textContent="Préparation de l'image…";
+    (function suite(i){
+      if(i>=fs.length){ info.textContent="Image jointe : elle s'affichera telle quelle sur la fiche d'inscription."; return; }
+      evtReglementReduire(fs[i]).then(function(d){
+        if(d.length>200000){ info.style.color="var(--red)"; info.textContent="Image trop lourde : essaie une photo moins détaillée."; return suite(i+1); }
+        z.imgs.push(d); z.imgs=evtReglementImgsNet(z.imgs); z.peindre(); suite(i+1);
+      }).catch(function(){ info.style.color="var(--red)"; info.textContent="Image illisible : choisis une photo."; });
+    })(0);
+  });
+  var inPhoto=fichierInput("image/*",true,function(fs){
+    var cle=cible||actif; fs=fs.slice(0,6); var i=0;
+    (function suite(){
+      if(i>=fs.length) return;
+      info.style.color="var(--mut)"; info.textContent="Lecture de la photo… (jusqu'à 1 minute)";
+      evtReglementLirePhoto(fs[i++]).then(function(t){
+        if(!ajouter(cle,t,"Photo lue par l'IA : relis le texte et corrige les erreurs avant d'enregistrer.")){ info.style.color="var(--red)"; info.textContent="Aucun texte lu sur cette photo."; }
+        suite();
+      }).catch(function(e){
+        var m=e&&e.message; info.style.color="var(--red)";
+        info.textContent=m==="quota"?"Limite de lecture du jour atteinte : réessaie demain ou écris le texte.":m==="offline"?"Pas de connexion : réessaie avec du réseau.":m==="slow"?"Lecture trop longue : réessaie avec une photo plus nette.":"Lecture impossible : réessaie ou écris le texte.";
+      });
+    })();
+  });
+  var inFich=fichierInput(".pdf,.txt,.md,application/pdf,text/plain",false,function(fs){
+    var cle=cible||actif; info.textContent="Lecture du fichier…"; info.style.color="var(--mut)";
+    evtReglementLireFichier(fs[0]).then(function(t){
+      if(!ajouter(cle,t,"Texte importé : relis-le et corrige si besoin.")){ info.style.color="var(--red)"; info.textContent="Aucun texte trouvé : ce PDF est peut-être une photo. Joins-le comme image."; }
+    }).catch(function(e){ info.style.color="var(--red)"; info.textContent=(e&&e.message==="bad_format")?"Choisis un fichier PDF ou texte (.txt).":"Lecture impossible : colle le texte dans la zone."; });
+  });
+  var rb=gmRow(host);
+  rb.appendChild(gmBtn("Joindre une image","primary",function(){ demanderPuis(inImg); }));
+  rb.appendChild(gmBtn("Lire une photo (IA)","soft",function(){ demanderPuis(inPhoto); }));
+  rb.appendChild(gmBtn("Importer un fichier (PDF, texte)","soft",function(){ demanderPuis(inFich); }));
+  rb.appendChild(gmBtn("Modèle : règlement 3x3","soft",function(){
+    montrer("reglement"); var ta=zones.reglement.ta;
+    function poser(){ ta.value=EVT_REGLEMENT_3X3; info.style.color="var(--mut)"; info.textContent="Modèle 3x3 inséré : relis-le et modifie-le si besoin."; }
+    if(ta.value.trim()&&ta.value.trim()!==EVT_REGLEMENT_3X3) askConfirm("Remplacer le règlement actuel par le modèle 3x3 ?",{confirmText:"Remplacer"}).then(function(ok){ if(ok) poser(); });
+    else poser();
+  }));
+  host.appendChild(info);
+  return {
+    programme:function(){ return zones.programme.ta.value.trim().slice(0,4000); },
+    programmeImgs:function(){ return evtReglementImgsNet(zones.programme.imgs); },
+    reglement:function(){ return zones.reglement.ta.value.trim().slice(0,4000); },
+    reglementImgs:function(){ return evtReglementImgsNet(zones.reglement.imgs); }
+  };
+}
+// Programme affiché sur la page publique : texte puis images.
+function evtProgrammeHtml(p){
+  var imgs=evtReglementImgsNet(p.programmeImgs);
+  if(!p.programme&&!imgs.length) return "";
+  return '<div style="margin-bottom:14px">'+(p.programme?'<div data-notr style="font-size:13px;color:var(--txt2);line-height:1.5;white-space:pre-line">'+authEsc(p.programme)+'</div>':'')+
+    imgs.map(function(x){ return '<img src="'+authEsc(x)+'" alt="Programme" style="display:block;width:100%;height:auto;margin-top:8px;border:1px solid var(--bdr);border-radius:var(--rs)">'; }).join("")+'</div>';
+}
 // Page publique : le règlement (défilant) + case obligatoire. Renvoie {ok()}.
 function evtReglementPublic(host,texte,imgs){
   imgs=evtReglementImgsNet(imgs);
@@ -487,7 +620,7 @@ function evtPublierPage(e, inscr){
     clubId:window.CURRENT_CLUB_ID, eventId:String(e.id), actif:!!inscr.actif, type:e.type||"",
     titre:String(e.titre||"").slice(0,100), date:e.date||"", dateFin:e.dateFin||"", heure:e.heure||"", lieu:String(e.lieu||"").slice(0,120), adresse:String(e.adresse||"").slice(0,140),
     tarifs:inscr.tarifs, parJour:!!inscr.parJour, resa:evtResa(e), genre:!!inscr.genre&&!evtResa(e), jours:inscr.parJour?evtJoursPlage(e.date,e.dateFin):[], modes:inscr.modes, helloasso:inscr.helloasso||"", places:inscr.places||0, limite:inscr.limite||"",
-    programme:inscr.programme||"", reglement:evtReglementTexte(inscr.reglement,inscr.reglementImgs), reglementImgs:evtReglementImgsNet(inscr.reglementImgs), nom:c.name||"", logo:c.logo||null, couleur:c.couleur||null, couleur2:c.couleur2||null,
+    programme:String(inscr.programme||"").slice(0,4000), programmeImgs:evtReglementImgsNet(inscr.programmeImgs), reglement:evtReglementTexte(inscr.reglement,inscr.reglementImgs), reglementImgs:evtReglementImgsNet(inscr.reglementImgs), nom:c.name||"", logo:c.logo||null, couleur:c.couleur||null, couleur2:c.couleur2||null,
     liens:c.liens||{}, majLe:Date.now()
   };
   var dos=(typeof dosPagePublique==="function")?dosPagePublique(e, inscr.dossier):Promise.resolve(null);
@@ -1071,7 +1204,7 @@ function rendreEvtPublic(el,p,pid){
   }
   if(p.resa){
     el.innerHTML=evtEntete(p)+mesHtml+'<div style="padding:16px 16px 40px">'+
-      (p.programme?'<div style="font-size:13px;color:var(--txt2);line-height:1.5;margin-bottom:14px;white-space:pre-line">'+authEsc(p.programme)+'</div>':'')+
+      evtProgrammeHtml(p)+
       '<div id="evt-resa"></div>'+
       '<div style="font-size:11px;color:var(--mut);line-height:1.45;margin-top:10px">Vos coordonnées servent uniquement au club pour organiser l\'événement. Elles ne sont ni publiées ni transmises.</div>'+
       '<div style="margin-top:24px">'+clubLiensHtml()+'</div></div>';
@@ -1100,7 +1233,7 @@ function rendreEvtPublic(el,p,pid){
   function montantCourant(){ if(tIdx==null) return null; return p.parJour?evtMontant(tarifs[tIdx],sel,nJ):(Number(tarifs[tIdx].prix)||0); }
   el.innerHTML=evtEntete(p)+mesHtml+
     '<div style="padding:16px 16px 40px">'+
-      (p.programme?'<div style="font-size:13px;color:var(--txt2);line-height:1.5;margin-bottom:14px;white-space:pre-line">'+authEsc(p.programme)+'</div>':'')+
+      evtProgrammeHtml(p)+
       '<div class="form-label" style="margin-bottom:8px">Tarif</div><div id="evt-tarifs" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>'+
       (p.parJour?'<div class="form-label" style="margin-bottom:8px">Jours choisis</div><div id="evt-jours" style="margin-bottom:4px"></div><div id="evt-total" style="font-size:15px;font-weight:900;color:var(--dkg);margin:4px 0 16px"></div>':'')+
       '<div class="form-group"><label class="form-label" for="evt-prenom">Prénom du participant</label><input class="form-input" id="evt-prenom" maxlength="40" autocomplete="off"></div>'+
