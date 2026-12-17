@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797503942",
+  "semver": "1.70.1",
+  "titre": "Assemblée générale : la signature de l'émargement s'enregistre",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Correction : sur la page d'émargement (lien ou QR code), la signature ne s'enregistrait pas. Elle fonctionne maintenant."
+   }
+  ]
+ },
+ {
   "v": "1797503148",
   "semver": "1.70.0",
   "titre": "Plateau baby : ajouter un club à la main · règlement 3x3 en modèle",

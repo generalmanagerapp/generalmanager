@@ -286,7 +286,9 @@ function showAgPublic(pid,tablette){
       if(pad.vide()) return askAlert("Signez dans le cadre avec votre doigt.");
       var p=pouv.map(function(v){ return String(v||"").trim().slice(0,60); }).filter(function(v){ return v.length>=3; });
       var jeton=(typeof trnCodeMatch==="function"?trnCodeMatch()+trnCodeMatch():String(Math.random()).slice(2,14));
-      var ref=window.fbDoc(window.fbCollection(window.fbDb,"ag_presences"));
+      // Identifiant tiré au hasard (20 caractères) : fbDoc() de l'appli attend (base, collection, id), pas une collection seule.
+      var idp=""; try{ var oct=new Uint8Array(20); crypto.getRandomValues(oct); idp=Array.prototype.map.call(oct,function(x){ return "abcdefghijklmnopqrstuvwxyz0123456789".charAt(x%36); }).join(""); }catch(x){ idp=(String(Math.random()).slice(2,12)+String(Date.now())).slice(0,20); }
+      var ref=window.fbDoc(window.fbDb,"ag_presences",idp);
       btn.disabled=true; btn.textContent="Envoi…";
       window.fbSetDoc(ref,{clubId:page.clubId,eventId:page.eventId,nom:nom,pouvoirs:p,signature:pad.image(),mode:tablette?"tablette":"perso",jeton:jeton,at:window.fbServerTimestamp()}).then(function(){
         if(tablette){ formulaire("Merci "+nom+" : c'est signé. Passez la tablette à la personne suivante."); window.scrollTo(0,0); return; }
