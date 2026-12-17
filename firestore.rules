@@ -1478,6 +1478,13 @@ service cloud.firestore {
                && math.abs(d.montant - ((p.tarifs[d.tarifIdx].get('forfait', 0) > 0 && d.jours.size() == p.jours.size())
                     ? p.tarifs[d.tarifIdx].forfait : p.tarifs[d.tarifIdx].prix * d.jours.size())) < 0.01);
         }
+        // Peu d'expressions : la réservation de soirée est déjà proche de la limite de 1000.
+        function evtRespOk(d) {
+          return (!('respPrenom' in d) && !('respNom' in d)
+                  && (signedIn() || get(evtPage(d.eventId)).data.get('type', '') != 'stage'))
+            || (d.respPrenom is string && d.respNom is string && d.respPrenom.size() >= 1 && d.respPrenom.size() <= 40
+                && d.respNom.size() >= 1 && d.respNom.size() <= 60);
+        }
         allow create: if clubStatus(clubId) == 'active'
           // Code complet obligatoire : une ancienne version de l'appli (code court, sans dossier) est refusée.
           && code.matches('^(STG|TRN|SOI|EVT)-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$')
@@ -1508,11 +1515,8 @@ service cloud.firestore {
           && request.resource.data.get('cat', '') is string && request.resource.data.get('cat', '').size() <= 12
           && request.resource.data.get('email', '') is string && request.resource.data.get('email', '').size() <= 100
           && request.resource.data.get('genre', '') in ['', 'F', 'M']
-          && request.resource.data.get('respPrenom', '') is string && request.resource.data.get('respPrenom', '').size() <= 40
-          && request.resource.data.get('respNom', '') is string && request.resource.data.get('respNom', '').size() <= 60
           // Stage : une inscription publique (sans compte) donne le prénom et le nom du responsable.
-          && (signedIn() || get(evtPage(request.resource.data.eventId)).data.get('type', '') != 'stage'
-              || (request.resource.data.get('respPrenom', '').size() >= 1 && request.resource.data.get('respNom', '').size() >= 1))
+          && evtRespOk(request.resource.data)
           && request.resource.data.tarifIdx is int
           && evtMontantOk(get(evtPage(request.resource.data.eventId)).data, request.resource.data)
           && request.resource.data.mode in ['especes','cheque','cb','helloasso','gratuit']
