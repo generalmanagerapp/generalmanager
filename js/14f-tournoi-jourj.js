@@ -729,6 +729,11 @@ function trnInscrireEquipe(p,apres){
     s.body.appendChild(fr);
   }
   s.body.appendChild(f);
+  if(Object.keys(maxC).length&&typeof trnSecours==="function") trnSecours({action:"places",pid:p.clubId+"__"+p.eventId}).then(function(r){
+    var sel=document.getElementById("ti-cat"); if(!sel||!r||!r.restes) return;
+    Array.prototype.forEach.call(sel.options,function(o){ var k=o.value; if(r.restes[k]===0){ o.disabled=true; o.textContent=k+" (complet)"; } else if(r.restes[k]>0) o.textContent=k+" ("+r.restes[k]+" place"+(r.restes[k]>1?"s":"")+")"; });
+    if(sel.selectedOptions[0]&&sel.selectedOptions[0].disabled){ var lib=Array.prototype.find.call(sel.options,function(o){ return !o.disabled; }); if(lib){ sel.value=lib.value; sel.dispatchEvent(new Event("change")); } else { s.body.innerHTML='<div style="text-align:center;padding:20px 6px;font-size:15px;font-weight:800;color:var(--txt)">Toutes les catégories sont complètes.</div>'; } }
+  }).catch(function(){});
   // Joueurs : numéro + prénom (modifiables ensuite avec le code « Mon équipe »).
   var ed=null;
   if(typeof trnEditeurJoueurs==="function"){
@@ -766,7 +771,7 @@ function trnInscrireEquipe(p,apres){
     // alors par la fonction trnPublic, qui fait les mêmes contrôles (et ne crée pas de doublon).
     function parSecours(){ return trnSecours({action:"inscrire",d:d}).then(function(r){ if(r.code) d.code=r.code; return {id:r.id,secours:true}; }); }
     // Places limitées dans cette catégorie : seule la fonction trnPublic compte les demandes en attente.
-    var envoi=(window.__trnSecours||maxC[d.cat]>0)?parSecours():trnAvecDelai(window.fbAddDoc(window.fbCollection(window.fbDb,"trn_inscriptions"),d),9000).catch(parSecours);
+    var envoi=(window.__trnSecours||maxC[d.cat]>0||p.annees)?parSecours():trnAvecDelai(window.fbAddDoc(window.fbCollection(window.fbDb,"trn_inscriptions"),d),9000).catch(parSecours);
     envoi.then(function(ref){
       var lien=d.code?TRN_EQUIPE_URL+d.code:"";
       if(d.code&&!ref.secours) window.fbSetDoc(window.fbDoc(window.fbDb,"trn_equipes",d.code),{clubId:d.clubId,eventId:d.eventId,inscId:(ref&&ref.id)||"",nom:d.nom,cat:d.cat,joueurs:d.joueurs,majLe:Date.now()}).catch(function(){});
@@ -816,10 +821,10 @@ function trnRendreDemandes(box,eid,apres){
         eq.push(nq);
         trnSauver(eid,{equipes:eq});
         // Liste éventuellement modifiée depuis par le responsable (code « Mon équipe »).
-        window.fbDeleteDoc(window.fbDoc(window.fbDb,"trn_inscriptions",x._id)).catch(function(){})
-          .then(function(){ return typeof trnSyncJoueurs==="function"?trnSyncJoueurs(eid):null; })
-          // Page publiée tout de suite : le compte des places par catégorie (fonction trnPublic) reste juste.
-          .then(function(){ return typeof trnPublier==="function"?trnPublier(eid).catch(function(){}):null; }).then(apres,apres);
+        // Page publiée AVANT de supprimer la demande : le compte des places (fonction trnPublic) ne baisse jamais à tort.
+        (typeof trnPublier==="function"?trnPublier(eid).catch(function(){}):Promise.resolve())
+          .then(function(){ return window.fbDeleteDoc(window.fbDoc(window.fbDb,"trn_inscriptions",x._id)).catch(function(){}); })
+          .then(function(){ return typeof trnSyncJoueurs==="function"?trnSyncJoueurs(eid):null; }).then(apres,apres);
       }));
       r.appendChild(gmBtn("Refuser","danger",function(){
         askConfirm("Refuser l'équipe « "+x.nom+" » ? Pensez à prévenir "+x.contact+" ("+x.tel+").",{danger:true,confirmText:"Refuser"}).then(function(ok){

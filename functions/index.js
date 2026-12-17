@@ -2459,18 +2459,40 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       memes.forEach((x) => { const y = x.data(); if (!deja && String(y.nom).toLowerCase() === f.nom.toLowerCase() && String(y.tel).replace(/\D/g, "") === f.tel.replace(/\D/g, "")) deja = { id: x.id, code: y.code || "" }; });
       if (deja) { res.json({ ok: true, id: deja.id, code: deja.code, deja: true }); return; }
       const maxC = Number((p.maxCat || {})[f.cat]) || 0;
-      if (maxC > 0) {
-        let nb = (p.equipes || []).filter((q) => q && q.cat === f.cat).length;
-        memes.forEach((x) => { if (x.data().cat === f.cat) nb++; });
-        if (nb >= maxC) { res.status(409).json({ erreur: "complet" }); return; }
-      }
       const ref = db.collection("trn_inscriptions").doc();
-      const batch = db.batch();
-      batch.set(ref, f);
-      if (code) batch.set(db.collection("trn_equipes").doc(code), { clubId: f.clubId, eventId: f.eventId, inscId: ref.id, nom: f.nom, cat: f.cat, joueurs, majLe: maintenant });
-      await batch.commit();
+      // Transaction sur un verrou par tournoi (trn_places, serveur seul) : deux envois à la même seconde
+      // passent l'un après l'autre, la dernière place ne peut être prise qu'une fois.
+      const verrouRef = db.collection("trn_places").doc(f.clubId + "__" + f.eventId);
+      const complet = await db.runTransaction(async (tx) => {
+        await tx.get(verrouRef);
+        if (maxC > 0) {
+          const pg = (await tx.get(pageRef)).data() || {};
+          const att = await tx.get(db.collection("trn_inscriptions").where("clubId", "==", f.clubId).where("eventId", "==", f.eventId).where("cat", "==", f.cat));
+          if ((pg.equipes || []).filter((q) => q && q.cat === f.cat).length + att.size >= maxC) return true;
+        }
+        tx.set(verrouRef, { le: maintenant }, { merge: true });
+        tx.set(ref, f);
+        if (code) tx.set(db.collection("trn_equipes").doc(code), { clubId: f.clubId, eventId: f.eventId, inscId: ref.id, nom: f.nom, cat: f.cat, joueurs, majLe: maintenant });
+        return false;
+      });
+      if (complet) { res.status(409).json({ erreur: "complet" }); return; }
       await ipRef.set(nIp === 0 ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 7200000) } : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {});
       res.json({ ok: true, id: ref.id, code }); return;
+    }
+    // Places restantes par catégorie limitée (équipes acceptées + demandes en attente), pour le formulaire.
+    if (action === "places") {
+      const pid = String(b.pid || "");
+      if (!/^[A-Za-z0-9_-]{1,140}$/.test(pid)) { res.status(400).json({ erreur: "pid" }); return; }
+      const ps = await db.collection("trn_pages").doc(pid).get();
+      if (!ps.exists) { res.status(404).json({ erreur: "absent" }); return; }
+      const p = ps.data(), max = p.maxCat || {}, restes = {};
+      const att = await db.collection("trn_inscriptions").where("clubId", "==", p.clubId).where("eventId", "==", p.eventId).get();
+      Object.keys(max).forEach((c) => {
+        let nb = (p.equipes || []).filter((q) => q && q.cat === c).length;
+        att.forEach((x) => { if (x.data().cat === c) nb++; });
+        restes[c] = Math.max(0, (Number(max[c]) || 0) - nb);
+      });
+      res.json({ ok: true, restes }); return;
     }
     // « Mon équipe » (code à 6 caractères) : lire et modifier ses joueurs tant que le tournoi n'a pas commencé.
     if (action === "equipe" || action === "equipe_maj") {

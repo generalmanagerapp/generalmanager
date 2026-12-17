@@ -1026,12 +1026,21 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(setDoc(doc(db, "clubs/A/evt_inscrits/STG-11115-AB7K"), insc()));
     await assertFails(updateDoc(doc(db, "evt_pages/A__e1"), { nb: 1, dernier: "STG-99999-AB7K" }));
   });
-  it("date de naissance : future ou d'aujourd'hui refusée, passée acceptée (date inexistante : refusée par la page)", async () => {
+  it("date de naissance : future, inexistante, moins de 2 ans ou plus de 100 ans refusée ; normale acceptée", async () => {
     const db = await as(null);
     const iso = (j) => new Date(Date.now() + j * 86400000).toISOString().slice(0, 10);
     await assertFails(inscrire(db, "STG-31111-AB7K", insc({ naissance: iso(30) }), 1));
     await assertFails(inscrire(db, "STG-31112-AB7K", insc({ naissance: iso(0) }), 1));
     await assertSucceeds(inscrire(db, "STG-31114-AB7K", insc({ naissance: iso(-4000) }), 1));
+    await assertFails(inscrire(db, "STG-31113-AB7K", insc({ naissance: "2016-02-31" }), 2));
+    await assertFails(inscrire(db, "STG-31115-AB7K", insc({ naissance: iso(-300) }), 2));
+    await assertFails(inscrire(db, "STG-31116-AB7K", insc({ naissance: "1900-01-01" }), 2));
+    // Catégorie incohérente avec la date (plus d'une catégorie d'écart) : refusée sans compte.
+    const n = new Date(), saison = n.getMonth() >= 8 ? n.getFullYear() : n.getFullYear() - 1;
+    const ne10 = (saison - 10) + "-05-04"; // U11 cette saison
+    await assertFails(inscrire(db, "STG-31117-AB7K", insc({ naissance: ne10, cat: "U18" }), 2));
+    await assertFails(inscrire(db, "STG-31118-AB7K", insc({ naissance: ne10, cat: "Baby basket" }), 2));
+    await assertSucceeds(inscrire(db, "STG-31119-AB7K", insc({ naissance: ne10, cat: "U13" }), 2));
   });
   it("règlement : sans compte, l'inscription doit l'accepter quand l'événement en a un", async () => {
     await setDoc(doc(await as("dirA"), "evt_pages/A__e1"), page({ reglement: "Règlement du camp" }));
@@ -1396,6 +1405,12 @@ describe("Tournoi : joueurs des équipes (code « Mon équipe ») et stats", () 
     await assertSucceeds(updateDoc(doc(await as("dirA"), "trn_equipes/K7P2XR"), { joueurs: [], majLe: 3 }));
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ maxCat: { "U13 M": 4 } }));
     await assertFails(setDoc(doc(db, "trn_equipes/M7P2XR"), eqDoc()));
+    // Années de naissance demandées : ni création ni modification directe (seule la fonction trnPublic écrit).
+    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ annees: true }));
+    await assertFails(setDoc(doc(db, "trn_equipes/N7P2XR"), eqDoc()));
+    await assertFails(updateDoc(doc(db, "trn_equipes/K7P2XR"), { joueurs: [{ n: "7", p: "Lina", a: "1990" }], majLe: 4 }));
+    await assertFails(getDoc(doc(db, "trn_places/A__t1")));
+    await assertFails(setDoc(doc(db, "trn_places/A__t1"), { le: 1 }));
   });
   it("inscription avec joueurs et code acceptée ; direct avec stats par joueur (staff)", async () => {
     const db = await as(null);
@@ -1428,6 +1443,8 @@ describe("Tournoi : inscription d'une équipe par le lien", () => {
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ maxCat: { "U13 M": 6 } }));
     await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i7"), ins()));
     await assertSucceeds(setDoc(doc(await as(null), "trn_inscriptions/i8"), ins({ cat: "U11" })));
+    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ annees: true }));
+    await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i9b"), ins({ cat: "U11" })));
   });
   it("responsable : nom, téléphone et e-mail obligatoires", async () => {
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page());

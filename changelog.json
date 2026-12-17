@@ -1,5 +1,30 @@
 [
  {
+  "v": "1797520556",
+  "semver": "1.79.1",
+  "titre": "Tournoi et stages : contrôles impossibles à contourner",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : quand l'année des joueurs est demandée, toutes les inscriptions et modifications passent par le serveur, qui contrôle chaque joueur. Plus aucun moyen de passer à côté."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Places par catégorie : la dernière place ne peut être prise qu'une fois, même si deux équipes envoient à la même seconde. Le formulaire affiche les places restantes, demandes en attente comprises."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Stages et événements : une date de naissance qui n'existe pas, de moins de 2 ans ou de plus de 100 ans est aussi refusée par le serveur."
+   }
+  ]
+ },
+ {
   "v": "1797519861",
   "semver": "1.79.0",
   "titre": "Tournoi : nouvelles conditions d'inscription des équipes",

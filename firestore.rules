@@ -727,11 +727,14 @@ service cloud.firestore {
             && request.resource.data.nom is string && request.resource.data.nom.size() <= 40
             && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('inscrOuvertes', false) == true
             && trnDansLesDelais(get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data)
-            && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('maxCat', {}).get(request.resource.data.cat, 0) == 0));
+            && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('maxCat', {}).get(request.resource.data.cat, 0) == 0
+            // Années de naissance demandées : seule la fonction trnPublic (qui contrôle chaque joueur) écrit.
+            && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('annees', false) == false));
       allow update: if (staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId)
         || (resource.data.get('verrou', false) == false
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joueurs','majLe'])
             && equipeJoueursOk(request.resource.data)
+            && get(/databases/$(database)/documents/trn_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('annees', false) == false
             // Liste fermée X jours avant le tournoi (verrouMs publié sur la page, 0 = pas de date).
             && (get(/databases/$(database)/documents/trn_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('verrouMs', 0) == 0
                 || request.time.toMillis() < get(/databases/$(database)/documents/trn_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('verrouMs', 0)));
@@ -746,6 +749,7 @@ service cloud.firestore {
         && request.resource.data.get('imageOk', false) is bool
         // Places limitées dans la catégorie : seule la fonction trnPublic (qui compte les demandes) inscrit.
         && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('maxCat', {}).get(request.resource.data.cat, 0) == 0
+        && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('annees', false) == false
         && (!('joueurs' in request.resource.data) || (request.resource.data.joueurs is list && request.resource.data.joueurs.size() <= (request.resource.data.cat.matches('.*3 ?[xX×] ?3.*') ? 4 : 15)))
         && (get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('reglement', '') == '' || request.resource.data.get('reglementOk', false) == true)
         && request.resource.data.get('reglementOk', true) == true
@@ -1492,6 +1496,13 @@ service cloud.firestore {
             || (d.respPrenom is string && d.respNom is string && d.respPrenom.size() >= 1 && d.respPrenom.size() <= 40
                 && d.respNom.size() >= 1 && d.respNom.size() <= 60);
         }
+        // Catégorie choisie cohérente avec l'année de naissance (une catégorie d'écart tolérée, comme evtNaissanceVerif
+        // côté page) : âge de la saison (septembre) dans les bornes de la catégorie et de ses deux voisines.
+        function evtCatAgeOk(d) {
+          let age = request.time.year() - (request.time.month() >= 9 ? 0 : 1) - int(d.naissance.split('-')[0]);
+          let b = {'Micro': [0, 6], 'Baby basket': [0, 8], 'U7': [0, 8], 'U9': [4, 10], 'U11': [7, 12], 'U13': [9, 14], 'U15': [11, 17], 'U18': [13, 200], 'U21': [15, 200], 'Senior': [15, 200]};
+          return d.get('cat', '') == '' || !(d.cat in b) || (age >= b[d.cat][0] && age <= b[d.cat][1]);
+        }
         allow create: if clubStatus(clubId) == 'active'
           // Code complet obligatoire : une ancienne version de l'appli (code court, sans dossier) est refusée.
           && code.matches('^(STG|TRN|SOI|EVT)-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$')
@@ -1518,7 +1529,11 @@ service cloud.firestore {
               ? !('naissance' in request.resource.data)
               : (request.resource.data.naissance is string && request.resource.data.naissance.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
                  // Pas de date de naissance dans le futur (ni aujourd'hui) : date factice refusée aussi côté serveur.
-                 && timestamp.value(request.resource.data.naissance + 'T23:59:59Z') < request.time))
+                 // Date qui existe (pas de 31 février), entre 2 et 100 ans.
+                 && timestamp.value(request.resource.data.naissance + 'T12:00:00Z').day() == int(request.resource.data.naissance.split('-')[2])
+                 && timestamp.value(request.resource.data.naissance + 'T12:00:00Z') < request.time - duration.value(730, 'd')
+                 && timestamp.value(request.resource.data.naissance + 'T12:00:00Z') > request.time - duration.value(36525, 'd')
+                 && (signedIn() || evtCatAgeOk(request.resource.data))))
           && request.resource.data.tel is string && request.resource.data.tel.matches('^[+]?[0-9]{9,15}$')
           && request.resource.data.get('clubOrigine', '') is string && request.resource.data.get('clubOrigine', '').size() <= 60
           && request.resource.data.get('cat', '') is string && request.resource.data.get('cat', '').size() <= 12

@@ -266,7 +266,7 @@ function showTrnEquipe(code){
       b.disabled=true;
       var liste=ed.lire();
       function parSecours(){ return trnSecours({action:"equipe_maj",code:k,joueurs:liste}); }
-      (window.__trnSecours?parSecours():trnAvecDelai(window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_equipes",k),{joueurs:liste,majLe:Date.now()}),9000).catch(parSecours)).then(function(){
+      (window.__trnSecours||d.annees?parSecours():trnAvecDelai(window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_equipes",k),{joueurs:liste,majLe:Date.now()}),9000).catch(parSecours)).then(function(){
         b.disabled=false; showToast("Joueurs enregistrés");
       }).catch(function(e){ b.disabled=false; askAlert(e&&e.code==="annee"?"Une année de naissance ne correspond pas à la catégorie : vérifiez-les.":"Enregistrement impossible : la liste est peut-être fermée."); });
     });
