@@ -45,6 +45,12 @@ function trnInscrNet(i){
 }
 // Inscriptions des équipes encore ouvertes ? (case cochée ET date limite pas dépassée ; la page publique est un instantané,
 // le contrôle se refait donc à l'affichage, dans les règles Firestore et dans la fonction trnPublic.)
+// Places par catégorie : {cat: n} (n ≥ 1), seulement pour les catégories proposées.
+function trnMaxNet(m,cats){ var o={}; (cats||[]).forEach(function(k){ var n=parseInt((m||{})[k],10); if(n>=1) o[k]=Math.min(200,n); }); return o; }
+// Fin de la saisie des joueurs par les responsables : X jours avant le début du tournoi (0 = pas de date).
+function trnVerrouMs(e,jours){ if(!(jours>0)||!/^\d{4}-\d{2}-\d{2}$/.test((e&&e.date)||"")) return 0; return new Date(e.date+"T00:00:00").getTime()-jours*86400000; }
+// Équipes déjà acceptées par catégorie (page publiée) : la catégorie est-elle complète ?
+function trnCatComplete(p,cat){ var m=((p&&p.maxCat)||{})[cat]; if(!(m>0)) return false; return ((p&&p.equipes)||[]).filter(function(q){ return q.cat===cat; }).length>=m; }
 function trnInscrOuvertes(p){ return !!(p&&p.inscrOuvertes)&&!(p.inscrFinMs&&Date.now()>=p.inscrFinMs); }
 function trnLimiteTxt(l){ return String(l||"").split("-").reverse().join("/"); }
 // Frais d'inscription par équipe fixés par le staff (0 = gratuit).
@@ -408,13 +414,15 @@ function trnOuvrir(eid){
         if(ev1&&ev1.inscr) trnRepartir(eid); else evtConfigurer(eid);
       }));
     }
+    if(typeof trnDoublonsBloc==="function") trnDoublonsBloc(zone,c.equipes);
     trnCatsDe(c.equipes).forEach(function(k){
       var eq=c.equipes.filter(function(q){ return (q.cat||"Sans catégorie")===k; });
-      gmSection(zone,k+" · "+eq.length+" équipe"+(eq.length>1?"s":""));
+      var mx=((c.inscr&&c.inscr.max)||{})[k];
+      gmSection(zone,k+" · "+eq.length+(mx?" / "+mx:"")+" équipe"+(eq.length>1?"s":""));
       var card=gmCard(); card.style.padding="4px 12px";
       eq.forEach(function(q){
         var l=document.createElement("div"); l.style.cssText="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bdr)";
-        l.innerHTML='<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800;color:var(--txt)">'+authEsc(q.nom)+'</div><div style="font-size:11.5px;color:var(--mut)">'+authEsc(q.club||"")+(q.source==="lien"?" · inscrite par le lien":"")+'</div>'+
+        l.innerHTML='<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800;color:var(--txt)">'+authEsc(q.nom)+'</div><div style="font-size:11.5px;color:var(--mut)">'+authEsc(q.club||"")+(q.source==="lien"?" · inscrite par le lien":"")+(q.imageOk===false?' · <b style="color:var(--red)">pas de photos</b>':q.imageOk===true?" · photos OK":"")+'</div>'+
           ((q.contact||q.tel||q.email)?'<div style="font-size:11.5px;color:var(--txt2);margin-top:2px" data-notr>'+authEsc([q.contact,q.tel,q.email].filter(Boolean).join(" · "))+'</div>':'')+
           (q.tel?'<div style="display:flex;gap:6px;margin-top:4px"><a href="'+authEsc(gmUrl("tel:"+String(q.tel).replace(/[^0-9+]/g,"")))+'" style="font-size:11px;font-weight:700;color:var(--dkg)">Appeler</a>'+(q.email?'<a href="'+authEsc(gmUrl("mailto:"+q.email))+'" style="font-size:11px;font-weight:700;color:var(--dkg)">E-mail</a>':'')+'</div>':'')+'</div>';
         var frais=trnFrais(c);
@@ -486,8 +494,26 @@ function trnOuvrir(eid){
     var gT=champ("Comment payer (affiché aux clubs)",infoI); zone.appendChild(gT);
     var limI=document.createElement("input"); limI.type="date"; limI.className="form-input"; limI.value=(c.inscr&&c.inscr.limite)||"";
     var gL=champ("Date limite d'inscription des équipes (vide = pas de limite)",limI); zone.appendChild(gL);
+    // Conditions en plus (toutes désactivées par défaut).
+    var gX=document.createElement("div"); zone.appendChild(gX);
+    var tMax=document.createElement("div"); tMax.className="form-label"; tMax.textContent="Nombre maximum d'équipes par catégorie (vide = pas de limite)"; gX.appendChild(tMax);
+    var gMax=document.createElement("div"); gMax.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:12px"; gX.appendChild(gMax);
+    var maxV=Object.assign({},(c.inscr&&c.inscr.max)||{}), maxIns={};
+    function peindreMax(){
+      gMax.innerHTML=""; maxIns={};
+      String(catsI.value||"").split(",").map(function(x){ return x.trim().slice(0,20); }).filter(Boolean).slice(0,20).forEach(function(k){
+        var i=inp("number",maxV[k]||"",{min:1,max:200}); i.addEventListener("input",function(){ maxV[k]=parseInt(i.value,10)||""; });
+        maxIns[k]=i; var g=champ(k,i); g.setAttribute("data-notr",""); gMax.appendChild(g);
+      });
+    }
+    catsI.addEventListener("change",peindreMax); peindreMax();
+    var cbAn=coche("Demander l'année de naissance de chaque joueur (contrôle de la catégorie : une seule catégorie au-dessus permise, jamais en dessous)",!!(c.inscr&&c.inscr.annees));
+    var cbIm=coche("Demander l'autorisation photos et vidéos (droit à l'image) à l'inscription",!!(c.inscr&&c.inscr.image));
+    gX.appendChild(cbAn.parentNode); gX.appendChild(cbIm.parentNode);
+    var verI=inp("number",(c.inscr&&c.inscr.verrouJours)||"",{min:1,max:30});
+    var gV=champ("Fermer la liste des joueurs X jours avant le tournoi (vide = modifiable jusqu'au premier match)",verI); gX.appendChild(gV);
     var regT=(typeof evtReglementChamp==="function")?evtReglementChamp(zone,c.reglement,"Règlement du tournoi (facultatif)",c.reglementImgs):null;
-    function majI(){ var d=cbI.checked?"block":"none"; gI.style.display=d; gF.style.display=d; gT.style.display=d; gL.style.display=d; } cbI.addEventListener("change",majI); majI();
+    function majI(){ var d=cbI.checked?"block":"none"; gI.style.display=d; gF.style.display=d; gT.style.display=d; gL.style.display=d; gX.style.display=d; } cbI.addEventListener("change",majI); majI();
     var cats=trnCatsDe(c.equipes), confs={};
     if(cats.length) gmSection(zone,"Format par catégorie","Toujours une phase de poules (tous contre tous), puis la suite que vous choisissez.");
     cats.forEach(function(k){
@@ -580,7 +606,7 @@ function trnOuvrir(eid){
       var fraisV=Math.round((parseFloat(String(fraisI.value).replace(",","."))||0)*100)/100;
       if(fraisV<0||fraisV>1000) return askAlert("Les frais d'inscription doivent être entre 0 et 1000 €.");
       var inscrAvant=!!c.inscr.ouvert;
-      var heE=trnHeuresEvent((typeof getEvents==="function"?getEvents():[]).find(function(x){ return x.id===eid; })); trnSauver(eid,{debut:deb.value===heE.debut?"":deb.value,fin:fin.value===heE.fin?"":fin.value,pause:pause,terrains:Math.max(1,Math.min(12,parseInt(ter.value,10)||1)),typesTerrains:types.slice(),battement:Math.max(0,parseInt(bat.value,10)||0),repos:repN==null?true:repN>0,reposMin:repN,synchro:!cbS.checked,points:trnPointsNet({v:pV.value,n:pN.value,d:pD.value,f:pFo.value,dep:selDep.value}),topMarqueurs:cbM.checked,cats:cs,inscr:{ouvert:cbI.checked,cats:catsL,frais:fraisV,info:String(infoI.value||"").trim().slice(0,300),limite:/^\d{4}-\d{2}-\d{2}$/.test(limI.value)?limI.value:""},reglement:regT?String(regT.value||"").trim().slice(0,4000):String(c.reglement||""),reglementImgs:regT?evtReglementImgsNet(regT.imgs()):(c.reglementImgs||[])});
+      var heE=trnHeuresEvent((typeof getEvents==="function"?getEvents():[]).find(function(x){ return x.id===eid; })); trnSauver(eid,{debut:deb.value===heE.debut?"":deb.value,fin:fin.value===heE.fin?"":fin.value,pause:pause,terrains:Math.max(1,Math.min(12,parseInt(ter.value,10)||1)),typesTerrains:types.slice(),battement:Math.max(0,parseInt(bat.value,10)||0),repos:repN==null?true:repN>0,reposMin:repN,synchro:!cbS.checked,points:trnPointsNet({v:pV.value,n:pN.value,d:pD.value,f:pFo.value,dep:selDep.value}),topMarqueurs:cbM.checked,cats:cs,inscr:{ouvert:cbI.checked,cats:catsL,frais:fraisV,info:String(infoI.value||"").trim().slice(0,300),limite:/^\d{4}-\d{2}-\d{2}$/.test(limI.value)?limI.value:"",max:trnMaxNet(maxV,catsL),annees:cbAn.checked,image:cbIm.checked,verrouJours:Math.max(0,Math.min(30,parseInt(verI.value,10)||0))},reglement:regT?String(regT.value||"").trim().slice(0,4000):String(c.reglement||""),reglementImgs:regT?evtReglementImgsNet(regT.imgs()):(c.reglementImgs||[])});
       showToast("Réglages du tournoi enregistrés");
       // Inscriptions ouvertes (ou fermées) : la page publique est mise à jour tout de suite.
       if(cbI.checked||inscrAvant) trnPublier(eid).then(function(){ if(cbI.checked&&!inscrAvant) trnPartager(eid); }).catch(function(err){ askAlert("Page publique non mise à jour ("+((err&&err.code)||"réseau")+")."); });
@@ -788,7 +814,7 @@ function trnPublier(eid){
     nom:club.name||"", logo:club.logo||null, couleur:club.couleur||null, couleur2:club.couleur2||null,
     terrains:c.terrains, typesTerrains:c.typesTerrains, plan:c.plan||null, pause:c.pause, equipes:c.equipes.map(function(q){ return {id:q.id,nom:q.nom,club:q.club||"",cat:q.cat||"",joueurs:(q.joueurs||[]).map(function(j){ return {n:j.n||"",p:j.p||""}; })}; }),
     poules:(e.trn&&e.trn.poules)||{}, formats:(e.trn&&e.trn.formats)||{},
-    jourJ:(typeof hasPremium!=='function'||hasPremium()), points:c.points, topMarqueurs:!!c.topMarqueurs, reglement:(typeof evtReglementTexte==="function")?evtReglementTexte(c.reglement,c.reglementImgs):String(c.reglement||"").slice(0,4000), reglementImgs:(typeof evtReglementImgsNet==="function")?evtReglementImgsNet(c.reglementImgs):[], inscrOuvertes:!!c.inscr.ouvert, inscrLimite:(c.inscr.limite||""), inscrFinMs:(c.inscr.limite?new Date(c.inscr.limite+"T23:59:59").getTime()+1000:0), catsInscr:(c.inscr.cats||[]).slice(0,20), fraisEquipe:trnFrais(c), infoPaiement:String(c.inscr.info||"").slice(0,300), absentes:((e.trn&&e.trn.absentes)||[]).slice(0,60),
+    jourJ:(typeof hasPremium!=='function'||hasPremium()), points:c.points, topMarqueurs:!!c.topMarqueurs, reglement:(typeof evtReglementTexte==="function")?evtReglementTexte(c.reglement,c.reglementImgs):String(c.reglement||"").slice(0,4000), reglementImgs:(typeof evtReglementImgsNet==="function")?evtReglementImgsNet(c.reglementImgs):[], inscrOuvertes:!!c.inscr.ouvert, inscrLimite:(c.inscr.limite||""), inscrFinMs:(c.inscr.limite?new Date(c.inscr.limite+"T23:59:59").getTime()+1000:0), catsInscr:(c.inscr.cats||[]).slice(0,20), maxCat:trnMaxNet(c.inscr.max,c.inscr.cats||[]), annees:!!c.inscr.annees, image:!!c.inscr.image, verrouMs:trnVerrouMs(e,c.inscr.verrouJours), fraisEquipe:trnFrais(c), infoPaiement:String(c.inscr.info||"").slice(0,300), absentes:((e.trn&&e.trn.absentes)||[]).slice(0,60),
     matchs:c.matchs.map(function(m){ var o={id:m.id,cat:m.cat,phase:m.phase,label:m.label,terrain:m.terrain,debut:m.debut,fin:m.fin,a:m.a||null,b:m.b||null}; if(m.poule) o.poule=m.poule; if(m.aRef) o.aRef=m.aRef; if(m.bRef) o.bRef=m.bRef; return o; }),
     majLe:Date.now()
   };

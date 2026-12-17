@@ -2295,6 +2295,37 @@ exports.presenceListe = onRequest({ cors: ["https://generalmanagerapp.fr", "http
    trn_live, et inscription d'une équipe avec les mêmes contrôles que les règles (trn_inscriptions
    + trn_equipes). Envois limités par appareil (IP hachée, presence_essais « trn_ »). */
 const TRN_ALPHA_SRV = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+// Année de naissance d'un joueur pour la catégorie de l'équipe (même échelle que EVT_CAT_NIV, js/14b) :
+// plus jeune d'une catégorie permis, plus âgé jamais. Vrai si ça va (ou si la catégorie n'est pas reconnue).
+const TRN_NIV_SRV = { U7: 1, U9: 2, U11: 3, U13: 4, U15: 5, U17: 6, U18: 6, U21: 7 };
+function trnNivCatSrv(cat) {
+  const c = String(cat || ""), m = c.match(/U\s?(\d{1,2})/i);
+  if (m) return TRN_NIV_SRV["U" + m[1]] != null ? TRN_NIV_SRV["U" + m[1]] : null;
+  if (/micro/i.test(c)) return 0;
+  if (/baby|mini/i.test(c)) return 1;
+  if (/senior/i.test(c)) return 7;
+  return null;
+}
+function trnNivAnneeSrv(a) {
+  const n = new Date(), debut = n.getMonth() >= 8 ? n.getFullYear() : n.getFullYear() - 1, age = debut - a;
+  return age <= 3 ? 0 : age <= 6 ? 1 : age <= 8 ? 2 : age <= 10 ? 3 : age <= 12 ? 4 : age <= 14 ? 5 : age <= 17 ? 6 : 7;
+}
+function trnAnneesOkSrv(joueurs, cat) {
+  const y = new Date().getFullYear(), nc = trnNivCatSrv(cat);
+  return joueurs.filter((j) => j.p).every((j) => {
+    const a = parseInt(j.a || "", 10);
+    if (!(a >= y - 100 && a <= y - 2)) return false;
+    if (nc == null) return true;
+    const na = trnNivAnneeSrv(a);
+    return na <= nc && nc - na <= 1;
+  });
+}
+function trnJoueurSrv(j, str, annee) {
+  const o = { n: str(j && j.n, 3).replace(/[^0-9]/g, ""), p: str(j && j.p, 20) };
+  const a = String((j && j.a) || "").replace(/[^0-9]/g, "").slice(0, 4);
+  if (annee && a) o.a = a;
+  return o;
+}
 function trnJoueursMinSrv(cat, titre) {
   if (/3\s*[x×]\s*3/i.test(String(titre || "") + " " + String(cat || ""))) return 3;
   const m = String(cat || "").match(/U\s?(\d{1,2})/i);
@@ -2405,10 +2436,12 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       if (!p || p.inscrOuvertes !== true || !(p.catsInscr || []).includes(f.cat) || (p.inscrFinMs && Date.now() >= p.inscrFinMs)) { res.status(403).json({ erreur: "ferme" }); return; }
       if (String(p.reglement || "") && d.reglementOk !== true) { res.status(400).json({ erreur: "reglement" }); return; }
       if (String(p.reglement || "")) f.reglementOk = true;
+      if (p.image === true) f.imageOk = d.imageOk === true;
       let joueurs = null, code = "";
       if (Array.isArray(d.joueurs)) {
-        joueurs = d.joueurs.slice(0, /3\s*[x×]\s*3/i.test(String(p.titre || "") + " " + f.cat) ? 4 : 15).map((j) => ({ n: str(j && j.n, 3), p: str(j && j.p, 20) })).filter((j) => j.n || j.p);
+        joueurs = d.joueurs.slice(0, /3\s*[x×]\s*3/i.test(String(p.titre || "") + " " + f.cat) ? 4 : 15).map((j) => trnJoueurSrv(j, str, p.annees === true)).filter((j) => j.n || j.p);
         if (joueurs.filter((j) => j.p).length < trnJoueursMinSrv(f.cat, p.titre)) { res.status(400).json({ erreur: "joueurs" }); return; }
+        if (p.annees === true && !trnAnneesOkSrv(joueurs, f.cat)) { res.status(400).json({ erreur: "annee" }); return; }
         f.joueurs = joueurs;
         code = /^[A-HJ-NP-Z2-9]{6}$/.test(String(d.code || "")) ? String(d.code) : "";
         if (!code) for (let i = 0; i < 6; i++) code += TRN_ALPHA_SRV[crypto.randomInt(0, TRN_ALPHA_SRV.length)];
@@ -2425,6 +2458,12 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       let deja = null;
       memes.forEach((x) => { const y = x.data(); if (!deja && String(y.nom).toLowerCase() === f.nom.toLowerCase() && String(y.tel).replace(/\D/g, "") === f.tel.replace(/\D/g, "")) deja = { id: x.id, code: y.code || "" }; });
       if (deja) { res.json({ ok: true, id: deja.id, code: deja.code, deja: true }); return; }
+      const maxC = Number((p.maxCat || {})[f.cat]) || 0;
+      if (maxC > 0) {
+        let nb = (p.equipes || []).filter((q) => q && q.cat === f.cat).length;
+        memes.forEach((x) => { if (x.data().cat === f.cat) nb++; });
+        if (nb >= maxC) { res.status(409).json({ erreur: "complet" }); return; }
+      }
       const ref = db.collection("trn_inscriptions").doc();
       const batch = db.batch();
       batch.set(ref, f);
@@ -2440,13 +2479,15 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       const ref = db.collection("trn_equipes").doc(code), s = await ref.get();
       if (!s.exists) { res.status(404).json({ erreur: "absent" }); return; }
       const e = s.data();
-      if (action === "equipe") { res.json({ ok: true, equipe: { clubId: e.clubId, eventId: e.eventId, nom: e.nom, cat: e.cat, joueurs: e.joueurs || [], verrou: !!e.verrou } }); return; }
-      if (e.verrou) { res.status(403).json({ erreur: "verrou" }); return; }
+      let pg = {};
+      try { const ps = await db.collection("trn_pages").doc(e.clubId + "__" + e.eventId).get(); if (ps.exists) pg = ps.data(); } catch (x) { /* page facultative */ }
+      const titre = pg.titre || "", annees = pg.annees === true, verrouMs = Number(pg.verrouMs) || 0;
+      if (action === "equipe") { res.json({ ok: true, equipe: { clubId: e.clubId, eventId: e.eventId, nom: e.nom, cat: e.cat, joueurs: e.joueurs || [], verrou: !!e.verrou, titre, annees, verrouMs, pageLue: true } }); return; }
+      if (e.verrou || (verrouMs && Date.now() >= verrouMs)) { res.status(403).json({ erreur: "verrou" }); return; }
       const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
-      const joueurs = (Array.isArray(b.joueurs) ? b.joueurs : []).slice(0, 15).map((j) => ({ n: str(j && j.n, 3), p: str(j && j.p, 20) })).filter((j) => j.n || j.p);
-      let titre = "";
-      try { const ps = await db.collection("trn_pages").doc(e.clubId + "__" + e.eventId).get(); if (ps.exists) titre = ps.data().titre || ""; } catch (x) { /* titre facultatif */ }
+      const joueurs = (Array.isArray(b.joueurs) ? b.joueurs : []).slice(0, 15).map((j) => trnJoueurSrv(j, str, annees)).filter((j) => j.n || j.p);
       if (joueurs.filter((j) => j.p).length < trnJoueursMinSrv(e.cat, titre)) { res.status(400).json({ erreur: "joueurs" }); return; }
+      if (annees && !trnAnneesOkSrv(joueurs, e.cat)) { res.status(400).json({ erreur: "annee" }); return; }
       await ref.update({ joueurs, majLe: Date.now() });
       res.json({ ok: true }); return;
     }

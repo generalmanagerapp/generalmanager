@@ -10,9 +10,60 @@
 // ══════════════════════════════════════════════════════════════
 var TRN_JOUEURS_MAX=15;
 var TRN_EQUIPE_URL="https://generalmanagerapp.fr/?trnequipe=";
+// a = année de naissance (4 chiffres), seulement si le tournoi la demande ; jamais publiée sur trn_pages.
 function trnJoueursNet(l){
-  return (l||[]).map(function(j){ return {n:String((j&&j.n)||"").replace(/[^0-9]/g,"").slice(0,3), p:String((j&&j.p)||"").trim().slice(0,20)}; })
+  return (l||[]).map(function(j){ var o={n:String((j&&j.n)||"").replace(/[^0-9]/g,"").slice(0,3), p:String((j&&j.p)||"").trim().slice(0,20)}, a=String((j&&j.a)||"").replace(/[^0-9]/g,"").slice(0,4); if(a) o.a=a; return o; })
     .filter(function(j){ return j.n||j.p; }).slice(0,TRN_JOUEURS_MAX);
+}
+// Niveau d'une catégorie d'équipe (« U11 F », « Baby », « Seniors M »), même échelle que EVT_CAT_NIV (js/14b) ; null = inconnu.
+function trnCatNiv(cat){
+  var c=String(cat||""), m=c.match(/U\s?(\d{1,2})/i), N=(typeof EVT_CAT_NIV!=="undefined")?EVT_CAT_NIV:{};
+  if(m) return N["U"+m[1]]!=null?N["U"+m[1]]:null;
+  if(/micro/i.test(c)) return 0;
+  if(/baby|mini/i.test(c)) return 1;
+  if(/senior/i.test(c)) return 7;
+  return null;
+}
+// Année de naissance d'un joueur pour la catégorie de son équipe : "" si elle va, sinon le message.
+// Un joueur plus jeune d'une catégorie passe (surclassement) ; plus âgé que la catégorie, non.
+function trnAnneeVerif(j,cat){
+  var a=parseInt((j&&j.a)||"",10), y=new Date().getFullYear(), nom=(j&&j.p)||"un joueur";
+  if(!(a>=y-100&&a<=y-2)) return "Année de naissance de "+nom+" manquante ou impossible.";
+  var nc=trnCatNiv(cat); if(nc==null||typeof categorieFromNaissance!=="function"||typeof EVT_CAT_NIV==="undefined") return "";
+  var ca=categorieFromNaissance(a+"-06-15"), na=EVT_CAT_NIV[ca];
+  if(na==null) return "";
+  if(na>nc) return nom+" ("+a+") est trop âgé pour la catégorie "+cat+" (catégorie "+ca+").";
+  if(nc-na>1) return nom+" ("+a+") est trop jeune pour la catégorie "+cat+" (catégorie "+ca+", une seule catégorie au-dessus permise).";
+  return "";
+}
+function trnAnneesVerif(l,cat){
+  var js=trnJoueursNet(l).filter(function(j){ return j.p; });
+  for(var i=0;i<js.length;i++){ var m=trnAnneeVerif(js[i],cat); if(m) return m; }
+  return "";
+}
+// Même joueur (prénom + année) dans plusieurs équipes du tournoi : [{p, a, equipes:[noms]}].
+function trnJoueursEnDouble(equipes){
+  var vu={}, out=[];
+  (equipes||[]).forEach(function(q){
+    var deja={};
+    trnJoueursNet(q.joueurs).forEach(function(j){
+      if(!j.p||!j.a) return;
+      var k=String(j.p).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z]/g,"")+"|"+j.a;
+      if(deja[k]) return; deja[k]=1;
+      (vu[k]=vu[k]||{p:j.p,a:j.a,equipes:[]}).equipes.push(q.nom||"?");
+    });
+  });
+  Object.keys(vu).forEach(function(k){ if(vu[k].equipes.length>1) out.push(vu[k]); });
+  return out;
+}
+// Avertissement à poser dans l'écran du staff (rien si aucun doublon).
+function trnDoublonsBloc(host,equipes){
+  var d=trnJoueursEnDouble(equipes); if(!d.length) return;
+  var b=document.createElement("div"); b.style.cssText="background:rgba(192,57,43,.08);border:1px solid rgba(192,57,43,.3);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;color:var(--txt);line-height:1.5";
+  var t=document.createElement("div"); t.style.cssText="font-weight:900;color:var(--red);margin-bottom:4px"; t.textContent="Joueur dans plusieurs équipes ?";
+  b.appendChild(t);
+  d.slice(0,12).forEach(function(x){ var l=document.createElement("div"); l.setAttribute("data-notr",""); l.textContent=x.p+" ("+x.a+") : "+x.equipes.join(", "); b.appendChild(l); });
+  host.appendChild(b);
 }
 // Nombre minimum de joueurs demandé aux équipes inscrites par le lien (et sur « Mon équipe ») :
 // 3x3 → 3 ; de U7 à U11 (et baby) → 4 ; au-dessus → 5. Le staff n'est pas bloqué.
@@ -32,7 +83,7 @@ function trnJoueursClub(team){
   return trnJoueursTri(trnJoueursNet(ps.map(function(p){ return {n:p.maillot||"", p:p.prenom||String(p.nom||"").split(" ")[0]}; })));
 }
 // Éditeur : une ligne par joueur (numéro + prénom). Renvoie {lire()}.
-function trnEditeurJoueurs(host,joueurs,maxFn){
+function trnEditeurJoueurs(host,joueurs,maxFn,annees){
   var l=trnJoueursNet(joueurs); if(!l.length) l=[{n:"",p:""}];
   var box=document.createElement("div"); host.appendChild(box);
   function peindre(){
@@ -43,10 +94,13 @@ function trnEditeurJoueurs(host,joueurs,maxFn){
       n.addEventListener("input",function(){ n.value=n.value.replace(/[^0-9]/g,""); j.n=n.value; });
       var p=document.createElement("input"); p.className="form-input"; p.maxLength=20; p.value=j.p; p.placeholder="Prénom"; p.setAttribute("aria-label","Prénom"); p.style.flex="1";
       p.addEventListener("input",function(){ j.p=p.value; });
+      var an=null;
+      if(annees){ an=document.createElement("input"); an.className="form-input"; an.inputMode="numeric"; an.maxLength=4; an.value=j.a||""; an.placeholder="Année"; an.setAttribute("aria-label","Année de naissance"); an.style.cssText="width:78px;flex:0 0 78px;text-align:center";
+        an.addEventListener("input",function(){ an.value=an.value.replace(/[^0-9]/g,""); j.a=an.value; }); }
       var x=document.createElement("button"); x.type="button"; x.textContent="✕"; x.setAttribute("aria-label","Retirer ce joueur");
       x.style.cssText="border:none;background:none;color:var(--red);font-size:15px;cursor:pointer;padding:6px";
       x.addEventListener("click",function(){ l.splice(i,1); if(!l.length) l.push({n:"",p:""}); peindre(); });
-      r.appendChild(n); r.appendChild(p); r.appendChild(x); box.appendChild(r);
+      r.appendChild(n); r.appendChild(p); if(an) r.appendChild(an); r.appendChild(x); box.appendChild(r);
     });
     var plafond=maxFn?maxFn():TRN_JOUEURS_MAX;
     if(l.length>plafond&&l.filter(function(j){ return j.n||j.p; }).length>plafond) l.length=plafond;
@@ -70,7 +124,7 @@ function trnEquipeJoueurs(eid,qid,apres){
   var t=document.createElement("div"); t.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin-bottom:10px";
   t.textContent="Numéro et prénom : ils s'affichent à la table de marque (points et fautes de chaque joueur) et sur la page du tournoi. Jamais le nom de famille.";
   s.body.appendChild(t);
-  var ed=trnEditeurJoueurs(s.body,q.joueurs);
+  var ed=trnEditeurJoueurs(s.body,q.joueurs,null,!!(trnCfg(e).inscr||{}).annees);
   var row=gmRow(s.body);
   row.appendChild(gmBtn("Enregistrer","primary",function(){
     var d=ed.doublons(); if(d.length) return askAlert("Numéro en double : "+d.join(", ")+".");
@@ -181,32 +235,40 @@ function showTrnEquipe(code){
       });
     })();
   }
+  // Réglages de la page du tournoi (année demandée, verrouillage X jours avant) lus avant de dessiner.
   function page(k,d){
+    if(d.pageLue||window.__trnSecours||!d.clubId||!d.eventId) return dessiner(k,d);
+    trnAvecDelai(window.fbGetDoc(window.fbDoc(window.fbDb,"trn_pages",d.clubId+"__"+d.eventId)),5000).then(function(sp){
+      var pg=sp.exists()?sp.data():{}; dessiner(k,Object.assign({},d,{titre:pg.titre||"",annees:!!pg.annees,verrouMs:Number(pg.verrouMs)||0,pageLue:true}));
+    }).catch(function(){ dessiner(k,d); });
+  }
+  function dessiner(k,d){
+    if(!d.verrou&&d.verrouMs&&Date.now()>=d.verrouMs) d=Object.assign({},d,{verrou:true,verrouAvant:true});
     el.innerHTML='<div style="max-width:520px;margin:0 auto;padding:24px 16px 40px"><div style="font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mut)">'+authEsc(d.cat||"")+'</div>'+
       '<div style="font-size:24px;font-weight:900;color:var(--txt);margin:2px 0 6px">'+authEsc(d.nom||"Mon équipe")+'</div>'+
-      '<div style="font-size:13px;color:var(--txt2);line-height:1.45;margin-bottom:14px">'+(d.verrou?"Le tournoi a commencé : la liste ne peut plus être modifiée. Voyez la table de marque en cas d'erreur.":"Numéro et prénom de chaque joueur (le nom de famille n'est jamais demandé). Modifiable jusqu'au premier match.")+'</div><div id="te-liste"></div></div>';
+      '<div style="font-size:13px;color:var(--txt2);line-height:1.45;margin-bottom:14px">'+(d.verrouAvant?"La liste des joueurs est fermée avant le tournoi. Contactez l'organisateur en cas d'erreur.":d.verrou?"Le tournoi a commencé : la liste ne peut plus être modifiée. Voyez la table de marque en cas d'erreur.":"Numéro et prénom de chaque joueur (le nom de famille n'est jamais demandé). Modifiable jusqu'au premier match.")+'</div><div id="te-liste"></div></div>';
     var host=document.getElementById("te-liste");
     if(d.verrou){
       host.innerHTML=trnJoueursTri(trnJoueursNet(d.joueurs)).map(function(j){ return '<div style="display:flex;gap:10px;padding:9px 12px;margin-bottom:6px;border-radius:10px;background:var(--card);border:1px solid var(--bdr);font-size:15px;color:var(--txt)"><b style="width:36px">'+authEsc(j.n||"–")+'</b>'+authEsc(j.p)+'</div>'; }).join("")||'<div style="color:var(--mut)">Aucun joueur.</div>';
       return;
     }
-    var ed=trnEditeurJoueurs(host,d.joueurs,function(){ return trnJoueursMax(d.cat,""); }), min=trnJoueursMin(d.cat,"");
+    var ed=trnEditeurJoueurs(host,d.joueurs,function(){ return trnJoueursMax(d.cat,d.titre||""); },d.annees), min=trnJoueursMin(d.cat,d.titre||"");
     var mi=document.createElement("div"); mi.style.cssText="font-size:12px;font-weight:700;color:var(--mut);margin-top:6px";
     function majMin(){ mi.textContent="Au moins "+min+" joueurs avec leur prénom."; }
     majMin(); host.appendChild(mi);
-    if(d.clubId&&d.eventId&&!window.__trnSecours) window.fbGetDoc(window.fbDoc(window.fbDb,"trn_pages",d.clubId+"__"+d.eventId)).then(function(sp){ if(sp.exists()){ min=trnJoueursMin(d.cat,sp.data().titre); majMin(); } }).catch(function(){});
     var b=document.createElement("button"); b.type="button"; b.textContent="Enregistrer mes joueurs";
     b.style.cssText="width:100%;margin-top:14px;padding:15px;border-radius:14px;border:none;background:var(--dkg);color:#fff;font-size:16px;font-weight:900;cursor:pointer";
     host.appendChild(b);
     b.addEventListener("click",function(){
       var dd=ed.doublons(); if(dd.length) return askAlert("Numéro en double : "+dd.join(", ")+".");
       if(trnJoueursCompte(ed.lire())<min) return askAlert("Il faut au moins "+min+" joueurs avec leur prénom.");
+      if(d.annees){ var ma=trnAnneesVerif(ed.lire(),d.cat); if(ma) return askAlert(ma); }
       b.disabled=true;
       var liste=ed.lire();
       function parSecours(){ return trnSecours({action:"equipe_maj",code:k,joueurs:liste}); }
       (window.__trnSecours?parSecours():trnAvecDelai(window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_equipes",k),{joueurs:liste,majLe:Date.now()}),9000).catch(parSecours)).then(function(){
         b.disabled=false; showToast("Joueurs enregistrés");
-      }).catch(function(){ b.disabled=false; askAlert("Enregistrement impossible : le tournoi a peut-être commencé."); });
+      }).catch(function(e){ b.disabled=false; askAlert(e&&e.code==="annee"?"Une année de naissance ne correspond pas à la catégorie : vérifiez-les.":"Enregistrement impossible : la liste est peut-être fermée."); });
     });
   }
   var k=trnCodeNet(code||"");

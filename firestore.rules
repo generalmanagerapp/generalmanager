@@ -726,11 +726,15 @@ service cloud.firestore {
             && equipeJoueursOk(request.resource.data)
             && request.resource.data.nom is string && request.resource.data.nom.size() <= 40
             && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('inscrOuvertes', false) == true
-            && trnDansLesDelais(get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data)));
+            && trnDansLesDelais(get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data)
+            && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('maxCat', {}).get(request.resource.data.cat, 0) == 0));
       allow update: if (staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId)
         || (resource.data.get('verrou', false) == false
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joueurs','majLe'])
-            && equipeJoueursOk(request.resource.data));
+            && equipeJoueursOk(request.resource.data)
+            // Liste fermée X jours avant le tournoi (verrouMs publié sur la page, 0 = pas de date).
+            && (get(/databases/$(database)/documents/trn_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('verrouMs', 0) == 0
+                || request.time.toMillis() < get(/databases/$(database)/documents/trn_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('verrouMs', 0)));
       allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }
 
@@ -738,7 +742,10 @@ service cloud.firestore {
     // Possible seulement si le club a ouvert les inscriptions sur la page publique.
     // Le contact du responsable n'est lisible que par le staff du club.
     match /trn_inscriptions/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['clubId','eventId','nom','club','cat','contact','tel','email','at','joueurs','code','reglementOk'])
+      allow create: if request.resource.data.keys().hasOnly(['clubId','eventId','nom','club','cat','contact','tel','email','at','joueurs','code','reglementOk','imageOk'])
+        && request.resource.data.get('imageOk', false) is bool
+        // Places limitées dans la catégorie : seule la fonction trnPublic (qui compte les demandes) inscrit.
+        && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('maxCat', {}).get(request.resource.data.cat, 0) == 0
         && (!('joueurs' in request.resource.data) || (request.resource.data.joueurs is list && request.resource.data.joueurs.size() <= (request.resource.data.cat.matches('.*3 ?[xX×] ?3.*') ? 4 : 15)))
         && (get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('reglement', '') == '' || request.resource.data.get('reglementOk', false) == true)
         && request.resource.data.get('reglementOk', true) == true

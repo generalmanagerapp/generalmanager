@@ -1386,6 +1386,17 @@ describe("Tournoi : joueurs des équipes (code « Mon équipe ») et stats", () 
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ inscrOuvertes: false }));
     await assertFails(setDoc(doc(db, "trn_equipes/K7P2XR"), eqDoc()));
   });
+  it("liste fermée X jours avant le tournoi (verrouMs) ; places limitées : pas de création directe", async () => {
+    const db = await as(null);
+    await assertSucceeds(setDoc(doc(db, "trn_equipes/K7P2XR"), eqDoc()));
+    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ verrouMs: Date.now() + 86400000 }));
+    await assertSucceeds(updateDoc(doc(db, "trn_equipes/K7P2XR"), { joueurs: [{ n: "7", p: "Lina", a: "2014" }], majLe: 2 }));
+    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ verrouMs: Date.now() - 1000 }));
+    await assertFails(updateDoc(doc(db, "trn_equipes/K7P2XR"), { joueurs: [], majLe: 3 }));
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "trn_equipes/K7P2XR"), { joueurs: [], majLe: 3 }));
+    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ maxCat: { "U13 M": 4 } }));
+    await assertFails(setDoc(doc(db, "trn_equipes/M7P2XR"), eqDoc()));
+  });
   it("inscription avec joueurs et code acceptée ; direct avec stats par joueur (staff)", async () => {
     const db = await as(null);
     await assertSucceeds(setDoc(doc(db, "trn_inscriptions/i9"), { clubId: "A", eventId: "t1", nom: "BC Firminy", club: "BC Firminy", cat: "U13 M", contact: "Marc D.", tel: "0612345678", email: "marc@club.fr", at: 1, joueurs: [{ n: "7", p: "Lina" }], code: "K7P2XR" }));
@@ -1410,6 +1421,13 @@ describe("Tournoi : inscription d'une équipe par le lien", () => {
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page());
     await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i3"), ins({ cat: "Seniors" })));
     await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i4"), ins({ valide: true })));
+    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ image: true }));
+    await assertSucceeds(setDoc(doc(await as(null), "trn_inscriptions/i5"), ins({ imageOk: false })));
+    await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i6"), ins({ imageOk: "oui" })));
+    // Places limitées dans la catégorie : seule la fonction trnPublic inscrit (elle compte les demandes).
+    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ maxCat: { "U13 M": 6 } }));
+    await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i7"), ins()));
+    await assertSucceeds(setDoc(doc(await as(null), "trn_inscriptions/i8"), ins({ cat: "U11" })));
   });
   it("responsable : nom, téléphone et e-mail obligatoires", async () => {
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page());

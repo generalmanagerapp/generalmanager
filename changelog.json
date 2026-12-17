@@ -1,5 +1,30 @@
 [
  {
+  "v": "1797519861",
+  "semver": "1.79.0",
+  "titre": "Tournoi : nouvelles conditions d'inscription des équipes",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Nombre maximum d'équipes par catégorie : quand c'est plein, la catégorie est marquée « complet » sur le formulaire (les demandes en attente comptent)."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Année de naissance de chaque joueur (en option) : un joueur plus âgé que la catégorie, ou plus jeune de deux catégories, est refusé. Un même joueur (prénom + année) dans deux équipes est signalé."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Liste des joueurs fermée X jours avant le tournoi (en option), et case d'autorisation photos et vidéos : la réponse s'affiche sur chaque équipe."
+   }
+  ]
+ },
+ {
   "v": "1797514395",
   "semver": "1.78.0",
   "titre": "Dates de naissance contrôlées à l'inscription",
