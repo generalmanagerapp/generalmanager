@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797551787",
+  "semver": "1.82.0",
+  "titre": "Matchs : seulement dans Compétition",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Les matchs n'apparaissent plus dans le Planning. Tout se fait depuis le pôle Compétition : sur la fiche d'un match, Score, Convocation, Affiche, Plaquette, Stats, Modifier et Annuler."
+   }
+  ]
+ },
+ {
   "v": "1797535172",
   "semver": "1.81.1",
   "titre": "Tournoi : liste des équipes lisible sur téléphone",

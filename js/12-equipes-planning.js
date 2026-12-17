@@ -671,7 +671,8 @@ function planTypeChoisir(t){
 
 function buildPlanning(){
   if(typeof planAppliquerVueDefaut==="function") planAppliquerVueDefaut();
-  var events=getVisibleEvents();
+  // Les matchs vivent dans le pôle Compétition (fiche « Jour de match » : score, affiche, convocation…), plus dans le Planning (décision d'Ahmed, 18/12/2026).
+  var events=getVisibleEvents().filter(function(e){ return e.type!=="match"; });
   if(typeof planMasquerPasses==="function") events=planMasquerPasses(events);
   var el=document.getElementById("planningList");if(!el)return;
   if(!events.length){el.innerHTML=gmVide({icone:"agenda",titre:"Aucun événement",texte:"Matchs, entraînements, tournois et soirées du club : les familles et les coachs les voient dans leur appli.",bouton:{label:"+ Créer un événement",action:"showAddEvent()"}});return;}

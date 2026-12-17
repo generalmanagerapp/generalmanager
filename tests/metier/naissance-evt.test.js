@@ -4,8 +4,10 @@ import assert from "node:assert/strict";
 import { charger } from "./contexte.js";
 
 const c = charger(["js/11-admin.js", "js/14b-billetterie.js"]);
-const iso = (jours) => new Date(Date.now() + jours * 86400000).toISOString().slice(0, 10);
-const anneesAvant = (n) => { const d = new Date(); d.setFullYear(d.getFullYear() - n); return d.toISOString().slice(0, 10); };
+// Dates en heure locale (comme evtNaissanceVerif) : en UTC, le test se décalait d'un jour autour de minuit.
+const loc = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const iso = (jours) => { const d = new Date(); d.setDate(d.getDate() + jours); return loc(d); };
+const anneesAvant = (n) => { const d = new Date(); d.setFullYear(d.getFullYear() - n); return loc(d); };
 
 describe("Date de naissance d'un inscrit (evtNaissanceVerif)", () => {
   it("date vide ou mal formée : demandée", () => {

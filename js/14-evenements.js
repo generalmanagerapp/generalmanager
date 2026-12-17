@@ -1326,7 +1326,12 @@ function buildMatchday(eventId){
       '<div style="display:flex;gap:10px;margin-bottom:18px">'+mapsBtn+weatherBtn+'</div>'+
       (((typeof isStaffUser!=="function")||isStaffUser())?'<div id="md-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 18px">'+
         '<button type="button" onclick="openPresences(\''+gmJs(ev.id)+'\')" style="padding:8px 14px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:color-mix(in srgb, var(--ltg) 14%, transparent);color:var(--ltg)">✓ Présences</button>'+
+        '<button type="button" onclick="editScore(\''+gmJs(ev.id)+'\')" style="padding:8px 14px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:rgba(192,57,43,.12);color:#C0392B">Score</button>'+
+        '<button type="button" onclick="showConvocation(\''+gmJs(ev.id)+'\')" style="padding:8px 14px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:rgba(26,46,90,.12);color:#1A2E5A">Convocation</button>'+
+        (ev.cancelled?'':'<button type="button" onclick="afficheMatch(\''+gmJs(ev.id)+'\')" style="padding:8px 14px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:rgba(142,68,173,.12);color:#8E44AD">Affiche</button>')+
+        (typeof compoBoutonCarte==="function"?compoBoutonCarte(ev):'')+(typeof plqBoutonCarte==="function"?plqBoutonCarte(ev):'')+(typeof statsBoutonCarte==="function"?statsBoutonCarte(ev):'')+
         '<button type="button" onclick="editEventDateTime(\''+gmJs(ev.id)+'\')" style="padding:8px 14px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:var(--bdr);color:var(--mut)">Modifier</button>'+
+        (ev.cancelled?'':'<button type="button" onclick="cancelEvent(\''+gmJs(ev.id)+'\')" style="padding:8px 14px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:rgba(192,57,43,.12);color:#C0392B">Annuler le match</button>')+
         '<button type="button" onclick="deleteEvent(\''+gmJs(ev.id)+'\')" style="padding:8px 14px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:rgba(192,57,43,.1);color:var(--red)">Supprimer</button>'+
       '</div>':'')+
       '<div id="md-counts" style="display:flex;gap:10px;margin-bottom:14px"></div>'+
