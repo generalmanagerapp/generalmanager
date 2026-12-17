@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797529143",
+  "semver": "1.79.4",
+  "titre": "Assemblée générale : masquer l'heure des signatures",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Réglages de l'AG : case « Masquer l'heure des signatures » (liste et PDF), propre à chaque événement. L'heure réelle reste enregistrée par le serveur."
+   }
+  ]
+ },
+ {
   "v": "1797522291",
   "semver": "1.79.3",
   "titre": "Sécurité : la fiche d'adhésion en ligne est contrôlée par le serveur",

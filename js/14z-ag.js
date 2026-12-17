@@ -20,7 +20,7 @@ function agLien(eid,tablette){ return "https://generalmanagerapp.fr/?ag="+encode
 function agCfg(e){
   var a=(e&&e.ag)||{};
   var nature=a.nature==="extraordinaire"?"extraordinaire":"ordinaire";
-  return {nature:nature, majorite:AG_MAJ[a.majorite]?a.majorite:(nature==="extraordinaire"?"2/3":"simple"), quorumOn:a.quorumOn===true, membres:Math.max(0,parseInt(a.membres,10)||0),
+  return {nature:nature, majorite:AG_MAJ[a.majorite]?a.majorite:(nature==="extraordinaire"?"2/3":"simple"), quorumOn:a.quorumOn===true, heureMasquee:a.heureMasquee===true, membres:Math.max(0,parseInt(a.membres,10)||0),
     quorum:Math.max(0,Math.min(100,a.quorum!=null?parseInt(a.quorum,10)||0:25)), maxPouvoirs:Math.max(0,Math.min(10,a.maxPouvoirs!=null?parseInt(a.maxPouvoirs,10)||0:2)),
     resolutions:(a.resolutions||[]).filter(function(r){ return r&&r.id&&r.texte; }).slice(0,30)};
 }
@@ -122,10 +122,10 @@ function agOuvrir(eid){
     if(!presences.length) l.innerHTML='<div style="font-size:12.5px;color:var(--mut);padding:10px 2px">Personne n\'a encore signé.</div>';
     presences.slice().reverse().forEach(function(p){
       var d=document.createElement("div"); d.style.cssText="display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--bdr)";
-      var h=p.at&&p.at.seconds?new Date(p.at.seconds*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
+      var h=(!cfg().heureMasquee&&p.at&&p.at.seconds)?new Date(p.at.seconds*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
       d.innerHTML='<img src="'+authEsc(p.signature||"")+'" alt="" style="width:70px;height:28px;object-fit:contain;background:#fff;border:1px solid var(--bdr);border-radius:6px">'+
         '<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:800;color:var(--txt)" data-notr>'+authEsc(p.nom||"")+'</div>'+
-        '<div style="font-size:11.5px;color:var(--mut)">'+authEsc(h)+((p.pouvoirs||[]).length?' · pouvoirs : <span data-notr>'+authEsc(p.pouvoirs.join(", "))+'</span>':'')+'</div></div>';
+        '<div style="font-size:11.5px;color:var(--mut)">'+authEsc(h)+((p.pouvoirs||[]).length?(h?' · ':'')+'pouvoirs : <span data-notr>'+authEsc(p.pouvoirs.join(", "))+'</span>':'')+'</div></div>';
       var del=gmBtn("✕","ghost",function(){ askConfirm("Retirer la signature de « "+p.nom+" » ?",{danger:true,confirmText:"Retirer"}).then(function(ok){ if(ok) window.fbDeleteDoc(window.fbDoc(window.fbDb,"ag_presences",p._id)).catch(function(){ askAlert("Suppression impossible."); }); }); });
       del.style.flex="0 0 auto"; d.appendChild(del); l.appendChild(d);
     });
@@ -174,6 +174,9 @@ function agOuvrir(eid){
     var gQ=document.createElement("div"); gQ.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"; zone.appendChild(gQ);
     gQ.appendChild(champ("Membres convoqués",iM)); gQ.appendChild(champ("Quorum (%)",iQ));
     function voirQ(){ gQ.style.display=qCase.checked?"grid":"none"; } qCase.addEventListener("change",voirQ); voirQ();
+    var hLab=document.createElement("label"); hLab.style.cssText="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--txt);margin:10px 0 2px;cursor:pointer";
+    var hCase=document.createElement("input"); hCase.type="checkbox"; hCase.checked=c.heureMasquee;
+    hLab.appendChild(hCase); hLab.appendChild(document.createTextNode("Masquer l'heure des signatures (liste et PDF)")); zone.appendChild(hLab);
     var tR=document.createElement("div"); tR.style.cssText="font-size:13px;font-weight:900;color:var(--txt);margin:12px 0 6px"; tR.textContent="Résolutions soumises au vote"; zone.appendChild(tR);
     var lst=document.createElement("div"); zone.appendChild(lst);
     var res=c.resolutions.map(function(r){ return Object.assign({},r); });
@@ -193,7 +196,7 @@ function agOuvrir(eid){
     var rs=gmRow(zone);
     rs.appendChild(gmBtn("Enregistrer","primary",function(){
       var propres=res.map(function(r){ return Object.assign({},r,{texte:String(r.texte||"").trim().slice(0,400)}); }).filter(function(r){ return r.texte; });
-      agSauver(eid,{nature:selN.value,majorite:selM.value,quorumOn:qCase.checked,membres:Math.max(0,parseInt(iM.value,10)||0),quorum:Math.max(0,Math.min(100,parseInt(iQ.value,10)||0)),maxPouvoirs:Math.max(0,Math.min(10,parseInt(iP.value,10)||0)),resolutions:propres});
+      agSauver(eid,{nature:selN.value,majorite:selM.value,quorumOn:qCase.checked,heureMasquee:hCase.checked,membres:Math.max(0,parseInt(iM.value,10)||0),quorum:Math.max(0,Math.min(100,parseInt(iQ.value,10)||0)),maxPouvoirs:Math.max(0,Math.min(10,parseInt(iP.value,10)||0)),resolutions:propres});
       agPublier(eid).catch(function(){});
       showToast("Réglages de l'AG enregistrés"); onglet="emarg"; rendre();
     }));
@@ -239,10 +242,10 @@ function agPdf(eid,presences,votes){
   ligne(); y+=6;
   presences.forEach(function(p,i){
     if(y>262){ doc.addPage(); y=20; }
-    var h=p.at&&p.at.seconds?new Date(p.at.seconds*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
+    var h=(!c.heureMasquee&&p.at&&p.at.seconds)?new Date(p.at.seconds*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"";
     doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.setTextColor(20,20,20); doc.text((i+1)+". "+String(p.nom||""),14,y);
-    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(100,100,100); doc.text("Signé à "+h,14,y+5);
-    if((p.pouvoirs||[]).length) doc.text(doc.splitTextToSize("Pouvoirs : "+p.pouvoirs.join(", "),100)[0],14,y+10);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(100,100,100); if(h) doc.text("Signé à "+h,14,y+5);
+    if((p.pouvoirs||[]).length) doc.text(doc.splitTextToSize("Pouvoirs : "+p.pouvoirs.join(", "),100)[0],14,y+(h?10:5));
     if(p.signature){ try{ doc.addImage(p.signature,"PNG",140,y-5,54,18,"sig"+i,"FAST"); }catch(err){} }
     y+=16; ligne(); y+=6;
   });
