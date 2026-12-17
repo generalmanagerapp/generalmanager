@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797535172",
+  "semver": "1.81.1",
+  "titre": "Tournoi : liste des équipes lisible sur téléphone",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Équipes du tournoi : le nom, le club et les coordonnées prennent toute la largeur, les boutons passent en dessous."
+   }
+  ]
+ },
+ {
   "v": "1797533963",
   "semver": "1.81.0",
   "titre": "Ma couleur",
