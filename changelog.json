@@ -1,5 +1,21 @@
 [
  {
+  "v": "1797506478",
+  "semver": "1.75.0",
+  "titre": "Accueil : cartes déplaçables",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Sur l'accueil, appuie longuement sur une carte (Compétition, Événements…) ou sur un bouton (Annuaire, Galerie, Calendrier), puis glisse-la pour changer l'ordre. L'ordre est gardé sur ton appareil."
+   }
+  ]
+ },
+ {
   "v": "1797506277",
   "semver": "1.74.0",
   "titre": "Programme et règlement dans un seul champ",

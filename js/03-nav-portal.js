@@ -456,6 +456,7 @@ function canalIconeHtml(icon,px){
 
 function makeCard(p,onclick){
  var d=document.createElement("div");
+ if(p.ready&&p.id!=null) d.setAttribute("data-ordre",String(p.id));
  d.className="card"+(p.ready?"":" locked");
  d.style.borderLeftColor=p.color||"var(--dkg)";
  if(p.ready&&onclick)d.onclick=onclick;
@@ -479,13 +480,22 @@ function bandeauLimiteAccueil(){
   var h=document.getElementById("desk-home");
   if(h&&h.parentNode===scr) scr.insertBefore(b,h.nextSibling); else scr.insertBefore(b,scr.firstChild);
 }
+// Boutons Annuaire / Galerie / Calendrier de l'accueil : remis dans l'ordre gardé.
+function gmOrdreLiens(){
+  var c=document.getElementById("portalLiens"); if(!c) return;
+  var o=gmOrdreLire().liens;
+  if(o&&o.length){ o.slice().reverse().forEach(function(k){ var b=c.querySelector('[data-ordre="'+k+'"]'); if(b) c.insertBefore(b,c.firstChild); }); }
+  if(typeof gmOrdreActiver==="function") gmOrdreActiver(c,"liens");
+}
 function buildPortal(){
   try{ bandeauLimiteAccueil(); }catch(e){}
   if(typeof benBandeau==="function") benBandeau("dashboard-dirigeant","0 12px 14px");
   if(typeof actBandeau==="function") actBandeau("dashboard-dirigeant");
   if(typeof respBandeaux==="function") respBandeaux();
   var el=document.getElementById("poleCards");if(!el)return;el.innerHTML="";
-  activePoles().forEach(function(p){el.appendChild(makeCard(p,function(){openPole(p.id);}));});
+  gmOrdreTrier("poles",activePoles(),function(p){ return String(p.id); }).forEach(function(p){el.appendChild(makeCard(p,function(){openPole(p.id);}));});
+  if(typeof gmOrdreActiver==="function") gmOrdreActiver(el,"poles");
+  gmOrdreLiens();
   // Pôles Premium : visibles mais verrouillés, tout en bas (donner envie de passer Premium)
   if(typeof polesVerrouilles==="function" && ((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")>=0){
     polesVerrouilles().forEach(function(p){
