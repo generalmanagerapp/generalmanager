@@ -1026,6 +1026,14 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(setDoc(doc(db, "clubs/A/evt_inscrits/STG-11115-AB7K"), insc()));
     await assertFails(updateDoc(doc(db, "evt_pages/A__e1"), { nb: 1, dernier: "STG-99999-AB7K" }));
   });
+  it("date de naissance : future ou d'aujourd'hui refusée, impossible refusée, passée acceptée", async () => {
+    const db = await as(null);
+    const iso = (j) => new Date(Date.now() + j * 86400000).toISOString().slice(0, 10);
+    await assertFails(inscrire(db, "STG-31111-AB7K", insc({ naissance: iso(30) }), 1));
+    await assertFails(inscrire(db, "STG-31112-AB7K", insc({ naissance: iso(0) }), 1));
+    await assertFails(inscrire(db, "STG-31113-AB7K", insc({ naissance: "2016-02-31" }), 1));
+    await assertSucceeds(inscrire(db, "STG-31114-AB7K", insc({ naissance: iso(-4000) }), 1));
+  });
   it("règlement : sans compte, l'inscription doit l'accepter quand l'événement en a un", async () => {
     await setDoc(doc(await as("dirA"), "evt_pages/A__e1"), page({ reglement: "Règlement du camp" }));
     const db = await as(null);

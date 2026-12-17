@@ -1509,7 +1509,9 @@ service cloud.firestore {
           // Soirée : pas de date de naissance (une réservation de famille).
           && (get(evtPage(request.resource.data.eventId)).data.get('resa', false) == true
               ? !('naissance' in request.resource.data)
-              : (request.resource.data.naissance is string && request.resource.data.naissance.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+              : (request.resource.data.naissance is string && request.resource.data.naissance.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+                 // Pas de date de naissance dans le futur (ni aujourd'hui) : date factice refusée aussi côté serveur.
+                 && timestamp.value(request.resource.data.naissance + 'T23:59:59Z') < request.time))
           && request.resource.data.tel is string && request.resource.data.tel.matches('^[+]?[0-9]{9,15}$')
           && request.resource.data.get('clubOrigine', '') is string && request.resource.data.get('clubOrigine', '').size() <= 60
           && request.resource.data.get('cat', '') is string && request.resource.data.get('cat', '').size() <= 12

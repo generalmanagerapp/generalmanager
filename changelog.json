@@ -1,5 +1,24 @@
 [
  {
+  "v": "1797514395",
+  "semver": "1.78.0",
+  "titre": "Dates de naissance contrôlées à l'inscription",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Stage, tournoi et autres événements : une date de naissance d'aujourd'hui, du futur, ou qui donne moins de 2 ans est refusée à l'inscription. Une catégorie qui ne colle pas avec la date (plus d'une catégorie d'écart) est signalée à la famille avant l'envoi."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Dans la liste des inscrits, les fiches avec une date impossible ou une catégorie incohérente ont une pastille « Date à vérifier » : tu peux redemander la date aux parents par SMS."
+   }
+  ]
+ },
+ {
   "v": "1797508471",
   "semver": "1.77.0",
   "titre": "Coordonnées des responsables obligatoires",

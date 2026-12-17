@@ -126,6 +126,26 @@ function evtOuvertes(e){
 }
 // Catégorie d'un inscrit : saisie (extérieurs) ou connue par sa fiche joueur (licenciés du club).
 var EVT_CATS=["Micro","Baby basket","U7","U9","U11","U13","U15","U18","U21","Senior"];
+// Contrôle de la date de naissance d'un inscrit (lien public, appli, dossier à compléter) : "" si elle tient la route,
+// sinon le message à montrer. Date d'aujourd'hui ou du futur, moins de 2 ans, plus de 100 ans = refusée.
+// Avec une catégorie : une catégorie d'écart est tolérée (surclassement), au-delà on demande de corriger.
+var EVT_CAT_NIV={"Micro":0,"Baby basket":1,"U7":1,"U9":2,"U11":3,"U13":4,"U15":5,"U17":6,"U18":6,"U21":7,"Senior":7};
+function evtNaissanceVerif(naiss,cat){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(naiss||"")) return "Indiquez la date de naissance.";
+  var d=new Date(naiss+"T12:00:00"), n=new Date();
+  if(isNaN(d)||d.getDate()!==parseInt(naiss.slice(8,10),10)||d.getMonth()+1!==parseInt(naiss.slice(5,7),10)) return "Cette date de naissance n'existe pas : vérifiez-la.";
+  if(naiss>=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")) return "La date de naissance est aujourd'hui ou dans le futur : vérifiez-la.";
+  var a=n.getFullYear()-d.getFullYear();
+  if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate())) a--;
+  if(a<2) return "Cette date de naissance donne moins de 2 ans : vérifiez-la.";
+  if(a>100) return "Cette date de naissance donne plus de 100 ans : vérifiez-la.";
+  if(cat&&typeof categorieFromNaissance==="function"){
+    var c=categorieFromNaissance(naiss);
+    if(c&&EVT_CAT_NIV[c]!=null&&EVT_CAT_NIV[cat]!=null&&Math.abs(EVT_CAT_NIV[c]-EVT_CAT_NIV[cat])>1)
+      return "Avec cette date de naissance, la catégorie est "+c+", et vous avez choisi "+cat+". Corrigez la date ou la catégorie.";
+  }
+  return "";
+}
 function evtCat(x){
   if(x&&x.cat) return String(x.cat);
   if(x&&x.playerId&&typeof getPlayers==="function"){
@@ -789,9 +809,14 @@ function evtListe(list, items, e, page, repeindre){
     var c=document.createElement("div"); c.style.cssText="font-size:11px;color:var(--mut);margin-top:2px;font-family:monospace";
     c.textContent=x._id+((x.respPrenom||x.respNom)?" · Resp. "+((x.respPrenom||"")+" "+(x.respNom||"")).trim():"")+(x.tel?" · "+x.tel:"")+(x.email?" · "+x.email:"");
     g.insertBefore(n,g.firstChild); g.insertBefore(d,n.nextSibling); g.appendChild(c);
+    // Date de naissance impossible ou catégorie qui ne colle pas : à corriger avec la famille (bouton SMS plus bas).
+    var errNaiss=(x.statut!=="annule"&&x.naissance&&!evtResa(e))?evtNaissanceVerif(x.naissance,(x.playerId||evtEstLicTarif(x,page))?"":(x.cat||"")):"";
+    if(errNaiss){ var en=document.createElement("div"); en.style.cssText="font-size:12px;font-weight:700;color:var(--red);margin-top:4px"; en.textContent="⚠ "+errNaiss+" ("+x.naissance+")"; g.appendChild(en); }
     var pills=document.createElement("div"); pills.style.cssText="display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex-shrink:0";
     function pill(t,bg,fg){ var p=document.createElement("span"); p.style.cssText="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;background:"+bg+";color:"+(fg||"#fff"); p.textContent=t; pills.appendChild(p); }
     if(x.statut==="annule") pill("Annulé","var(--bdr)","var(--mut)");
+    else if(errNaiss) pill("Date à vérifier","rgba(192,57,43,.12)","var(--red)");
+    if(x.statut==="annule"){}
     else if(e.type==="tournoi"){
       var qT=((e.trn&&e.trn.equipes)||[]).find(function(q){ return q.id===((e.trn&&e.trn.repart)||{})[x._id]; });
       pill(qT?qT.nom:"Sans équipe",qT?"var(--dkg)":"#E8670A");
@@ -1316,7 +1341,8 @@ function rendreEvtPublic(el,p,pid){
     if(tIdx==null) return askAlert("Choisissez un tarif.");
     if(!v("evt-prenom")) return askAlert("Indiquez le prénom.");
     if(!v("evt-nom")) return askAlert("Indiquez le nom.");
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(v("evt-naiss"))) return askAlert("Indiquez la date de naissance.");
+    var errN=evtNaissanceVerif(v("evt-naiss"),(tIdx!=null&&tarifs[tIdx]&&tarifs[tIdx].pour==="lic")?"":v("evt-cat"));
+    if(errN) return askAlert(errN);
     if(p.genre&&!genre) return askAlert("Indiquez fille ou garçon.");
     if(reg&&!reg.ok()) return askAlert("Cochez la case pour accepter le règlement.");
     if(p.type==="stage"&&(!v("evt-rprenom")||!v("evt-rnom"))) return askAlert("Indiquez le prénom et le nom du responsable.");
@@ -1532,7 +1558,9 @@ function evtInscrireEnfant(e){
     var k=enfants.find(function(x){return String(x.id)===pid;})||{};
     var f=ficheDe(pid);
     var naiss=/^\d{4}-\d{2}-\d{2}$/.test(f.naissance||"")?f.naissance:String((document.getElementById("evt-p-naiss")||{}).value||"");
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(naiss)) return askAlert("Indiquez la date de naissance.");
+    // Seulement une date tapée ici : une date déjà dans la fiche du club n'est pas modifiable depuis ce formulaire.
+    var errN=/^\d{4}-\d{2}-\d{2}$/.test(f.naissance||"")?"":evtNaissanceVerif(naiss,String(f.cat||k.cat||""));
+    if(errN) return askAlert(errN);
     var gEnf=(f.genre==="F"||f.genre==="M")?f.genre:genreChoisi;
     if(demG&&!gEnf) return askAlert("Indiquez fille ou garçon.");
     var u=window.ASMB_USER||{};

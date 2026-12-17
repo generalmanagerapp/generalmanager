@@ -260,7 +260,8 @@ function showDossierCompleter(code,pid){
       document.getElementById("dos-envoyer").addEventListener("click",function(){
         var btn=this, v=function(id){ return String((document.getElementById(id)||{}).value||"").trim(); };
         if(!v("evt-prenom")||!v("evt-nom")) return askAlert("Indiquez le prénom et le nom du participant.");
-        if(!/^\d{4}-\d{2}-\d{2}$/.test(v("evt-naiss"))) return askAlert("Indiquez la date de naissance.");
+        var errN=evtNaissanceVerif(v("evt-naiss"));
+        if(errN) return askAlert(errN);
         var d=dos&&dos.lire({naissance:v("evt-naiss")}); if(!d) return;
         btn.disabled=true; btn.textContent="Envoi…";
         window.fbSetDoc(window.fbDoc(window.fbDb,"evt_dossiers",code),Object.assign({},d,{eventId:eventId,at:window.fbServerTimestamp()})).then(function(){
