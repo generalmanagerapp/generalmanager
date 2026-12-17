@@ -300,12 +300,52 @@ function clubThemeVars(c,c2){
     "editorial":[ "--ltg:"+a+";--hdrgrad:"+c, "--ltg:"+aD+";--hdrgrad:"+c ]
   };
 }
+// Couleur personnelle (1.81.0, demande d'Ahmed) : users/{uid}.maCouleur, choisie par chaque compte dans ses Paramètres.
+// Elle remplace la couleur du club sur SON appli seulement (tous ses appareils) ; PDF, affiches et pages publiques
+// gardent la couleur du club. Copie locale gm_ma_couleur_<uid> pour l'appliquer dès le démarrage.
+var GM_MES_COULEURS=["#1d4ed8","#0891b2","#0d9488","#16a34a","#65a30d","#ca8a04","#ea580c","#dc2626","#db2777","#9333ea","#4f46e5","#334155"];
+function gmMaCouleur(){
+  var u=window.ASMB_USER; if(!u||!u.uid||document.documentElement.classList.contains("gm-public")) return null;
+  var v=u.maCouleur;
+  if(v===undefined){ try{ v=localStorage.getItem("gm_ma_couleur_"+u.uid); }catch(e){} }
+  return (typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v))?v.toLowerCase():null;
+}
+function gmMaCouleurChoisir(v){
+  var u=window.ASMB_USER; if(!u||!u.uid) return;
+  v=(typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v))?v.toLowerCase():null;
+  u.maCouleur=v;
+  try{ if(v) localStorage.setItem("gm_ma_couleur_"+u.uid,v); else localStorage.removeItem("gm_ma_couleur_"+u.uid); }catch(e){}
+  applyClubColor(); gmMaCouleurParams();
+  if(!window.GM_DEMO&&window.fbUpdateDoc&&window.fbDb) window.fbUpdateDoc(window.fbDoc(window.fbDb,"users",u.uid),{maCouleur:v}).catch(function(){ showToast("Couleur gardée sur cet appareil (connexion ?)"); });
+}
+function gmMaCouleurParams(){
+  var cs=document.querySelectorAll(".gm-couleur-param"), cur=gmMaCouleur();
+  for(var i=0;i<cs.length;i++){
+    var box=cs[i]; box.innerHTML="";
+    var club=document.createElement("button"); club.type="button"; club.textContent="Couleurs du club";
+    club.style.cssText="width:100%;padding:11px;border-radius:var(--rx);cursor:pointer;font-weight:800;font-size:13px;margin-bottom:10px;"+(!cur?"background:var(--dkg);color:#fff;border:2px solid var(--dkg)":"background:var(--card);color:var(--txt);border:2px solid var(--bdr)");
+    club.onclick=function(){ gmMaCouleurChoisir(null); };
+    box.appendChild(club);
+    var g=document.createElement("div"); g.style.cssText="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;justify-items:center";
+    GM_MES_COULEURS.forEach(function(hx){
+      var b=document.createElement("button"); b.type="button"; b.setAttribute("aria-label",hx); b.setAttribute("data-notr","");
+      var on=cur===hx;
+      b.style.cssText="width:38px;height:38px;border-radius:50%;cursor:pointer;background:"+hx+";border:3px solid "+(on?"var(--txt)":"transparent")+";box-shadow:0 0 0 1px var(--bdr)";
+      if(on) b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+      b.onclick=function(){ gmMaCouleurChoisir(hx); };
+      g.appendChild(b);
+    });
+    box.appendChild(g);
+  }
+}
 function applyClubColor(){
   try{
     var old=document.getElementById("club-colors");
-    var c=document.documentElement.classList.contains("gm-horsclub")?null:clubCouleur();
+    var hors=document.documentElement.classList.contains("gm-horsclub");
+    var c=hors?null:clubCouleur(), perso=hors?null:gmMaCouleur(), c2p;
+    if(perso){ c=gmCouleurClaire(perso)?CLUB_GRAPHITE:gmEncreLisible(perso); c2p=null; }
     document.documentElement.classList.toggle("gm-clubcolor",!!c);
-    var fond=c && typeof clubFondClair==="function" ? clubFondClair() : null;
+    var fond=perso?(gmContrasteBlancHex(perso)<4.5?perso:null):(c && typeof clubFondClair==="function" ? clubFondClair() : null);
     document.documentElement.classList.toggle("gm-club-clair",!!fond);
     if(fond) document.documentElement.style.setProperty("--club-fond",fond); else document.documentElement.style.removeProperty("--club-fond");
     // Texte secondaire (sous-titres) sur le fond du club : le gris ardoise si il reste lisible (blanc, couleurs très claires), sinon l'encre foncée (vert, jaune, orange…).
@@ -317,7 +357,7 @@ function applyClubColor(){
     if(!c){ if(old) old.remove(); return; }
     var st=old||document.createElement("style");
     st.id="club-colors";
-    var css="", tv=clubThemeVars(c,(typeof clubCouleur2==="function")?clubCouleur2():null);
+    var css="", tv=clubThemeVars(c,perso?c2p:((typeof clubCouleur2==="function")?clubCouleur2():null));
     Object.keys(tv).forEach(function(t){
       var sel=(t==="moderne")?'html:not([data-visual-theme])':'html[data-visual-theme="'+t+'"]';
       if(tv[t][0]) css+=sel+'{'+tv[t][0]+'}';

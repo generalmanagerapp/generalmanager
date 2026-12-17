@@ -300,6 +300,15 @@ describe("Comptes utilisateurs", () => {
     await assertFails(updateDoc(doc(db, "users/parentA"), { linkedPlayerIds: ["p2"] }));
     await assertFails(updateDoc(doc(db, "users/parentA"), { titre: "Président" }));
   });
+  it("couleur personnelle : une couleur #rrggbb ou rien, jamais autre chose", async () => {
+    const db = await as("parentA");
+    await assertSucceeds(updateDoc(doc(db, "users/parentA"), { maCouleur: "#1d4ed8" }));
+    await assertSucceeds(updateDoc(doc(db, "users/parentA"), { maCouleur: null }));
+    await assertFails(updateDoc(doc(db, "users/parentA"), { maCouleur: "red" }));
+    await assertFails(updateDoc(doc(db, "users/parentA"), { maCouleur: "#1d4ed8;background:url(x)" }));
+    await assertFails(updateDoc(doc(db, "users/parentA"), { maCouleur: 12 }));
+    await assertFails(updateDoc(doc(await as("parent2A"), "users/parentA"), { maCouleur: "#1d4ed8" }));
+  });
   it("on peut changer son e-mail", async () => {
     await assertSucceeds(updateDoc(doc(await as("parentA"), "users/parentA"), { email: "nouveau@test.fr" }));
   });

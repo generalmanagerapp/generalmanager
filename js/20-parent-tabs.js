@@ -291,6 +291,7 @@ function annulerAccesEnfant(playerId, code){
 }
 
 function buildParentSettings(){
+  if(typeof gmMaCouleurParams==="function") gmMaCouleurParams();
   // Compte enfant : mêmes réglages que le parent, sans « Accès de mon enfant » ni numéro de téléphone.
   var enfant=["joueur","benevole"].indexOf(localStorage.getItem("asmb_profile"))>=0;
   var ae=document.getElementById("acces-enfants"), carte=ae&&ae.parentElement;

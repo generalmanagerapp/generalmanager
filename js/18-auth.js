@@ -527,7 +527,9 @@ function finishAuthedUser(user, u, isUpdate){
               : roles.indexOf("benevole")>=0 ? "benevole"
               : "parent";
   var previousProfile=localStorage.getItem("asmb_profile");
-  window.ASMB_USER = { uid:user.uid, email:u.email||user.email||"", prenom:u.prenom||"", nom:u.nom||"", phone:u.phone||"", roles:roles, clubId:u.clubId, linkedPlayerIds:u.linkedPlayerIds||[], linkedTeamIds:u.linkedTeamIds||[], canaux:u.canaux||[], majeur:u.majeur===true, majeurFete:u.majeurFete===true, titre:u.titre||null, permissions:u.permissions||{}, badge:u.badge||"", plusGestes:u.plusGestes||null, pseudo:String(u.pseudo||"").substring(0,20) };
+  window.ASMB_USER = { uid:user.uid, email:u.email||user.email||"", prenom:u.prenom||"", nom:u.nom||"", phone:u.phone||"", roles:roles, clubId:u.clubId, linkedPlayerIds:u.linkedPlayerIds||[], linkedTeamIds:u.linkedTeamIds||[], canaux:u.canaux||[], majeur:u.majeur===true, majeurFete:u.majeurFete===true, titre:u.titre||null, permissions:u.permissions||{}, badge:u.badge||"", plusGestes:u.plusGestes||null, pseudo:String(u.pseudo||"").substring(0,20), maCouleur:(typeof u.maCouleur==="string"&&/^#[0-9a-fA-F]{6}$/.test(u.maCouleur))?u.maCouleur.toLowerCase():null };
+  try{ if(window.ASMB_USER.maCouleur) localStorage.setItem("gm_ma_couleur_"+user.uid,window.ASMB_USER.maCouleur); else localStorage.removeItem("gm_ma_couleur_"+user.uid); }catch(e){}
+  if(typeof applyClubColor==="function") applyClubColor();
   if(typeof gmLangueCompte==="function") gmLangueCompte(u);
   // 18 ans : le compte vient de passer en adulte (fonction de nuit majeursNuit) → la fête (js/18e-majeur.js).
   if(window.ASMB_USER.majeurFete&&typeof gmFeteMajeur==="function") setTimeout(gmFeteMajeur,2500);

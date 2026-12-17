@@ -272,7 +272,10 @@ service cloud.firestore {
       // rattachement unique du compte bootstrap (clubId absent -> club d'origine)
       // est autorisé, exactement ce que fait applyAuthedUser() au premier login.
       // Tout autre club se rejoint via une invitation (branche b ci-dessus).
-      allow update: if (signedIn() && request.auth.uid == uid && !changes(['roles','clubId','inviteCode','linkedPlayerIds','linkedTeamIds','permissions','titre','phone','copie','copieDe','canaux','majeur']))
+      allow update: if (signedIn() && request.auth.uid == uid && !changes(['roles','clubId','inviteCode','linkedPlayerIds','linkedTeamIds','permissions','titre','phone','copie','copieDe','canaux','majeur'])
+            // Couleur personnelle de l'appli (1.81.0) : vide ou une couleur #rrggbb, rien d'autre.
+            && (!changes(['maCouleur']) || request.resource.data.get('maCouleur', null) == null
+                || (request.resource.data.maCouleur is string && request.resource.data.maCouleur.matches('#[0-9a-fA-F]{6}'))))
         // Un dirigeant ne quitte SON rôle que si un autre dirigeant du club est déjà en place (remplacePar).
         // Copie d'un compte (users/{uid}__{clubId}, personne qui a plusieurs clubs) : le dirigeant de ce
         // club y change les accès comme sur une fiche normale, jamais les marques de copie.

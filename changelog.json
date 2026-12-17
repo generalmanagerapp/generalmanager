@@ -1,5 +1,21 @@
 [
  {
+  "v": "1797533963",
+  "semver": "1.81.0",
+  "titre": "Ma couleur",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Paramètres › Ma couleur : chacun choisit la couleur de son appli, sur tous ses appareils. Les autres membres gardent les couleurs du club, et les PDF, affiches et pages publiques aussi."
+   }
+  ]
+ },
+ {
   "v": "1797533090",
   "semver": "1.80.0",
   "titre": "Assemblée générale : émargement sécurisé",
