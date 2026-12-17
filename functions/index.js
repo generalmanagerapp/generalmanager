@@ -2163,12 +2163,12 @@ async function iaLireImage(req, res, o) {
           "Authorization": "Bearer " + OPENROUTER_KEY.value(), "Content-Type": "application/json",
           "HTTP-Referer": "https://generalmanagerapp.fr", "X-Title": "General Manager",
         },
-        body: JSON.stringify({ model: modele, messages, temperature: 0, max_tokens: 1200, reasoning: { enabled: false } }),
+        body: JSON.stringify({ model: modele, messages, temperature: 0, max_tokens: o.maxTokens || 1200, reasoning: { enabled: false } }),
       });
       const j = await r.json().catch(() => ({}));
       const texte = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-      if (r.ok && typeof texte === "string" && texte.indexOf("{") >= 0) {
-        res.json({ ok: true, texte: texte.slice(0, 4000), modele });
+      if (r.ok && typeof texte === "string" && (o.brut ? texte.trim().length >= 10 : texte.indexOf("{") >= 0)) {
+        res.json({ ok: true, texte: texte.slice(0, o.tronque || 4000), modele });
         return;
       }
       const msg = String((j && j.error && j.error.message) || texte || "");
@@ -2193,6 +2193,17 @@ exports.lireTicket = onRequest({ cors: IA_CORS, memory: "256MiB", timeoutSeconds
     prompt: (corps) => ticketPrompt((Array.isArray(corps.categories) ? corps.categories : []).slice(0, 40)
       .map((c) => String(c || "").replace(/[\r\n|]/g, " ").trim().slice(0, 60)).filter(Boolean)),
   }));
+// Photo d'un règlement (tournoi, stage…) : l'IA recopie le texte, le dirigeant le relit (js/14b-billetterie.js).
+// Quota à part (ia_quota/{uid}_regl), même limite du jour OpenRouter que les tickets et les fiches.
+const REGLEMENT_QUOTA_JOUR = 20;
+function reglementPrompt() {
+  return "Photo d'une page de règlement (sport, tournoi ou stage), en français. " +
+    "Recopie fidèlement TOUT le texte visible, dans l'ordre de lecture, avec sa numérotation et ses paragraphes. " +
+    "Réponds UNIQUEMENT avec le texte recopié : pas de commentaire, pas de titre ajouté, pas de markdown. " +
+    "Ne résume pas, n'invente rien : remplace un mot illisible par [illisible].";
+}
+exports.lireReglement = onRequest({ cors: IA_CORS, memory: "256MiB", timeoutSeconds: 120, secrets: [OPENROUTER_KEY] }, (req, res) =>
+  iaLireImage(req, res, { nom: "lireReglement", suffixe: "_regl", quota: REGLEMENT_QUOTA_JOUR, prompt: reglementPrompt, brut: true, maxTokens: 3500, tronque: 8000 }));
 exports.lireFiche = onRequest({ cors: IA_CORS, memory: "256MiB", timeoutSeconds: 120, secrets: [OPENROUTER_KEY] }, (req, res) =>
   iaLireImage(req, res, { nom: "lireFiche", suffixe: "_fiche", quota: FICHE_QUOTA_JOUR, prompt: fichePrompt }));
 

@@ -329,6 +329,27 @@ function evtReglementLireFichier(f){
   if(/\.(txt|md)$/.test(nom)||/^text\//.test(f.type||"")) return f.text();
   return Promise.reject(new Error("bad_format"));
 }
+// Photo(s) du règlement : l'IA (fonction serveur lireReglement, comme les tickets) recopie le texte, à relire.
+var EVT_REGL_URL="https://europe-west1-asmb-app.cloudfunctions.net/lireReglement";
+function evtReglementLirePhoto(file){
+  if(!navigator.onLine) return Promise.reject(new Error("offline"));
+  if(window.GM_DEMO) return new Promise(function(ok){ setTimeout(function(){ ok("1. Tenue de sport obligatoire.\n2. Respect des arbitres et des adversaires.\n3. Toute équipe absente est forfait."); },1200); });
+  var cu=window.fbAuth&&window.fbAuth.currentUser;
+  if(!cu) return Promise.reject(new Error("no_login"));
+  return comptaTicketReduire(file,1800,0.7).then(function(dataUrl){
+    var ctrl=window.AbortController?new AbortController():null, t=setTimeout(function(){ if(ctrl) ctrl.abort(); },110000);
+    return cu.getIdToken().then(function(jeton){
+      return fetch(EVT_REGL_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+jeton},
+        body:JSON.stringify({image:String(dataUrl).split(",")[1]||""}),signal:ctrl?ctrl.signal:undefined});
+    }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return {st:r.status,j:j}; }); })
+    .then(function(o){
+      clearTimeout(t);
+      if(o.st===429) throw new Error("quota");
+      if(o.st!==200||!o.j.ok) throw new Error("server");
+      return String(o.j.texte||"");
+    },function(e){ clearTimeout(t); throw (e&&(e.message==="quota"||e.message==="server"))?e:new Error(e&&e.name==="AbortError"?"slow":"network"); });
+  });
+}
 // Modèle proposé (bouton « Modèle : règlement 3x3 ») : résumé du règlement officiel, modifiable.
 var EVT_REGLEMENT_3X3="RÈGLEMENT 3x3 (résumé du règlement officiel FIBA, traduit par la FFBB)\n\n1. Terrain : un demi-terrain, un seul panier.\n2. Équipes : 3 joueurs sur le terrain + 1 remplaçant, soit 4 joueurs au maximum par équipe.\n3. Durée : 10 minutes. Le match s'arrête dès qu'une équipe atteint 21 points. Sinon, l'équipe qui a le plus de points au bout des 10 minutes gagne.\n4. Égalité : prolongation, la première équipe qui marque 2 points gagne.\n5. Points : 1 point pour un tir dans l'arc, 2 points derrière l'arc, 1 point par lancer franc.\n6. Tir : 12 secondes maximum pour tirer après avoir pris le ballon. Après un panier, le jeu continue sans pause.\n7. Fautes : jusqu'à 6 fautes d'équipe, aucune sanction. De la 7e à la 9e, 2 lancers francs. À partir de la 10e, 2 lancers francs et la possession. Un joueur n'est pas exclu à cause du nombre de ses fautes.\n8. Remplacements : quand le ballon est mort, avant la remise en jeu.\n9. Fair-play : respect des arbitres, des adversaires et des organisateurs.\n\nLe règlement officiel complet fait foi : fiba3x3.basketball/rules";
 function evtReglementChamp(host,texte,titre){
@@ -337,19 +358,45 @@ function evtReglementChamp(host,texte,titre){
   ta.placeholder="Ex : tenue, forfait, fair-play, durée des matchs…"; host.appendChild(ta);
   var fi=document.createElement("input"); fi.type="file"; fi.accept=".pdf,.txt,.md,application/pdf,text/plain"; fi.style.display="none"; host.appendChild(fi);
   var info=document.createElement("div"); info.style.cssText="font-size:12px;color:var(--mut);margin-top:6px"; 
+  var ph=document.createElement("input"); ph.type="file"; ph.accept="image/*"; ph.multiple=true; ph.style.display="none"; host.appendChild(ph);
+  function ajouter(t,msg){
+    t=String(t||"").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+    if(!t) return false;
+    ta.value=(ta.value.trim()?ta.value.trim()+"\n\n":"")+t;
+    var long=ta.value.length>4000; if(long) ta.value=ta.value.slice(0,4000);
+    info.style.color=long?"var(--red)":"var(--mut)";
+    info.textContent=long?"Le règlement est long : il a été coupé à 4000 caractères. Relis-le.":msg;
+    return true;
+  }
+  ph.addEventListener("change",function(){
+    var fs=Array.prototype.slice.call(ph.files||[],0,6); ph.value=""; if(!fs.length) return;
+    var i=0, ok=0;
+    (function suite(){
+      if(i>=fs.length){ if(ok) { info.style.color="var(--mut)"; if(ta.value.length<=4000) info.textContent="Photo lue par l'IA : relis le texte et corrige les erreurs avant d'enregistrer."; } return; }
+      info.style.color="var(--mut)"; info.textContent="Lecture de la photo… (jusqu'à 1 minute)";
+      evtReglementLirePhoto(fs[i++]).then(function(t){
+        if(ajouter(t,"Photo lue par l'IA : relis le texte et corrige les erreurs avant d'enregistrer.")) ok++;
+        else { info.style.color="var(--red)"; info.textContent="Aucun texte lu sur cette photo."; }
+        suite();
+      }).catch(function(e){
+        var m=e&&e.message;
+        info.style.color="var(--red)";
+        info.textContent=m==="quota"?"Limite de lecture du jour atteinte : réessaie demain ou écris le texte.":
+          m==="offline"?"Pas de connexion : réessaie avec du réseau.":
+          m==="slow"?"Lecture trop longue : réessaie avec une photo plus nette.":
+          "Lecture impossible : réessaie ou écris le texte.";
+      });
+    })();
+  });
   fi.addEventListener("change",function(){
     var f=fi.files&&fi.files[0]; fi.value=""; if(!f) return;
     info.textContent="Lecture du fichier…"; info.style.color="var(--mut)";
     evtReglementLireFichier(f).then(function(t){
-      t=String(t||"").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
-      if(!t){ info.style.color="var(--red)"; info.textContent="Aucun texte trouvé : ce PDF est peut-être une photo. Colle le texte dans la zone."; return; }
-      var long=t.length>4000;
-      ta.value=(ta.value.trim()?ta.value.trim()+"\n\n":"")+t; if(ta.value.length>4000) ta.value=ta.value.slice(0,4000);
-      info.style.color=long?"var(--red)":"var(--mut)";
-      info.textContent=long?"Le règlement est long : il a été coupé à 4000 caractères. Relis-le.":"Règlement importé : relis-le et corrige si besoin.";
+      if(!ajouter(t,"Règlement importé : relis-le et corrige si besoin.")){ info.style.color="var(--red)"; info.textContent="Aucun texte trouvé : ce PDF est peut-être une photo. Utilise « Photo du règlement »."; }
     }).catch(function(e){ info.style.color="var(--red)"; info.textContent=(e&&e.message==="bad_format")?"Choisis un fichier PDF ou texte (.txt).":"Lecture impossible : colle le texte dans la zone."; });
   });
   var rb=gmRow(host);
+  rb.appendChild(gmBtn("Photo du règlement","soft",function(){ ph.click(); }));
   rb.appendChild(gmBtn("Importer un fichier (PDF, texte)","soft",function(){ fi.click(); }));
   rb.appendChild(gmBtn("Modèle : règlement 3x3","soft",function(){
     function poser(){ ta.value=EVT_REGLEMENT_3X3; info.style.color="var(--mut)"; info.textContent="Modèle 3x3 inséré : relis-le et modifie-le si besoin."; }

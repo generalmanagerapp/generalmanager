@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797504242",
+  "semver": "1.71.0",
+  "titre": "Règlement : lire une photo avec l'IA",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Règlement d'un événement : le bouton « Photo du règlement » lit une photo (ou plusieurs pages) avec l'IA et recopie le texte dans la zone, que tu relis et corrige avant d'enregistrer."
+   }
+  ]
+ },
+ {
   "v": "1797503942",
   "semver": "1.70.1",
   "titre": "Assemblée générale : la signature de l'émargement s'enregistre",
