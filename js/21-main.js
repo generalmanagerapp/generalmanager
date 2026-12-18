@@ -140,10 +140,17 @@ function toggleBnavExpanded(){
 if(localStorage.getItem("gm_is_su")==="1"){
   var __scrPortal=document.getElementById("scr-portal");
   if(__scrPortal) __scrPortal.classList.remove("on");
-} else {
+} else if(typeof buildPortal==="function"){
   buildPortal();
+} else {
+  // Un script (03-nav-portal.js) ne s'est pas chargé : réseau coupé en plein chargement ou cache à moitié mis à jour
+  // (bug signalé le 18/12/2026, une fois, Samsung Internet). On recharge une seule fois, sans boucle.
+  try{
+    var __t=Number(sessionStorage.getItem("gm_rech_script")||0);
+    if(Date.now()-__t>120000){ sessionStorage.setItem("gm_rech_script",String(Date.now())); location.reload(); }
+  }catch(e){}
 }
-setTimeout(initAuthGate,80);
+if(typeof initAuthGate==="function") setTimeout(initAuthGate,80);
 // Filet de sécurité : l'écran de démarrage ne reste jamais plus de 10 s.
 setTimeout(function(){ document.documentElement.classList.remove("gm-boot"); },10000);
 // Sondes de diagnostic (résultat repris dans la bannière ci-dessous)
@@ -171,9 +178,9 @@ setTimeout(function(){
 },9000);
 
 // ═══ DETECTION NOUVELLE VERSION ═══════════════════════════════════
-var APP_VERSION="1797551787";
+var APP_VERSION="1797589491";
 // Numéro lisible (versionnage sémantique MAJEUR.MINEUR.CORRECTIF), affiché à l'écran ; APP_VERSION reste le jeton technique de mise à jour.
-var APP_SEMVER="1.82.0";
+var APP_SEMVER="1.82.1";
 (function(){ var e=document.getElementById("gm-semver"); if(e) e.textContent=APP_SEMVER; })();
 // Principe : la mise à jour se prépare et s'installe toute seule en arrière-plan, mais le
 // bandeau reste affiché jusqu'à ce que la personne l'ait vu (« Voir le contenu de la mise à

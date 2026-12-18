@@ -1,5 +1,21 @@
 [
  {
+  "v": "1797589491",
+  "semver": "1.82.1",
+  "titre": "Démarrage plus sûr",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Si un fichier de l'appli ne se charge pas au démarrage (réseau coupé), l'appli se recharge toute seule une fois au lieu de rester bloquée."
+   }
+  ]
+ },
+ {
   "v": "1797551787",
   "semver": "1.82.0",
   "titre": "Matchs : seulement dans Compétition",
