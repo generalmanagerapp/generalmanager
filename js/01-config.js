@@ -1,3 +1,4 @@
+/* General Manager © 2026 (generalmanagerapp). Tous droits réservés. Code source protégé : toute copie, modification ou republication est interdite sans autorisation écrite (voir LICENSE et les CGU). */
 /* ===== 01-config.js — Constantes globales : poles, categories, couleurs, saison ===== */
 
 // ═══ IDENTITE DU CLUB ACTIF ══════════════════════════════════════

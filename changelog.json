@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797625032",
+  "semver": "1.84.2",
+  "titre": "Mention de copyright dans le code",
+  "demo": true,
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Mention « Tous droits réservés » ajoutée en tête du code de l'appli."
+   }
+  ]
+ },
+ {
   "v": "1797595597",
   "semver": "1.84.1",
   "titre": "Accueil plus robuste au chargement",
