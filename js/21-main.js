@@ -142,6 +142,8 @@ if(localStorage.getItem("gm_is_su")==="1"){
   if(__scrPortal) __scrPortal.classList.remove("on");
 } else if(typeof buildPortal==="function"){
   buildPortal();
+  // 03d-accueil-ordre.js manquant (chargement coupé) : l'accueil s'affiche quand même, un rechargement unique répare
+  if(typeof gmOrdreTrier!=="function"){ try{ var __t2=Number(sessionStorage.getItem("gm_rech_script")||0); if(Date.now()-__t2>120000){ sessionStorage.setItem("gm_rech_script",String(Date.now())); location.reload(); } }catch(e){} }
 } else {
   // Un script (03-nav-portal.js) ne s'est pas chargé : réseau coupé en plein chargement ou cache à moitié mis à jour
   // (bug signalé le 18/12/2026, une fois, Samsung Internet). On recharge une seule fois, sans boucle.
@@ -178,9 +180,9 @@ setTimeout(function(){
 },9000);
 
 // ═══ DETECTION NOUVELLE VERSION ═══════════════════════════════════
-var APP_VERSION="1797590813";
+var APP_VERSION="1797595597";
 // Numéro lisible (versionnage sémantique MAJEUR.MINEUR.CORRECTIF), affiché à l'écran ; APP_VERSION reste le jeton technique de mise à jour.
-var APP_SEMVER="1.84.0";
+var APP_SEMVER="1.84.1";
 (function(){ var e=document.getElementById("gm-semver"); if(e) e.textContent=APP_SEMVER; })();
 // Principe : la mise à jour se prépare et s'installe toute seule en arrière-plan, mais le
 // bandeau reste affiché jusqu'à ce que la personne l'ait vu (« Voir le contenu de la mise à

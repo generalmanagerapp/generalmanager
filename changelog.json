@@ -1,5 +1,21 @@
 [
  {
+  "v": "1797595597",
+  "semver": "1.84.1",
+  "titre": "Accueil plus robuste au chargement",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Si un fichier de l'appli se charge mal (réseau coupé en plein démarrage), l'accueil s'affiche quand même et l'appli se recharge une fois toute seule."
+   }
+  ]
+ },
+ {
   "v": "1797590813",
   "semver": "1.84.0",
   "titre": "PDF : partage direct sur téléphone",

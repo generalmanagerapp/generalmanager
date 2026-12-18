@@ -536,7 +536,7 @@ function bandeauLimiteAccueil(){
 // Boutons Annuaire / Galerie / Calendrier de l'accueil : remis dans l'ordre gardé.
 function gmOrdreLiens(){
   var c=document.getElementById("portalLiens"); if(!c) return;
-  var o=gmOrdreLire().liens;
+  var o=(typeof gmOrdreLire==="function"?gmOrdreLire():{}).liens;
   if(o&&o.length){ o.slice().reverse().forEach(function(k){ var b=c.querySelector('[data-ordre="'+k+'"]'); if(b) c.insertBefore(b,c.firstChild); }); }
   if(typeof gmOrdreActiver==="function") gmOrdreActiver(c,"liens");
 }
@@ -546,7 +546,7 @@ function buildPortal(){
   if(typeof actBandeau==="function") actBandeau("dashboard-dirigeant");
   if(typeof respBandeaux==="function") respBandeaux();
   var el=document.getElementById("poleCards");if(!el)return;el.innerHTML="";
-  gmOrdreTrier("poles",activePoles(),function(p){ return String(p.id); }).forEach(function(p){el.appendChild(makeCard(p,function(){openPole(p.id);}));});
+  (typeof gmOrdreTrier==="function"?gmOrdreTrier("poles",activePoles(),function(p){ return String(p.id); }):activePoles()).forEach(function(p){el.appendChild(makeCard(p,function(){openPole(p.id);}));});
   if(typeof gmOrdreActiver==="function") gmOrdreActiver(el,"poles");
   gmOrdreLiens();
   // Pôles Premium : visibles mais verrouillés, tout en bas (donner envie de passer Premium)
@@ -779,7 +779,7 @@ function buildDashboard(){
 
   el.innerHTML=html;
   var gc=document.getElementById("chiffresCles");
-  if(gc&&typeof gmOrdreActiver==="function"){ gmOrdreAppliquer(gc,"chiffres"); gmOrdreActiver(gc,"chiffres"); }
+  if(gc&&typeof gmOrdreActiver==="function"&&typeof gmOrdreAppliquer==="function"){ gmOrdreAppliquer(gc,"chiffres"); gmOrdreActiver(gc,"chiffres"); }
 
   fillTodayHero("portal-next-event","portal-no-event",null);
 }
