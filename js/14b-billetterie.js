@@ -64,7 +64,7 @@ var EVT_MODES={especes:"Espèces",cheque:"Chèque",cb:"CB sur place",helloasso:"
 var EVT_MODES_COMPTA={especes:"Espèces",cheque:"Chèque",cb:"CB",helloasso:"CB"};
 
 function evtPageId(eid){ return (window.CURRENT_CLUB_ID||"")+"__"+eid; }
-function evtLien(eid){ return gmLienCourtSync(EVT_URL_BASE+encodeURIComponent(evtPageId(eid))); }
+function evtLien(eid){ var u=EVT_URL_BASE+encodeURIComponent(evtPageId(eid)); return typeof gmLienCourtSync==="function"?gmLienCourtSync(u):u; }
 // Code du billet : PRÉFIXE-12345-ABCD. Les 4 caractères en plus (alphabet sans 0/O/1/I)
 // rendent le code impossible à deviner (~3 milliards de combinaisons par type, contre
 // 100 000 avant). Les anciens billets sans suffixe restent valables partout.
@@ -946,7 +946,7 @@ function evtRelier(x, fini){
   }
   q.addEventListener("input",peindre); peindre();
 }
-function evtPartager(e){ gmLienCourtPret([EVT_URL_BASE+encodeURIComponent(evtPageId(e.id))]).then(function(){ evtPartagerCorps(e); }); }
+function evtPartager(e){ (typeof gmLienCourtPret==="function"?gmLienCourtPret([EVT_URL_BASE+encodeURIComponent(evtPageId(e.id))]):Promise.resolve()).then(function(){ evtPartagerCorps(e); }); }
 function evtPartagerCorps(e){
   var url=evtLien(e.id);
   var s=gmSheet("Lien d'inscription");
