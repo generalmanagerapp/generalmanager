@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797590618",
+  "semver": "1.83.1",
+  "titre": "Bouton « Lire une photo »",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Le bouton « Lire une photo (IA) » du programme/règlement devient « Lire une photo »."
+   }
+  ]
+ },
+ {
   "v": "1797589920",
   "semver": "1.83.0",
   "titre": "Stage : export Excel et PDF des inscrits",

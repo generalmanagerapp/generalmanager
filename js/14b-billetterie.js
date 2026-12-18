@@ -585,7 +585,7 @@ function evtProgRegChamp(host,init){
   });
   var rb=gmRow(host);
   rb.appendChild(gmBtn("Joindre une image","primary",function(){ demanderPuis(inImg); }));
-  rb.appendChild(gmBtn("Lire une photo (IA)","soft",function(){ demanderPuis(inPhoto); }));
+  rb.appendChild(gmBtn("Lire une photo","soft",function(){ demanderPuis(inPhoto); }));
   rb.appendChild(gmBtn("Importer un fichier (PDF, texte)","soft",function(){ demanderPuis(inFich); }));
   rb.appendChild(gmBtn("Modèle : règlement 3x3","soft",function(){
     montrer("reglement"); var ta=zones.reglement.ta;
