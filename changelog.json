@@ -1,5 +1,21 @@
 [
  {
+  "v": "1797590813",
+  "semver": "1.84.0",
+  "titre": "PDF : partage direct sur téléphone",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Sur téléphone, un PDF de l'appli ouvre la feuille de partage (WhatsApp, mail, Fichiers…) au lieu d'être seulement téléchargé. Sur ordinateur, ou si le partage est refusé, il se télécharge comme avant."
+   }
+  ]
+ },
+ {
   "v": "1797590618",
   "semver": "1.83.1",
   "titre": "Bouton « Lire une photo »",

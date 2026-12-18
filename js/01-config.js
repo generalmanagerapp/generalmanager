@@ -475,7 +475,25 @@ function gmPdfLogoPoser(doc){
       var d=new (Function.prototype.bind.apply(Orig,[null].concat(Array.prototype.slice.call(arguments))))();
       var sortir=d.output, sauver=d.save;
       d.output=function(){ gmPdfLogoPoser(d); return sortir.apply(d,arguments); };
-      d.save=function(){ gmPdfLogoPoser(d); return sauver.apply(d,arguments); };
+      d.save=function(){
+        gmPdfLogoPoser(d);
+        var args=arguments, nom=(args[0]||"document.pdf"); if(!/\.pdf$/i.test(nom)) nom+=".pdf";
+        // Téléphone : feuille de partage (WhatsApp, mail, Fichiers…) ; ailleurs ou si refusée : téléchargement.
+        try{
+          var nav=window.navigator, tel=nav&&/Android|iPhone|iPad|iPod/i.test(nav.userAgent||"")&&("ontouchstart" in window);
+          if(tel&&nav.canShare&&nav.share&&typeof File==="function"){
+            var fichier=new File([sortir.call(d,"blob")],nom,{type:"application/pdf"});
+            if(nav.canShare({files:[fichier]})){
+              nav.share({files:[fichier],title:nom.replace(/\.pdf$/i,"")}).catch(function(err){
+                if(err&&err.name==="AbortError") return; // annulé par la personne
+                try{ sauver.apply(d,args); }catch(e){}
+              });
+              return d;
+            }
+          }
+        }catch(e){}
+        return sauver.apply(d,args);
+      };
       return d;
     };
     Neuf.prototype=Orig.prototype; Neuf._gmLogo=true;
