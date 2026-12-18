@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797626130",
+  "semver": "1.85.0",
+  "titre": "Plateau baby : taille des groupes et plusieurs ateliers d'un coup",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Groupes & ateliers : champ « Enfants par groupe » (la répartition automatique crée le bon nombre de groupes) et champ « Nombre d'ateliers » pour créer plusieurs ateliers d'un coup."
+   }
+  ]
+ },
+ {
   "v": "1797625032",
   "semver": "1.84.2",
   "titre": "Mention de copyright dans le code",

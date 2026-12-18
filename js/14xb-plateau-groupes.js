@@ -79,6 +79,11 @@ function pgOuvrir(eid,liste){
     // Barre : nombre de groupes, répartition auto
     var top=gmCard();
     top.innerHTML='<div style="font-size:12.5px;color:var(--txt2);line-height:1.5">'+enf.length+' enfant'+(enf.length>1?'s':'')+' · '+G.groupes.length+' groupe'+(G.groupes.length>1?'s':'')+'. Touchez un enfant pour le changer de groupe.</div>';
+    var tw=document.createElement("div"); tw.className="form-group"; tw.style.cssText="margin:10px 0 0";
+    var tl=document.createElement("label"); tl.className="form-label"; tl.textContent="Enfants par groupe (vide = automatique)";
+    var ti=document.createElement("input"); ti.className="form-input"; ti.type="number"; ti.min="1"; ti.max="60"; ti.inputMode="numeric"; ti.placeholder="Auto"; ti.value=G.taille>0?G.taille:"";
+    ti.addEventListener("change",function(){ var v=parseInt(ti.value,10); G.taille=v>0?Math.min(60,v):0; sauver(); rendre(); });
+    tw.appendChild(tl); tw.appendChild(ti); top.appendChild(tw);
     var r=gmRow(top);
     r.appendChild(gmBtn("−","soft",function(){ if(!G.groupes.length) return; G.groupes.pop(); sauver(); rendre(); }));
     r.appendChild(gmBtn("+ Groupe","soft",function(){
@@ -88,7 +93,11 @@ function pgOuvrir(eid,liste){
     }));
     r.appendChild(gmBtn("Répartir automatiquement","primary",function(){
       var faire=function(){
-        if(!G.groupes.length){ for(var i=0;i<Math.min(4,Math.max(2,Math.ceil(enf.length/8)));i++) G.groupes.push({id:"g"+i+Date.now().toString(36),coul:PG_COULEURS[i].id,enf:[]}); }
+        var voulu=G.taille>0?Math.ceil(enf.length/G.taille):(G.groupes.length?G.groupes.length:Math.min(4,Math.max(2,Math.ceil(enf.length/8))));
+        voulu=Math.max(1,Math.min(PG_MAX_GROUPES,voulu));
+        if(G.taille>0&&Math.ceil(enf.length/G.taille)>PG_MAX_GROUPES) askAlert("Trop de groupes pour cette taille : 8 groupes au maximum. Augmentez le nombre d'enfants par groupe.");
+        while(G.groupes.length>voulu) G.groupes.pop();
+        while(G.groupes.length<voulu){ var pris=G.groupes.map(function(x){ return x.coul; }), c=PG_COULEURS.find(function(x){ return pris.indexOf(x.id)<0; })||PG_COULEURS[G.groupes.length%PG_COULEURS.length]; G.groupes.push({id:"g"+G.groupes.length+Date.now().toString(36),coul:c.id,enf:[]}); }
         var rep=pgRepartir(enf,G.groupes.length); G.groupes.forEach(function(g,i){ g.enf=rep[i]; }); sauver(); rendre();
       };
       if(!enf.length) return askAlert("Aucun enfant à répartir pour l'instant.");
@@ -158,6 +167,16 @@ function pgOuvrir(eid,liste){
       var x=gmBtn("✕","ghost",function(){ G.ateliers.splice(i,1); sauver(); rendre(); }); x.style.flex="0 0 auto";
       row.appendChild(inp); row.appendChild(x); l.appendChild(row);
     });
+    var nw=document.createElement("div"); nw.className="form-group"; nw.style.margin="8px 0";
+    var nl=document.createElement("label"); nl.className="form-label"; nl.textContent="Nombre d'ateliers (en créer plusieurs d'un coup)";
+    var ni=document.createElement("input"); ni.className="form-input"; ni.type="number"; ni.min="0"; ni.max="12"; ni.inputMode="numeric"; ni.value=G.ateliers.length;
+    ni.addEventListener("change",function(){
+      var n=Math.max(0,Math.min(12,parseInt(ni.value,10)||0));
+      while(G.ateliers.length<n) G.ateliers.push("Atelier "+(G.ateliers.length+1));
+      while(G.ateliers.length>n&&(!G.ateliers[G.ateliers.length-1]||/^Atelier \d+$/.test(G.ateliers[G.ateliers.length-1]))) G.ateliers.pop();
+      sauver(); rendre();
+    });
+    nw.appendChild(nl); nw.appendChild(ni); b.appendChild(nw);
     var ra=gmRow(b); ra.style.marginTop="0";
     ra.appendChild(gmBtn("+ Ajouter un atelier","soft",function(){ if(G.ateliers.length>=12) return; G.ateliers.push("Atelier "+(G.ateliers.length+1)); sauver(); rendre(); }));
     var gr=document.createElement("div"); gr.style.cssText="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"; b.appendChild(gr);
