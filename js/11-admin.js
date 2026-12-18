@@ -616,7 +616,7 @@ function getAdminCount(id){
   if(id==="licences"){var l=getLicences();return l.length+" fiche"+(l.length>1?"s":"");}
   if(id==="inscriptions"){var p=getPlayers();return p.length+" joueur"+(p.length>1?"s":"");}
   if(id==="equipes"){var t=getTeams();return t.length+" équipe"+(t.length>1?"s":"");}
-  if(id==="planning"){var e=getEvents();return e.length+" événement"+(e.length>1?"s":"");}
+  if(id==="planning"){var e=getEvents().filter(function(x){return x.type!=="match";});return e.length+" événement"+(e.length>1?"s":"");}
   if(id==="documents"){var n=getClubDocs().length;try{if(typeof dossierDocsCartes==="function")n+=dossierDocsCartes("all").length;}catch(e){}return n+" document"+(n>1?"s":"");}
   if(id==="comptabilite"){var c=hasPremium()?getComptabilite():comptaLignesAvantVerrou();return (hasPremium()?"":"🔒 Premium · ")+c.length+" ligne"+(c.length>1?"s":"")+(hasPremium()?"":" conservée"+(c.length>1?"s":""));}
   if(id==="notesfrais"){var nf=getNotesFrais().filter(function(n){return n.statut==="soumise";});return nf.length+" en attente";}

@@ -121,7 +121,7 @@ function exportLicencesXlsx(){
 // ── INSCRITS D'UN ÉVÉNEMENT (stage, soirée, formation…) ───────────────
 // Une ligne par inscription (annulées en fin de liste), + une feuille par jour
 // si l'événement se réserve « jours au choix ».
-function exportEvtInscritsXlsx(e,items,page){
+function exportEvtInscritsXlsx(e,items,page,dossiers){
   if(typeof isStaffUser==="function" && !isStaffUser()){ askAlert("Accès non autorisé."); return; }
   if(!items||!items.length){ askAlert("Aucun inscrit à exporter."); return; }
   var resa=typeof evtResa==="function"&&evtResa(e);
@@ -134,12 +134,14 @@ function exportEvtInscritsXlsx(e,items,page){
   function dateInscr(x){ var d=x.at&&x.at.toDate?x.at.toDate():null; return d?d.toLocaleDateString("fr-FR"):""; }
   function statutLic(x){ return resa?"":x.playerId?"Licencié":(evtEstLicTarif(x,page)?"À vérifier":"Extérieur"); }
   function paiement(x){ return x.statut==="annule"?"":Number(x.montant)>0?(x.paye?"Payé":"À payer"):"Gratuit"; }
-  var entetes=["Billet","Statut","Nom","Prénom","Naissance","Âge","Catégorie","Genre","Téléphone","Email","Tarif"]
+  var avecResp=tri.some(function(x){ return x.respNom||x.respPrenom; });
+  var entetes=["Billet","Statut","Nom","Prénom","Naissance","Âge","Catégorie","Genre","Téléphone","Email"].concat(avecResp?["Responsable légal"]:[]).concat(["Tarif"])
     .concat(resa?["Personnes"]:[]).concat(parJ?["Jours"]:[])
     .concat(["Montant (€)","Mode","Paiement","Présent","Licence","Club d'origine","Inscrit le"]);
   var lignes=tri.map(function(x){
     return [x._id||"",x.statut==="annule"?"Annulé":"Inscrit",(x.nom||"").toUpperCase(),x.prenom||"",x.naissance||"",
-      (typeof essaiAge==="function"?String(essaiAge(x.naissance)||""):""),evtCat(x)||"",(typeof evtGenreTxt==="function"?evtGenreTxt(x.genre):""),x.tel||"",x.email||"",x.tarifNom||""]
+      (typeof essaiAge==="function"?String(essaiAge(x.naissance)||""):""),evtCat(x)||"",(typeof evtGenreTxt==="function"?evtGenreTxt(x.genre):""),x.tel||"",x.email||""]
+      .concat(avecResp?[((x.respPrenom||"")+" "+(x.respNom||"").toUpperCase()).trim()]:[]).concat([x.tarifNom||""])
       .concat(resa?[Number(x.personnes)>0?Number(x.personnes):1]:[])
       .concat(parJ?[(x.jours||[]).map(function(j){ return evtJourTxt(j); }).join(", ")]:[])
       .concat([Number(x.montant)||0,EVT_MODES[x.mode]||"",paiement(x),x.present?"Oui":"",statutLic(x),x.clubOrigine||"",dateInscr(x)]);
@@ -150,6 +152,12 @@ function exportEvtInscritsXlsx(e,items,page){
     [resa?"Réservations":"Inscrits",actifs.length]].concat(resa?[["Personnes",pers]]:[])
     .concat([["Annulés",tri.length-actifs.length],["Montant attendu (€)",tot],["Encaissé (€)",enc],["Présents",actifs.filter(function(x){return x.present;}).length]]);
   var feuilles=[{nom:resa?"Réservations":"Inscrits",entetes:entetes,lignes:lignes},{nom:"Résumé",entetes:["Indicateur","Valeur"],lignes:resume}];
+  if(dossiers&&Object.keys(dossiers).length){
+    feuilles.push({nom:"Dossiers",entetes:["Nom","Prénom","Allergies","À savoir","Urgence (nom)","Urgence (téléphone)","Documents acceptés","Signé","Signataire"],
+      lignes:actifs.map(function(x){ var d=dossiers[x._id]; var s=d&&d.sante;
+        return [(x.nom||"").toUpperCase(),x.prenom||"",s?(s.allergies||"aucune"):(d&&d.santePurgee?"effacée":""),s?(s.infos||""):"",s?(s.urgenceNom||""):"",s?(s.urgenceTel||""):"",
+          d&&d.docs?d.docs.join(" ; "):"",d?(d.signature?"Oui":"Non"):"Pas de dossier",d&&d.signataire||""]; })});
+  }
   jours.forEach(function(j){
     var du=actifs.filter(function(x){ return (x.jours||[]).indexOf(j)>=0; });
     feuilles.push({nom:evtJourTxt(j),entetes:["Nom","Prénom","Catégorie","Téléphone","Présent"],
@@ -157,6 +165,73 @@ function exportEvtInscritsXlsx(e,items,page){
   });
   var nomEvt=evtNorm(e.titre||"evenement").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)||"evenement";
   exporterXlsx(clubSlug()+"_"+nomEvt+"_inscrits_"+exportDateStr()+".xlsx",feuilles);
+}
+
+// Dossiers (santé, urgence, documents, signature) des inscrits actifs : un document par inscription, lisible par le staff.
+// Un dossier absent ou refusé est simplement ignoré. Seulement si l'événement a un dossier (page.dossier).
+function evtDossiersCharger(items,page){
+  if(!page||!page.dossier||!window.fbGetDoc||!window.fbDb) return Promise.resolve({});
+  var out={};
+  return Promise.all(items.filter(function(x){ return x.statut!=="annule"&&x._id; }).map(function(x){
+    return window.fbGetDoc(window.fbDoc(window.fbDb,"evt_dossiers",x._id)).then(function(sn){ if(sn.exists()) out[x._id]=sn.data()||{}; }).catch(function(){});
+  })).then(function(){ return out; });
+}
+// PDF des inscrits (paysage) : liste, puis « Santé et urgence » à imprimer pour le jour de l'événement.
+function exportEvtInscritsPdf(e,items,page,dossiers){
+  if(typeof isStaffUser==="function" && !isStaffUser()){ askAlert("Accès non autorisé."); return; }
+  if(!items||!items.length){ askAlert("Aucun inscrit à exporter."); return; }
+  if(typeof window.jspdf==="undefined"){ askAlert("Chargement du générateur PDF, réessayez dans quelques secondes."); return; }
+  var actifs=items.filter(function(x){ return x.statut!=="annule"; }).sort(function(a,b){ return evtNorm(a.nom).localeCompare(evtNorm(b.nom))||evtNorm(a.prenom).localeCompare(evtNorm(b.prenom)); });
+  if(!actifs.length){ askAlert("Aucun inscrit actif à exporter."); return; }
+  var resa=typeof evtResa==="function"&&evtResa(e);
+  var doc=new window.jspdf.jsPDF({orientation:"landscape",format:"a4"}), W=297, H=210, M=12, y=0;
+  function entete(titre){
+    doc.setFont("helvetica","bold"); doc.setFontSize(15); doc.setTextColor.apply(doc,clubPdfRgb());
+    doc.text(titre,M,16);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(90,90,90);
+    doc.text(doc.splitTextToSize((e.titre||"")+" · "+(typeof evtDateTxt==="function"?evtDateTxt(e):(e.date||""))+(e.lieu?" · "+e.lieu:"")+" · "+clubLabel(),W-M-40)[0],M,22);
+    y=28;
+  }
+  function tableau(cols,lignes,titre){
+    var rowH=6;
+    function tete(){
+      doc.setFillColor(235,238,236); doc.rect(M,y-4.5,W-2*M,6.5,"F");
+      doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.setTextColor(30,30,30);
+      var x=M+1.5; cols.forEach(function(c){ doc.text(c[0],x,y); x+=c[1]; });
+      doc.setFont("helvetica","normal"); y+=6;
+    }
+    entete(titre); tete();
+    doc.setFontSize(8.5);
+    lignes.forEach(function(l){
+      var cel=l.map(function(v,i){ return doc.splitTextToSize(String(v==null?"":v),cols[i][1]-2); });
+      var nb=Math.max.apply(null,cel.map(function(c){ return Math.min(c.length,4); })), h=Math.max(rowH,nb*3.8+2.2);
+      if(y+h>H-14){ doc.addPage(); entete(titre+" (suite)"); tete(); doc.setFontSize(8.5); }
+      doc.setTextColor(30,30,30);
+      var x=M+1.5; cel.forEach(function(c,i){ doc.text(c.slice(0,4),x,y); x+=cols[i][1]; });
+      doc.setDrawColor(225,225,225); doc.line(M,y+h-3.6,W-M,y+h-3.6);
+      y+=h;
+    });
+  }
+  var avecResp=actifs.some(function(x){ return x.respNom||x.respPrenom; });
+  var cols=[["Nom et prénom",66],["Naissance",38],["Cat.",16],["Téléphone",32]].concat(avecResp?[["Responsable légal",58]]:[["E-mail",58]]).concat([["Paiement",26],["Présent",14]]);
+  var l1=actifs.map(function(x){
+    var pay=Number(x.montant)>0?(x.paye?"Payé":"À payer"):"Gratuit";
+    return [((x.nom||"").toUpperCase()+" "+(x.prenom||"")).trim(),(x.naissance||"")+(typeof essaiAge==="function"&&essaiAge(x.naissance)?" ("+essaiAge(x.naissance)+" a.)":""),evtCat(x)||"",x.tel||"",
+      avecResp?((x.respPrenom||"")+" "+(x.respNom||"").toUpperCase()).trim():(x.email||""),pay,x.present?"Oui":""];
+  });
+  tableau(cols,l1,(resa?"Réservations":"Inscrits")+" · "+actifs.length);
+  var ds=dossiers||{};
+  if(Object.keys(ds).length){
+    doc.addPage();
+    var cols2=[["Nom et prénom",52],["Allergies",62],["À savoir",70],["Urgence",56],["Signé",20]];
+    var l2=actifs.map(function(x){ var d=ds[x._id], s=d&&d.sante;
+      return [((x.nom||"").toUpperCase()+" "+(x.prenom||"")).trim(),s?(s.allergies||"aucune"):(d&&d.santePurgee?"effacée":(d?"":"Pas de dossier")),s?(s.infos||""):"",s?((s.urgenceNom||"")+" "+(s.urgenceTel||"")).trim():"",d?(d.signature?"Oui":"Non"):""]; });
+    tableau(cols2,l2,"Santé et urgence");
+    doc.setFontSize(7.5); doc.setTextColor(140,140,140);
+    doc.text("Données de santé : confidentielles, à ne pas diffuser. Effacées du dossier par l'appli quelques jours après l'événement.",M,H-8);
+  }
+  var nomEvt=evtNorm(e.titre||"evenement").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)||"evenement";
+  doc.save(clubSlug()+"_"+nomEvt+"_inscrits_"+exportDateStr()+".pdf");
 }
 
 // ── SPONSORS (respecte l'onglet et la recherche affichés) ────────────

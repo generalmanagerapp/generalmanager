@@ -1,5 +1,24 @@
 [
  {
+  "v": "1797589920",
+  "semver": "1.83.0",
+  "titre": "Stage : export Excel et PDF des inscrits",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tableau de suivi d'un événement : le bouton Excel ajoute le responsable légal et une feuille « Dossiers » (allergies, infos santé, contact d'urgence, documents acceptés, signature), et un nouveau bouton PDF sort la liste des inscrits puis une page « Santé et urgence » à imprimer pour le jour J."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Le compteur « Planning » de l'Admin ne compte plus les matchs (ils sont dans Compétition)."
+   }
+  ]
+ },
+ {
   "v": "1797589491",
   "semver": "1.82.1",
   "titre": "Démarrage plus sûr",

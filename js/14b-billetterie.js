@@ -671,7 +671,11 @@ function evtTableau(eid){
   var exp={items:null,page:null};
   row.appendChild(gmBtn("📊 Excel","soft",function(){
     if(!exp.items){ showToast("Liste en cours de chargement…"); return; }
-    exportEvtInscritsXlsx(e,exp.items,exp.page);
+    evtDossiersCharger(exp.items,exp.page).then(function(ds){ exportEvtInscritsXlsx(e,exp.items,exp.page,ds); });
+  }));
+  row.appendChild(gmBtn("PDF","soft",function(){
+    if(!exp.items){ showToast("Liste en cours de chargement…"); return; }
+    evtDossiersCharger(exp.items,exp.page).then(function(ds){ exportEvtInscritsPdf(e,exp.items,exp.page,ds); });
   }));
   var list=document.createElement("div"); list.style.marginTop="12px";
   list.innerHTML='<div style="text-align:center;color:var(--mut);padding:20px;font-size:12px">Chargement…</div>';
