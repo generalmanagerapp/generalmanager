@@ -10,6 +10,37 @@
 // « Paiement reçu » ajoute la recette en comptabilité (comme les licences).
 
 var EVT_URL_BASE="https://generalmanagerapp.fr/?evt=";
+// ── Liens courts (generalmanagerapp.fr/t/CODE) ───────────────────────
+// gmLienCourtSync(url) : lien court déjà créé sur cet appareil, sinon l'adresse longue (et on le crée en arrière-plan).
+// gmLienCourtPret([urls]) : promesse, attend (2,5 s au plus) que les liens courts existent, avant d'ouvrir une fenêtre de partage.
+var GM_LC_CLE="gm_liens_courts", GM_LC_BASE="https://generalmanagerapp.fr/t/", GM_LC_EN_COURS={};
+function gmLcLire(){ try{ return JSON.parse(localStorage.getItem(GM_LC_CLE)||"{}")||{}; }catch(e){ return {}; } }
+function gmLcRel(url){ var m=/^https:\/\/generalmanagerapp\.fr(\/(?:tournoi\/)?\?.*)$/.exec(String(url||"")); return m?m[1]:""; }
+function gmLcCode(){ var A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", a=new Uint8Array(6), s=""; try{ (window.crypto||crypto).getRandomValues(a); }catch(e){ for(var i=0;i<6;i++) a[i]=Math.floor(Math.random()*256); } for(var j=0;j<6;j++) s+=A[a[j]%A.length]; return s; }
+function gmLienCourtCreer(url){
+  var rel=gmLcRel(url), cid=window.CURRENT_CLUB_ID, T=gmLcLire();
+  if(!rel||!cid||window.GM_DEMO||!window.fbSetDoc||!window.fbDoc||rel.indexOf(cid+"__")<0) return Promise.resolve("");
+  var cle=cid+"|"+rel; if(T[cle]) return Promise.resolve(T[cle]);
+  if(GM_LC_EN_COURS[cle]) return GM_LC_EN_COURS[cle];
+  var essai=function(n){
+    var code=gmLcCode();
+    return window.fbSetDoc(window.fbDoc(window.fbDb,"liens_courts",code),{clubId:cid,u:rel,le:Date.now()}).then(function(){
+      var t=gmLcLire(); t[cle]=code; try{ localStorage.setItem(GM_LC_CLE,JSON.stringify(t)); }catch(e){} return code;
+    },function(){ return n>0?essai(n-1):""; });
+  };
+  var p=essai(2).catch(function(){ return ""; }).then(function(c){ delete GM_LC_EN_COURS[cle]; return c; });
+  GM_LC_EN_COURS[cle]=p; return p;
+}
+function gmLienCourtSync(url){
+  var rel=gmLcRel(url); if(!rel||!window.CURRENT_CLUB_ID) return url;
+  var c=gmLcLire()[window.CURRENT_CLUB_ID+"|"+rel];
+  if(c) return GM_LC_BASE+c;
+  gmLienCourtCreer(url); return url;
+}
+function gmLienCourtPret(urls){
+  var tous=Promise.all((urls||[]).map(function(u){ return gmLienCourtCreer(u).catch(function(){ return ""; }); }));
+  return Promise.race([tous,new Promise(function(r){ setTimeout(r,2500); })]).then(function(){});
+}
 var EVT_PREFIX={stage:"STG",tournoi:"TRN",soiree:"SOI"};
 // Inscriptions en ligne : tous les événements du club, sauf les matchs et entraînements
 // (convocations). Tournoi : les équipes extérieures passent par l'outil 🏆 Tournoi ; ce lien-ci
@@ -33,7 +64,7 @@ var EVT_MODES={especes:"Espèces",cheque:"Chèque",cb:"CB sur place",helloasso:"
 var EVT_MODES_COMPTA={especes:"Espèces",cheque:"Chèque",cb:"CB",helloasso:"CB"};
 
 function evtPageId(eid){ return (window.CURRENT_CLUB_ID||"")+"__"+eid; }
-function evtLien(eid){ return EVT_URL_BASE+encodeURIComponent(evtPageId(eid)); }
+function evtLien(eid){ return gmLienCourtSync(EVT_URL_BASE+encodeURIComponent(evtPageId(eid))); }
 // Code du billet : PRÉFIXE-12345-ABCD. Les 4 caractères en plus (alphabet sans 0/O/1/I)
 // rendent le code impossible à deviner (~3 milliards de combinaisons par type, contre
 // 100 000 avant). Les anciens billets sans suffixe restent valables partout.
@@ -915,7 +946,8 @@ function evtRelier(x, fini){
   }
   q.addEventListener("input",peindre); peindre();
 }
-function evtPartager(e){
+function evtPartager(e){ gmLienCourtPret([EVT_URL_BASE+encodeURIComponent(evtPageId(e.id))]).then(function(){ evtPartagerCorps(e); }); }
+function evtPartagerCorps(e){
   var url=evtLien(e.id);
   var s=gmSheet("Lien d'inscription");
   var t=document.createElement("div"); t.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin-bottom:10px";

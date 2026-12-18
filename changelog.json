@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797627264",
+  "semver": "1.86.0",
+  "titre": "Liens courts",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Les liens de partage du tournoi, du plateau et des inscriptions deviennent courts : generalmanagerapp.fr/t/ suivi de 6 caractères. Les anciens liens et QR codes continuent de marcher."
+   }
+  ]
+ },
+ {
   "v": "1797626130",
   "semver": "1.85.0",
   "titre": "Plateau baby : taille des groupes et plusieurs ateliers d'un coup",

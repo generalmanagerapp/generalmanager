@@ -2134,6 +2134,19 @@ describe("Assemblée générale (ag_pages / ag_presences / ag_votes)", () => {
     await assertFails(getDoc(doc(await as("dirB"), "ag_presences/p1")));
     await assertSucceeds(getDocs(query(collection(await as("dirA"), "ag_presences"), where("clubId", "==", "A"), where("eventId", "==", "ag1"))));
   });
+  it("liens courts : créés par le staff du club pour ses propres pages, jamais lisibles par le public", async () => {
+    const lien = (o) => Object.assign({ clubId: "A", u: "/tournoi/?t=A__123", le: 1 }, o || {});
+    await assertSucceeds(setDoc(doc(await as("dirA"), "liens_courts/K3F9ZA"), lien()));
+    await assertFails(setDoc(doc(await as("dirA"), "liens_courts/K3F9ZB"), lien({ u: "/?plateau=B__9" })));      // page d'un autre club
+    await assertFails(setDoc(doc(await as("dirB"), "liens_courts/K3F9ZC"), lien()));                           // staff d'un autre club
+    await assertFails(setDoc(doc(await as(null), "liens_courts/K3F9ZD"), lien()));                             // public
+    await assertFails(setDoc(doc(await as("dirA"), "liens_courts/K3F9ZE"), lien({ u: "https://evil.example/?x=A__1" })));
+    await assertFails(setDoc(doc(await as("dirA"), "liens_courts/k3f9z"), lien()));                            // code invalide
+    await assertFails(setDoc(doc(await as("dirA"), "liens_courts/K3F9ZF"), lien({ extra: 1 })));
+    await assertFails(getDoc(doc(await as(null), "liens_courts/K3F9ZA")));
+    await assertFails(getDoc(doc(await as("dirA"), "liens_courts/K3F9ZA")));
+    await assertFails(setDoc(doc(await as("dirA"), "liens_courts/K3F9ZA"), lien({ u: "/?evt=A__2" })));         // jamais modifié
+  });
   it("code de séance : exigé dès qu'il existe, illisible pour le public, changeable", async () => {
     await assertSucceeds(setDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { clubId: "A", eventId: "ag1", actif: true, maxPouvoirs: 2 }));
     await assertFails(getDoc(doc(await as(null), "ag_codes/A__ag1")));

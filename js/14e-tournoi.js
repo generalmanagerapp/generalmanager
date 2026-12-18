@@ -805,7 +805,7 @@ function trnPdf(eid){
 
 // ── Page publique (lien + QR, sans compte) ────────────────────────────
 function trnPageId(eid){ return (window.CURRENT_CLUB_ID||"")+"__"+eid; }
-function trnLien(eid){ return TRN_URL_BASE+encodeURIComponent(trnPageId(eid)); }
+function trnLien(eid){ return gmLienCourtSync(TRN_URL_BASE+encodeURIComponent(trnPageId(eid))); }
 function trnPublier(eid){
   var e=getEvents().find(function(x){ return x.id===eid; }); if(!e) return Promise.reject({code:"introuvable"});
   var c=trnCfg(e), club=window.CURRENT_CLUB||{};
@@ -822,7 +822,8 @@ function trnPublier(eid){
   // merge : les scores et classements (écrits par l'écran Jour J) sont conservés.
   return window.fbSetDoc(window.fbDoc(window.fbDb,"trn_pages",trnPageId(eid)),page,{merge:true}).then(function(){ trnSauver(eid,{publieLe:Date.now()},true); });
 }
-function trnPartager(eid){
+function trnPartager(eid){ gmLienCourtPret([TRN_URL_BASE+encodeURIComponent(trnPageId(eid))]).then(function(){ trnPartagerCorps(eid); }); }
+function trnPartagerCorps(eid){
   var e=getEvents().find(function(x){ return x.id===eid; })||{}, url=trnLien(eid);
   var s=gmSheet("Planning en ligne");
   var t=document.createElement("div"); t.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin-bottom:10px";
@@ -840,8 +841,9 @@ function trnPartager(eid){
 var TRN_INSCR_CATS_DEFAUT=["U9","U11 M","U11 F","U13 M","U13 F","U15 M","U15 F","U17 M","U17 F","U21 M","U21 F","Seniors M","Seniors F"];
 // Anciennes listes par défaut (v1.41.0 et v1.41.1), remplacées par la liste complète actuelle.
 var TRN_INSCR_CATS_ANCIENS=[["U9","U11","U13","U15","U17","Seniors"],["Baby","U7","U9","U11 M","U11 F","U13 M","U13 F","U15 M","U15 F","U17 M","U17 F","U21 M","U21 F","Seniors M","Seniors F"]];
-function trnLienInscrire(eid){ return "https://generalmanagerapp.fr/?trn="+encodeURIComponent(trnPageId(eid))+"&inscrire=1"; }
-function trnLienInscription(eid,apres){
+function trnLienInscrire(eid){ return gmLienCourtSync("https://generalmanagerapp.fr/?trn="+encodeURIComponent(trnPageId(eid))+"&inscrire=1"); }
+function trnLienInscription(eid,apres){ gmLienCourtPret(["https://generalmanagerapp.fr/?trn="+encodeURIComponent(trnPageId(eid))+"&inscrire=1"]).then(function(){ trnLienInscriptionCorps(eid,apres); }); }
+function trnLienInscriptionCorps(eid,apres){
   var e=getEvents().find(function(x){ return x.id===eid; })||{}, c=trnCfg(e);
   if(!c.inscr.ouvert){
     var s=gmSheet("Inscription des équipes");

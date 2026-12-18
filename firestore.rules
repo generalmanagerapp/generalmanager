@@ -700,6 +700,17 @@ service cloud.firestore {
     }
     // Code de séance (1.80.0) : jamais lisible par le public (sinon le lien suffirait) ; seul le staff le voit, le change, et les règles
     // des signatures le comparent. Pas de document = pas de code exigé (anciennes AG).
+    // Liens courts (generalmanagerapp.fr/t/CODE) : créés par le staff du club, lus seulement par la fonction `lienCourt`
+    // (jamais par le public : pas d'énumération). `u` = adresse relative de l'appli, contenant l'identifiant du club.
+    match /liens_courts/{code} {
+      allow read, update, delete: if false;
+      allow create: if code.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['clubId', 'u', 'le'])
+        && request.resource.data.clubId is string && staff(request.resource.data.clubId)
+        && request.resource.data.u is string && request.resource.data.u.size() < 300
+        && request.resource.data.u.matches('^/(tournoi/)?[?][A-Za-z0-9_=&%.-]+$')
+        && request.resource.data.u.matches('.*' + request.resource.data.clubId + '__.*');
+    }
     match /ag_codes/{pid} {
       allow read, create, update: if staff(pid.split('__')[0]);
       allow delete: if staff(pid.split('__')[0]) || purgeWindow(pid.split('__')[0]);

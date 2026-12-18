@@ -18,6 +18,16 @@ a{display:block;text-decoration:none;font-weight:700;border-radius:12px;padding:
 .a1{background:#0f1c36;color:#fff}
 .a2{color:var(--txt);border:1px solid rgba(91,100,120,.35)}
 </style>
+<script>
+// Lien court : generalmanagerapp.fr/t/CODE → adresse complète (fonction lienCourt). Le reste de la page ne s'affiche que si le lien est inconnu.
+(function(){
+  var m=/^\/t\/([A-Za-z0-9]{6})\/?$/.exec(location.pathname); if(!m) return;
+  document.documentElement.style.visibility="hidden";
+  fetch("https://europe-west1-asmb-app.cloudfunctions.net/lienCourt?c="+m[1].toUpperCase()).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+    if(j&&j.u&&/^\/(tournoi\/)?\?/.test(j.u)) location.replace(j.u+(location.hash||"")); else document.documentElement.style.visibility="";
+  }).catch(function(){ document.documentElement.style.visibility=""; });
+})();
+</script>
 </head>
 <body>
 <main>

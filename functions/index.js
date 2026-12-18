@@ -2405,6 +2405,20 @@ exports.trnMarque = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
   }
 });
 
+/* Lien court : generalmanagerapp.fr/t/CODE → adresse relative de l'appli (liens_courts/{CODE}, créé par le staff).
+   Seules les adresses relatives de l'appli sont renvoyées (pas de redirection vers un autre site). */
+exports.lienCourt = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "128MiB" }, async (req, res) => {
+  res.set("Cache-Control", "public, max-age=300");
+  const c = String((req.query && req.query.c) || "").toUpperCase();
+  if (!/^[A-HJ-NP-Z2-9]{6}$/.test(c)) { res.status(400).json({ erreur: "code" }); return; }
+  try {
+    const s = await db.collection("liens_courts").doc(c).get();
+    const u = s.exists ? String(s.data().u || "") : "";
+    if (!/^\/(tournoi\/)?\?[A-Za-z0-9_=&%.-]+$/.test(u)) { res.status(404).json({ erreur: "absent" }); return; }
+    res.json({ u });
+  } catch (e) { console.error("lienCourt", e); res.status(500).json({ erreur: "serveur" }); }
+});
+
 exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
   res.set("Cache-Control", "no-store");
   if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }

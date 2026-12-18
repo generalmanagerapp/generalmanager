@@ -12,7 +12,7 @@ var PLT_MAX_EQUIPES_CLUB=10;   // équipes par club (une inscription)
 var PLT_MAX_ENFANTS=60;        // enfants par inscription
 
 function plateauPageId(eid){ return (window.CURRENT_CLUB_ID||"")+"__"+eid; }
-function plateauLien(eid){ return PLT_URL_BASE+encodeURIComponent(plateauPageId(eid)); }
+function plateauLien(eid){ return gmLienCourtSync(PLT_URL_BASE+encodeURIComponent(plateauPageId(eid))); }
 function plateauCode(){
   var n=""; for(var i=0;i<5;i++) n+=Math.floor(Math.random()*10);
   var s="", r=null;
@@ -111,7 +111,8 @@ function plateauOuvrir(eid){
     s.body.appendChild(m);
   });
 }
-function plateauRendre(s,eid,page,liste){
+function plateauRendre(s,eid,page,liste){ gmLienCourtPret([PLT_URL_BASE+encodeURIComponent(plateauPageId(eid))]).then(function(){ plateauRendreCorps(s,eid,page,liste); }); }
+function plateauRendreCorps(s,eid,page,liste){
   var e=getEvents().find(function(x){ return x.id===eid; })||{}, url=plateauLien(eid), t=plateauTotaux(liste);
   var max=Number(page.max)||12, nb=Number(page.nb)||t.equipes, ouvert=page.ouvert!==false;
   s.body.innerHTML="";
