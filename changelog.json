@@ -1,5 +1,24 @@
 [
  {
+  "v": "1797693845",
+  "semver": "1.87.4",
+  "titre": "Table de marque : match nul en poule et blocage PIN plus court",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Un match de poule peut maintenant se terminer sur un nul (le classement le compte déjà) ; en phase finale il faut toujours un vainqueur."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Après trop d'erreurs de code ou de PIN, la table de marque est bloquée 5 minutes au lieu de 15 (10 essais au lieu de 8)."
+   }
+  ]
+ },
+ {
   "v": "1797692488",
   "semver": "1.87.3",
   "titre": "Tournoi : un match en retard n'est plus affiché « en cours » avant d'avoir commencé",

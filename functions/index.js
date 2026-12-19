@@ -2338,7 +2338,7 @@ function trnJoueursMinSrv(cat, titre) {
    la table à écrire directement : tout passe ici, PIN vérifié à chaque appel.
    Actions : ouvrir (renvoie le match), maj (score, points/fautes, chrono : match en cours),
    clore (match terminé). Anti-devinette : 8 échecs (code ou PIN faux) par appareil sur 15 min. */
-const MARQUE_ESSAIS_MAX = 8, MARQUE_ESSAIS_FENETRE = 15 * 60 * 1000;
+const MARQUE_ESSAIS_MAX = 10, MARQUE_ESSAIS_FENETRE = 5 * 60 * 1000; // par adresse IP : tout un gymnase partage la même, donc court
 function marqueStats(st) {
   const o = { a: {}, b: {} };
   if (!st || typeof st !== "object") return o;
@@ -2395,7 +2395,8 @@ exports.trnMarque = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       await db.collection("trn_live").doc(liveId).set(Object.assign(enCours, { statut: "encours" }, ch ? { chrono: ch } : {}));
       res.json({ ok: true }); return;
     }
-    if (sa === sb) { res.status(400).json({ erreur: "egalite" }); return; }
+    // Match nul permis en poule (le classement le compte) ; en phase finale il faut un vainqueur.
+    if (sa === sb && !(m.phase === "poule" || /^Poule/.test(String(m.label || "")))) { res.status(400).json({ erreur: "egalite" }); return; }
     await mRef.update({ sa, sb, stats: st, statut: "termine", clotureLe: maintenant, majLe: maintenant });
     await db.collection("trn_live").doc(liveId).set(live);
     res.json({ ok: true });

@@ -179,7 +179,7 @@ function trnPreparerCodes(eid,resolus){
     var parMatch={}; exist.forEach(function(x){ parMatch[x.matchId]=x; });
     var ops=[];
     c.matchs.forEach(function(m){
-      var info={cat:m.cat,label:m.label,terrain:m.terrain,debut:m.debut,nomA:trnNomMatch(c,m,"a",resolus).slice(0,60),nomB:trnNomMatch(c,m,"b",resolus).slice(0,60),
+      var info={cat:m.cat,phase:m.phase||"",label:m.label,terrain:m.terrain,debut:m.debut,nomA:trnNomMatch(c,m,"a",resolus).slice(0,60),nomB:trnNomMatch(c,m,"b",resolus).slice(0,60),
         joueursA:trnJoueursMatch(c,m,"a",resolus),joueursB:trnJoueursMatch(c,m,"b",resolus),fautesMax:trnConfCat(c,m.cat).fautes,duree:trnConfCat(c,m.cat).dureePer,periodes:trnConfCat(c,m.cat).periodes,pausePer:trnConfCat(c,m.cat).pausePer};
       var x=parMatch[m.id];
       if(!x){ var code=trnCodeMatch(); ops.push(["set",code,Object.assign({clubId:window.CURRENT_CLUB_ID,eventId:String(eid),matchId:m.id,sa:0,sb:0,statut:"prevu",creeLe:Date.now()},info)]); }
@@ -602,7 +602,7 @@ function showMarque(code){
     function chronoEnvoyer(){ pousser(); }
     function envoyer(){ clearTimeout(envoi); envoi=setTimeout(pousser,600); }
     function clore(){
-      if(sa===sb) return askAlert("Pas de match nul au basket : vérifiez le score avant de clôturer.");
+      if(sa===sb&&!(m.phase==="poule"||/^Poule/.test(String(m.label||"")))) return askAlert("Pas de match nul en phase finale : il faut un vainqueur (prolongation ou tirs). Vérifiez le score.");
       askPrompt("Retapez le code du match pour clôturer ("+sa+" – "+sb+")",{placeholder:"Code du match",confirmText:"Clôturer"}).then(function(v){
         if(v==null) return;
         if(trnCodeNet(v)!==k) return askAlert("Ce n'est pas le code de ce match. Le match n'est pas clôturé.");
@@ -634,7 +634,7 @@ function trnMarqueAppel(d){
 }
 function trnMarqueErreur(e){
   return e==="code"?"Code inconnu. Vérifiez la feuille des codes."
-    :e==="trop"?"Trop d'essais : attendez un quart d'heure."
+    :e==="trop"?"Trop d'essais : attendez 5 minutes."
     :e==="sans_pin"?"Le responsable du tournoi doit d'abord ouvrir l'onglet « Jour J »."
     :"Connexion impossible. Réessayez.";
 }
