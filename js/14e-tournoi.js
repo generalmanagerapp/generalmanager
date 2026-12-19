@@ -191,6 +191,8 @@ function trnDeps(m,tous){
     if(r.r==="rang") tous.forEach(function(x){ if(x.cat===m.cat&&x.phase==="poule"&&x.poule===r.poule) ids.push(x.id); });
     else ids.push(r.match);
   });
+  // La finale est le dernier match de la catégorie : elle attend la petite finale et les matchs de classement.
+  if(m.phase==="finale"&&m.label==="Finale") tous.forEach(function(x){ if(x.cat===m.cat&&x.phase==="finale"&&x.id!==m.id&&x.label!=="Finale"&&ids.indexOf(x.id)<0) ids.push(x.id); });
   return ids;
 }
 // Planning : à chaque étape, le match (et le terrain) qui peut commencer le plus tôt,

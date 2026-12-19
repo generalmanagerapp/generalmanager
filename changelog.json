@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797688840",
+  "semver": "1.86.1",
+  "titre": "Tournoi : la finale passe toujours en dernier",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Dans le planning d'un tournoi, la finale attend maintenant la petite finale et les matchs de classement de sa catégorie : c'est toujours le dernier match."
+   }
+  ]
+ },
+ {
   "v": "1797627264",
   "semver": "1.86.0",
   "titre": "Liens courts",
