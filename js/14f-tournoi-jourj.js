@@ -214,15 +214,19 @@ function trnJourJ(zone,eid,refaire){
   row.appendChild(gmBtn("Table de marque : lien + QR","primary",function(){ trnPartagerMarque(); }));
   row.appendChild(gmBtn("Codes à imprimer (PDF)","soft",function(){ trnCodesPdf(eid,codes); }));
   // PIN de la table : à donner de vive voix aux bénévoles, jamais imprimé. « Changer » coupe les téléphones déjà ouverts.
-  var pinBox=document.createElement("div"); pinBox.style.cssText="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:10px 12px;border-radius:var(--rs);background:color-mix(in srgb, var(--dkg) 8%, var(--card));border:1px solid var(--bdr)";
-  pinBox.innerHTML='<div style="flex:1;min-width:180px"><div style="font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mut)">PIN de la table</div><div id="trn-pin" style="font-family:monospace;font-size:26px;font-weight:900;letter-spacing:6px;color:var(--txt)">····</div><div style="font-size:11.5px;color:var(--mut)">À donner de vive voix aux bénévoles de la table, jamais affiché ni imprimé.</div></div>';
+  var pinBox=document.createElement("div"); pinBox.style.cssText="margin-top:8px;padding:10px 12px;border-radius:var(--rs);background:color-mix(in srgb, var(--dkg) 8%, var(--card));border:1px solid var(--bdr)";
+  pinBox.innerHTML='<label style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--txt);cursor:pointer"><input type="checkbox" id="trn-pin-on" style="width:18px;height:18px"> Exiger un PIN à la table de marque</label>'+
+    '<div style="font-size:11.5px;color:var(--mut);margin:4px 0 0 28px">Désactivé : seul le code du match est demandé. Activé : les bénévoles tapent aussi un PIN que vous leur donnez de vive voix.</div>'+
+    '<div id="trn-pin-zone" style="display:none;margin:10px 0 0 28px;align-items:center;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:140px"><div style="font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mut)">PIN de la table</div><div id="trn-pin" style="font-family:monospace;font-size:26px;font-weight:900;letter-spacing:6px;color:var(--txt)">····</div></div></div>';
   var bPin=gmBtn("Changer le PIN","soft",function(){
     askConfirm("Un nouveau PIN coupe les téléphones déjà ouverts à la table de marque : il faudra leur donner le nouveau.",{title:"Changer le PIN ?",confirmText:"Changer"}).then(function(ok){
       if(!ok) return; trnPinChanger(eid).then(function(p){ var x=document.getElementById("trn-pin"); if(x) x.textContent=p; showToast("Nouveau PIN : "+p); }).catch(function(){ askAlert("Changement impossible (connexion ?)."); });
     });
   });
-  bPin.style.flex="0 0 auto"; pinBox.appendChild(bPin); zone.insertBefore(pinBox,etat);
-  trnPinAssurer(eid).then(function(p){ var x=document.getElementById("trn-pin"); if(x&&p) x.textContent=p; }).catch(function(){ var x=document.getElementById("trn-pin"); if(x) x.textContent="?"; });
+  bPin.style.flex="0 0 auto"; pinBox.querySelector("#trn-pin-zone").appendChild(bPin); zone.insertBefore(pinBox,etat);
+  function pinAfficher(st){ var cb=document.getElementById("trn-pin-on"), z=document.getElementById("trn-pin-zone"), x=document.getElementById("trn-pin"); if(!cb) return; cb.checked=!!st.actif; z.style.display=st.actif?"flex":"none"; if(x&&st.pin) x.textContent=st.pin; }
+  trnPinEtat(eid).then(pinAfficher).catch(function(){});
+  document.getElementById("trn-pin-on").addEventListener("change",function(){ var on=this.checked, cb=this; trnPinRegler(eid,on).then(pinAfficher).catch(function(){ cb.checked=!on; askAlert("Changement impossible (connexion ?)."); }); });
   // Équipes absentes : appel avant le premier match, forfait général ensuite.
   var rowAbs=gmRow(zone); rowAbs.style.marginTop="6px";
   var bAppel=gmBtn("📋 Appel des équipes","soft",function(){ trnAppel(eid,codes,refaire); });
@@ -253,7 +257,8 @@ function trnJourJ(zone,eid,refaire){
       var x=parM[m.id]; if(!x) return;
       var d=document.createElement("div");
       var coul=x.statut==="termine"?"var(--grn)":x.statut==="encours"?"#d97706":"var(--bdr)";
-      d.style.cssText="background:var(--card);border:1px solid var(--bdr);border-left:4px solid "+coul+";border-radius:10px;padding:8px 10px;margin-top:6px";
+      var gen=trnGenreCat(m.cat), fond=gen==="F"?"color-mix(in srgb, #D4537E 14%, var(--card))":gen==="M"?"color-mix(in srgb, #378ADD 14%, var(--card))":"var(--card)", cadre=gen==="F"?"color-mix(in srgb, #D4537E 35%, var(--bdr))":gen==="M"?"color-mix(in srgb, #378ADD 35%, var(--bdr))":"var(--bdr)";
+      d.style.cssText="background:"+fond+";border:1px solid "+cadre+";border-left:4px solid "+coul+";border-radius:10px;padding:8px 10px;margin-top:6px";
       var nA=trnNomMatch(cc,m,"a",resolus), nB=trnNomMatch(cc,m,"b",resolus);
       d.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div style="min-width:0"><div style="font-size:10.5px;font-weight:800;color:var(--mut);text-transform:uppercase">'+authEsc(m.debut+" · "+trnTerrainTxt(cc.typesTerrains,m.terrain,true)+" · "+m.cat+" · "+m.label)+'</div>'+
         '<div style="font-size:13px;font-weight:800;color:var(--txt)">'+authEsc(nA)+' <span style="color:var(--mut)">'+(x.statut==="prevu"?"vs":(x.sa+" – "+x.sb))+'</span> '+authEsc(nB)+(x.forfait?' <span style="color:var(--red);font-size:11px">(forfait '+authEsc(x.forfait==="a"?nA:nB)+')</span>':'')+'</div></div>'+
@@ -479,9 +484,9 @@ function showMarque(code){
   }
   function ouvrir(k){
     el.innerHTML='<div style="padding:40px 20px;text-align:center;color:var(--mut)">Ouverture…</div>';
-    var pin=trnPinLu(); if(!pin) return saisiePin(k,"");
+    var pin=trnPinLu();
     trnMarqueAppel({action:"ouvrir",code:k,pin:pin}).then(function(r){ feuille(k,r.match); }).catch(function(err){
-      if(err==="pin"){ trnPinGarder(""); return saisiePin(k,"PIN incorrect."); }
+      if(err==="pin"){ var avait=!!trnPinLu(); trnPinGarder(""); return saisiePin(k,avait?"PIN incorrect.":""); }
       saisieCode(trnMarqueErreur(err));
     });
   }
@@ -641,19 +646,22 @@ function trnMarqueErreur(e){
 // PIN de la table d'un tournoi (staff) : trn_pins/{clubId__eventId}, créé au premier passage dans « Jour J ».
 function trnPinId(eid){ return window.CURRENT_CLUB_ID+"__"+String(eid); }
 function trnPinNouveau(){ var a=new Uint32Array(1); try{ (window.crypto||crypto).getRandomValues(a); }catch(e){ a[0]=Math.floor(Math.random()*1e9); } return ("000"+(a[0]%10000)).slice(-4); }
-function trnPinAssurer(eid){
-  if(!window.fbGetDoc||window.GM_DEMO) return Promise.resolve(window.GM_DEMO?"1234":"");
-  var ref=window.fbDoc(window.fbDb,"trn_pins",trnPinId(eid));
-  return window.fbGetDoc(ref).then(function(sn){
-    if(sn.exists()&&sn.data().pin) return sn.data().pin;
-    var pin=trnPinNouveau();
-    return window.fbSetDoc(ref,{clubId:window.CURRENT_CLUB_ID,eventId:String(eid),pin:pin,le:Date.now()}).then(function(){ return pin; });
+// État du PIN de la table : {actif, pin}. Désactivé par défaut (le code du match suffit).
+function trnPinEtat(eid){
+  if(!window.fbGetDoc||window.GM_DEMO) return Promise.resolve({actif:false,pin:window.GM_DEMO?"1234":""});
+  return window.fbGetDoc(window.fbDoc(window.fbDb,"trn_pins",trnPinId(eid))).then(function(sn){ var d=sn.exists()?sn.data():{}; return {actif:d.actif===true,pin:d.pin||""}; });
+}
+function trnPinRegler(eid,actif){
+  if(!window.fbSetDoc||window.GM_DEMO) return Promise.resolve({actif:actif,pin:"1234"});
+  return trnPinEtat(eid).then(function(st){
+    var pin=st.pin||trnPinNouveau();
+    return window.fbSetDoc(window.fbDoc(window.fbDb,"trn_pins",trnPinId(eid)),{clubId:window.CURRENT_CLUB_ID,eventId:String(eid),pin:pin,actif:!!actif,le:Date.now()}).then(function(){ return {actif:!!actif,pin:pin}; });
   });
 }
 function trnPinChanger(eid){
   var pin=trnPinNouveau();
   if(!window.fbSetDoc||window.GM_DEMO) return Promise.resolve(pin);
-  return window.fbSetDoc(window.fbDoc(window.fbDb,"trn_pins",trnPinId(eid)),{clubId:window.CURRENT_CLUB_ID,eventId:String(eid),pin:pin,le:Date.now()}).then(function(){ return pin; });
+  return window.fbSetDoc(window.fbDoc(window.fbDb,"trn_pins",trnPinId(eid)),{clubId:window.CURRENT_CLUB_ID,eventId:String(eid),pin:pin,actif:true,le:Date.now()}).then(function(){ return pin; });
 }
 // Code du match lu dans un QR code (lien …/?marque=CODE) ou un code tapé.
 function trnCodeDepuisQr(txt){
@@ -860,3 +868,6 @@ function trnEquipesQrPdf(eid){
   });
   doc.save(clubSlug()+"_tournoi_qr_equipes.pdf");
 }
+
+// Filles (rose) / garçons (bleu) d'après le nom de la catégorie (« U11 F », « U13 M », « U15 filles »…) ; sinon "".
+function trnGenreCat(cat){ var c=String(cat||"").trim(); if(/(^|\s)(F|filles?|féminin)$/i.test(c)) return "F"; if(/(^|\s)(M|g|garçons?|garcons?|masculin)$/i.test(c)) return "M"; return ""; }

@@ -1,5 +1,24 @@
 [
  {
+  "v": "1797710921",
+  "semver": "1.88.0",
+  "titre": "Table de marque sans PIN par défaut, matchs filles en rose et garçons en bleu",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Le PIN de la table de marque devient facultatif et désactivé par défaut : seul le code du match est demandé. Une case « Exiger un PIN » dans Jour J le réactive."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Dans Jour J, les matchs des catégories filles (F) sont en rose et ceux des garçons (M) en bleu."
+   }
+  ]
+ },
+ {
   "v": "1797693845",
   "semver": "1.87.4",
   "titre": "Table de marque : match nul en poule et blocage PIN plus court",

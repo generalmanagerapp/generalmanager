@@ -2376,9 +2376,13 @@ exports.trnMarque = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
     const mRef = db.collection("trn_matchs").doc(code), mSnap = await mRef.get();
     if (!mSnap.exists) { await echec(404, "code"); return; }
     const m = mSnap.data();
+    // PIN de la table : facultatif (désactivé par défaut), le staff l'exige depuis « Jour J » (trn_pins.actif).
     const pSnap = await db.collection("trn_pins").doc(String(m.clubId) + "__" + String(m.eventId)).get();
-    if (!pSnap.exists || !pSnap.data().pin) { res.status(409).json({ erreur: "sans_pin" }); return; }
-    if (!/^\d{4}$/.test(pin) || pin !== String(pSnap.data().pin)) { await echec(403, "pin"); return; }
+    const pinExige = pSnap.exists && pSnap.data().actif === true && !!pSnap.data().pin;
+    if (pinExige) {
+      if (pin === "") { res.status(403).json({ erreur: "pin" }); return; } // simple demande de PIN, pas un échec compté
+      if (!/^\d{4}$/.test(pin) || pin !== String(pSnap.data().pin)) { await echec(403, "pin"); return; }
+    }
     const { chrono, stats, ...info } = m;
     if (action === "ouvrir") { res.json({ ok: true, match: Object.assign(info, { stats: stats || null, chrono: chrono || null }) }); return; }
     if (m.statut === "termine") { res.status(409).json({ erreur: "clos" }); return; }
