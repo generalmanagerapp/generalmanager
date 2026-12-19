@@ -1,5 +1,20 @@
 [
  {
+  "v": "1797692488",
+  "semver": "1.87.3",
+  "titre": "Tournoi : un match en retard n'est plus affiché « en cours » avant d'avoir commencé",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "parent",
+     "coach"
+    ],
+    "texte": "Si un match n'est pas fini sur un terrain, le suivant (dont l'heure est passée) reste « à venir » au lieu de s'afficher « en cours »."
+   }
+  ]
+ },
+ {
   "v": "1797692422",
   "semver": "1.87.2",
   "titre": "Tournoi : la lettre de la poule est toujours affichée",

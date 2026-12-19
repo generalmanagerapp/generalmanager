@@ -371,7 +371,9 @@ var TRN=(function(){
     if(r&&r.statut==="termine") return "fin";
     if(r&&r.statut==="encours") return "live";
     var now=maintenant(), auj=jourISO(now)===String(P.date||"").slice(0,10), t=now.getHours()*60+now.getMinutes();
-    if(auj&&min(m.debut)!=null&&t>=min(m.debut)&&t<(min(m.fin)||min(m.debut)+20)) return "live";
+    // Horaire passé mais le terrain est encore pris par un match lancé à la table de marque : il attend (retard), il n'est pas « en cours ».
+    var pris=(P.matchs||[]).some(function(x){ var rx=D.res[x.id]; return x.id!==m.id&&x.terrain===m.terrain&&rx&&rx.statut==="encours"; });
+    if(!pris&&auj&&min(m.debut)!=null&&t>=min(m.debut)&&t<(min(m.fin)||min(m.debut)+20)) return "live";
     return "avenir";
   }
   // Terrains intérieurs / extérieurs (copie de trnTerrainTxt, js/14e-tournoi.js).
