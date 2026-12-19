@@ -1,5 +1,32 @@
 [
  {
+  "v": "1797689079",
+  "semver": "1.87.0",
+  "titre": "Tournoi : le planning de chaque équipe par lien et QR code",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Onglet Équipes du tournoi : bouton « Planning » par équipe pour envoyer son lien (WhatsApp, SMS) ou faire scanner son QR code. La page s'ouvre directement sur le planning de l'équipe."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Fenêtre « Planning en ligne » : un PDF avec un QR code par équipe, à imprimer le jour du tournoi."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "parent",
+     "coach"
+    ],
+    "texte": "Une équipe inscrite par le lien reçoit aussi un lien « Mon planning » : une fois acceptée, son planning, ses scores et son classement s'affichent."
+   }
+  ]
+ },
+ {
   "v": "1797688840",
   "semver": "1.86.1",
   "titre": "Tournoi : la finale passe toujours en dernier",

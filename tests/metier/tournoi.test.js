@@ -66,6 +66,16 @@ describe("Planning", () => {
     for (const l of Object.values(parEquipe)) { l.sort((x, y) => x[0] - y[0]); for (let i = 1; i < l.length; i++) assert.ok(l[i][0] >= l[i - 1][1], "équipe sur deux matchs à la fois"); }
     return parEquipe;
   };
+  it("la finale est toujours le dernier match de la catégorie, après la petite finale", () => {
+    for (const synchro of [true, false]) {
+      const conf = { synchro, terrains: 3, cats: { "U13 M": { nbPoules: 2, suite: "demis", petiteFinale: true, duree: 20 }, "U11": { nbPoules: 1, suite: "finale", petiteFinale: true, duree: 15 } } };
+      const g = J(c.trnGenerer(cfg([...eq(8), ...eq(5, "U11")], conf)));
+      for (const cat of ["U13 M", "U11"]) {
+        const f = g.matchs.find((m) => m.cat === cat && m.label === "Finale"), pf = g.matchs.find((m) => m.cat === cat && m.label === "Petite finale");
+        assert.ok(c.trnMin(f.debut) >= c.trnMin(pf.fin), cat + " synchro=" + synchro);
+      }
+    }
+  });
   it("deux catégories, pause de midi : pas de chevauchement, repos respecté, finales après les poules", () => {
     const conf = { pause: { debut: "12:00", fin: "13:30" }, cats: { "U13 M": { nbPoules: 2, suite: "demis", petiteFinale: true, duree: 20 }, "U11": { nbPoules: 1, suite: "finale", duree: 15 } } };
     const k = cfg([...eq(8), ...eq(5, "U11")], Object.assign({ synchro: false }, conf)), g = J(c.trnGenerer(k));

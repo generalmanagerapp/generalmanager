@@ -773,13 +773,14 @@ function trnInscrireEquipe(p,apres){
     // Places limitées dans cette catégorie : seule la fonction trnPublic compte les demandes en attente.
     var envoi=(window.__trnSecours||maxC[d.cat]>0||p.annees)?parSecours():trnAvecDelai(window.fbAddDoc(window.fbCollection(window.fbDb,"trn_inscriptions"),d),9000).catch(parSecours);
     envoi.then(function(ref){
-      var lien=d.code?TRN_EQUIPE_URL+d.code:"";
+      var lien=d.code?TRN_EQUIPE_URL+d.code:"", lienPlan=d.code?TRN_URL_BASE+encodeURIComponent(p.clubId+"__"+p.eventId)+"&c="+d.code:"";
       if(d.code&&!ref.secours) window.fbSetDoc(window.fbDoc(window.fbDb,"trn_equipes",d.code),{clubId:d.clubId,eventId:d.eventId,inscId:(ref&&ref.id)||"",nom:d.nom,cat:d.cat,joueurs:d.joueurs,majLe:Date.now()}).catch(function(){});
       s.body.innerHTML='<div style="text-align:center;padding:20px 6px"><div style="font-size:18px;font-weight:900;color:var(--txt)">✅ Demande envoyée</div><div style="font-size:13px;color:var(--txt2);margin-top:8px;line-height:1.5">Le club valide les équipes et publie les poules et le planning sur cette page. Vous serez contacté au '+authEsc(d.tel)+' si besoin.</div>'+
         (frais>0?'<div style="margin-top:12px;font-size:13px;color:var(--txt);line-height:1.5">Frais d\'inscription à régler : <b>'+authEsc(String(Math.round(frais*100)/100).replace(".",","))+' €</b>'+(p.infoPaiement?'<div style="color:var(--txt2);font-size:12px;margin-top:3px" data-notr>'+authEsc(p.infoPaiement)+'</div>':'')+'</div>':'')+
-        (d.code?'<div style="margin-top:16px;padding:14px;border-radius:14px;background:var(--card);border:1.5px dashed var(--bdr)"><div style="font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.6px">Code « Mon équipe »</div><div style="font-family:monospace;font-size:28px;font-weight:900;letter-spacing:5px;color:var(--dkg);margin:4px 0">'+authEsc(d.code)+'</div><div style="font-size:12px;color:var(--txt2)">Gardez-le : il sert à modifier vos joueurs jusqu\'au premier match.</div></div>':'')+'</div>';
+        (d.code?'<div style="margin-top:16px;padding:14px;border-radius:14px;background:var(--card);border:1.5px dashed var(--bdr)"><div style="font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.6px">Code « Mon équipe »</div><div style="font-family:monospace;font-size:28px;font-weight:900;letter-spacing:5px;color:var(--dkg);margin:4px 0">'+authEsc(d.code)+'</div><div style="font-size:12px;color:var(--txt2)">Gardez-le : il sert à modifier vos joueurs jusqu\'au premier match.</div></div>':'')+
+        (d.code?'<div style="margin-top:12px;font-size:13px;color:var(--txt);line-height:1.5">Le jour du tournoi, ouvrez <b>ce lien</b> : le planning de votre équipe s\'affiche (dès que le club vous a acceptés).<div style="margin-top:8px"><a href="'+authEsc(gmUrl(lienPlan))+'" style="font-weight:800;color:var(--dkg)">Mon planning</a></div></div>':'')+'</div>';
       if(d.code){
-        var r=gmRow(s.body), txt="Tournoi : mon code équipe "+d.nom+" = "+d.code+" ("+lien+")";
+        var r=gmRow(s.body), txt="Tournoi : mon code équipe "+d.nom+" = "+d.code+" ("+lien+"). Mon planning : "+lienPlan;
         r.appendChild(gmBtn("M'envoyer par WhatsApp","primary",function(){ gmWhatsApp(txt); }));
         r.appendChild(gmBtn("Copier le lien","soft",function(){ if(typeof copyToClipboard==="function") copyToClipboard(lien); }));
         try{ var mem=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}"); mem[p.clubId+"__"+p.eventId]=d.code; localStorage.setItem("gm_trn_codes",JSON.stringify(mem)); }catch(e){}
@@ -834,4 +835,28 @@ function trnRendreDemandes(box,eid,apres){
       box.appendChild(card);
     });
   }).catch(function(){ box.innerHTML=""; });
+}
+
+// Feuille imprimable : un QR code par équipe (planning personnel, ?eq=), à distribuer le jour J.
+function trnEquipesQrPdf(eid){
+  if(typeof window.jspdf==="undefined") return askAlert("Chargement du générateur PDF, réessayez dans quelques secondes");
+  var e=getEvents().find(function(x){ return x.id===eid; })||{}, eqs=trnCfg(e).equipes.slice().sort(function(a,b){ return String(a.cat||"").localeCompare(String(b.cat||""))||String(a.nom||"").localeCompare(String(b.nom||"")); });
+  if(!eqs.length) return askAlert("Aucune équipe dans le tournoi.");
+  var doc=new window.jspdf.jsPDF(), rgb=clubPdfRgb(), W=210, colW=88, h=60, x0=14, y0=34, n=0;
+  function entete(){ doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.setTextColor.apply(doc,rgb); doc.text((e.titre||"Tournoi")+" - planning des équipes",14,18);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(110,110,110); doc.text("Scannez le QR code de votre équipe : son planning, ses scores et son classement s'affichent.",14,25); }
+  entete();
+  eqs.forEach(function(q,i){
+    var col=n%2, lig=Math.floor(n/2)%4;
+    if(n>0&&n%8===0){ doc.addPage(); entete(); }
+    var x=x0+col*(colW+6), y=y0+lig*(h+3);
+    doc.setDrawColor(210,210,210); doc.roundedRect(x,y,colW,h,3,3);
+    var qrx=(typeof afQr==="function")?afQr(trnLienEquipeBrut(eid,q.id)):null, src=qrx&&(qrx.toDataURL?qrx.toDataURL("image/png"):qrx.src);
+    if(src){ try{ doc.addImage(src,"PNG",x+4,y+4,42,42,"eq"+q.id,"FAST"); }catch(err){} }
+    doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.setTextColor(20,20,20); doc.text(doc.splitTextToSize(q.nom||"Équipe",colW-8).slice(0,2),x+4,y+52);
+    doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(110,110,110); doc.text(doc.splitTextToSize([q.cat,q.club].filter(Boolean).join(" - "),colW-8)[0]||"",x+4,y+58);
+    doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor.apply(doc,rgb); doc.text("Planning",x+50,y+12);
+    n++;
+  });
+  doc.save(clubSlug()+"_tournoi_qr_equipes.pdf");
 }

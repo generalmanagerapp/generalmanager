@@ -435,6 +435,7 @@ function trnOuvrir(eid){
         }
         var nj=(q.joueurs||[]).length, bj=gmBtn("👕 "+(nj?nj+" joueur"+(nj>1?"s":""):"Joueurs"),"soft",function(){ if(typeof trnEquipeJoueurs==="function") trnEquipeJoueurs(eid,q.id,rendre); });
         bj.style.flex="0 0 auto"; l.appendChild(bj);
+        var bpl=gmBtn("📲 Planning","soft",function(){ trnEquipePlanning(eid,q.id); }); bpl.style.flex="0 0 auto"; l.appendChild(bpl);
         var bn=gmBtn("Renommer","soft",function(){ trnRenommerEquipe(eid,q.id,rendre); }); bn.style.flex="0 0 auto"; l.appendChild(bn);
         var x=gmBtn("Retirer","danger",function(){ askConfirm("Retirer « "+q.nom+" » du tournoi ?",{danger:true,confirmText:"Retirer"}).then(function(ok){ if(!ok) return; trnSauver(eid,{equipes:cfg().equipes.filter(function(z){ return z.id!==q.id; })}); rendre(); }); });
         l.appendChild(x); card.appendChild(l);
@@ -808,6 +809,25 @@ function trnPdf(eid){
 // ── Page publique (lien + QR, sans compte) ────────────────────────────
 function trnPageId(eid){ return (window.CURRENT_CLUB_ID||"")+"__"+eid; }
 function trnLien(eid){ var u=TRN_URL_BASE+encodeURIComponent(trnPageId(eid)); return typeof gmLienCourtSync==="function"?gmLienCourtSync(u):u; }
+// Lien personnel d'une équipe : la page du tournoi s'ouvre directement sur SON planning (?eq=).
+function trnLienEquipeBrut(eid,qid){ return TRN_URL_BASE+encodeURIComponent(trnPageId(eid))+"&eq="+encodeURIComponent(qid); }
+function trnLienEquipe(eid,qid){ var u=trnLienEquipeBrut(eid,qid); return typeof gmLienCourtSync==="function"?gmLienCourtSync(u):u; }
+function trnEquipePlanning(eid,qid){
+  var e=getEvents().find(function(x){ return x.id===eid; })||{}, q=trnCfg(e).equipes.find(function(x){ return x.id===qid; }); if(!q) return;
+  (typeof gmLienCourtPret==="function"?gmLienCourtPret([trnLienEquipeBrut(eid,qid)]):Promise.resolve()).then(function(){
+    var url=trnLienEquipe(eid,qid), s=gmSheet("Planning de "+q.nom);
+    var t=document.createElement("div"); t.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin-bottom:10px";
+    t.textContent="Ce lien ouvre le planning, les scores et le classement de cette équipe, sans compte. Envoyez-le ou faites scanner le QR code.";
+    var qr=document.createElement("div"); qr.style.cssText="display:flex;justify-content:center;padding:12px;background:#fff;border-radius:var(--rs);margin-bottom:10px";
+    var box=document.createElement("div"); box.style.cssText="background:var(--card);border:1.5px dashed var(--bdr);border-radius:var(--rs);padding:12px;font-size:12px;word-break:break-all;color:var(--txt);font-family:monospace"; box.textContent=url;
+    s.body.appendChild(t); s.body.appendChild(qr); s.body.appendChild(box);
+    if(typeof QRCode!=="undefined"){ try{ new QRCode(qr,{text:url,width:200,height:200,colorDark:"#0b1630",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M}); }catch(err){} } else qr.style.display="none";
+    var txt=clubLabel()+" : planning de "+q.nom+" au "+(e.titre||"tournoi")+" : "+url, row=gmRow(s.body);
+    row.appendChild(gmBtn("WhatsApp","primary",function(){ gmWhatsApp(txt,q.tel); }));
+    if(q.tel) row.appendChild(gmBtn("SMS","soft",function(){ window.location.href=gmUrl("sms:"+String(q.tel).replace(/[^0-9+]/g,"")+"?&body="+encodeURIComponent(txt)); }));
+    row.appendChild(gmBtn("Copier le lien","soft",function(){ copyToClipboard(url); }));
+  });
+}
 function trnPublier(eid){
   var e=getEvents().find(function(x){ return x.id===eid; }); if(!e) return Promise.reject({code:"introuvable"});
   var c=trnCfg(e), club=window.CURRENT_CLUB||{};
@@ -838,6 +858,7 @@ function trnPartagerCorps(eid){
   var row=gmRow(s.body), txt=clubLabel()+" : "+(e.titre||"Tournoi")+". Poules et planning : "+url;
   row.appendChild(gmBtn("WhatsApp","primary",function(){ gmWhatsApp(txt); }));
   row.appendChild(gmBtn("Copier le lien","soft",function(){ copyToClipboard(url); }));
+  if(trnCfg(e).equipes.length) gmRow(s.body).appendChild(gmBtn("PDF : un QR code par équipe","soft",function(){ trnEquipesQrPdf(eid); }));
 }
 // Lien du formulaire d'inscription des équipes (sans compte), distinct de la page poules/planning.
 var TRN_INSCR_CATS_DEFAUT=["U9","U11 M","U11 F","U13 M","U13 F","U15 M","U15 F","U17 M","U17 F","U21 M","U21 F","Seniors M","Seniors F"];

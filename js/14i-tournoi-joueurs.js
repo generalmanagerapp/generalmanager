@@ -248,6 +248,7 @@ function showTrnEquipe(code){
       '<div style="font-size:24px;font-weight:900;color:var(--txt);margin:2px 0 6px">'+authEsc(d.nom||"Mon équipe")+'</div>'+
       '<div style="font-size:13px;color:var(--txt2);line-height:1.45;margin-bottom:14px">'+(d.verrouAvant?"La liste des joueurs est fermée avant le tournoi. Contactez l'organisateur en cas d'erreur.":d.verrou?"Le tournoi a commencé : la liste ne peut plus être modifiée. Voyez la table de marque en cas d'erreur.":"Numéro et prénom de chaque joueur (le nom de famille n'est jamais demandé). Modifiable jusqu'au premier match.")+'</div><div id="te-liste"></div></div>';
     var host=document.getElementById("te-liste");
+    if(d.clubId&&d.eventId){ var ap=document.createElement("a"); ap.href=TRN_URL_BASE+encodeURIComponent(d.clubId+"__"+d.eventId)+"&c="+encodeURIComponent(k); ap.textContent="Voir le planning de mon équipe"; ap.style.cssText="display:block;text-align:center;padding:12px;margin-bottom:14px;border-radius:12px;border:1.5px solid var(--dkg);color:var(--dkg);font-weight:800;text-decoration:none"; host.parentNode.insertBefore(ap,host); }
     if(d.verrou){
       host.innerHTML=trnJoueursTri(trnJoueursNet(d.joueurs)).map(function(j){ return '<div style="display:flex;gap:10px;padding:9px 12px;margin-bottom:6px;border-radius:10px;background:var(--card);border:1px solid var(--bdr);font-size:15px;color:var(--txt)"><b style="width:36px">'+authEsc(j.n||"–")+'</b>'+authEsc(j.p)+'</div>'; }).join("")||'<div style="color:var(--mut)">Aucun joueur.</div>';
       return;
