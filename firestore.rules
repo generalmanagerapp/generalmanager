@@ -684,6 +684,8 @@ service cloud.firestore {
     }
     // Essais de PIN / code faux (fonction trnMarque) : serveur seul.
     match /trn_pin_essais/{id} { allow read, write: if false; }
+    // Rappels « ton match dans 10 min » (jeton de notification) : écrits et lus par le serveur seul (trnPublic, trnRappelsMatch).
+    match /trn_rappels/{id} { allow read, write: if false; }
 
     // ── Assemblée générale (js/14z-ag.js) : page publique, feuille de présence signée, votes ──
     // ag_pages/{clubId__eventId} : écrite par le staff ; actif = émargement ouvert, voteOuvert = résolution en vote.

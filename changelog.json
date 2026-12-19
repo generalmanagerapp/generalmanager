@@ -1,5 +1,49 @@
 [
  {
+  "v": "1797720292",
+  "semver": "1.90.0",
+  "titre": "Tournois : filles et garçons à l'inscription, rappels avant match, décalage, podium des concours",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Inscription des équipes : le club choisit la catégorie puis Filles, Garçons ou Mixte. L'équipe arrive déjà rangée en « U11 F » ou « U11 M ». Réglage « Filles et garçons » dans Journée et format, bouton « Catégorie » pour basculer une équipe."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Après l'inscription, le club voit une carte par équipe (rose, bleue ou grise) avec son lien, son QR code et l'envoi WhatsApp ou SMS au coach. « Inscrire une autre équipe » garde ses coordonnées."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Page du tournoi : « Me prévenir avant chaque match » envoie une notification 10 minutes avant chaque match de l'équipe suivie. Un petit point rose ou bleu repère les matchs filles et garçons."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "« ⏱ Décaler les matchs » (Planning et Jour J) : en cas de retard, tous les matchs pas commencés et les concours à venir sont décalés d'un coup."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Concours : bouton « Résultats » pour saisir participants et scores. Le podium s'affiche sur la page du tournoi et le grand écran."
+   }
+  ]
+ },
+ {
   "v": "1797717663",
   "semver": "1.89.0",
   "titre": "Concours dans les tournois",

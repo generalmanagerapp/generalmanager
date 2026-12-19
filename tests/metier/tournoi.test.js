@@ -332,7 +332,7 @@ describe("Concours dans le planning", () => {
   it("normalise les concours : heure obligatoire, durée bornée, terrains valides", () => {
     const l = J(c.trnConcoursNet([{ nom: "  ", debut: "14:30", duree: "20", terrains: ["2", 2, "x", 99] }, { nom: "sans heure" }, { debut: "10:00", duree: 5000 }]));
     assert.equal(l.length, 2);
-    assert.deepEqual(l[0], { id: "c0", nom: "Concours", debut: "14:30", duree: 20, terrains: [2] });
+    assert.deepEqual(l[0], { id: "c0", nom: "Concours", debut: "14:30", duree: 20, terrains: [2], res: [] });
     assert.equal(l[1].duree, 240);
   });
   for (const synchro of [true, false]) {
@@ -362,5 +362,47 @@ describe("Concours dans le planning", () => {
     assert.equal(chevauche(r, null, 600, 620), 0);
     const apres = r.matchs.filter((m) => !figes.includes(m.id));
     assert.ok(apres.every((m) => mn(m.debut) >= mn("09:25")));
+  });
+});
+
+describe("Filles / garçons et décalage", () => {
+  it("lit le genre à la fin du nom de la catégorie", () => {
+    assert.equal(c.trnGenreCat("U11 F"), "F");
+    assert.equal(c.trnGenreCat("U13 Garçons"), "M");
+    assert.equal(c.trnGenreCat("Seniors féminines"), "F");
+    assert.equal(c.trnGenreCat("U9"), "");
+    assert.equal(c.trnGenreCat("3x3"), "");
+    assert.equal(c.trnCatBase("U15 filles"), "U15");
+  });
+  it("étend les niveaux en catégories filles / garçons (/ mixte)", () => {
+    assert.deepEqual(J(c.trnCatsEtendre(["U9", "U11 F"], "fm")), ["U9 F", "U9 M", "U11 F"]);
+    assert.deepEqual(J(c.trnCatsEtendre(["U11"], "fmx")), ["U11 F", "U11 M", "U11"]);
+    assert.deepEqual(J(c.trnCatsEtendre(["U11", "U13"], "")), ["U11", "U13"]);
+  });
+  it("regroupe les catégories publiées par niveau pour le formulaire", () => {
+    const g = J(c.trnCatsGrouper(["U9", "U11 F", "U11 M"]));
+    assert.deepEqual(g.map((x) => x.niv), ["U9", "U11"]);
+    assert.deepEqual(g[1].opts.map((o) => o.g), ["F", "M"]);
+  });
+  it("décale les matchs pas commencés et les concours à venir, pas les autres", () => {
+    const c2 = cfg(eq(4), { matchs: [{ id: "a", debut: "09:00", fin: "09:20" }, { id: "b", debut: "09:25", fin: "09:45" }], concours: [{ id: "k1", debut: "08:30", duree: 20 }, { id: "k2", debut: "11:00", duree: 20 }] });
+    const r = J(c.trnDecalerCalc(c2, ["a"], 15, c.trnMin("09:10")));
+    assert.equal(r.matchs[0].debut, "09:00");
+    assert.equal(r.matchs[1].debut, "09:40");
+    assert.equal(r.matchs[1].fin, "10:00");
+    assert.equal(r.concours[0].debut, "08:30");
+    assert.equal(r.concours[1].debut, "11:15");
+  });
+});
+
+describe("Résultats des concours", () => {
+  it("classe par score, ex æquo au même rang, sans score à la fin", () => {
+    const l = J(c.trnConcoursClassement([{ n: "A", s: 5 }, { n: "B", s: "8" }, { n: "C", s: 5 }, { n: "D" }, { n: "", s: 9 }, { n: "E", s: "3,5" }]));
+    assert.deepEqual(l.map((x) => x.n), ["B", "A", "C", "E", "D"]);
+    assert.deepEqual(l.map((x) => x.rang), [1, 2, 2, 4, null]);
+  });
+  it("garde les résultats dans la configuration du concours", () => {
+    const k = J(c.trnConcoursNet([{ id: "k", debut: "14:00", duree: 15, res: [{ n: "  Léa ", eq: "U11 F", s: "12" }] }]))[0];
+    assert.deepEqual(k.res, [{ n: "Léa", eq: "U11 F", s: 12 }]);
   });
 });

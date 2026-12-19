@@ -1426,6 +1426,8 @@ describe("Tournoi : table de marque (code du match + PIN, par la fonction trnMar
     await assertFails(updateDoc(doc(await as("dirA"), "trn_pins/A__t1"), { pin: "12" }));
     await assertFails(setDoc(doc(await as("dirA"), "trn_pins/A__t2x"), { clubId: "A", eventId: "t1", pin: "1234" }));
     await assertFails(getDoc(doc(await as("dirA"), "trn_pin_essais/ip_x")));
+    await assertFails(getDoc(doc(await as("dirA"), "trn_rappels/x")));
+    await assertFails(setDoc(doc(await as(null), "trn_rappels/x"), { pid: "A__t1", token: "t".repeat(30) }));
   });
 });
 

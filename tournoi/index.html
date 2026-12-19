@@ -9,6 +9,9 @@
 <script src="../js/03c-icones.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1A2E5A">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="../icon-192.png">
 <title>Tournoi — General Manager</title>
 <meta name="description" content="Planning, poules, scores en direct et classement du tournoi.">
 <meta property="og:type" content="website">
@@ -484,6 +487,9 @@ var TRN=(function(){
     direct.hidden=!(auj||D.maj);
     document.getElementById("maj").textContent=auj?("En direct"+(D.maj?" · mis à jour à "+new Date(D.maj).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"")):"Résultats mis à jour le "+new Date(D.maj).toLocaleDateString("fr-FR");
   }
+  // Filles (rose) / garçons (bleu) d'après la fin du nom de la catégorie (copie de trnGenreCat, js/14e-tournoi.js).
+  function genre(cat){ var c=String(cat||"").trim(); if(/(^|\s)(F|filles?|f[ée]minin(e?s?))$/i.test(c)) return "F"; if(/(^|\s)(M|g|gar[çc]ons?|masculin(s?))$/i.test(c)) return "M"; return ""; }
+  function point(cat){ var g=genre(cat); return g?'<span aria-hidden="true" style="display:inline-block;width:.55em;height:.55em;border-radius:50%;background:'+(g==="F"?"#D4537E":"#378ADD")+';margin-right:.4em;vertical-align:.08em"></span>':""; }
   function carte(m,opts){
     opts=opts||{};
     var st=statut(m), r=D.res[m.id], a=nomEq(m,"a"), b=nomEq(m,"b"), fav=favori();
@@ -496,7 +502,7 @@ var TRN=(function(){
     var pill=st==="live"?'<span class="pill live">EN COURS</span>'+(r&&r.statut==="encours"&&r.chrono?' '+chronoHtml(m.id,r.chrono):''):st==="fin"?(m.phase==="finale"&&/finale/i.test(m.label)&&!/petite|demi|quart/i.test(m.label)?'<span class="pill fin2">🏆 FINALE</span>':'<span class="pill fin">TERMINÉ</span>'):"";
     return '<article class="m'+(st==="live"?" live":"")+((fav&&(aId===fav||bId===fav))?" fav":"")+'">'+
       '<div><div class="m-h num">'+esc(m.debut||"")+'</div><div class="m-t">Terrain '+esc(m.terrain)+(terPlace(m.terrain)?'<button class="ou" data-ou="'+esc(m.terrain)+'" title="Voir sur le plan" aria-label="Voir le terrain sur le plan">📍</button>':'')+'</div>'+(terType(m.terrain)?'<div class="m-t">'+terType(m.terrain)+'</div>':'')+'</div>'+
-      '<div class="m-body"><div class="m-k">'+(opts.sansCat?"":esc(m.cat)+' · ')+esc(m.label||"")+' '+pill+'</div>'+
+      '<div class="m-body"><div class="m-k">'+point(m.cat)+(opts.sansCat?"":esc(m.cat)+' · ')+esc(m.label||"")+' '+pill+'</div>'+
       ligne(a,m.aRef,r&&r.sa,ga,gb)+ligne(b,m.bRef,r&&r.sb,gb,ga)+
       (r&&r.forfait&&st==="fin"?'<div class="ff">Forfait de '+esc(r.forfait==="a"?a:b)+'</div>':'')+
       '</div></article>';
@@ -516,15 +522,23 @@ var TRN=(function(){
     return t>=min(k.fin)?"fin":(t>=min(k.debut)?"live":"avenir");
   }
   function concoursTer(k){ var l=(Array.isArray(k.terrains)?k.terrains:[]).filter(function(n){ return n>=1; }); return l.length?l.map(function(n){ return terTxt(Number(n)); }).join(", "):"Tous les terrains"; }
+  function concoursRes(k){ return (Array.isArray(k.res)?k.res:[]).filter(function(r){ return r&&r.n; }).slice(0,60); }
+  function medaille(r){ var c={1:"#B7862B",2:"#8A91A6",3:"#A0613A"}[r.rang]; return c?'<span style="display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:50%;background:'+c+';color:#fff;font-size:.8em;font-weight:900;vertical-align:.05em">'+r.rang+'</span>':(r.rang?r.rang+".":"–"); }
   function concoursHtml(){
     return concoursListe().map(function(k){
-      var e=concoursEtat(k); if(e==="fin") return "";
-      return '<div style="margin:0 0 12px;background:var(--card);border:1px solid var(--bdr);border-left:4px solid var(--club);border-radius:12px;padding:10px 14px"><div style="font-weight:900">'+esc(k.nom||"Concours")+(e==="live"?' <span class="pill live">EN COURS</span>':'')+'</div><div style="font-size:13px;color:var(--mut)">'+esc(k.debut)+' – '+esc(k.fin)+' · '+esc(concoursTer(k))+'</div></div>';
+      var e=concoursEtat(k), res=concoursRes(k); if(e==="fin"&&!res.length) return "";
+      var pod=res.filter(function(r){ return r.rang&&r.rang<=3; });
+      var h='<div style="margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--club);border-radius:12px;padding:10px 14px"><div style="font-weight:900">'+esc(k.nom||"Concours")+(e==="live"?' <span class="pill live">EN COURS</span>':e==="fin"&&res.length?' <span class="pill fin2">🏆 PODIUM</span>':'')+'</div><div style="font-size:13px;color:var(--mut)">'+esc(k.debut)+' – '+esc(k.fin)+' · '+esc(concoursTer(k))+'</div>';
+      if(pod.length) h+='<div style="margin-top:8px;display:grid;gap:4px">'+pod.map(function(r){ return '<div style="display:flex;justify-content:space-between;gap:8px;font-weight:800"><span>'+medaille(r)+' '+esc(r.n)+(r.eq?' <small style="color:var(--mut);font-weight:600">'+esc(r.eq)+'</small>':'')+'</span><span class="num">'+esc(r.s)+'</span></div>'; }).join("")+'</div>';
+      if(res.length>pod.length) h+='<details style="margin-top:6px"><summary style="font-size:13px;font-weight:700;cursor:pointer">Classement complet ('+res.length+')</summary>'+res.map(function(r){ return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-top:1px solid var(--line)"><span>'+medaille(r)+' '+esc(r.n)+(r.eq?' <small style="color:var(--mut)">'+esc(r.eq)+'</small>':'')+'</span><span class="num">'+(r.s==null?"":esc(r.s))+'</span></div>'; }).join("")+'</details>';
+      return h+'</div>';
     }).join("");
   }
   function concoursTv(){
     return concoursListe().map(function(k){
-      var e=concoursEtat(k); if(e==="fin") return "";
+      var e=concoursEtat(k), pod=concoursRes(k).filter(function(r){ return r.rang&&r.rang<=3; });
+      if(pod.length) return '<div class="tv-r"><div class="h">🏆</div><div class="v">'+esc(k.nom||"Concours")+(e==="live"?' · EN COURS':'')+'<small>'+pod.map(function(r){ return medaille(r)+' '+esc(r.n)+' ('+esc(r.s)+')'; }).join("   ")+'</small></div></div>';
+      if(e==="fin") return "";
       return '<div class="tv-r"><div class="h">'+esc(k.debut)+'</div><div class="v">'+esc(k.nom||"Concours")+(e==="live"?' · EN COURS':'')+'<small>'+esc(concoursTer(k))+' · jusqu\'à '+esc(k.fin)+'</small></div></div>';
     }).join("");
   }
@@ -571,6 +585,52 @@ var TRN=(function(){
     if(P.topMarqueurs) h+=topMarqueurs(catC);
     return h;
   }
+  // ── Rappel « ton match dans 10 min » (notification) : le jeton part à la fonction trnPublic, jamais à Firestore ──
+  var RAPPEL_URL="https://europe-west1-asmb-app.cloudfunctions.net/trnPublic";
+  var VAPID="BN47W4jilNVt6DpQF25IlUsIbgduMQFjO84WEN2LGbdjUY1uRaun3wpRzuuh2U6TUNCXDdx398W9LA1zX1zP9B0";
+  var FB_CONF={apiKey:"AIzaSyAv5azCx_NU0kgRflnFBetaqqWN7ahi8TQ",authDomain:"asmb-app.firebaseapp.com",projectId:"asmb-app",storageBucket:"asmb-app.firebasestorage.app",messagingSenderId:"786817375628",appId:"1:786817375628:web:3db013af1adab9e8ab8aa9"};
+  var rapGuide=false, rapEnCours=false, rapRafraichi=false;
+  function tx(s){ return window.gmT?window.gmT(s):s; }
+  function ios(){ var ua=navigator.userAgent||""; return /iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1); }
+  function installee(){ return navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches); }
+  function rapSdk(){
+    if(window.firebase&&window.firebase.messaging) return Promise.resolve();
+    function sc(u){ return new Promise(function(ok,ko){ var e=document.createElement("script"); e.src=u; e.onload=ok; e.onerror=ko; document.head.appendChild(e); }); }
+    return sc("https://www.gstatic.com/firebasejs/12.19.0/firebase-app-compat.js").then(function(){ return sc("https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging-compat.js"); });
+  }
+  function rapJeton(){
+    return rapSdk().then(function(){ return navigator.serviceWorker.register("sw.js",{scope:"./"}); }).then(function(){ return navigator.serviceWorker.ready; }).then(function(reg){
+      var app=(firebase.apps||[]).filter(function(a){ return a.name==="rappels"; })[0]||firebase.initializeApp(FB_CONF,"rappels");
+      return app.messaging().getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});
+    });
+  }
+  function rapAppel(o){ return fetch(RAPPEL_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)}).then(function(r){ return r.json(); }); }
+  function rapActiver(eq){
+    if(ios()&&!installee()){ rapGuide=true; rendre(); return; }
+    if(!("serviceWorker" in navigator)||!("Notification" in window)){ alert(tx("Les notifications ne sont pas disponibles sur cet appareil.")); return; }
+    rapEnCours=true; rendre();
+    Notification.requestPermission().then(function(perm){
+      if(perm!=="granted"){ if(perm==="denied") alert(tx("Notifications refusées. Tu peux les autoriser dans les réglages du navigateur.")); return; }
+      return rapJeton().then(function(tok){ if(!tok) throw 0; return rapAppel({action:"rappel",pid:PID,eq:eq,token:tok,langue:window.GM_LANG||"fr"}).then(function(j){ if(!j||!j.ok) throw 0; ls("gm_trn_rappel_"+PID,eq); ls("gm_trn_rappel_tok_"+PID,tok); }); });
+    }).catch(function(){ alert(tx("Activation impossible. Réessaie dans un instant.")); }).then(function(){ rapEnCours=false; rendre(); });
+  }
+  function rapArreter(){
+    var tok=ls("gm_trn_rappel_tok_"+PID); ls("gm_trn_rappel_"+PID,null); rendre();
+    if(tok) rapAppel({action:"rappel_off",pid:PID,token:tok}).catch(function(){});
+  }
+  // Jeton renouvelé en silence à chaque visite (il peut changer), pour l'équipe suivie.
+  function rapRafraichir(){
+    var eq=ls("gm_trn_rappel_"+PID); if(rapRafraichi||!eq||!("Notification" in window)||Notification.permission!=="granted"||!("serviceWorker" in navigator)) return;
+    rapRafraichi=true;
+    rapJeton().then(function(tok){ if(tok&&tok!==ls("gm_trn_rappel_tok_"+PID)) return rapAppel({action:"rappel",pid:PID,eq:eq,token:tok,langue:window.GM_LANG||"fr"}).then(function(j){ if(j&&j.ok) ls("gm_trn_rappel_tok_"+PID,tok); }); }).catch(function(){});
+  }
+  function rapBloc(id){
+    var suivi=ls("gm_trn_rappel_"+PID), h='<div style="margin:12px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px">';
+    if(suivi===id) h+='<div style="font-weight:800">🔔 Rappels activés</div><div style="font-size:13px;color:var(--mut);margin:2px 0 8px">Une notification 10 minutes avant chaque match de cette équipe.</div><button class="chip" data-rappel="off">Arrêter les rappels</button>';
+    else h+='<div style="font-size:13px;color:var(--mut);margin-bottom:8px">'+(suivi?'Les rappels suivent une autre équipe : ils passeront sur celle-ci.':'Reçois une notification 10 minutes avant chaque match de cette équipe.')+'</div><button class="chip on" data-rappel="on"'+(rapEnCours?' disabled':'')+'>🔔 Me prévenir avant chaque match</button>';
+    if(rapGuide&&suivi!==id) h+='<div style="margin-top:10px;font-size:13px;line-height:1.45"><b>📲 Ajouter à l\'écran d\'accueil</b><div style="color:var(--mut)">Sur iPhone, les notifications ne marchent que si la page est sur ton écran d\'accueil. 30 secondes :</div><ol style="margin:6px 0 0 18px;padding:0"><li>Ouvre cette page dans Safari (pas dans WhatsApp ou un autre navigateur).</li><li>Touche le bouton Partager : le carré avec une flèche vers le haut.</li><li>Touche « Sur l\'écran d\'accueil », puis Ajouter.</li><li>Ouvre la page depuis l\'icône sur ton écran d\'accueil.</li><li>Ouvre la page de ton équipe et touche « Me prévenir avant chaque match », puis Autoriser.</li></ol></div>';
+    return h+'</div>';
+  }
   function vueEquipe(){
     var fav=favori(), id=vue||fav;
     var tous=(P.equipes||[]).slice();
@@ -578,13 +638,13 @@ var TRN=(function(){
       var parCat={}; tous.forEach(function(q){ (parCat[q.cat||"Équipes"]=parCat[q.cat||"Équipes"]||[]).push(q); });
       return '<h2 class="sec" style="margin-top:6px">Choisis ton équipe <small>pour ne voir que ses matchs</small></h2>'+
         Object.keys(parCat).map(function(c){ return '<h3 style="font:700 13px var(--f-body);color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 8px">'+esc(c)+'</h3><div class="teams">'+
-          parCat[c].map(function(q){ return '<button class="tbtn" data-voir="'+esc(q.id)+'">'+esc(q.nom)+badgeAbs(q.id)+(q.club?'<small>'+esc(q.club)+'</small>':'')+'</button>'; }).join("")+'</div>'; }).join("")+'<p style="margin-top:16px"><a class="chip" style="text-decoration:none;display:inline-block" href="/?trnequipe='+esc(codeEquipeConnu())+'">✏️ Responsable d\'équipe : modifier mes joueurs</a></p>';
+          parCat[c].map(function(q){ return '<button class="tbtn" data-voir="'+esc(q.id)+'">'+point(q.cat)+esc(q.nom)+badgeAbs(q.id)+(q.club?'<small>'+esc(q.club)+'</small>':'')+'</button>'; }).join("")+'</div>'; }).join("")+'<p style="margin-top:16px"><a class="chip" style="text-decoration:none;display:inline-block" href="/?trnequipe='+esc(codeEquipeConnu())+'">✏️ Responsable d\'équipe : modifier mes joueurs</a></p>';
     }
     var q=D.eqs[id];
     if(!q) return choix();
     var ms=D.matchs.filter(function(m){ return idEq(m,"a")===id||idEq(m,"b")===id; });
     var prochain=ms.filter(function(m){ return statut(m)!=="fin"; })[0];
-    var h='<div class="team-hd"><div style="min-width:0"><div class="nm">'+esc(q.nom)+badgeAbs(id)+'</div><div class="sub">'+esc([q.club,q.cat].filter(Boolean).join(" · "))+'</div></div>'+
+    var h='<div class="team-hd"><div style="min-width:0"><div class="nm">'+point(q.cat)+esc(q.nom)+badgeAbs(id)+'</div><div class="sub">'+esc([q.club,q.cat].filter(Boolean).join(" · "))+'</div></div>'+
       '<button class="star'+(id===fav?" on":"")+'" data-fav="'+esc(id)+'">'+(id===fav?"★ Mon équipe":"☆ C'est mon équipe")+'</button></div>';
     if(prochain){
       var st=statut(prochain), adv=idEq(prochain,"a")===id?(nomEq(prochain,"b")||refTxt(prochain.bRef)):(nomEq(prochain,"a")||refTxt(prochain.aRef));
@@ -594,6 +654,7 @@ var TRN=(function(){
     } else if(ms.length){
       h+='<div class="next"><div class="k">Tous ses matchs sont joués</div><div class="vs">Merci et bravo !</div></div>';
     }
+    h+=rapBloc(id); rapRafraichir();
     h+=concoursHtml();
     h+='<h2 class="sec">Ses matchs <small>'+ms.length+'</small></h2><div class="grid">'+ms.map(function(m){ return carte(m); }).join("")+'</div>';
     var po=((P.poules||{})[q.cat]||[]).filter(function(x){ return (x.equipes||[]).indexOf(id)>=0; })[0];
@@ -634,7 +695,7 @@ var TRN=(function(){
       var m=cur||nxt, r=m&&D.res[m.id]; if(m) affiches[m.id]=1;
       if(!m){ h+='<div class="court"><div class="ct">'+esc(terTxt(t))+'</div><div class="wait">Plus de match sur ce terrain.</div></div>'; continue; }
       var sc=cur&&r&&r.statut==="encours";
-      h+='<div class="court'+(cur?" live":"")+'"><div class="ct">'+esc(terTxt(t))+' · '+esc(m.cat)+' · '+esc(m.label)+(cur?' <span class="pill live">EN COURS</span>'+(sc&&r.chrono?' '+chronoHtml(m.id,r.chrono):''):' · à '+esc(m.debut))+'</div>'+
+      h+='<div class="court'+(cur?" live":"")+'"><div class="ct">'+point(m.cat)+esc(terTxt(t))+' · '+esc(m.cat)+' · '+esc(m.label)+(cur?' <span class="pill live">EN COURS</span>'+(sc&&r.chrono?' '+chronoHtml(m.id,r.chrono):''):' · à '+esc(m.debut))+'</div>'+
         '<div class="tm"><div>'+esc(nomEq(m,"a")||refTxt(m.aRef))+'</div><div>'+esc(nomEq(m,"b")||refTxt(m.bRef))+'</div></div>'+
         '<div class="sc">'+(sc?'<div>'+esc(r.sa)+'</div><div>'+esc(r.sb)+'</div>':(cur?'<div style="font-size:3vh;color:var(--tv-acc)">⏱</div>':''))+'</div></div>';
     }
@@ -707,6 +768,8 @@ var TRN=(function(){
     if(b.dataset.ter!==undefined){ terF=b.dataset.ter; rendre(); return; }
     if(b.dataset.catc!==undefined){ catC=b.dataset.catc; rendre(); return; }
     if(b.dataset.voir!==undefined){ vue=b.dataset.voir; if(!favori()) ls("gm_trn_fav_"+PID,vue); rendre(); window.scrollTo(0,0); return; }
+    if(b.dataset.rappel==="on"){ var eqR=vue||favori(); if(eqR) rapActiver(eqR); return; }
+    if(b.dataset.rappel==="off"){ rapArreter(); return; }
     if(b.dataset.fav!==undefined){ ls("gm_trn_fav_"+PID,favori()===b.dataset.fav?null:b.dataset.fav); rendre(); return; }
     if(b.id==="tv-open"){ tvOuvrir(); return; }
     if(b.id==="tv-theme"){ var c=!document.getElementById("tv").classList.contains("clair"); tvTheme(c); ls("gm_trn_tv_theme",c?"clair":"sombre"); return; }

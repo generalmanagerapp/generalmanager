@@ -9,7 +9,7 @@ const { onDocumentCreated, onDocumentUpdated, onDocumentDeleted, onDocumentWritt
 const { onRequest } = require("firebase-functions/v2/https");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const admin = require("firebase-admin");
-const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
+const { getFirestore, FieldValue, FieldPath, Timestamp } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const { getMessaging } = require("firebase-admin/messaging");
 const crypto = require("crypto");
@@ -54,6 +54,9 @@ const NOTIF_TXT = {
   "Un parent refuse une inscription": ["A parent declined a sign-up", "ولي أمر رفض تسجيلاً", "Un padre rechaza una inscripción", "Un genitore rifiuta un'iscrizione", "Ein Elternteil lehnt eine Anmeldung ab"],
   "Rappel bénévole": ["Volunteer reminder", "تذكير للمتطوع", "Recordatorio de voluntario", "Promemoria volontario", "Helfer-Erinnerung"],
   "Nouveau message": ["New message", "رسالة جديدة", "Nuevo mensaje", "Nuovo messaggio", "Neue Nachricht"],
+  "Prochain match": ["Next match", "المباراة القادمة", "Próximo partido", "Prossima partita", "Nächstes Spiel"],
+  "Terrain": ["Court", "الملعب", "Pista", "Campo", "Feld"],
+  "contre": ["vs", "ضد", "contra", "contro", "gegen"],
   "Joyeux anniversaire !": ["Happy birthday!", "عيد ميلاد سعيد!", "¡Feliz cumpleaños!", "Buon compleanno!", "Alles Gute zum Geburtstag!"],
   "Tu as 18 ans : ton compte passe en adulte. Ouvre l'appli, une surprise t'attend.": ["You're 18: your account is now an adult account. Open the app, a surprise is waiting for you.", "أصبح عمرك 18 سنة: حسابك صار حساب بالغ. افتح التطبيق، مفاجأة بانتظارك.", "Tienes 18 años: tu cuenta pasa a adulta. Abre la app, te espera una sorpresa.", "Hai 18 anni: il tuo account diventa da adulto. Apri l'app, ti aspetta una sorpresa.", "Du bist 18: dein Konto ist jetzt ein Erwachsenenkonto. Öffne die App, eine Überraschung wartet auf dich."],
   "Joueur passé majeur": ["Player now an adult", "لاعب أصبح بالغًا", "Jugador ya mayor de edad", "Giocatore diventato maggiorenne", "Spieler jetzt volljährig"],
@@ -640,6 +643,63 @@ exports.onCompteModifie = onDocumentUpdated("users/{uid}", async (event) => {
 // participants l'ont « supprimée » (masquée) et que son dernier message a plus de
 // 12 mois. Tant qu'un participant la garde, rien n'est supprimé.
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+// ── Tournoi : « ton match dans 10 min » ───────────────────────────────────────
+// Toutes les 5 minutes, pour les appareils qui suivent une équipe (trn_rappels, écrit par trnPublic) :
+// match pas commencé qui démarre dans 1 à 12 minutes → une notification, une seule fois par match.
+// Horaires lus dans trn_matchs (à jour après « Décaler », équipes des phases finales connues par leur
+// nom), sinon dans trn_pages (matchs de poule). Heure de Paris. Les abonnements d'avant aujourd'hui sont effacés.
+function parisMaintenant() {
+  const f = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const o = {}; f.formatToParts(new Date()).forEach((x) => { o[x.type] = x.value; });
+  return { jour: o.year + "-" + o.month + "-" + o.day, min: parseInt(o.hour, 10) * 60 + parseInt(o.minute, 10) };
+}
+function hMin(h) { const m = String(h || "").match(/^(\d{1,2}):(\d{2})$/); return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null; }
+exports.trnRappelsMatch = onSchedule({ schedule: "every 5 minutes", timeZone: "Europe/Paris", memory: "256MiB" }, async () => {
+  const now = parisMaintenant();
+  const vieux = await db.collection("trn_rappels").where("date", "<", now.jour).limit(300).get();
+  await Promise.all(vieux.docs.map((d) => d.ref.delete().catch(() => {})));
+  const subs = await db.collection("trn_rappels").where("date", "==", now.jour).limit(2000).get();
+  if (subs.empty) return;
+  const parPid = {};
+  subs.forEach((d) => { const x = d.data(); (parPid[x.pid] = parPid[x.pid] || []).push({ ref: d.ref, x }); });
+  for (const pid of Object.keys(parPid)) {
+    try {
+      const ps = await db.collection("trn_pages").doc(pid).get(); if (!ps.exists) continue;
+      const p = ps.data(), noms = {}; (p.equipes || []).forEach((q) => { if (q && q.id) noms[q.id] = String(q.nom || ""); });
+      const codes = await db.collection("trn_matchs").where("clubId", "==", String(p.clubId)).where("eventId", "==", String(p.eventId)).limit(600).get();
+      const parMatch = {}; codes.forEach((d) => { const m = d.data(); if (m && m.matchId) parMatch[m.matchId] = m; });
+      const matchs = (p.matchs || []).map((m) => {
+        const c = parMatch[m.id] || {};
+        return { id: m.id, debut: c.debut || m.debut, terrain: c.terrain || m.terrain, statut: c.statut || "prevu", a: m.a ? noms[m.a] : (c.nomA || ""), b: m.b ? noms[m.b] : (c.nomB || ""), cat: m.cat };
+      });
+      const messages = [], cibles = [];
+      for (const s of parPid[pid]) {
+        const nom = noms[s.x.equipeId]; if (!nom) continue;
+        const env = s.x.envoyes || {};
+        matchs.forEach((m) => {
+          if (m.statut !== "prevu" || env[m.id] || (m.a !== nom && m.b !== nom)) return;
+          const d = hMin(m.debut); if (d == null) return;
+          const dans = d - now.min; if (dans < 1 || dans > 12) return;
+          const adv = m.a === nom ? m.b : m.a, L = s.x.langue || "fr";
+          const lien = "https://generalmanagerapp.fr/tournoi/?t=" + encodeURIComponent(pid) + "&eq=" + encodeURIComponent(s.x.equipeId);
+          messages.push({ token: s.x.token, notification: { title: (tn(L, "Prochain match") + " · " + dans + " min").slice(0, 80), body: (nom + " " + tn(L, "contre") + " " + (adv || "?") + " · " + tn(L, "Terrain") + " " + m.terrain + " · " + m.debut).slice(0, 160) }, data: { url: lien }, webpush: webpushClub(String(p.clubId || ""), { headers: { Urgency: "high" }, fcmOptions: { link: lien } }) });
+          cibles.push({ ref: s.ref, matchId: m.id });
+          env[m.id] = true;
+        });
+      }
+      if (!messages.length) continue;
+      for (let i = 0; i < messages.length; i += 400) {
+        const lot = messages.slice(i, i + 400), cib = cibles.slice(i, i + 400);
+        const rep = await getMessaging().sendEach(lot);
+        await Promise.all(rep.responses.map((x, k) => {
+          if (!x.success && jetonMort(x.error && x.error.code)) return cib[k].ref.delete().catch(() => {});
+          return cib[k].ref.update(new FieldPath("envoyes", String(cib[k].matchId)), true).catch(() => {});
+        }));
+      }
+    } catch (e) { console.error("trnRappelsMatch", pid, e); }
+  }
+});
+
 exports.purgeDiscussionsMasquees = onSchedule("every day 03:30", async () => {
   const limite = Timestamp.fromMillis(Date.now() - 365 * 24 * 3600 * 1000);
   const clubs = await db.collection("clubs").get();
@@ -2499,6 +2559,21 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       res.json({ ok: true, id: ref.id, code }); return;
     }
     // Places restantes par catégorie limitée (équipes acceptées + demandes en attente), pour le formulaire.
+    // Rappel « ton match dans 10 min » : l'appareil suit une équipe du tournoi. Le jeton (FCM) n'est
+    // écrit que par le serveur dans trn_rappels (jamais lisible ni modifiable par un client).
+    if (action === "rappel" || action === "rappel_off") {
+      const pid = String(b.pid || ""), token = String(b.token || "");
+      if (!/^[A-Za-z0-9_-]{3,140}$/.test(pid) || token.length < 20 || token.length > 4096) { res.status(400).json({ erreur: "donnees" }); return; }
+      const ref = db.collection("trn_rappels").doc(crypto.createHash("sha256").update(pid + "|" + token).digest("hex").slice(0, 40));
+      if (action === "rappel_off") { await ref.delete().catch(() => {}); res.json({ ok: true }); return; }
+      const ps = await db.collection("trn_pages").doc(pid).get();
+      if (!ps.exists) { res.status(404).json({ erreur: "absent" }); return; }
+      const p = ps.data(), eq = String(b.eq || "");
+      if (!(p.equipes || []).some((q) => q && q.id === eq)) { res.status(400).json({ erreur: "equipe" }); return; }
+      const langue = NOTIF_LANGUES.includes(String(b.langue || "")) ? String(b.langue) : "fr";
+      await ref.set({ pid, clubId: String(p.clubId || ""), eventId: String(p.eventId || ""), date: String(p.date || "").slice(0, 10), equipeId: eq, token, langue, envoyes: {}, le: Date.now() });
+      res.json({ ok: true }); return;
+    }
     if (action === "places") {
       const pid = String(b.pid || "");
       if (!/^[A-Za-z0-9_-]{1,140}$/.test(pid)) { res.status(400).json({ erreur: "pid" }); return; }
