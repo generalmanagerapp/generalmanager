@@ -324,3 +324,43 @@ describe("QR code de la table de marque", () => {
     assert.equal(c6.trnCodeDepuisQr("ABC"), "");
   });
 });
+
+describe("Concours dans le planning", () => {
+  const mn = (h) => c.trnMin(h);
+  const deux = [...eq(4, "U11 F"), ...eq(4, "U11 M")];
+  const chevauche = (g, t, s, e) => g.matchs.filter((m) => (t == null || m.terrain === t) && mn(m.debut) < e && mn(m.fin) > s).length;
+  it("normalise les concours : heure obligatoire, durée bornée, terrains valides", () => {
+    const l = J(c.trnConcoursNet([{ nom: "  ", debut: "14:30", duree: "20", terrains: ["2", 2, "x", 99] }, { nom: "sans heure" }, { debut: "10:00", duree: 5000 }]));
+    assert.equal(l.length, 2);
+    assert.deepEqual(l[0], { id: "c0", nom: "Concours", debut: "14:30", duree: 20, terrains: [2] });
+    assert.equal(l[1].duree, 240);
+  });
+  for (const synchro of [true, false]) {
+    it("aucun match ne chevauche un concours sur tous les terrains (synchro " + synchro + ")", () => {
+      const g = J(c.trnGenerer(cfg(deux, { synchro, concours: [{ id: "a", debut: "10:00", duree: 20 }] })));
+      assert.equal(g.matchs.length, 12);
+      assert.equal(chevauche(g, null, 600, 620), 0);
+    });
+    it("un concours sur un seul terrain laisse l'autre jouer (synchro " + synchro + ")", () => {
+      const g = J(c.trnGenerer(cfg(deux, { synchro, concours: [{ id: "a", debut: "10:00", duree: 20, terrains: [1] }] })));
+      assert.equal(g.matchs.length, 12);
+      assert.equal(chevauche(g, 1, 600, 620), 0);
+    });
+  }
+  it("rallonger le concours repousse la fin ; le raccourcir la ramène", () => {
+    const fin = (d) => mn(J(c.trnGenerer(cfg(deux, { concours: [{ id: "a", debut: "10:00", duree: d }] }))).finReelle);
+    assert.ok(fin(40) > fin(20));
+    assert.ok(fin(20) >= fin(5));
+  });
+  it("replanifier garde les matchs joués en place et évite le concours", () => {
+    const g = J(c.trnGenerer(cfg(deux, {})));
+    const c2 = cfg(deux, { matchs: g.matchs, poules: g.poules, concours: [{ id: "a", debut: "10:00", duree: 20 }] });
+    const figes = g.matchs.slice(0, 2).map((m) => m.id);
+    const r = J(c.trnReplanifier(c2, figes, "09:25"));
+    assert.equal(r.matchs.length, 12);
+    for (const id of figes) { const a = g.matchs.find((m) => m.id === id), b = r.matchs.find((m) => m.id === id); assert.equal(b.debut, a.debut); assert.equal(b.terrain, a.terrain); }
+    assert.equal(chevauche(r, null, 600, 620), 0);
+    const apres = r.matchs.filter((m) => !figes.includes(m.id));
+    assert.ok(apres.every((m) => mn(m.debut) >= mn("09:25")));
+  });
+});

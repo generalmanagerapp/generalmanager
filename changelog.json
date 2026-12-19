@@ -1,5 +1,35 @@
 [
  {
+  "v": "1797717663",
+  "semver": "1.89.0",
+  "titre": "Concours dans les tournois",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Tournoi : bouton « + Concours » dans l'onglet Planning (concours à 3 points, lancers francs…). Nom, heure de début, durée réglable et terrains pris : le planning place les matchs autour du créneau."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Durée modifiable à tout moment, puis « Recalculer la suite » replace les matchs pas encore commencés sans toucher aux matchs joués ni aux codes. « Terminé maintenant » raccourcit le concours à l'heure réelle et recale la suite."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Le concours s'affiche sur la page publique du tournoi, dans la vue d'une équipe et sur le grand écran."
+   }
+  ]
+ },
+ {
   "v": "1797710921",
   "semver": "1.88.0",
   "titre": "Table de marque sans PIN par défaut, matchs filles en rose et garçons en bleu",

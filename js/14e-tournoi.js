@@ -29,7 +29,7 @@ function trnCfg(e){
     debut:(t.debut&&!(t.debut==="09:00"&&he.debut))?t.debut:(he.debut||"09:00"), fin:(t.fin&&!(t.fin==="18:00"&&he.fin))?t.fin:(he.fin||(he.debut&&trnMin(he.debut)>=trnMin("18:00")?"23:00":"18:00")), pause:t.pause||null,
     battement:t.battement!=null?Math.max(0,parseInt(t.battement,10)||0):5, repos:t.repos!==false,
     reposMin:(t.reposMin!=null&&t.reposMin!=="")?Math.max(0,Math.min(120,parseInt(t.reposMin,10)||0)):null,
-    premiers:(t.premiers||[]).slice(0,60), points:trnPointsNet(t.points), synchro:t.synchro!==false,
+    premiers:(t.premiers||[]).slice(0,60), concours:trnConcoursNet(t.concours), points:trnPointsNet(t.points), synchro:t.synchro!==false,
     plan:t.plan||null, topMarqueurs:!!t.topMarqueurs, typesTerrains:trnTypesTerrains(t.typesTerrains,Math.max(1,Math.min(12,parseInt(t.terrains,10)||2))),
     matchs:t.matchs||[], genereLe:t.genereLe||null, publieLe:t.publieLe||null, modifLe:t.modifLe||null,
     inscr:trnInscrNet(t.inscr), reglement:String(t.reglement||"").slice(0,4000), reglementImgs:(typeof evtReglementImgsNet==="function")?evtReglementImgsNet(t.reglementImgs):[]
@@ -77,6 +77,56 @@ function trnPointsNet(p){
 // Repos entre deux matchs d'une même équipe (minutes) : réglage en minutes, sinon
 // l'ancienne case « jamais deux matchs d'affilée » (= la durée d'un match).
 function trnReposDe(cfg,len){ return cfg.reposMin!=null?cfg.reposMin:(cfg.repos?len:0); }
+// Concours (3 points, lancers francs…) : blocs à heure fixe qui réservent un ou tous les terrains.
+// {id, nom, debut "HH:MM", duree (min), terrains [numéros] ; vide = tous}. Le planning s'organise autour.
+function trnConcoursNet(l){
+  return (Array.isArray(l)?l:[]).slice(0,10).map(function(x,i){
+    x=x||{}; var d=trnMin(x.debut); if(d==null) return null;
+    var ter=(Array.isArray(x.terrains)?x.terrains:[]).map(function(n){ return parseInt(n,10); }).filter(function(n,k,a){ return n>=1&&n<=12&&a.indexOf(n)===k; });
+    return {id:String(x.id||("c"+i)).replace(/[^A-Za-z0-9_-]/g,"").slice(0,20)||("c"+i), nom:String(x.nom||"").trim().slice(0,60)||"Concours", debut:trnHeure(d), duree:Math.max(1,Math.min(240,parseInt(x.duree,10)||20)), terrains:ter};
+  }).filter(Boolean);
+}
+function trnConcoursFin(c){ return trnHeure(trnMin(c.debut)+c.duree); }
+// Blocs en minutes pour le planificateur : ter = indices de terrains (null = tous).
+function trnBlocsConcours(cfg,nT){
+  return (cfg.concours||[]).map(function(c){
+    var s=trnMin(c.debut); if(s==null) return null;
+    var t=(c.terrains||[]).map(function(x){ return x-1; }).filter(function(x){ return x>=0&&x<nT; });
+    return {s:s,e:s+c.duree,ter:t.length?t:null};
+  }).filter(Boolean);
+}
+function trnConcoursPrend(b,t){ return !b.ter||b.ter.indexOf(t)>=0; }
+// Le terrain t est pris par un concours entre s et e ?
+function trnConcoursBloque(blocs,t,s,e){ return blocs.some(function(b){ return s<b.e&&e>b.s&&trnConcoursPrend(b,t); }); }
+// Premier horaire ≥ s où un match de len minutes tient sur le terrain t.
+function trnConcoursDecaler(blocs,t,s,len){
+  for(var g=0;g<30;g++){
+    var b=blocs.filter(function(x){ return s<x.e&&s+len>x.s&&trnConcoursPrend(x,t); })[0];
+    if(!b) return s; s=b.e;
+  }
+  return s;
+}
+// Tous les terrains sont pris par des concours à l'instant T : premier instant libre.
+function trnConcoursLibre(blocs,T,nT){
+  for(var g=0;g<30;g++){
+    var actifs=blocs.filter(function(b){ return T>=b.s&&T<b.e; }), pris=0;
+    for(var t=0;t<nT;t++) if(actifs.some(function(b){ return trnConcoursPrend(b,t); })) pris++;
+    if(pris<nT||!actifs.length) return T;
+    T=Math.min.apply(null,actifs.map(function(b){ return b.e; }));
+  }
+  return T;
+}
+// Matchs déjà joués ou en cours (cfg.figes) : ils restent où ils sont, le planning reprend à cfg.depuis.
+function trnFigesPlacer(cfg,matchs,bat,reposFn){
+  var figes=(cfg.figes||[]), ids={}, out=[], pret={}, finDe={}, libreT={};
+  figes.forEach(function(m){
+    var f=trnMin(m.fin); if(f==null) return;
+    ids[m.id]=1; out.push(m); finDe[m.id]=f;
+    [m.a,m.b].forEach(function(q){ if(q) pret[q]=Math.max(pret[q]||0,f+bat+reposFn(m.duree||0)); });
+    if(m.terrain) libreT[m.terrain-1]=Math.max(libreT[m.terrain-1]||0,f+bat);
+  });
+  return {ids:ids,out:out,pret:pret,finDe:finDe,libreT:libreT};
+}
 function trnConfCat(cfg,cat){
   var n=cfg.equipes.filter(function(q){ return (q.cat||"Sans catégorie")===cat; }).length;
   var c=cfg.cats[cat]||{};
@@ -204,6 +254,11 @@ function trnPlanifier(matchs,cfg){
   var pd=cfg.pause?trnMin(cfg.pause.debut):null, pf=cfg.pause?trnMin(cfg.pause.fin):null;
   var libre=[]; for(var t=0;t<cfg.terrains;t++) libre.push(deb);
   var pret={}, finDe={}, reste=matchs.map(function(m,i){ return {m:m,i:i,deps:trnDeps(m,matchs)}; }), out=[], hors=0;
+  // Concours (blocs réservés) et matchs déjà joués (cfg.figes) : le planning reprend à cfg.depuis.
+  var blocs=trnBlocsConcours(cfg,libre.length), fg=trnFigesPlacer(cfg,matchs,bat,function(len){ return trnReposDe(cfg,len); }), dep0=trnMin(cfg.depuis);
+  if(dep0!=null) for(var t0=0;t0<libre.length;t0++) libre[t0]=Math.max(libre[t0],dep0);
+  Object.keys(fg.libreT).forEach(function(k){ if(libre[k]!=null) libre[k]=Math.max(libre[k],fg.libreT[k]); });
+  pret=fg.pret; finDe=fg.finDe; out=fg.out.slice(); reste=reste.filter(function(x){ return !fg.ids[x.m.id]; });
   // Par catégorie : heure de début, heure de fin et terrains autorisés (vide = tous).
   var catC={}; function cc(cat){
     if(!catC[cat]){ var c=(cfg.cats&&cfg.cats[cat])||{}, d=trnMin(c.debut), f=trnMin(c.fin);
@@ -224,7 +279,7 @@ function trnPlanifier(matchs,cfg){
       [x.m.a,x.m.b].forEach(function(q){ if(q&&pret[q]!=null) s0=Math.max(s0,pret[q]); });
       for(var t=0;t<libre.length;t++){
         if(C.ter&&C.ter.indexOf(t)<0) continue;
-        var s=apresPause(Math.max(s0,libre[t]),len);
+        var s=apresPause(Math.max(s0,libre[t]),len); s=apresPause(trnConcoursDecaler(blocs,t,s,len),len);
         if(!best||s<best.s||(s===best.s&&(pr<best.pr||(pr===best.pr&&x.i<best.x.i)))) best={x:x,t:t,s:s,pr:pr};
       }
     });
@@ -251,6 +306,9 @@ function trnPlanifierRotations(matchs,cfg){
   var pd=cfg.pause?trnMin(cfg.pause.debut):null, pf=cfg.pause?trnMin(cfg.pause.fin):null, pause=pd!=null&&pf!=null&&pf>pd;
   var repos=cfg.reposMin!=null?cfg.reposMin:0, rot=0, derniere={}, suite={};
   var pret={}, finDe={}, reste=matchs.map(function(m,i){ return {m:m,i:i,deps:trnDeps(m,matchs)}; }), out=[], hors=0;
+  // Concours (blocs réservés) et matchs déjà joués (cfg.figes) : le planning reprend à cfg.depuis.
+  var blocs=trnBlocsConcours(cfg,nT), fg=trnFigesPlacer(cfg,matchs,bat,function(len){ return trnReposDe(cfg,len); });
+  pret=fg.pret; finDe=fg.finDe; out=fg.out.slice(); reste=reste.filter(function(x){ return !fg.ids[x.m.id]; });
   var catC={}; function cc(cat){
     if(!catC[cat]){ var c=(cfg.cats&&cfg.cats[cat])||{}, d=trnMin(c.debut), f=trnMin(c.fin);
       var tt=(c.terrains||[]).map(function(x){ return parseInt(x,10)-1; }).filter(function(x){ return x>=0&&x<nT; });
@@ -266,9 +324,10 @@ function trnPlanifierRotations(matchs,cfg){
     [x.m.a,x.m.b].forEach(function(q){ if(q&&pret[q]!=null) s0=Math.max(s0,pret[q]); });
     return s0;
   }
-  var T=deb, garde=0;
+  var T=deb, garde=0, dep1=trnMin(cfg.depuis); if(dep1!=null) T=Math.max(T,dep1);
   while(reste.length&&garde++<2000){
     if(pause&&T>=pd&&T<pf) T=pf;
+    T=trnConcoursLibre(blocs,T,nT);
     var pris=[], occupe={};
     // Priorité : équipes qui jouent en premier, puis celles qui n'ont pas joué la rotation d'avant,
     // puis celles qui attendent depuis le plus longtemps, puis l'ordre des tours.
@@ -279,12 +338,13 @@ function trnPlanifierRotations(matchs,cfg){
     for(var t=0;t<nT;t++){
       for(var k=0;k<ordre.length;k++){
         var o=ordre[k], m=o.x.m, C=cc(m.cat);
-        if(o.pris||(C.ter&&C.ter.indexOf(t)<0)||(m.a&&occupe[m.a])||(m.b&&occupe[m.b])) continue;
+        if(o.pris||(C.ter&&C.ter.indexOf(t)<0)||(m.a&&occupe[m.a])||(m.b&&occupe[m.b])||trnConcoursBloque(blocs,t,T,T+m.duree)) continue;
         o.pris=true; pris.push({x:o.x,t:t}); if(m.a) occupe[m.a]=1; if(m.b) occupe[m.b]=1; break;
       }
     }
     if(!pris.length){
       var proch=reste.filter(pretDes).map(auPlusTot).filter(function(s){ return s>T; });
+      blocs.forEach(function(b){ if(b.e>T) proch.push(b.e); });
       if(!proch.length) break;
       T=Math.min.apply(null,proch); continue;
     }
@@ -314,7 +374,12 @@ function trnGenerer(cfg){
     poules[cat]=r.poules; formats[cat]={nbPoules:conf.nbPoules,suite:r.suite,petiteFinale:conf.petiteFinale,duree:conf.duree};
     tous=tous.concat(r.matchs); avert=avert.concat(r.avert||[]);
   });
-  // Priorité : on entrelace les catégories tour par tour (chacune avance au même rythme).
+  trnOrdrePriorite(tous,cats);
+  var p=trnPlanifier(tous,cfg);
+  return {matchs:p.matchs,poules:poules,formats:formats,hors:p.hors,finReelle:p.finReelle,avert:avert};
+}
+// Priorité : on entrelace les catégories tour par tour (chacune avance au même rythme).
+function trnOrdrePriorite(tous,cats){
   var ordreCat={}; cats.forEach(function(c,i){ ordreCat[c]=i; });
   tous.forEach(function(m,i){ m._o=i; });
   tous.sort(function(a,b){
@@ -322,8 +387,20 @@ function trnGenerer(cfg){
     return pa-pb||(a.tour||0)-(b.tour||0)||(a.niveau||0)-(b.niveau||0)||ordreCat[a.cat]-ordreCat[b.cat]||String(a.poule||"").localeCompare(String(b.poule||""))||a._o-b._o;
   });
   tous.forEach(function(m){ delete m._o; });
-  var p=trnPlanifier(tous,cfg);
-  return {matchs:p.matchs,poules:poules,formats:formats,hors:p.hors,finReelle:p.finReelle,avert:avert};
+  return tous;
+}
+// Replanifie la suite : les matchs de figes (déjà joués ou en cours, ids) restent où ils sont,
+// les autres sont replacés à partir de depuis (« HH:MM »), concours compris. Mêmes identifiants
+// de matchs : les codes de table de marque et les scores restent valables.
+function trnReplanifier(cfg,figeIds,depuis){
+  var ids={}; (figeIds||[]).forEach(function(i){ ids[i]=1; });
+  var figes=cfg.matchs.filter(function(m){ return ids[m.id]; });
+  var libres=cfg.matchs.filter(function(m){ return !ids[m.id]; }).map(function(m){ var o=Object.assign({},m); delete o.terrain; delete o.debut; delete o.fin; delete o.hors; return o; });
+  var tous=figes.concat(libres);
+  trnOrdrePriorite(libres,trnCatsDe(cfg.equipes));
+  tous=figes.concat(libres);
+  var p=trnPlanifier(tous,Object.assign({},cfg,{figes:figes,depuis:depuis||""}));
+  return {matchs:p.matchs,hors:p.hors,finReelle:p.finReelle};
 }
 
 // ── Écran de préparation (staff) ──────────────────────────────────────
@@ -636,6 +713,8 @@ function trnOuvrir(eid){
     var row=gmRow(zone); row.style.marginTop="0";
     row.appendChild(gmBtn(c.matchs.length?"Générer de nouveau":"Générer le planning","primary",function(){ generer(c); }));
     if(c.equipes.length>=2) row.appendChild(gmBtn("Qui joue en premier ?"+(c.premiers.length?" ("+c.premiers.length+")":""),"soft",function(){ trnChoisirPremiers(eid,function(){ generer(cfg()); }); }));
+    if(c.matchs.length) row.appendChild(gmBtn("Recalculer la suite","soft",function(){ askConfirm("Les matchs pas encore commencés sont replacés (concours compris). Les matchs joués ou en cours ne bougent pas, les codes restent les mêmes.",{title:"Recalculer la suite",confirmText:"Recalculer"}).then(function(ok){ if(ok) trnRecalculerSuite(eid,rendre); }); }));
+    trnConcoursBloc(zone,eid,rendre);
     if(!c.matchs.length){
       var v=document.createElement("div"); v.style.cssText="font-size:12.5px;color:var(--mut);margin-top:12px;line-height:1.5";
       v.textContent="Renseignez les équipes et le format, puis générez : chaque match reçoit un terrain et un horaire.";
@@ -658,6 +737,101 @@ function trnOuvrir(eid){
     zone.appendChild(trnListeHtml(c,c.matchs,false));
   }
   rendre();
+}
+// ── Concours : liste, formulaire, recalcul de la suite ────────────────
+function trnConcoursTerrainsTxt(k){ return k.terrains&&k.terrains.length?k.terrains.map(function(n){ return "T"+n; }).join(", "):"Tous les terrains"; }
+function trnEvenement(eid){ return getEvents().find(function(x){ return x.id===eid; }); }
+function trnConcoursBloc(zone,eid,rendre){
+  var e=trnEvenement(eid); if(!e) return;
+  var c=trnCfg(e);
+  gmSection(zone,"Concours","Concours à 3 points, lancers francs… : un créneau réservé sur un ou plusieurs terrains. Les matchs se placent autour.");
+  c.concours.forEach(function(k){
+    var card=gmCard(); card.style.margin="0 0 8px"; card.style.padding="10px 12px";
+    var t=document.createElement("div"); t.style.cssText="font-size:14px;font-weight:800;color:var(--txt)"; t.textContent=k.nom;
+    var d=document.createElement("div"); d.style.cssText="font-size:12px;color:var(--txt2);margin:2px 0 8px"; d.textContent=k.debut+" – "+trnConcoursFin(k)+" · "+k.duree+" min · "+trnConcoursTerrainsTxt(k);
+    card.appendChild(t); card.appendChild(d);
+    var r=gmRow(card); r.style.marginTop="0";
+    r.appendChild(gmBtn("Modifier","soft",function(){ trnConcoursForm(eid,k,rendre); }));
+    r.appendChild(gmBtn("Terminé maintenant","soft",function(){ trnConcoursTermine(eid,k.id,rendre); }));
+    r.appendChild(gmBtn("Retirer","danger",function(){ askConfirm("Retirer « "+k.nom+" » du planning ?",{danger:true,confirmText:"Retirer"}).then(function(ok){ if(ok) trnConcoursEcrire(eid,c.concours.filter(function(x){ return x.id!==k.id; }),rendre); }); }));
+    zone.appendChild(card);
+  });
+  gmRow(zone).appendChild(gmBtn("+ Concours","soft",function(){ trnConcoursForm(eid,null,rendre); }));
+}
+// Enregistre la liste des concours, remet la page publique à jour et propose de replacer les matchs.
+function trnConcoursEcrire(eid,liste,rendre){
+  trnSauver(eid,{concours:trnConcoursNet(liste)});
+  var c=trnCfg(trnEvenement(eid));
+  if(typeof rendre==="function") rendre();
+  if(c.publieLe) trnPublier(eid).catch(function(){});
+  if(c.matchs.length) askConfirm("Replacer les matchs pas encore joués autour du concours ? Les matchs joués ou en cours ne bougent pas, les codes restent les mêmes.",{title:"Planning",confirmText:"Recalculer la suite"}).then(function(ok){ if(ok) trnRecalculerSuite(eid,rendre); });
+}
+function trnConcoursForm(eid,k,rendre){
+  var e=trnEvenement(eid); if(!e) return;
+  var c=trnCfg(e), s=gmSheet(k?"Modifier le concours":"Nouveau concours");
+  function champ(lab,el){ var g=document.createElement("div"); g.className="form-group"; var l=document.createElement("label"); l.className="form-label"; l.textContent=lab; g.appendChild(l); g.appendChild(el); return g; }
+  function inp(type,val,attrs){ var i=document.createElement("input"); i.type=type; i.className="form-input"; i.value=val; Object.keys(attrs||{}).forEach(function(a){ i.setAttribute(a,attrs[a]); }); return i; }
+  var nom=inp("text",k?k.nom:"Concours à 3 points",{maxlength:"60"});
+  var deb=inp("time",k?k.debut:(c.pause?c.pause.fin:"14:00"));
+  var dur=inp("number",k?k.duree:20,{min:"1",max:"240"});
+  s.body.appendChild(champ("Nom",nom));
+  var g=document.createElement("div"); g.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px"; g.appendChild(champ("Début",deb)); g.appendChild(champ("Durée (min)",dur)); s.body.appendChild(g);
+  var rap=document.createElement("div"); rap.style.cssText="display:flex;gap:6px;margin:-4px 0 10px";
+  [[-5,"−5 min"],[5,"+5 min"],[15,"15"],[20,"20"]].forEach(function(o,i){ rap.appendChild(gmBtn(o[1],"soft",function(){ var v=parseInt(dur.value,10)||20; dur.value=Math.max(1,Math.min(240,i<2?v+o[0]:o[0])); })); });
+  s.body.appendChild(rap);
+  var lt=document.createElement("div"); lt.className="form-label"; lt.textContent="Terrains pris par le concours (aucun coché = tous)"; s.body.appendChild(lt);
+  var bx=document.createElement("div"); bx.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px"; var cases=[];
+  for(var n=1;n<=c.terrains;n++){
+    var l=document.createElement("label"); l.style.cssText="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--txt);cursor:pointer";
+    var x=document.createElement("input"); x.type="checkbox"; x.value=n; x.checked=!!(k&&k.terrains.indexOf(n)>=0); x.style.cssText="width:18px;height:18px;accent-color:var(--dkg)";
+    l.appendChild(x); l.appendChild(document.createTextNode("Terrain "+n)); bx.appendChild(l); cases.push(x);
+  }
+  s.body.appendChild(bx);
+  gmRow(s.body).appendChild(gmBtn("Enregistrer","primary",function(){
+    if(trnMin(deb.value)==null) return askAlert("Indiquez l'heure de début du concours.");
+    var d=parseInt(dur.value,10); if(!(d>=1&&d<=240)) return askAlert("La durée doit être entre 1 et 240 minutes.");
+    var ter=cases.filter(function(z){ return z.checked; }).map(function(z){ return parseInt(z.value,10); });
+    if(ter.length===c.terrains) ter=[];
+    var nouveau={id:k?k.id:("c"+Date.now().toString(36)),nom:String(nom.value||"").trim()||"Concours",debut:deb.value,duree:d,terrains:ter};
+    s.modal.remove();
+    trnConcoursEcrire(eid,k?c.concours.map(function(z){ return z.id===k.id?nouveau:z; }):c.concours.concat([nouveau]),rendre);
+  }));
+}
+// Le concours se termine maintenant : sa durée est raccourcie à l'heure réelle et la suite est recalée.
+function trnConcoursTermine(eid,id,rendre){
+  var c=trnCfg(trnEvenement(eid)), k=c.concours.filter(function(x){ return x.id===id; })[0]; if(!k) return;
+  var d=new Date(), nm=d.getHours()*60+d.getMinutes(), s0=trnMin(k.debut);
+  if(nm<=s0) return askAlert("Le concours n'a pas encore commencé (début prévu à "+k.debut+").");
+  if(nm>=s0+k.duree) return askAlert("Le concours est déjà fini d'après son horaire ("+trnConcoursFin(k)+"). Utilisez « Modifier » pour changer sa durée.");
+  trnSauver(eid,{concours:trnConcoursNet(c.concours.map(function(x){ return x.id===id?Object.assign({},x,{duree:nm-s0}):x; }))});
+  showToast("Concours terminé à "+trnHeure(nm));
+  trnRecalculerSuite(eid,rendre);
+}
+// Replace les matchs pas encore commencés (nouveaux horaires, concours compris). Les matchs joués ou en cours
+// restent à leur place ; les codes de table de marque et les scores ne changent pas.
+function trnRecalculerSuite(eid,apres){
+  var e=trnEvenement(eid); if(!e) return;
+  var c=trnCfg(e); if(!c.matchs.length) return askAlert("Générez d'abord le planning.");
+  var lister=(typeof trnListerCodes==="function")?trnListerCodes(eid).catch(function(){ return []; }):Promise.resolve([]);
+  lister.then(function(codes){
+    var st={}, res={}; codes.forEach(function(x){ st[x.matchId]=x.statut; res[x.matchId]={sa:x.sa,sb:x.sb,statut:x.statut,forfait:x.forfait||null}; });
+    var figes=c.matchs.filter(function(m){ return st[m.id]&&st[m.id]!=="prevu"; }).map(function(m){ return m.id; });
+    var prevus=c.matchs.filter(function(m){ return figes.indexOf(m.id)<0; });
+    if(!prevus.length){ showToast("Tous les matchs sont joués ou en cours"); return; }
+    var dep=Math.min.apply(null,prevus.map(function(m){ return trnMin(m.debut); }).filter(function(x){ return x!=null; }));
+    if(!isFinite(dep)) dep=trnMin(c.debut)||540;
+    // Tournoi du jour : on ne replace jamais dans le passé, ni avant la fin des matchs en cours.
+    var d=new Date(), iso=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
+    if(e.date===iso){ var nm=Math.ceil((d.getHours()*60+d.getMinutes())/5)*5; if(nm>dep) dep=nm; }
+    c.matchs.forEach(function(m){ if(st[m.id]==="encours"){ var f=trnMin(m.fin); if(f!=null&&f>dep) dep=f; } });
+    var g=trnReplanifier(c,figes,trnHeure(dep));
+    trnSauver(eid,{matchs:g.matchs},true);
+    var e2=trnEvenement(eid), ap=(typeof trnAppliquerAbsentes==="function")?trnAppliquerAbsentes(g.matchs,(e2.trn&&e2.trn.poules)||{},res,(e2.trn&&e2.trn.absentes)||[]):{resolus:null};
+    return (typeof trnPreparerCodes==="function"&&codes.length?trnPreparerCodes(eid,ap.resolus):Promise.resolve()).then(function(){ return trnPublier(eid); }).then(function(){
+      showToast("Suite recalculée à partir de "+trnHeure(dep)+" : fin vers "+g.finReelle);
+      if(g.hors) askAlert(g.hors+" match"+(g.hors>1?"s finissent":" finit")+" après "+c.fin+" (fin réelle : "+g.finReelle+").");
+    });
+  }).catch(function(err){ askAlert("Recalcul impossible ("+((err&&err.code)||"réseau")+")."); }).then(function(){ if(typeof apres==="function") apres(); });
 }
 // Renommer une équipe : la page publique et les codes de table de marque déjà créés suivent.
 function trnRenommerEquipe(eid,qid,apres){
@@ -844,6 +1018,7 @@ function trnPublier(eid){
     terrains:c.terrains, typesTerrains:c.typesTerrains, plan:c.plan||null, pause:c.pause, equipes:c.equipes.map(function(q){ return {id:q.id,nom:q.nom,club:q.club||"",cat:q.cat||"",joueurs:(q.joueurs||[]).map(function(j){ return {n:j.n||"",p:j.p||""}; })}; }),
     poules:trnPoulesVivantes(e,c), formats:(e.trn&&e.trn.formats)||{},
     jourJ:(typeof hasPremium!=='function'||hasPremium()), points:c.points, topMarqueurs:!!c.topMarqueurs, reglement:(typeof evtReglementTexte==="function")?evtReglementTexte(c.reglement,c.reglementImgs):String(c.reglement||"").slice(0,4000), reglementImgs:(typeof evtReglementImgsNet==="function")?evtReglementImgsNet(c.reglementImgs):[], inscrOuvertes:!!c.inscr.ouvert, inscrLimite:(c.inscr.limite||""), inscrFinMs:(c.inscr.limite?new Date(c.inscr.limite+"T23:59:59").getTime()+1000:0), catsInscr:(c.inscr.cats||[]).slice(0,20), maxCat:trnMaxNet(c.inscr.max,c.inscr.cats||[]), annees:!!c.inscr.annees, image:!!c.inscr.image, verrouMs:trnVerrouMs(e,c.inscr.verrouJours), fraisEquipe:trnFrais(c), infoPaiement:String(c.inscr.info||"").slice(0,300), absentes:((e.trn&&e.trn.absentes)||[]).slice(0,60),
+    concours:c.concours.map(function(k){ return {id:k.id,nom:k.nom,debut:k.debut,fin:trnConcoursFin(k),terrains:k.terrains}; }),
     matchs:c.matchs.map(function(m){ var o={id:m.id,cat:m.cat,phase:m.phase,label:m.label,terrain:m.terrain,debut:m.debut,fin:m.fin,a:m.a||null,b:m.b||null}; if(m.poule) o.poule=m.poule; if(m.aRef) o.aRef=m.aRef; if(m.bRef) o.bRef=m.bRef; return o; }),
     majLe:Date.now()
   };

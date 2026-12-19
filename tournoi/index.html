@@ -508,6 +508,26 @@ var TRN=(function(){
     if(n>1){ var t=[""]; for(var i=1;i<=n;i++) t.push(String(i)); h+='<div class="chips">'+t.map(function(x){ return '<button class="chip'+(x===terF?" on":"")+'" data-ter="'+x+'">'+(x?esc(terTxt(Number(x))):"Tous les terrains")+'</button>'; }).join("")+'</div>'; }
     return h+'</div>';
   }
+  // Concours (3 points…) publiés par le club : créneau réservé sur un ou tous les terrains.
+  function concoursListe(){ return (Array.isArray(P.concours)?P.concours:[]).filter(function(k){ return k&&/^\d{1,2}:\d{2}$/.test(String(k.debut||""))&&/^\d{1,2}:\d{2}$/.test(String(k.fin||"")); }); }
+  function concoursEtat(k){
+    var now=maintenant(), t=now.getHours()*60+now.getMinutes();
+    if(jourISO(now)!==String(P.date||"").slice(0,10)) return "avenir";
+    return t>=min(k.fin)?"fin":(t>=min(k.debut)?"live":"avenir");
+  }
+  function concoursTer(k){ var l=(Array.isArray(k.terrains)?k.terrains:[]).filter(function(n){ return n>=1; }); return l.length?l.map(function(n){ return terTxt(Number(n)); }).join(", "):"Tous les terrains"; }
+  function concoursHtml(){
+    return concoursListe().map(function(k){
+      var e=concoursEtat(k); if(e==="fin") return "";
+      return '<div style="margin:0 0 12px;background:var(--card);border:1px solid var(--bdr);border-left:4px solid var(--club);border-radius:12px;padding:10px 14px"><div style="font-weight:900">'+esc(k.nom||"Concours")+(e==="live"?' <span class="pill live">EN COURS</span>':'')+'</div><div style="font-size:13px;color:var(--mut)">'+esc(k.debut)+' – '+esc(k.fin)+' · '+esc(concoursTer(k))+'</div></div>';
+    }).join("");
+  }
+  function concoursTv(){
+    return concoursListe().map(function(k){
+      var e=concoursEtat(k); if(e==="fin") return "";
+      return '<div class="tv-r"><div class="h">'+esc(k.debut)+'</div><div class="v">'+esc(k.nom||"Concours")+(e==="live"?' · EN COURS':'')+'<small>'+esc(concoursTer(k))+' · jusqu\'à '+esc(k.fin)+'</small></div></div>';
+    }).join("");
+  }
   function vueMatchs(){
     var ms=D.matchs.filter(function(m){ return (!catF||m.cat===catF)&&(!terF||String(m.terrain)===terF); });
     var live=[], avenir=[], fin=[];
@@ -515,6 +535,7 @@ var TRN=(function(){
     fin.reverse();
     var ouv=P.inscrOuvertes&&!(P.inscrFinMs&&Date.now()>=P.inscrFinMs);
     var h=(ouv&&(P.catsInscr||[]).length?'<a href="/?trn='+encodeURIComponent(PID)+'&inscrire=1" style="display:block;text-align:center;text-decoration:none;font-weight:900;font-size:15px;padding:14px;border-radius:12px;background:var(--club);color:var(--club-ink);margin-bottom:12px">Inscrire une équipe</a>'+(P.inscrLimite?'<div style="font-size:12px;color:var(--mut);text-align:center;margin:-6px 0 12px">Inscriptions jusqu\'au '+String(P.inscrLimite).split("-").reverse().join("/")+'</div>':''):(P.inscrOuvertes&&P.inscrFinMs?'<div style="font-size:12.5px;color:var(--mut);text-align:center;margin-bottom:12px">Les inscriptions d\'équipes sont closes depuis le '+String(P.inscrLimite).split("-").reverse().join("/")+'.</div>':''))+filtres();
+    h+=concoursHtml();
     if(P.reglement){
       var rImgs=(Array.isArray(P.reglementImgs)?P.reglementImgs:[]).filter(function(x){ return typeof x==="string"&&x.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x); }).slice(0,3);
       var rSeul=rImgs.length&&P.reglement==="Règlement : voir l'image ci-dessous.";
@@ -573,6 +594,7 @@ var TRN=(function(){
     } else if(ms.length){
       h+='<div class="next"><div class="k">Tous ses matchs sont joués</div><div class="vs">Merci et bravo !</div></div>';
     }
+    h+=concoursHtml();
     h+='<h2 class="sec">Ses matchs <small>'+ms.length+'</small></h2><div class="grid">'+ms.map(function(m){ return carte(m); }).join("")+'</div>';
     var po=((P.poules||{})[q.cat]||[]).filter(function(x){ return (x.equipes||[]).indexOf(id)>=0; })[0];
     if(po) h+='<h2 class="sec">Sa poule</h2><div class="grid">'+tablePoule(q.cat,po,id)+'</div>';
@@ -619,7 +641,7 @@ var TRN=(function(){
     document.getElementById("tv-courts").innerHTML=h;
     var suite=D.matchs.filter(function(m){ return statut(m)==="avenir"&&!affiches[m.id]; }).slice(0,12);
     var derniers=D.matchs.filter(function(m){ return statut(m)==="fin"; }).slice(-5).reverse();
-    document.getElementById("tv-next").innerHTML=(suite.length?suite.map(function(m){
+    document.getElementById("tv-next").innerHTML=concoursTv()+(suite.length?suite.map(function(m){
       return '<div class="tv-r"><div class="h">'+esc(m.debut)+'</div><div class="v">'+esc(nomEq(m,"a")||refTxt(m.aRef))+' – '+esc(nomEq(m,"b")||refTxt(m.bRef))+'<small>'+esc(terTxt(m.terrain))+' · '+esc(m.cat)+' · '+esc(m.label)+'</small></div></div>'; }).join(""):"")+
       derniers.map(function(m){ var r=D.res[m.id]; var ga=r.sa>r.sb, gb=r.sb>r.sa; function gag(ok,t){ return ok?'<span class="gag">'+t+'</span>':t; }
         return '<div class="tv-r" style="opacity:.75"><div class="h" style="color:var(--tv-ok);font-size:2.4vh">FINI</div><div class="v">'+gag(ga,esc(nomEq(m,"a")))+' <span class="s">'+gag(ga,r.sa)+' – '+gag(gb,r.sb)+'</span> '+gag(gb,esc(nomEq(m,"b")))+'<small>'+esc(m.cat)+' · '+esc(m.label)+'</small></div></div>'; }).join("");
