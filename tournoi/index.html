@@ -699,7 +699,9 @@ var TRN=(function(){
     equipe:function(id,code){ id=String(id||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,40); if(!id) return; ls("gm_trn_fav_"+PID,id); vue=""; tab="equipe"; ls("gm_trn_tab","equipe");
       if(code){ try{ var m=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}")||{}; m[PID]=code; localStorage.setItem("gm_trn_codes",JSON.stringify(m)); }catch(e){} }
       if(P) rendre(); },
-    donnees:function(page,live){ var premier=!P; P=page; if(live) LIVE=live; rendre(); if(premier&&location.hash==="#ecran"&&P.jourJ!==false) tvOuvrir(); },
+    donnees:function(page,live){ var premier=!P; P=page;
+      // Poules d'une ancienne catégorie (équipes qui n'existent plus) : ignorées, sinon le classement s'affiche sans noms.
+      try{ var ids={}; (P.equipes||[]).forEach(function(q){ ids[q.id]=1; }); var np={}; Object.keys(P.poules||{}).forEach(function(c){ var l=(P.poules[c]||[]).map(function(po){ return Object.assign({},po,{equipes:(po.equipes||[]).filter(function(i){ return ids[i]; })}); }).filter(function(po){ return po.equipes.length; }); if(l.length) np[c]=l; }); P=Object.assign({},P,{poules:np}); }catch(e){} if(live) LIVE=live; rendre(); if(premier&&location.hash==="#ecran"&&P.jourJ!==false) tvOuvrir(); },
     live:function(live){ LIVE=live||{}; rendre(); },
     erreur:function(msg){ document.getElementById("app").innerHTML='<div class="load">'+esc(msg)+'</div>'; }
   };

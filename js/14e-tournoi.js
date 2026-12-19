@@ -828,6 +828,12 @@ function trnEquipePlanning(eid,qid){
     row.appendChild(gmBtn("Copier le lien","soft",function(){ copyToClipboard(url); }));
   });
 }
+// Poules publiées : seulement celles dont les équipes existent encore (une catégorie renommée laisse d'anciennes poules vides de sens).
+function trnPoulesVivantes(e,c){
+  var ids={}, out={}, src=(e.trn&&e.trn.poules)||{}; c.equipes.forEach(function(q){ ids[q.id]=1; });
+  Object.keys(src).forEach(function(cat){ var l=(src[cat]||[]).filter(function(po){ return (po.equipes||[]).some(function(i){ return ids[i]; }); }); if(l.length) out[cat]=l; });
+  return out;
+}
 function trnPublier(eid){
   var e=getEvents().find(function(x){ return x.id===eid; }); if(!e) return Promise.reject({code:"introuvable"});
   var c=trnCfg(e), club=window.CURRENT_CLUB||{};
@@ -836,7 +842,7 @@ function trnPublier(eid){
     heure:e.heure||"", lieu:String(e.lieu||"").slice(0,120), adresse:String(e.adresse||"").slice(0,140), type:"tournoi",
     nom:club.name||"", logo:club.logo||null, couleur:club.couleur||null, couleur2:club.couleur2||null,
     terrains:c.terrains, typesTerrains:c.typesTerrains, plan:c.plan||null, pause:c.pause, equipes:c.equipes.map(function(q){ return {id:q.id,nom:q.nom,club:q.club||"",cat:q.cat||"",joueurs:(q.joueurs||[]).map(function(j){ return {n:j.n||"",p:j.p||""}; })}; }),
-    poules:(e.trn&&e.trn.poules)||{}, formats:(e.trn&&e.trn.formats)||{},
+    poules:trnPoulesVivantes(e,c), formats:(e.trn&&e.trn.formats)||{},
     jourJ:(typeof hasPremium!=='function'||hasPremium()), points:c.points, topMarqueurs:!!c.topMarqueurs, reglement:(typeof evtReglementTexte==="function")?evtReglementTexte(c.reglement,c.reglementImgs):String(c.reglement||"").slice(0,4000), reglementImgs:(typeof evtReglementImgsNet==="function")?evtReglementImgsNet(c.reglementImgs):[], inscrOuvertes:!!c.inscr.ouvert, inscrLimite:(c.inscr.limite||""), inscrFinMs:(c.inscr.limite?new Date(c.inscr.limite+"T23:59:59").getTime()+1000:0), catsInscr:(c.inscr.cats||[]).slice(0,20), maxCat:trnMaxNet(c.inscr.max,c.inscr.cats||[]), annees:!!c.inscr.annees, image:!!c.inscr.image, verrouMs:trnVerrouMs(e,c.inscr.verrouJours), fraisEquipe:trnFrais(c), infoPaiement:String(c.inscr.info||"").slice(0,300), absentes:((e.trn&&e.trn.absentes)||[]).slice(0,60),
     matchs:c.matchs.map(function(m){ var o={id:m.id,cat:m.cat,phase:m.phase,label:m.label,terrain:m.terrain,debut:m.debut,fin:m.fin,a:m.a||null,b:m.b||null}; if(m.poule) o.poule=m.poule; if(m.aRef) o.aRef=m.aRef; if(m.bRef) o.bRef=m.bRef; return o; }),
     majLe:Date.now()

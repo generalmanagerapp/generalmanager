@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797692342",
+  "semver": "1.87.1",
+  "titre": "Tournoi : plus de classement fantôme sur le grand écran",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Le classement d'une ancienne catégorie (équipes qui n'existent plus) ne s'affiche plus, ni sur le grand écran ni sur la page du tournoi."
+   }
+  ]
+ },
+ {
   "v": "1797689079",
   "semver": "1.87.0",
   "titre": "Tournoi : le planning de chaque équipe par lien et QR code",
