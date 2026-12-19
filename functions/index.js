@@ -2407,7 +2407,7 @@ exports.trnMarque = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
 
 /* Lien court : generalmanagerapp.fr/t/CODE → adresse relative de l'appli (liens_courts/{CODE}, créé par le staff).
    Seules les adresses relatives de l'appli sont renvoyées (pas de redirection vers un autre site). */
-exports.lienCourt = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
+exports.lienCourt = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB", invoker: "public" }, async (req, res) => {
   res.set("Cache-Control", "public, max-age=300");
   const c = String((req.query && req.query.c) || "").toUpperCase();
   if (!/^[A-HJ-NP-Z2-9]{6}$/.test(c)) { res.status(400).json({ erreur: "code" }); return; }
