@@ -441,7 +441,9 @@ function trnOrdrePriorite(tous,cats){
 function trnReplanifier(cfg,figeIds,depuis){
   var ids={}; (figeIds||[]).forEach(function(i){ ids[i]=1; });
   var figes=cfg.matchs.filter(function(m){ return ids[m.id]; });
-  var libres=cfg.matchs.filter(function(m){ return !ids[m.id]; }).map(function(m){ var o=Object.assign({},m); delete o.terrain; delete o.debut; delete o.fin; delete o.hors; return o; });
+  var libres=cfg.matchs.filter(function(m){ return !ids[m.id]; }).map(function(m){ var o=Object.assign({},m); delete o.terrain; delete o.debut; delete o.fin; delete o.hors;
+    // Durée = celle des réglages de la catégorie (une durée périmée gardée sur un match gonflait toute la rotation).
+    var d=trnConfCat(cfg,o.cat||"Sans catégorie").duree; if(d>0) o.duree=d; return o; });
   var tous=figes.concat(libres);
   trnOrdrePriorite(libres,trnCatsDe(cfg.equipes));
   tous=figes.concat(libres);

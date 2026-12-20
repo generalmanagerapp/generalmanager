@@ -483,3 +483,13 @@ describe("Concours 1 contre 1", () => {
     assert.deepEqual(Object.keys(d.reps), ["a"]); assert.equal(d.tours[0].matchs[0].sa, 3); assert.equal(d.tours[0].matchs[0].sb, null);
   });
 });
+
+describe("Recalculer la suite : durée des réglages", () => {
+  it("une durée périmée gardée sur un match ne gonfle pas le planning", () => {
+    const k = cfg(eq(6), { cats: { "U13 M": { nbPoules: 1, duree: 10 } } }), g = J(c.trnGenerer(k));
+    const k2 = c.trnCfg({ trn: Object.assign({}, k, { matchs: g.matchs.map((m, i) => (i === 3 ? Object.assign({}, m, { duree: 150 }) : m)), poules: g.poules, formats: g.formats }) });
+    const r = J(c.trnReplanifier(k2, [], "09:00"));
+    assert.ok(r.matchs.every((m) => c.trnMin(m.fin) - c.trnMin(m.debut) === 10));
+    assert.ok(c.trnMin(r.finReelle) < 14 * 60);
+  });
+});

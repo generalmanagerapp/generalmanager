@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797777390",
+  "semver": "1.92.6",
+  "titre": "Recalculer la suite : durée des réglages",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : « Recalculer la suite » applique la durée de match des réglages à tous les matchs restants (une durée périmée créait un trou de plusieurs heures dans le planning)."
+   }
+  ]
+ },
+ {
   "v": "1797777174",
   "semver": "1.92.5",
   "titre": "Recalculer la suite : repart de maintenant",
