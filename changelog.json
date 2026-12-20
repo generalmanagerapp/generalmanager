@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797772620",
+  "semver": "1.92.3",
+  "titre": "Résultats des concours : liste complète et saisie un par un",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Résultats d'un concours : liste complète de toutes les équipes avec leurs joueurs et une case score par joueur, ou saisie un joueur après l'autre avec le classement en direct."
+   }
+  ]
+ },
+ {
   "v": "1797772335",
   "semver": "1.92.2",
   "titre": "Résultats des concours : équipe puis joueur",
