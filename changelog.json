@@ -1,5 +1,27 @@
 [
  {
+  "v": "1797770835",
+  "semver": "1.92.0",
+  "titre": "Tournoi : concours 1 contre 1",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : concours 1 contre 1 (un joueur par équipe, tirage au sort, élimination directe, qualifié d'office pour l'équipe la mieux classée en cas de nombre impair), avec créneau réservé et scores saisis par le staff."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Page du tournoi et grand écran : le tableau du 1 contre 1 et le champion."
+   }
+  ]
+ },
+ {
   "v": "1797769395",
   "semver": "1.91.1",
   "titre": "Grand écran : le classement défile",

@@ -779,6 +779,7 @@ function trnOuvrir(eid){
     if(c.matchs.length&&trnCatsDe(c.equipes).some(function(k){ var pv=(trnEvenement(eid).trn||{}).poules||{}; return (pv[k]||[]).length>1; })) row.appendChild(gmBtn("Passer en une poule","soft",function(){ trnFusionnerPoules(eid,rendre); }));
     if(c.matchs.length) row.appendChild(gmBtn("Recalculer la suite","soft",function(){ askConfirm("Les matchs pas encore commencés sont replacés (concours compris). Les matchs joués ou en cours ne bougent pas, les codes restent les mêmes.",{title:"Recalculer la suite",confirmText:"Recalculer"}).then(function(ok){ if(ok) trnRecalculerSuite(eid,rendre); }); }));
     trnConcoursBloc(zone,eid,rendre);
+    trnDuelBloc(zone,eid,rendre);
     if(!c.matchs.length){
       var v=document.createElement("div"); v.style.cssText="font-size:12.5px;color:var(--mut);margin-top:12px;line-height:1.5";
       v.textContent="Renseignez les équipes et le format, puis générez : chaque match reçoit un terrain et un horaire.";
@@ -1039,6 +1040,187 @@ function trnFusionnerPoules(eid,apres){
   var sh=gmSheet("Quelle catégorie ?");
   cats.forEach(function(k){ var b=gmBtn(k,"soft",function(){ sh.modal.remove(); lancer(k); }); b.setAttribute("data-notr",""); b.style.cssText+=";width:100%;margin-bottom:6px"; sh.body.appendChild(b); });
 }
+// ── Concours « 1 contre 1 » : un joueur par équipe, élimination directe ─────────────────────
+// e.trn.duel = {nom, cid (créneau réservé du planning, ou ""), reps:{idÉquipe:{p:prénom, n:numéro}},
+//   tours:[{bye:idÉquipe|"", matchs:[{a,b,sa,sb}]}]}. Nombre impair de joueurs : celui de l'équipe la mieux
+// classée au tournoi (et qui n'a pas déjà été qualifié d'office) passe directement. Fonctions pures : testées.
+function trnDuelNet(d){
+  if(!d||typeof d!=="object") return null;
+  var reps={}; Object.keys(d.reps||{}).slice(0,80).forEach(function(k){ var r=d.reps[k]||{}, p=String(r.p||"").trim().slice(0,30); if(p) reps[String(k).slice(0,40)]={p:p,n:String(r.n||"").trim().slice(0,4)}; });
+  var sc=function(v){ v=parseInt(v,10); return isNaN(v)?null:Math.max(0,Math.min(99,v)); };
+  var tours=(Array.isArray(d.tours)?d.tours:[]).slice(0,10).map(function(t){
+    t=t||{}; return {bye:String(t.bye||"").slice(0,40), matchs:(Array.isArray(t.matchs)?t.matchs:[]).slice(0,40).map(function(m){ m=m||{}; return {a:String(m.a||"").slice(0,40),b:String(m.b||"").slice(0,40),sa:sc(m.sa),sb:sc(m.sb)}; })};
+  });
+  return {nom:String(d.nom||"").trim().slice(0,40)||"1 contre 1", cid:String(d.cid||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,20), reps:reps, tours:tours};
+}
+function trnDuelGagnant(m){ if(!m||m.sa==null||m.sb==null||m.sa===m.sb) return ""; return m.sa>m.sb?m.a:m.b; }
+// État du dernier tour : fini ? qui reste ? champion ?
+function trnDuelEtat(d){
+  var tours=(d&&d.tours)||[]; if(!tours.length) return {tire:false,fini:false,restants:[],champion:""};
+  var t=tours[tours.length-1], fini=t.matchs.every(function(m){ return !!trnDuelGagnant(m); });
+  var restants=t.matchs.map(trnDuelGagnant).filter(Boolean); if(t.bye) restants.push(t.bye);
+  return {tire:true,fini:fini,restants:restants,champion:(fini&&restants.length===1)?restants[0]:""};
+}
+// Tirage au sort d'un tour. rang : {idÉquipe: place au classement du tournoi (1 = meilleure)}, dejaBye : {idÉquipe:1}.
+function trnDuelTirer(ids,rang,dejaBye,rnd){
+  var l=ids.slice(), i, j, t;
+  for(i=l.length-1;i>0;i--){ j=Math.floor(rnd()*(i+1)); t=l[i]; l[i]=l[j]; l[j]=t; }
+  var bye="";
+  if(l.length%2){
+    var pool=l.filter(function(id){ return !(dejaBye&&dejaBye[id]); }); if(!pool.length) pool=l;
+    pool=pool.slice().sort(function(a,b){ return ((rang&&rang[a])||999)-((rang&&rang[b])||999); });
+    bye=pool[0]; l=l.filter(function(id){ return id!==bye; });
+  }
+  var matchs=[]; for(i=0;i+1<l.length;i+=2) matchs.push({a:l[i],b:l[i+1],sa:null,sb:null});
+  return {matchs:matchs,bye:bye};
+}
+// Place de chaque équipe au classement du tournoi (poules d'abord, puis points et écart).
+function trnDuelRangs(e,c,res){
+  var out={}, rows=[];
+  TRN_REGLE=c.points||null;
+  var pv=trnPoulesVivantes(e,c);
+  Object.keys(pv).forEach(function(cat){ (pv[cat]||[]).forEach(function(po){
+    var ms=c.matchs.filter(function(m){ return m.cat===cat&&m.phase==="poule"&&m.poule===po.nom; });
+    try{ trnClassement(po.equipes,ms,res||{},c.points).forEach(function(r){ rows.push(r); }); }catch(err){}
+  }); });
+  rows.sort(function(a,b){ return (a.rang||99)-(b.rang||99)||(b.pts||0)-(a.pts||0)||(b.diff||0)-(a.diff||0); });
+  rows.forEach(function(r,i){ if(out[r.id]==null) out[r.id]=i+1; });
+  return out;
+}
+function trnDuelPublic(e){
+  var d=trnDuelNet((e.trn||{}).duel); if(!d||!d.tours.length) return null;
+  return {nom:d.nom,reps:d.reps,tours:d.tours};
+}
+function trnDuelSauver(eid,d,rendre){
+  trnSauver(eid,{duel:d},true);
+  if(trnCfg(trnEvenement(eid)).publieLe) trnPublier(eid).catch(function(){});
+  if(typeof rendre==="function") rendre();
+}
+function trnDuelLabel(c,d,id){ var q=c.equipes.filter(function(x){ return x.id===id; })[0], r=(d.reps||{})[id]||{}; return (r.p||"?")+(r.n?" n°"+r.n:"")+" · "+(q?q.nom:"?"); }
+function trnDuelBloc(zone,eid,rendre){
+  var e=trnEvenement(eid); if(!e) return;
+  var c=trnCfg(e), d=trnDuelNet((e.trn||{}).duel);
+  gmSection(zone,"Concours 1 contre 1","Un joueur par équipe, élimination directe. Nombre impair : le joueur de l'équipe la mieux classée au tournoi passe directement.");
+  if(!d){ gmRow(zone).appendChild(gmBtn("+ Concours 1 contre 1","soft",function(){ trnDuelCreer(eid,rendre); })); return; }
+  var card=gmCard(); card.style.margin="0 0 8px"; card.style.padding="10px 12px";
+  var k=c.concours.filter(function(x){ return x.id===d.cid; })[0], nb=Object.keys(d.reps).length, et=trnDuelEtat(d);
+  var t=document.createElement("div"); t.style.cssText="font-size:14px;font-weight:800;color:var(--txt)"; t.textContent=d.nom; card.appendChild(t);
+  var sub=document.createElement("div"); sub.style.cssText="font-size:12px;color:var(--txt2);margin:2px 0 8px";
+  sub.textContent=(k?k.debut+" – "+trnConcoursFin(k)+" · ":"")+nb+" joueur"+(nb>1?"s":"")+" choisi"+(nb>1?"s":""); card.appendChild(sub);
+  if(et.champion){ var ch=document.createElement("div"); ch.setAttribute("data-notr",""); ch.style.cssText="font-size:14px;font-weight:900;color:var(--grn);margin:0 0 8px"; ch.textContent="🏆 "+trnDuelLabel(c,d,et.champion); card.appendChild(ch); }
+  d.tours.forEach(function(tr,ti){
+    var nbM=tr.matchs.length, titre=nbM===1&&!tr.bye?"Finale":(nbM===2&&!tr.bye?"Demi-finales":"Tour "+(ti+1));
+    var h=document.createElement("div"); h.style.cssText="font-size:11px;font-weight:900;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;margin:8px 0 3px"; h.textContent=titre; card.appendChild(h);
+    tr.matchs.forEach(function(m,mi){
+      var l=document.createElement("div"); l.style.cssText="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bdr);font-size:13px;font-weight:700;color:var(--txt)";
+      var w=trnDuelGagnant(m), tx=document.createElement("span"); tx.setAttribute("data-notr",""); tx.style.flex="1";
+      tx.textContent=trnDuelLabel(c,d,m.a)+"  "+(m.sa==null?"vs":m.sa+" – "+m.sb)+"  "+trnDuelLabel(c,d,m.b)+(w?"  ✓ "+((d.reps[w]||{}).p||""):"");
+      l.appendChild(tx);
+      if(ti===d.tours.length-1) l.appendChild(gmBtn(m.sa==null?"Score":"Corriger","soft",function(){ trnDuelScore(eid,ti,mi,rendre); }));
+      card.appendChild(l);
+    });
+    if(tr.bye){ var b=document.createElement("div"); b.setAttribute("data-notr",""); b.style.cssText="font-size:12.5px;color:var(--txt2);padding:6px 0"; b.textContent="Qualifié d'office : "+trnDuelLabel(c,d,tr.bye); card.appendChild(b); }
+  });
+  var r=gmRow(card); r.style.marginTop="8px";
+  var avecScore=d.tours.some(function(tr){ return tr.matchs.some(function(m){ return m.sa!=null; }); });
+  if(!d.tours.length||!avecScore) r.appendChild(gmBtn("Choisir les joueurs","primary",function(){ trnDuelChoix(eid,rendre); }));
+  if(!d.tours.length) r.appendChild(gmBtn("🎲 Tirer au sort","primary",function(){ trnDuelTour(eid,rendre,true); }));
+  else if(!avecScore) r.appendChild(gmBtn("Refaire le tirage","soft",function(){ trnDuelTour(eid,rendre,true); }));
+  if(d.tours.length&&et.fini&&!et.champion) r.appendChild(gmBtn("Tour suivant ▶","primary",function(){ trnDuelTour(eid,rendre,false); }));
+  r.appendChild(gmBtn("Retirer","danger",function(){ askConfirm("Retirer le concours 1 contre 1 ?",{danger:true,confirmText:"Retirer"}).then(function(ok){
+    if(!ok) return; var cc=trnCfg(trnEvenement(eid));
+    if(d.cid){ trnSauver(eid,{duel:null,concours:trnConcoursNet(cc.concours.filter(function(x){ return x.id!==d.cid; }))},true); if(cc.publieLe) trnPublier(eid).catch(function(){}); rendre(); }
+    else trnDuelSauver(eid,null,rendre);
+  }); }));
+  zone.appendChild(card);
+}
+function trnDuelCreer(eid,rendre){
+  var s=gmSheet("Concours 1 contre 1");
+  var a=document.createElement("div"); a.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin-bottom:10px";
+  a.textContent="Facultatif : réservez un créneau sur le terrain 1, le planning des matchs s'organise autour. Laissez vide pour le gérer à part.";
+  s.body.appendChild(a);
+  var g1=document.createElement("div"); g1.className="form-group"; var l1=document.createElement("label"); l1.className="form-label"; l1.textContent="Heure de début"; var deb=document.createElement("input"); deb.type="time"; deb.className="form-input"; g1.appendChild(l1); g1.appendChild(deb); s.body.appendChild(g1);
+  var g2=document.createElement("div"); g2.className="form-group"; var l2=document.createElement("label"); l2.className="form-label"; l2.textContent="Durée (minutes)"; var dur=document.createElement("input"); dur.type="number"; dur.className="form-input"; dur.value="30"; g2.appendChild(l2); g2.appendChild(dur); s.body.appendChild(g2);
+  gmRow(s.body).appendChild(gmBtn("Créer","primary",function(){
+    var h=deb.value, cid="";
+    s.modal.remove();
+    var c=trnCfg(trnEvenement(eid));
+    if(h&&trnMin(h)!=null){
+      cid="duel";
+      trnSauver(eid,{duel:{nom:"1 contre 1",cid:cid,reps:{},tours:[]}},true);
+      trnConcoursEcrire(eid,c.concours.filter(function(x){ return x.id!==cid; }).concat([{id:cid,nom:"Concours 1 contre 1",debut:h,duree:Math.max(5,parseInt(dur.value,10)||30),terrains:[1],res:[]}]),rendre);
+    } else trnDuelSauver(eid,{nom:"1 contre 1",cid:"",reps:{},tours:[]},rendre);
+  }));
+}
+// Choix du joueur de chaque équipe (liste des joueurs de l'équipe, ou un prénom tapé).
+function trnDuelChoix(eid,rendre){
+  var e=trnEvenement(eid); if(!e) return;
+  var c=trnCfg(e), d=trnDuelNet((e.trn||{}).duel); if(!d) return;
+  var s=gmSheet("Qui joue le 1 contre 1 ?"), lignes=[];
+  var a=document.createElement("div"); a.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin-bottom:8px";
+  a.textContent="Un joueur par équipe. Laissez « ne joue pas » pour une équipe sans représentant."; s.body.appendChild(a);
+  trnCatsDe(c.equipes).forEach(function(cat){
+    gmSection(s.body,cat);
+    c.equipes.filter(function(q){ return (q.cat||"Sans catégorie")===cat; }).forEach(function(q){
+      var box=document.createElement("div"); box.style.cssText="padding:8px 0;border-bottom:1px solid var(--bdr)";
+      var nm=document.createElement("div"); nm.setAttribute("data-notr",""); nm.style.cssText="font-size:13.5px;font-weight:800;color:var(--txt);margin-bottom:4px"; nm.textContent=q.nom; box.appendChild(nm);
+      var sel=document.createElement("select"); sel.className="form-input"; sel.style.marginBottom="4px";
+      var cur=d.reps[q.id], opts=[["","— ne joue pas"]];
+      (q.joueurs||[]).forEach(function(j,i){ if(j&&j.p) opts.push(["j"+i,j.p+(j.n?" (n°"+j.n+")":"")]); });
+      opts.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; sel.appendChild(op); });
+      var lib=document.createElement("input"); lib.className="form-input"; lib.maxLength=30; lib.placeholder="ou taper un prénom";
+      if(cur){ var idx=(q.joueurs||[]).findIndex(function(j){ return j&&j.p===cur.p; }); if(idx>=0) sel.value="j"+idx; else lib.value=cur.p; }
+      box.appendChild(sel); box.appendChild(lib); s.body.appendChild(box);
+      lignes.push({q:q,sel:sel,lib:lib});
+    });
+  });
+  gmRow(s.body).appendChild(gmBtn("Enregistrer","primary",function(){
+    var reps={};
+    lignes.forEach(function(o){
+      var txt=String(o.lib.value||"").trim(), v=o.sel.value;
+      if(txt) reps[o.q.id]={p:txt.slice(0,30),n:""};
+      else if(v){ var j=(o.q.joueurs||[])[parseInt(v.slice(1),10)]; if(j&&j.p) reps[o.q.id]={p:j.p,n:j.n||""}; }
+    });
+    s.modal.remove();
+    var d2=trnDuelNet((trnEvenement(eid).trn||{}).duel)||d;
+    d2.reps=reps;
+    if(d2.tours.length){ d2.tours=[]; showToast("Joueurs changés : refaites le tirage"); }
+    trnDuelSauver(eid,d2,rendre);
+  }));
+}
+// Tirage du premier tour (refait si besoin) ou tour suivant avec les vainqueurs.
+function trnDuelTour(eid,rendre,premier){
+  var e=trnEvenement(eid); if(!e) return;
+  var c=trnCfg(e), d=trnDuelNet((e.trn||{}).duel); if(!d) return;
+  function faire(res){
+    var rang=trnDuelRangs(e,c,res), ids, dejaBye={};
+    d.tours.forEach(function(t){ if(t.bye) dejaBye[t.bye]=1; });
+    if(premier){ ids=Object.keys(d.reps).filter(function(id){ return c.equipes.some(function(q){ return q.id===id; }); }); dejaBye={}; if(ids.length<2) return askAlert("Choisissez au moins 2 joueurs."); d.tours=[]; }
+    else { var et=trnDuelEtat(d); if(!et.fini||et.champion) return; ids=et.restants; }
+    d.tours.push(trnDuelTirer(ids,rang,dejaBye,Math.random));
+    trnDuelSauver(eid,d,rendre);
+  }
+  var res={};
+  (typeof trnListerCodes==="function"?trnListerCodes(eid).catch(function(){ return []; }):Promise.resolve([])).then(function(codes){
+    codes.forEach(function(x){ res[x.matchId]={sa:x.sa,sb:x.sb,statut:x.statut,forfait:x.forfait||null}; });
+    faire(res);
+  });
+}
+function trnDuelScore(eid,ti,mi,rendre){
+  var e=trnEvenement(eid); if(!e) return;
+  var c=trnCfg(e), d=trnDuelNet((e.trn||{}).duel); if(!d||!d.tours[ti]||!d.tours[ti].matchs[mi]) return;
+  var m=d.tours[ti].matchs[mi], s=gmSheet("Score du 1 contre 1");
+  var info=document.createElement("div"); info.setAttribute("data-notr",""); info.style.cssText="font-size:13px;font-weight:700;color:var(--txt);margin-bottom:10px"; info.textContent=trnDuelLabel(c,d,m.a)+"  /  "+trnDuelLabel(c,d,m.b); s.body.appendChild(info);
+  function champ(titre,val){ var g=document.createElement("div"); g.className="form-group"; var l=document.createElement("label"); l.className="form-label"; l.setAttribute("data-notr",""); l.textContent=titre; var i=document.createElement("input"); i.type="number"; i.inputMode="numeric"; i.min="0"; i.max="99"; i.className="form-input"; i.value=val==null?"":val; g.appendChild(l); g.appendChild(i); s.body.appendChild(g); return i; }
+  var ia=champ(((d.reps[m.a]||{}).p)||"A",m.sa), ib=champ(((d.reps[m.b]||{}).p)||"B",m.sb);
+  gmRow(s.body).appendChild(gmBtn("Valider","primary",function(){
+    var a=parseInt(ia.value,10), b=parseInt(ib.value,10);
+    if(isNaN(a)||isNaN(b)) return askAlert("Tapez les deux scores.");
+    if(a===b) return askAlert("Pas d'égalité : il faut un vainqueur.");
+    d.tours[ti].matchs[mi].sa=Math.max(0,Math.min(99,a)); d.tours[ti].matchs[mi].sb=Math.max(0,Math.min(99,b));
+    s.modal.remove(); trnDuelSauver(eid,d,rendre);
+  }));
+}
 // Changer la catégorie d'une équipe (ex. une équipe mixte basculée en filles ou garçons quand il n'y a
 // pas assez d'équipes mixtes). Le planning doit être refait : proposé tout de suite s'il existe.
 function trnChangerCat(eid,qid,apres){
@@ -1260,6 +1442,7 @@ function trnPublier(eid){
     poules:trnPoulesVivantes(e,c), formats:(e.trn&&e.trn.formats)||{},
     jourJ:(typeof hasPremium!=='function'||hasPremium()), points:c.points, topMarqueurs:!!c.topMarqueurs, reglement:(typeof evtReglementTexte==="function")?evtReglementTexte(c.reglement,c.reglementImgs):String(c.reglement||"").slice(0,4000), reglementImgs:(typeof evtReglementImgsNet==="function")?evtReglementImgsNet(c.reglementImgs):[], inscrOuvertes:!!c.inscr.ouvert, inscrLimite:(c.inscr.limite||""), inscrFinMs:(c.inscr.limite?new Date(c.inscr.limite+"T23:59:59").getTime()+1000:0), catsInscr:(c.inscr.cats||[]).slice(0,30), maxCat:trnMaxNet(c.inscr.max,c.inscr.cats||[]), annees:!!c.inscr.annees, image:!!c.inscr.image, verrouMs:trnVerrouMs(e,c.inscr.verrouJours), fraisEquipe:trnFrais(c), infoPaiement:String(c.inscr.info||"").slice(0,300), absentes:((e.trn&&e.trn.absentes)||[]).slice(0,60),
     concours:c.concours.map(function(k){ return {id:k.id,nom:k.nom,debut:k.debut,fin:trnConcoursFin(k),terrains:k.terrains,res:trnConcoursClassement(k.res)}; }),
+    duel:trnDuelPublic(e),
     matchs:c.matchs.map(function(m){ var o={id:m.id,cat:m.cat,phase:m.phase,label:m.label,terrain:m.terrain,debut:m.debut,fin:m.fin,a:m.a||null,b:m.b||null}; if(m.poule) o.poule=m.poule; if(m.aRef) o.aRef=m.aRef; if(m.bRef) o.bRef=m.bRef; return o; }),
     majLe:Date.now()
   };

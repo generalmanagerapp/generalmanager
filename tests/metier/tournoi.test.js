@@ -445,3 +445,41 @@ describe("Passer en une poule en cours de tournoi", () => {
     Object.values(parTour).forEach((l) => assert.equal(new Set(l).size, l.length));
   });
 });
+
+describe("Concours 1 contre 1", () => {
+  const seq = (...v) => { let i = 0; return () => v[i++ % v.length]; };
+  it("nombre pair : tout le monde joue, pas de qualifié d'office", () => {
+    const r = J(c.trnDuelTirer(["a", "b", "c", "d"], { a: 1, b: 2, c: 3, d: 4 }, {}, seq(0.1, 0.5, 0.9)));
+    assert.equal(r.bye, ""); assert.equal(r.matchs.length, 2);
+    assert.deepEqual([...r.matchs.flatMap((m) => [m.a, m.b])].sort(), ["a", "b", "c", "d"]);
+  });
+  it("nombre impair : l'équipe la mieux classée passe d'office", () => {
+    const r = J(c.trnDuelTirer(["a", "b", "c"], { a: 3, b: 1, c: 2 }, {}, seq(0.3, 0.7)));
+    assert.equal(r.bye, "b"); assert.equal(r.matchs.length, 1);
+    assert.ok(!r.matchs[0].a.includes("b") && r.matchs[0].b !== "b");
+  });
+  it("qualifié d'office : pas deux fois si un autre est dispo", () => {
+    const r = J(c.trnDuelTirer(["a", "b", "c"], { a: 1, b: 2, c: 3 }, { a: 1 }, seq(0.2)));
+    assert.equal(r.bye, "b");
+  });
+  it("sans classement : un tirage valide quand même", () => {
+    const r = J(c.trnDuelTirer(["a", "b", "c", "d", "e"], {}, {}, seq(0.4)));
+    assert.equal(r.matchs.length, 2); assert.ok(r.bye);
+  });
+  it("état : tour fini, restants, champion", () => {
+    const d = c.trnDuelNet({ reps: { a: { p: "A" }, b: { p: "B" }, c: { p: "C" } }, tours: [{ bye: "c", matchs: [{ a: "a", b: "b", sa: 3, sb: 1 }] }] });
+    let e = J(c.trnDuelEtat(d));
+    assert.equal(e.fini, true); assert.deepEqual(e.restants.sort(), ["a", "c"]); assert.equal(e.champion, "");
+    d.tours.push({ bye: "", matchs: [{ a: "a", b: "c", sa: 2, sb: 3 }] });
+    e = J(c.trnDuelEtat(d)); assert.equal(e.champion, "c");
+  });
+  it("pas de vainqueur sans score ni en cas d'égalité", () => {
+    assert.equal(c.trnDuelGagnant({ a: "a", b: "b", sa: null, sb: null }), "");
+    assert.equal(c.trnDuelGagnant({ a: "a", b: "b", sa: 2, sb: 2 }), "");
+    assert.equal(c.trnDuelGagnant({ a: "a", b: "b", sa: 1, sb: 3 }), "b");
+  });
+  it("trnDuelNet nettoie les données", () => {
+    const d = J(c.trnDuelNet({ reps: { a: { p: "  Lina ", n: "7" }, b: { p: "" } }, tours: [{ matchs: [{ a: "a", b: "b", sa: "3", sb: "x" }] }] }));
+    assert.deepEqual(Object.keys(d.reps), ["a"]); assert.equal(d.tours[0].matchs[0].sa, 3); assert.equal(d.tours[0].matchs[0].sb, null);
+  });
+});

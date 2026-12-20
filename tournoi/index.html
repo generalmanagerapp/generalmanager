@@ -542,6 +542,38 @@ var TRN=(function(){
       return '<div class="tv-r"><div class="h">'+esc(k.debut)+'</div><div class="v">'+esc(k.nom||"Concours")+(e==="live"?' · EN COURS':'')+'<small>'+esc(concoursTer(k))+' · jusqu\'à '+esc(k.fin)+'</small></div></div>';
     }).join("");
   }
+  // Concours « 1 contre 1 » : tableau (tours, scores, qualifié d'office) et champion.
+  function duelDonnees(){ var d=P.duel; return d&&Array.isArray(d.tours)&&d.tours.length?d:null; }
+  function duelNom(d,id){ var r=(d.reps||{})[id]||{}, q=(D.eqs||{})[id]||{}; return esc((r.p||"?")+(r.n?" n°"+r.n:""))+' <small style="color:var(--mut);font-weight:600">'+esc(q.nom||"")+'</small>'; }
+  function duelGagnant(m){ if(!m||m.sa==null||m.sb==null||m.sa===m.sb) return ""; return m.sa>m.sb?m.a:m.b; }
+  function duelChampion(d){
+    var t=d.tours[d.tours.length-1]; if(!t.matchs.every(function(m){ return duelGagnant(m); })) return "";
+    var r=t.matchs.map(duelGagnant); if(t.bye) r.push(t.bye); return r.length===1?r[0]:"";
+  }
+  function duelHtml(){
+    var d=duelDonnees(); if(!d) return "";
+    var ch=duelChampion(d);
+    var h='<div style="margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--club);border-radius:12px;padding:10px 14px"><div style="font-weight:900">'+esc(d.nom||"1 contre 1")+'</div>';
+    if(ch) h+='<div style="margin-top:6px;font-weight:900;color:var(--ok,#1a7f45)">🏆 '+duelNom(d,ch)+'</div>';
+    d.tours.forEach(function(t,ti){
+      var n=t.matchs.length, titre=n===1&&!t.bye?"Finale":(n===2&&!t.bye?"Demi-finales":"Tour "+(ti+1));
+      h+='<div style="margin-top:8px;font-size:11px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:var(--mut)">'+titre+'</div>';
+      t.matchs.forEach(function(m){
+        var w=duelGagnant(m);
+        h+='<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-weight:700"><span style="'+(w===m.a?'':(w?'opacity:.55':''))+'">'+duelNom(d,m.a)+'</span><span style="font-weight:900">'+(m.sa==null?'vs':esc(m.sa)+' – '+esc(m.sb))+'</span><span style="text-align:right;'+(w===m.b?'':(w?'opacity:.55':''))+'">'+duelNom(d,m.b)+'</span></div>';
+      });
+      if(t.bye) h+='<div style="padding:4px 0;font-size:13px;color:var(--mut)">Qualifié d\'office : '+duelNom(d,t.bye)+'</div>';
+    });
+    return h+'</div>';
+  }
+  function duelTv(){
+    var d=duelDonnees(); if(!d) return "";
+    var ch=duelChampion(d);
+    if(ch) return '<div class="tv-r"><div class="h">🏆</div><div class="v">'+esc(d.nom||"1 contre 1")+'<small>'+duelNom(d,ch)+'</small></div></div>';
+    var t=d.tours[d.tours.length-1], enCours=t.matchs.filter(function(m){ return !duelGagnant(m); });
+    if(!enCours.length) return "";
+    return '<div class="tv-r"><div class="h">1v1</div><div class="v">'+esc(d.nom||"1 contre 1")+'<small>'+enCours.slice(0,3).map(function(m){ return duelNom(d,m.a)+' – '+duelNom(d,m.b); }).join("<br>")+'</small></div></div>';
+  }
   function vueMatchs(){
     var ms=D.matchs.filter(function(m){ return (!catF||m.cat===catF)&&(!terF||String(m.terrain)===terF); });
     var live=[], avenir=[], fin=[];
@@ -549,7 +581,7 @@ var TRN=(function(){
     fin.reverse();
     var ouv=P.inscrOuvertes&&!(P.inscrFinMs&&Date.now()>=P.inscrFinMs);
     var h=(ouv&&(P.catsInscr||[]).length?'<a href="/?trn='+encodeURIComponent(PID)+'&inscrire=1" style="display:block;text-align:center;text-decoration:none;font-weight:900;font-size:15px;padding:14px;border-radius:12px;background:var(--club);color:var(--club-ink);margin-bottom:12px">Inscrire une équipe</a>'+(P.inscrLimite?'<div style="font-size:12px;color:var(--mut);text-align:center;margin:-6px 0 12px">Inscriptions jusqu\'au '+String(P.inscrLimite).split("-").reverse().join("/")+'</div>':''):(P.inscrOuvertes&&P.inscrFinMs?'<div style="font-size:12.5px;color:var(--mut);text-align:center;margin-bottom:12px">Les inscriptions d\'équipes sont closes depuis le '+String(P.inscrLimite).split("-").reverse().join("/")+'.</div>':''))+filtres();
-    h+=concoursHtml();
+    h+=concoursHtml()+duelHtml();
     if(P.reglement){
       var rImgs=(Array.isArray(P.reglementImgs)?P.reglementImgs:[]).filter(function(x){ return typeof x==="string"&&x.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x); }).slice(0,3);
       var rSeul=rImgs.length&&P.reglement==="Règlement : voir l'image ci-dessous.";
@@ -702,7 +734,7 @@ var TRN=(function(){
     document.getElementById("tv-courts").innerHTML=h;
     var suite=D.matchs.filter(function(m){ return statut(m)==="avenir"&&!affiches[m.id]; }).slice(0,12);
     var derniers=D.matchs.filter(function(m){ return statut(m)==="fin"; }).slice(-5).reverse();
-    document.getElementById("tv-next").innerHTML=concoursTv()+(suite.length?suite.map(function(m){
+    document.getElementById("tv-next").innerHTML=concoursTv()+duelTv()+(suite.length?suite.map(function(m){
       return '<div class="tv-r"><div class="h">'+esc(m.debut)+'</div><div class="v">'+esc(nomEq(m,"a")||refTxt(m.aRef))+' – '+esc(nomEq(m,"b")||refTxt(m.bRef))+'<small>'+esc(terTxt(m.terrain))+' · '+esc(m.cat)+' · '+esc(m.label)+'</small></div></div>'; }).join(""):"")+
       derniers.map(function(m){ var r=D.res[m.id]; var ga=r.sa>r.sb, gb=r.sb>r.sa; function gag(ok,t){ return ok?'<span class="gag">'+t+'</span>':t; }
         return '<div class="tv-r" style="opacity:.75"><div class="h" style="color:var(--tv-ok);font-size:2.4vh">FINI</div><div class="v">'+gag(ga,esc(nomEq(m,"a")))+' <span class="s">'+gag(ga,r.sa)+' – '+gag(gb,r.sb)+'</span> '+gag(gb,esc(nomEq(m,"b")))+'<small>'+esc(m.cat)+' · '+esc(m.label)+'</small></div></div>'; }).join("");
