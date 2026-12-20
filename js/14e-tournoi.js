@@ -779,6 +779,7 @@ function trnOuvrir(eid){
     if(c.equipes.length>=2) row.appendChild(gmBtn("Qui joue en premier ?"+(c.premiers.length?" ("+c.premiers.length+")":""),"soft",function(){ trnChoisirPremiers(eid,function(){ generer(cfg()); }); }));
     if(c.matchs.length) row.appendChild(gmBtn("⏱ Décaler","soft",function(){ trnDecaler(eid,rendre); }));
     if(c.matchs.length&&trnCatsDe(c.equipes).some(function(k){ var pv=(trnEvenement(eid).trn||{}).poules||{}; return (pv[k]||[]).length>1; })) row.appendChild(gmBtn("Passer en une poule","soft",function(){ trnFusionnerPoules(eid,rendre); }));
+    if(c.matchs.length) row.appendChild(gmBtn("Limiter les matchs par équipe","soft",function(){ trnLimiter(eid,rendre); }));
     if(c.matchs.length) row.appendChild(gmBtn("Recalculer la suite","soft",function(){ askConfirm("Les matchs pas encore commencés sont replacés (concours compris). Les matchs joués ou en cours ne bougent pas, les codes restent les mêmes.",{title:"Recalculer la suite",confirmText:"Recalculer"}).then(function(ok){ if(ok) trnRecalculerSuite(eid,rendre); }); }));
     trnConcoursBloc(zone,eid,rendre);
     if(!c.matchs.length){
@@ -1100,6 +1101,46 @@ function trnFusionnerPoulesCalc(c,cat,figeIds){
   return {matchs:matchs,poule:{nom:"A",equipes:eq.map(function(q){ return q.id; })},
     format:{nbPoules:1,suite:r.suite,petiteFinale:conf.petiteFinale,duree:conf.duree},suite:r.suite,avert:r.avert||[],
     ajoutes:nouveaux.length,gardes:gardes.length,joues:gardes.filter(function(m){ return fig[m.id]; }).length};
+}
+// Limite le nombre de matchs de poule par équipe (N) : on garde les matchs joués ou en cours, puis on remplit
+// tour par tour les matchs prévus tant que les deux équipes ont moins de N matchs. Les autres sont retirés.
+// Pur : testé. Les classements se font alors sur des nombres de matchs légèrement différents.
+function trnLimiterCalc(c,cat,figeIds,N){
+  N=parseInt(N,10); if(!(N>=1)) return {erreur:"Indiquez un nombre de matchs par équipe."};
+  var fig={}; (figeIds||[]).forEach(function(i){ fig[i]=1; });
+  var pm=c.matchs.filter(function(m){ return m.cat===cat&&m.phase==="poule"; });
+  var nb={}, garde={}, retires=0;
+  pm.forEach(function(m){ if(fig[m.id]){ garde[m.id]=1; nb[m.a]=(nb[m.a]||0)+1; nb[m.b]=(nb[m.b]||0)+1; } });
+  pm.filter(function(m){ return !fig[m.id]; }).sort(function(x,y){ return (x.tour||0)-(y.tour||0); }).forEach(function(m){
+    if((nb[m.a]||0)<N&&(nb[m.b]||0)<N){ garde[m.id]=1; nb[m.a]=(nb[m.a]||0)+1; nb[m.b]=(nb[m.b]||0)+1; } else retires++;
+  });
+  if(!retires) return {erreur:"Rien à retirer : aucune équipe n'a plus de "+N+" matchs prévus."};
+  var matchs=c.matchs.filter(function(m){ return !(m.cat===cat&&m.phase==="poule"&&!garde[m.id]); });
+  var vals=Object.keys(nb).map(function(k){ return nb[k]; });
+  return {matchs:matchs,retires:retires,reste:pm.length-retires,min:Math.min.apply(null,vals),max:Math.max.apply(null,vals)};
+}
+function trnLimiter(eid,apres){
+  var e=trnEvenement(eid); if(!e) return;
+  var c=trnCfg(e), cats=trnCatsDe(c.equipes).filter(function(k){ return c.matchs.some(function(m){ return m.cat===k&&m.phase==="poule"; }); });
+  if(!cats.length) return askAlert("Générez d'abord le planning.");
+  function lancer(cat){
+    askPrompt("Matchs de poule par équipe (maximum)",{defaultValue:"6",confirmText:"Voir",type:"number"}).then(function(v){
+      if(v==null||v==="") return;
+      trnListerCodes(eid).catch(function(){ return []; }).then(function(codes){
+        var figes=codes.filter(function(x){ return x.statut&&x.statut!=="prevu"; }).map(function(x){ return x.matchId; });
+        var r=trnLimiterCalc(c,cat,figes,v);
+        if(r.erreur) return askAlert(r.erreur);
+        askConfirm(r.retires+" matchs de poule non joués sont retirés : il en reste "+r.reste+", chaque équipe en joue entre "+r.min+" et "+r.max+". Les matchs joués ou en cours ne changent pas. Le classement se fera sur ces matchs. La suite est ensuite replacée à partir de maintenant.",{title:"Limiter les matchs",confirmText:"Limiter"}).then(function(ok){
+          if(!ok) return;
+          trnSauver(eid,{matchs:r.matchs},true);
+          trnRecalculerSuite(eid,apres);
+        });
+      });
+    });
+  }
+  if(cats.length===1) return lancer(cats[0]);
+  var sh=gmSheet("Quelle catégorie ?");
+  cats.forEach(function(k){ var b=gmBtn(k,"soft",function(){ sh.modal.remove(); lancer(k); }); b.setAttribute("data-notr",""); b.style.cssText+=";width:100%;margin-bottom:6px"; sh.body.appendChild(b); });
 }
 function trnFusionnerPoules(eid,apres){
   var e=trnEvenement(eid); if(!e) return;

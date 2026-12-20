@@ -493,3 +493,20 @@ describe("Recalculer la suite : durée des réglages", () => {
     assert.ok(c.trnMin(r.finReelle) < 14 * 60);
   });
 });
+
+describe("Limiter les matchs par équipe", () => {
+  const prep = () => { const k = cfg(eq(10), { cats: { "U13 M": { nbPoules: 1, duree: 10 } } }), g = J(c.trnGenerer(k)); return c.trnCfg({ trn: Object.assign({}, k, { matchs: g.matchs, poules: g.poules, formats: g.formats }) }); };
+  it("chaque équipe joue au plus N matchs, joués gardés, phase finale intacte", () => {
+    const k = prep(), pm = k.matchs.filter((m) => m.phase === "poule"), joue = pm.slice(0, 5).map((m) => m.id);
+    assert.equal(pm.length, 45);
+    const r = J(c.trnLimiterCalc(k, "U13 M", joue, 5));
+    const np = r.matchs.filter((m) => m.phase === "poule"), nb = {};
+    np.forEach((m) => { nb[m.a] = (nb[m.a] || 0) + 1; nb[m.b] = (nb[m.b] || 0) + 1; });
+    assert.ok(Object.values(nb).every((n) => n <= 5));
+    joue.forEach((id) => assert.ok(np.some((m) => m.id === id)));
+    assert.equal(r.matchs.length - np.length, k.matchs.length - 45);
+    assert.equal(r.retires, 45 - np.length);
+    assert.ok(np.length >= 20);
+  });
+  it("refuse s'il n'y a rien à retirer", () => { assert.ok(J(c.trnLimiterCalc(prep(), "U13 M", [], 20)).erreur); });
+});

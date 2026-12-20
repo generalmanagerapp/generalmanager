@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797777745",
+  "semver": "1.93.0",
+  "titre": "Limiter les matchs par équipe",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : bouton « Limiter les matchs par équipe » (Planning) pour retirer des matchs de poule non joués et finir plus tôt ; les matchs joués ne changent pas et la suite est replacée."
+   }
+  ]
+ },
+ {
   "v": "1797777390",
   "semver": "1.92.6",
   "titre": "Recalculer la suite : durée des réglages",
