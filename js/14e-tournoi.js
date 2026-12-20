@@ -1124,18 +1124,48 @@ function trnLimiter(eid,apres){
   var c=trnCfg(e), cats=trnCatsDe(c.equipes).filter(function(k){ return c.matchs.some(function(m){ return m.cat===k&&m.phase==="poule"; }); });
   if(!cats.length) return askAlert("Générez d'abord le planning.");
   function lancer(cat){
-    askPrompt("Matchs de poule par équipe (maximum)",{defaultValue:"6",confirmText:"Voir",type:"number"}).then(function(v){
-      if(v==null||v==="") return;
-      trnListerCodes(eid).catch(function(){ return []; }).then(function(codes){
-        var figes=codes.filter(function(x){ return x.statut&&x.statut!=="prevu"; }).map(function(x){ return x.matchId; });
-        var r=trnLimiterCalc(c,cat,figes,v);
-        if(r.erreur) return askAlert(r.erreur);
-        askConfirm(r.retires+" matchs de poule non joués sont retirés : il en reste "+r.reste+", chaque équipe en joue entre "+r.min+" et "+r.max+". Les matchs joués ou en cours ne changent pas. Le classement se fera sur ces matchs. La suite est ensuite replacée à partir de maintenant.",{title:"Limiter les matchs",confirmText:"Limiter"}).then(function(ok){
-          if(!ok) return;
-          trnSauver(eid,{matchs:r.matchs},true);
-          trnRecalculerSuite(eid,apres);
-        });
+    trnListerCodes(eid).catch(function(){ return []; }).then(function(codes){
+      var figes=codes.filter(function(x){ return x.statut&&x.statut!=="prevu"; }).map(function(x){ return x.matchId; }), fig={}; figes.forEach(function(i){ fig[i]=1; });
+      var nom={}; c.equipes.forEach(function(q){ nom[q.id]=q.nom; });
+      var prevus=c.matchs.filter(function(m){ return m.cat===cat&&m.phase==="poule"&&!fig[m.id]; }).sort(function(a,b){ return (a.tour||0)-(b.tour||0); });
+      if(!prevus.length) return askAlert("Tous les matchs de poule sont joués ou en cours.");
+      var sh=gmSheet("Retirer des matchs"), coches={};
+      var t=document.createElement("div"); t.style.cssText="font-size:12.5px;color:var(--txt2);line-height:1.45;margin-bottom:10px";
+      t.textContent="Cochez les matchs à retirer (non joués). Ou tapez un maximum de matchs par équipe et appuyez sur « Proposer » : l'appli coche pour vous, vous pouvez corriger.";
+      sh.body.appendChild(t);
+      var l1=document.createElement("div"); l1.style.cssText="display:flex;gap:8px;margin-bottom:10px;align-items:center";
+      var inp=document.createElement("input"); inp.type="number"; inp.min="1"; inp.value="6"; inp.style.cssText="width:70px;padding:10px;border-radius:10px;border:1px solid var(--bdr);font-size:16px";
+      var info=document.createElement("div"); info.style.cssText="font-size:12.5px;font-weight:700;margin:6px 0";
+      var liste=document.createElement("div"), boxes={};
+      function maj(){
+        var n=Object.keys(coches).filter(function(k){ return coches[k]; }).length, nb={};
+        prevus.forEach(function(m){ if(!coches[m.id]){ nb[m.a]=(nb[m.a]||0)+1; nb[m.b]=(nb[m.b]||0)+1; } });
+        c.matchs.forEach(function(m){ if(m.cat===cat&&m.phase==="poule"&&fig[m.id]){ nb[m.a]=(nb[m.a]||0)+1; nb[m.b]=(nb[m.b]||0)+1; } });
+        var v=c.equipes.filter(function(q){ return (q.cat||"Sans catégorie")===cat; }).map(function(q){ return nb[q.id]||0; });
+        info.textContent=n+" match"+(n>1?"s":"")+" retiré"+(n>1?"s":"")+(v.length?" · chaque équipe en joue entre "+Math.min.apply(null,v)+" et "+Math.max.apply(null,v):"");
+      }
+      prevus.forEach(function(m){
+        var lab=document.createElement("label"); lab.style.cssText="display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--bdr);font-size:14px";
+        var cb=document.createElement("input"); cb.type="checkbox"; boxes[m.id]=cb; cb.onchange=function(){ coches[m.id]=cb.checked; maj(); };
+        var tx=document.createElement("span"); tx.setAttribute("data-notr",""); tx.textContent=(nom[m.a]||"?")+" vs "+(nom[m.b]||"?");
+        lab.appendChild(cb); lab.appendChild(tx); liste.appendChild(lab);
       });
+      var bp=gmBtn("Proposer","soft",function(){
+        var r=trnLimiterCalc(c,cat,figes,inp.value);
+        var gardes={}; if(!r.erreur) r.matchs.forEach(function(m){ gardes[m.id]=1; });
+        prevus.forEach(function(m){ var x=!r.erreur&&!gardes[m.id]; coches[m.id]=x; boxes[m.id].checked=x; });
+        if(r.erreur) showToast(r.erreur); maj();
+      });
+      l1.appendChild(inp); l1.appendChild(bp); sh.body.appendChild(l1); sh.body.appendChild(info); sh.body.appendChild(liste);
+      var go=gmBtn("Retirer les matchs cochés","primary",function(){
+        var ids=prevus.filter(function(m){ return coches[m.id]; }).map(function(m){ return m.id; });
+        if(!ids.length) return showToast("Aucun match coché");
+        sh.modal.remove();
+        var rm={}; ids.forEach(function(i){ rm[i]=1; });
+        trnSauver(eid,{matchs:c.matchs.filter(function(m){ return !rm[m.id]; })},true);
+        trnRecalculerSuite(eid,apres);
+      });
+      go.style.cssText+=";width:100%;margin-top:12px"; sh.body.appendChild(go); maj();
     });
   }
   if(cats.length===1) return lancer(cats[0]);

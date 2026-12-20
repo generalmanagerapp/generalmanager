@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797778466",
+  "semver": "1.93.1",
+  "titre": "Retirer des matchs au choix",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : « Limiter les matchs par équipe » devient une liste de matchs à cocher (non joués) : vous choisissez lesquels retirer, ou « Proposer » coche pour vous selon un maximum par équipe."
+   }
+  ]
+ },
+ {
   "v": "1797777745",
   "semver": "1.93.0",
   "titre": "Limiter les matchs par équipe",
