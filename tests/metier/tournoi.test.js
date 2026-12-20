@@ -406,3 +406,42 @@ describe("Résultats des concours", () => {
     assert.deepEqual(k.res, [{ n: "Léa", eq: "U11 F", s: 12 }]);
   });
 });
+
+describe("Passer en une poule en cours de tournoi", () => {
+  const prepare = (n, conf) => { const k = cfg(eq(n), { cats: { "U13 M": Object.assign({ nbPoules: 2, duree: 10 }, conf) } }), g = J(c.trnGenerer(k)); return c.trnCfg({ trn: Object.assign({}, k, { equipes: eq(n), cats: { "U13 M": Object.assign({ nbPoules: 2, duree: 10 }, conf) }, matchs: g.matchs, poules: g.poules }) }); };
+  it("garde les matchs de poule (mêmes ids), ajoute les duels manquants, une seule poule", () => {
+    const k = prepare(8, {}), poules0 = k.matchs.filter((m) => m.phase === "poule");
+    assert.equal(poules0.length, 12);
+    const joues = poules0.slice(0, 4).map((m) => m.id);
+    const r = J(c.trnFusionnerPoulesCalc(k, "U13 M", joues));
+    assert.equal(r.erreur, undefined);
+    const pm = r.matchs.filter((m) => m.phase === "poule");
+    assert.equal(pm.length, 28);
+    assert.equal(r.ajoutes, 16); assert.equal(r.gardes, 12); assert.equal(r.joues, 4);
+    poules0.forEach((m) => assert.ok(pm.some((x) => x.id === m.id && x.a === m.a && x.b === m.b)));
+    assert.equal(new Set(pm.map((m) => m.id)).size, 28);
+    assert.equal(new Set(pm.map((m) => [m.a, m.b].sort().join("~"))).size, 28);
+    assert.ok(pm.every((m) => m.poule === "A"));
+    assert.equal(r.poule.equipes.length, 8);
+    assert.equal(r.format.nbPoules, 1);
+  });
+  it("refuse si un match de phase finale a déjà commencé", () => {
+    const k = prepare(8, { suite: "demis" }), fin = k.matchs.find((m) => m.phase === "finale");
+    assert.ok(fin);
+    const r = J(c.trnFusionnerPoulesCalc(k, "U13 M", [fin.id]));
+    assert.ok(r.erreur);
+  });
+  it("refait la phase finale pour une poule (une finale entre le 1er et le 2e)", () => {
+    const k = prepare(8, { suite: "finale" });
+    const r = J(c.trnFusionnerPoulesCalc(k, "U13 M", []));
+    const f = r.matchs.find((m) => m.label === "Finale");
+    assert.deepEqual(f.aRef, { r: "rang", poule: "A", rang: 1 });
+    assert.deepEqual(f.bRef, { r: "rang", poule: "A", rang: 2 });
+  });
+  it("une équipe ne joue pas deux fois le même tour parmi les matchs ajoutés", () => {
+    const k = prepare(8, {}), r = J(c.trnFusionnerPoulesCalc(k, "U13 M", []));
+    const parTour = {};
+    r.matchs.filter((m) => m.phase === "poule").forEach((m) => { (parTour[m.tour] = parTour[m.tour] || []).push(m.a, m.b); });
+    Object.values(parTour).forEach((l) => assert.equal(new Set(l).size, l.length));
+  });
+});

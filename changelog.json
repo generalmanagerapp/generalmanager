@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797768813",
+  "semver": "1.91.0",
+  "titre": "Tournoi : passer en une poule en cours de route",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : bouton « Passer en une poule » dans le Planning. Les matchs de poule déjà prévus ou joués sont gardés (scores et codes), seuls les duels manquants sont ajoutés et la suite est replacée."
+   }
+  ]
+ },
+ {
   "v": "1797767064",
   "semver": "1.90.2",
   "titre": "Planning du tournoi : page publique à jour",
