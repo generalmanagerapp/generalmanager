@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797780738",
+  "semver": "1.93.3",
+  "titre": "Minimum de matchs par équipe",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : en retirant des matchs, le nombre de matchs de chaque équipe s'affiche et un minimum par équipe est protégé."
+   }
+  ]
+ },
+ {
   "v": "1797780684",
   "semver": "1.93.2",
   "titre": "Remettre les matchs retirés",

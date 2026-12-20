@@ -1160,13 +1160,19 @@ function trnLimiter(eid,apres){
       var l1=document.createElement("div"); l1.style.cssText="display:flex;gap:8px;margin-bottom:10px;align-items:center";
       var inp=document.createElement("input"); inp.type="number"; inp.min="1"; inp.value="6"; inp.style.cssText="width:70px;padding:10px;border-radius:10px;border:1px solid var(--bdr);font-size:16px";
       var info=document.createElement("div"); info.style.cssText="font-size:12.5px;font-weight:700;margin:6px 0";
+      var lm=document.createElement("div"); lm.style.cssText="display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:12.5px";
+      var minInp=document.createElement("input"); minInp.type="number"; minInp.min="0"; minInp.value="4"; minInp.style.cssText="width:70px;padding:8px;border-radius:10px;border:1px solid var(--bdr);font-size:16px"; minInp.oninput=function(){ maj(); };
+      var lmt=document.createElement("span"); lmt.textContent="Minimum de matchs par équipe"; lm.appendChild(minInp); lm.appendChild(lmt);
+      var detail=document.createElement("div"); detail.style.cssText="margin-bottom:8px";
       var liste=document.createElement("div"), boxes={};
       function maj(){
         var n=Object.keys(coches).filter(function(k){ return coches[k]; }).length, nb={};
         prevus.forEach(function(m){ if(!coches[m.id]){ nb[m.a]=(nb[m.a]||0)+1; nb[m.b]=(nb[m.b]||0)+1; } });
         c.matchs.forEach(function(m){ if(m.cat===cat&&m.phase==="poule"&&fig[m.id]){ nb[m.a]=(nb[m.a]||0)+1; nb[m.b]=(nb[m.b]||0)+1; } });
-        var v=c.equipes.filter(function(q){ return (q.cat||"Sans catégorie")===cat; }).map(function(q){ return nb[q.id]||0; });
+        var eqs=c.equipes.filter(function(q){ return (q.cat||"Sans catégorie")===cat; }), v=eqs.map(function(q){ return nb[q.id]||0; }), mn=parseInt(minInp.value,10)||0;
         info.textContent=n+" match"+(n>1?"s":"")+" retiré"+(n>1?"s":"")+(v.length?" · chaque équipe en joue entre "+Math.min.apply(null,v)+" et "+Math.max.apply(null,v):"");
+        detail.innerHTML=eqs.map(function(q){ var k=nb[q.id]||0, bas=k<mn; return "<span style=\"display:inline-block;margin:2px 6px 2px 0;padding:3px 9px;border-radius:12px;font-size:12px;background:"+(bas?"rgba(192,57,43,.14)":"rgba(0,0,0,.06)")+";color:"+(bas?"var(--red)":"inherit")+"\" data-notr>"+authEsc(q.nom)+" : <b>"+k+"</b></span>"; }).join("");
+        maj.bas=eqs.filter(function(q){ return (nb[q.id]||0)<mn; }).map(function(q){ return q.nom; });
       }
       prevus.forEach(function(m){
         var lab=document.createElement("label"); lab.style.cssText="display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--bdr);font-size:14px";
@@ -1180,10 +1186,11 @@ function trnLimiter(eid,apres){
         prevus.forEach(function(m){ var x=!r.erreur&&!gardes[m.id]; coches[m.id]=x; boxes[m.id].checked=x; });
         if(r.erreur) showToast(r.erreur); maj();
       });
-      l1.appendChild(inp); l1.appendChild(bp); sh.body.appendChild(l1); sh.body.appendChild(info); sh.body.appendChild(liste);
+      l1.appendChild(inp); l1.appendChild(bp); sh.body.appendChild(l1); sh.body.appendChild(lm); sh.body.appendChild(info); sh.body.appendChild(detail); sh.body.appendChild(liste);
       var go=gmBtn("Retirer les matchs cochés","primary",function(){
         var ids=prevus.filter(function(m){ return coches[m.id]; }).map(function(m){ return m.id; });
         if(!ids.length) return showToast("Aucun match coché");
+        if(maj.bas&&maj.bas.length) return showToast("Sous le minimum : "+maj.bas.join(", "));
         sh.modal.remove();
         var rm={}; ids.forEach(function(i){ rm[i]=1; });
         trnSauver(eid,{matchs:c.matchs.filter(function(m){ return !rm[m.id]; })},true);
