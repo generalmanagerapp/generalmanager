@@ -779,7 +779,6 @@ function trnOuvrir(eid){
     if(c.matchs.length&&trnCatsDe(c.equipes).some(function(k){ var pv=(trnEvenement(eid).trn||{}).poules||{}; return (pv[k]||[]).length>1; })) row.appendChild(gmBtn("Passer en une poule","soft",function(){ trnFusionnerPoules(eid,rendre); }));
     if(c.matchs.length) row.appendChild(gmBtn("Recalculer la suite","soft",function(){ askConfirm("Les matchs pas encore commencés sont replacés (concours compris). Les matchs joués ou en cours ne bougent pas, les codes restent les mêmes.",{title:"Recalculer la suite",confirmText:"Recalculer"}).then(function(ok){ if(ok) trnRecalculerSuite(eid,rendre); }); }));
     trnConcoursBloc(zone,eid,rendre);
-    trnDuelBloc(zone,eid,rendre);
     if(!c.matchs.length){
       var v=document.createElement("div"); v.style.cssText="font-size:12.5px;color:var(--mut);margin-top:12px;line-height:1.5";
       v.textContent="Renseignez les équipes et le format, puis générez : chaque match reçoit un terrain et un horaire.";
@@ -857,8 +856,10 @@ function trnEvenement(eid){ return getEvents().find(function(x){ return x.id===e
 function trnConcoursBloc(zone,eid,rendre){
   var e=trnEvenement(eid); if(!e) return;
   var c=trnCfg(e);
-  gmSection(zone,"Concours","Concours à 3 points, lancers francs… : un créneau réservé sur un ou plusieurs terrains. Les matchs se placent autour.");
+  gmSection(zone,"Concours","Concours à 3 points, lancers francs, 1 contre 1… : un créneau réservé sur un ou plusieurs terrains. Les matchs se placent autour.");
+  var duelC=trnDuelNet((e.trn||{}).duel);
   c.concours.forEach(function(k){
+    if(duelC&&duelC.cid&&k.id===duelC.cid) return; // le créneau du 1 contre 1 est dans sa propre carte
     var card=gmCard(); card.style.margin="0 0 8px"; card.style.padding="10px 12px";
     var t=document.createElement("div"); t.style.cssText="font-size:14px;font-weight:800;color:var(--txt)"; t.textContent=k.nom;
     var d=document.createElement("div"); d.style.cssText="font-size:12px;color:var(--txt2);margin:2px 0 8px"; d.textContent=k.debut+" – "+trnConcoursFin(k)+" · "+k.duree+" min · "+trnConcoursTerrainsTxt(k);
@@ -873,6 +874,7 @@ function trnConcoursBloc(zone,eid,rendre){
     r.appendChild(gmBtn("Retirer","danger",function(){ askConfirm("Retirer « "+k.nom+" » du planning ?",{danger:true,confirmText:"Retirer"}).then(function(ok){ if(ok) trnConcoursEcrire(eid,c.concours.filter(function(x){ return x.id!==k.id; }),rendre); }); }));
     zone.appendChild(card);
   });
+  trnDuelBloc(zone,eid,rendre);
   gmRow(zone).appendChild(gmBtn("+ Concours","soft",function(){ trnConcoursForm(eid,null,rendre); }));
 }
 // Enregistre la liste des concours, remet la page publique à jour et propose de replacer les matchs.
@@ -889,9 +891,16 @@ function trnConcoursForm(eid,k,rendre){
   function champ(lab,el){ var g=document.createElement("div"); g.className="form-group"; var l=document.createElement("label"); l.className="form-label"; l.textContent=lab; g.appendChild(l); g.appendChild(el); return g; }
   function inp(type,val,attrs){ var i=document.createElement("input"); i.type=type; i.className="form-input"; i.value=val; Object.keys(attrs||{}).forEach(function(a){ i.setAttribute(a,attrs[a]); }); return i; }
   var nom=inp("text",k?k.nom:"Concours à 3 points",{maxlength:"60"});
+  // Type de concours : préremplit le nom et la durée ; « 1 contre 1 » crée aussi le tableau d'élimination.
+  var TYPES=[["3pts","Concours à 3 points",20],["lf","Lancers francs",20],["tirs","Tirs à mi-distance",20],["drib","Parcours de dribble",20],["dunk","Concours de dunks",30],["duel","1 contre 1 (élimination directe)",30],["autre","Autre (nom libre)",20]];
+  var duelExiste=!!trnDuelNet((e.trn||{}).duel);
+  var typ=document.createElement("select"); typ.className="form-input";
+  TYPES.forEach(function(o){ if(o[0]==="duel"&&duelExiste) return; var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; typ.appendChild(op); });
+  if(!k) s.body.appendChild(champ("Type de concours",typ));
   var deb=inp("time",k?k.debut:(c.pause?c.pause.fin:"14:00"));
   var dur=inp("number",k?k.duree:20,{min:"1",max:"240"});
   s.body.appendChild(champ("Nom",nom));
+  typ.addEventListener("change",function(){ var o=TYPES.filter(function(z){ return z[0]===typ.value; })[0]; if(!o) return; nom.value=o[0]==="autre"?"":(o[0]==="duel"?"Concours 1 contre 1":o[1]); dur.value=o[2]; if(o[0]==="duel"){ cases.forEach(function(z){ z.checked=(z.value==="1"); }); } });
   var g=document.createElement("div"); g.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px"; g.appendChild(champ("Début",deb)); g.appendChild(champ("Durée (min)",dur)); s.body.appendChild(g);
   var rap=document.createElement("div"); rap.style.cssText="display:flex;gap:6px;margin:-4px 0 10px";
   [[-5,"−5 min"],[5,"+5 min"],[15,"15"],[20,"20"]].forEach(function(o,i){ rap.appendChild(gmBtn(o[1],"soft",function(){ var v=parseInt(dur.value,10)||20; dur.value=Math.max(1,Math.min(240,i<2?v+o[0]:o[0])); })); });
@@ -909,8 +918,10 @@ function trnConcoursForm(eid,k,rendre){
     var d=parseInt(dur.value,10); if(!(d>=1&&d<=240)) return askAlert("La durée doit être entre 1 et 240 minutes.");
     var ter=cases.filter(function(z){ return z.checked; }).map(function(z){ return parseInt(z.value,10); });
     if(ter.length===c.terrains) ter=[];
-    var nouveau={id:k?k.id:("c"+Date.now().toString(36)),nom:String(nom.value||"").trim()||"Concours",debut:deb.value,duree:d,terrains:ter,res:k?k.res:[]};
+    var estDuel=!k&&typ.value==="duel";
+    var nouveau={id:k?k.id:(estDuel?"duel":"c"+Date.now().toString(36)),nom:String(nom.value||"").trim()||"Concours",debut:deb.value,duree:d,terrains:ter,res:k?k.res:[]};
     s.modal.remove();
+    if(estDuel) trnSauver(eid,{duel:{nom:"1 contre 1",cid:"duel",reps:{},tours:[]}},true);
     trnConcoursEcrire(eid,k?c.concours.map(function(z){ return z.id===k.id?nouveau:z; }):c.concours.concat([nouveau]),rendre);
   }));
 }
@@ -1171,13 +1182,13 @@ function trnDuelLabel(c,d,id){ var q=c.equipes.filter(function(x){ return x.id==
 function trnDuelBloc(zone,eid,rendre){
   var e=trnEvenement(eid); if(!e) return;
   var c=trnCfg(e), d=trnDuelNet((e.trn||{}).duel);
-  gmSection(zone,"Concours 1 contre 1","Un joueur par équipe, élimination directe. Nombre impair : le joueur de l'équipe la mieux classée au tournoi passe directement.");
-  if(!d){ gmRow(zone).appendChild(gmBtn("+ Concours 1 contre 1","soft",function(){ trnDuelCreer(eid,rendre); })); return; }
+  if(!d) return;
   var card=gmCard(); card.style.margin="0 0 8px"; card.style.padding="10px 12px";
   var k=c.concours.filter(function(x){ return x.id===d.cid; })[0], nb=Object.keys(d.reps).length, et=trnDuelEtat(d);
   var t=document.createElement("div"); t.style.cssText="font-size:14px;font-weight:800;color:var(--txt)"; t.textContent=d.nom; card.appendChild(t);
   var sub=document.createElement("div"); sub.style.cssText="font-size:12px;color:var(--txt2);margin:2px 0 8px";
-  sub.textContent=(k?k.debut+" – "+trnConcoursFin(k)+" · ":"")+nb+" joueur"+(nb>1?"s":"")+" choisi"+(nb>1?"s":""); card.appendChild(sub);
+  sub.textContent=(k?k.debut+" – "+trnConcoursFin(k)+" · "+trnConcoursTerrainsTxt(k)+" · ":"")+nb+" joueur"+(nb>1?"s":"")+" choisi"+(nb>1?"s":""); card.appendChild(sub);
+  var hint=document.createElement("div"); hint.style.cssText="font-size:11.5px;color:var(--mut);margin:-4px 0 8px"; hint.textContent="Un joueur par équipe, élimination directe. Nombre impair : le joueur de l'équipe la mieux classée au tournoi passe directement."; card.appendChild(hint);
   if(et.champion){ var ch=document.createElement("div"); ch.setAttribute("data-notr",""); ch.style.cssText="font-size:14px;font-weight:900;color:var(--grn);margin:0 0 8px"; ch.textContent="🏆 "+trnDuelLabel(c,d,et.champion); card.appendChild(ch); }
   d.tours.forEach(function(tr,ti){
     var nbM=tr.matchs.length, titre=nbM===1&&!tr.bye?"Finale":(nbM===2&&!tr.bye?"Demi-finales":"Tour "+(ti+1));
@@ -1198,6 +1209,7 @@ function trnDuelBloc(zone,eid,rendre){
   if(!d.tours.length) r.appendChild(gmBtn("🎲 Tirer au sort","primary",function(){ trnDuelTour(eid,rendre,true); }));
   else if(!avecScore) r.appendChild(gmBtn("Refaire le tirage","soft",function(){ trnDuelTour(eid,rendre,true); }));
   if(d.tours.length&&et.fini&&!et.champion) r.appendChild(gmBtn("Tour suivant ▶","primary",function(){ trnDuelTour(eid,rendre,false); }));
+  if(k) r.appendChild(gmBtn("Créneau","soft",function(){ trnConcoursForm(eid,k,rendre); }));
   r.appendChild(gmBtn("Retirer","danger",function(){ askConfirm("Retirer le concours 1 contre 1 ?",{danger:true,confirmText:"Retirer"}).then(function(ok){
     if(!ok) return; var cc=trnCfg(trnEvenement(eid));
     if(d.cid){ trnSauver(eid,{duel:null,concours:trnConcoursNet(cc.concours.filter(function(x){ return x.id!==d.cid; }))},true); if(cc.publieLe) trnPublier(eid).catch(function(){}); rendre(); }

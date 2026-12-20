@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797775770",
+  "semver": "1.92.4",
+  "titre": "Concours : tous les types au même endroit",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : « + Concours » propose maintenant un type (3 points, lancers francs, tirs, dribble, dunks, 1 contre 1, autre) et le 1 contre 1 se crée au même endroit que les autres concours."
+   }
+  ]
+ },
+ {
   "v": "1797772620",
   "semver": "1.92.3",
   "titre": "Résultats des concours : liste complète et saisie un par un",
