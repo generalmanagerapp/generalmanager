@@ -762,6 +762,8 @@ function trnOuvrir(eid){
       if(!ok) return;
       var g=trnGenerer(c);
       trnSauver(eid,{matchs:g.matchs,poules:g.poules,formats:g.formats,genereLe:Date.now()},true);
+      // La page publique et les plannings des équipes suivent tout de suite le nouveau planning.
+      if(trnCfg(trnEvenement(eid)).publieLe) trnPublier(eid).catch(function(err){ askAlert("Planning refait, mais la page publique n'est pas à jour ("+((err&&err.code)||"réseau")+"). Appuyez sur « Lien et QR code »."); });
       var av=(g.avert||[]).join("\n");
       if(g.hors) askAlert((av?av+"\n\n":"")+g.hors+" match"+(g.hors>1?"s finissent":" finit")+" après l'heure de fin prévue (fin réelle : "+g.finReelle+"). Ajoutez un terrain, raccourcissez les matchs ou le battement, ou choisissez moins de matchs.");
       else if(av) askAlert(av);

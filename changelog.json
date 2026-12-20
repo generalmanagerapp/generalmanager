@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797767064",
+  "semver": "1.90.2",
+  "titre": "Planning du tournoi : page publique à jour",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Quand on regénère le planning du tournoi (nouvelle heure de début, équipes qui jouent en premier…), la page publique et les plannings des équipes se mettent à jour tout de suite."
+   }
+  ]
+ },
+ {
   "v": "1797764940",
   "semver": "1.90.1",
   "titre": "Jour J : l'appel en haut",
