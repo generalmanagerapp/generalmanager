@@ -1055,10 +1055,11 @@ function trnRecalculerSuite(eid,apres){
     if(!prevus.length){ showToast("Tous les matchs sont joués ou en cours"); return; }
     var dep=Math.min.apply(null,prevus.map(function(m){ return trnMin(m.debut); }).filter(function(x){ return x!=null; }));
     if(!isFinite(dep)) dep=trnMin(c.debut)||540;
-    // Tournoi du jour : on ne replace jamais dans le passé, ni avant la fin des matchs en cours.
+    // Tournoi du jour : on repart de maintenant (jamais dans le passé, jamais avant le début du tournoi).
+    // Les matchs joués ou en cours restent sur leur terrain jusqu'à leur fin : le planificateur s'en occupe,
+    // inutile d'attendre la fin du plus tardif (un match en cours prévu tard repoussait tout après 19:00).
     var d=new Date(), iso=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
-    if(e.date===iso){ var nm=Math.ceil((d.getHours()*60+d.getMinutes())/5)*5; if(nm>dep) dep=nm; }
-    c.matchs.forEach(function(m){ if(st[m.id]==="encours"){ var f=trnMin(m.fin); if(f!=null&&f>dep) dep=f; } });
+    if(e.date===iso){ dep=Math.max(Math.ceil((d.getHours()*60+d.getMinutes())/5)*5,trnMin(c.debut)||0); }
     var g=trnReplanifier(c,figes,trnHeure(dep));
     trnSauver(eid,{matchs:g.matchs},true);
     return trnApresReplan(eid,codes,res).then(function(){

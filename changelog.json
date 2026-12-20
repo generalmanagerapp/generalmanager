@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797777174",
+  "semver": "1.92.5",
+  "titre": "Recalculer la suite : repart de maintenant",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : « Recalculer la suite » repart de l'heure actuelle le jour du tournoi, au lieu d'attendre la fin du match en cours le plus tardif."
+   }
+  ]
+ },
+ {
   "v": "1797775770",
   "semver": "1.92.4",
   "titre": "Concours : tous les types au même endroit",
