@@ -710,24 +710,31 @@ var TRN=(function(){
     var pp=[]; D.cats.forEach(function(c){ ((P.poules||{})[c]||[]).forEach(function(po){ pp.push([c,po]); }); });
     if(!pp.length){ document.getElementById("tv-std").innerHTML=""; document.getElementById("tv-std-h").textContent=""; return; }
     var x=pp[tvCat%pp.length], ms2=D.matchs.filter(function(m){ return m.cat===x[0]&&m.phase==="poule"&&m.poule===x[1].nom; });
+    var cle=x[0]+"|"+x[1].nom; if(tvSd.cle!==cle){ tvSd.cle=cle; tvSd.y=0; tvSd.pause=2500; tvSd.fin=0; }
     document.getElementById("tv-std-h").textContent="Classement · "+x[0]+" · Poule "+x[1].nom;
-    document.getElementById("tv-std").innerHTML='<table><thead><tr><th>Équipe</th><th>J</th><th>G</th><th>P</th><th>+/-</th><th>Pts</th></tr></thead><tbody>'+
+    var htmlStd='<table><thead><tr><th>Équipe</th><th>J</th><th>G</th><th>P</th><th>+/-</th><th>Pts</th></tr></thead><tbody>'+
       trnClassement(x[1].equipes,ms2,D.res).map(function(s){ return '<tr><td>'+s.rang+'. '+esc((D.eqs[s.id]||{}).nom)+'</td><td>'+s.j+'</td><td>'+s.g+'</td><td>'+s.p+'</td><td>'+(s.diff>0?"+":"")+s.diff+'</td><td class="p">'+s.pts+'</td></tr>'; }).join("")+'</tbody></table>';
+    var elS=document.getElementById("tv-std"); if(elS.getAttribute("data-h")!==htmlStd){ elS.innerHTML=htmlStd; elS.setAttribute("data-h",htmlStd); }
   }
   var wake=null;
   // « À suivre » défile tout seul (pause en haut et en bas) quand il y a plus de matchs que de place.
-  var tvSc={y:0,pause:2500,fin:0,last:0,raf:0};
-  function tvDefiler(ts){
-    var el=document.getElementById("tv-next");
-    if(!el||document.getElementById("tv").hidden){ tvSc.raf=0; return; }
-    var dt=Math.min(ts-(tvSc.last||ts),100); tvSc.last=ts;
+  var tvSc={y:0,pause:2500,fin:0,last:0,raf:0}, tvSd={y:0,pause:2500,fin:0,cle:""};
+  // Même défilement pour le classement quand la poule compte plus d'équipes que de place.
+  function tvDefilerEl(el,st,dt){
     var max=el.scrollHeight-el.clientHeight;
     if(max>2){
-      if(tvSc.pause>0) tvSc.pause-=dt;
-      else if(tvSc.fin){ tvSc.y=0; tvSc.fin=0; tvSc.pause=2500; }
-      else { tvSc.y+=dt*0.03; if(tvSc.y>=max){ tvSc.y=max; tvSc.fin=1; tvSc.pause=3000; } }
-      el.scrollTop=tvSc.y;
-    } else { tvSc.y=0; el.scrollTop=0; }
+      if(st.pause>0) st.pause-=dt;
+      else if(st.fin){ st.y=0; st.fin=0; st.pause=2500; }
+      else { st.y+=dt*0.03; if(st.y>=max){ st.y=max; st.fin=1; st.pause=3000; } }
+      el.scrollTop=st.y;
+    } else { st.y=0; el.scrollTop=0; }
+  }
+  function tvDefiler(ts){
+    var el=document.getElementById("tv-next"), el2=document.getElementById("tv-std");
+    if(!el||document.getElementById("tv").hidden){ tvSc.raf=0; return; }
+    var dt=Math.min(ts-(tvSc.last||ts),100); tvSc.last=ts;
+    tvDefilerEl(el,tvSc,dt);
+    if(el2) tvDefilerEl(el2,tvSd,dt);
     tvSc.raf=requestAnimationFrame(tvDefiler);
   }
   // Thème du grand écran : sombre par défaut, clair au choix (mémorisé sur cet appareil).
@@ -741,7 +748,7 @@ var TRN=(function(){
     try{ if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function(){}); }catch(e){}
     try{ if(navigator.wakeLock) navigator.wakeLock.request("screen").then(function(w){ wake=w; }).catch(function(){}); }catch(e){}
     tvRendre();
-    tvSc.y=0; tvSc.pause=2500; tvSc.fin=0; tvSc.last=0; cancelAnimationFrame(tvSc.raf); tvSc.raf=requestAnimationFrame(tvDefiler);
+    tvSc.y=0; tvSc.pause=2500; tvSc.fin=0; tvSc.last=0; tvSd.y=0; tvSd.pause=2500; tvSd.fin=0; cancelAnimationFrame(tvSc.raf); tvSc.raf=requestAnimationFrame(tvDefiler);
     clearInterval(tvTimer);
     tvTimer=setInterval(function(){
       var p=(Date.now()-tvT0)/12000;

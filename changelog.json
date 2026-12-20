@@ -1,5 +1,21 @@
 [
  {
+  "v": "1797769395",
+  "semver": "1.91.1",
+  "titre": "Grand écran : le classement défile",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Grand écran du tournoi : quand une poule compte beaucoup d'équipes, le classement défile tout seul pour montrer toutes les équipes."
+   }
+  ]
+ },
+ {
   "v": "1797768813",
   "semver": "1.91.0",
   "titre": "Tournoi : passer en une poule en cours de route",
