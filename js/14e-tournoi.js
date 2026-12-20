@@ -779,6 +779,7 @@ function trnOuvrir(eid){
     if(c.equipes.length>=2) row.appendChild(gmBtn("Qui joue en premier ?"+(c.premiers.length?" ("+c.premiers.length+")":""),"soft",function(){ trnChoisirPremiers(eid,function(){ generer(cfg()); }); }));
     if(c.matchs.length) row.appendChild(gmBtn("⏱ Décaler","soft",function(){ trnDecaler(eid,rendre); }));
     if(c.matchs.length&&trnCatsDe(c.equipes).some(function(k){ var pv=(trnEvenement(eid).trn||{}).poules||{}; return (pv[k]||[]).length>1; })) row.appendChild(gmBtn("Passer en une poule","soft",function(){ trnFusionnerPoules(eid,rendre); }));
+    if(c.matchs.length&&trnCatsDe(c.equipes).some(function(k){ var pv=(trnEvenement(eid).trn||{}).poules||{}; return (pv[k]||[]).length===1&&trnManquants(c,k)>0; })) row.appendChild(gmBtn("Remettre les matchs retirés","soft",function(){ trnRemettre(eid,rendre); }));
     if(c.matchs.length) row.appendChild(gmBtn("Limiter les matchs par équipe","soft",function(){ trnLimiter(eid,rendre); }));
     if(c.matchs.length) row.appendChild(gmBtn("Recalculer la suite","soft",function(){ askConfirm("Les matchs pas encore commencés sont replacés (concours compris). Les matchs joués ou en cours ne bougent pas, les codes restent les mêmes.",{title:"Recalculer la suite",confirmText:"Recalculer"}).then(function(ok){ if(ok) trnRecalculerSuite(eid,rendre); }); }));
     trnConcoursBloc(zone,eid,rendre);
@@ -1118,6 +1119,29 @@ function trnLimiterCalc(c,cat,figeIds,N){
   var matchs=c.matchs.filter(function(m){ return !(m.cat===cat&&m.phase==="poule"&&!garde[m.id]); });
   var vals=Object.keys(nb).map(function(k){ return nb[k]; });
   return {matchs:matchs,retires:retires,reste:pm.length-retires,min:Math.min.apply(null,vals),max:Math.max.apply(null,vals)};
+}
+// Remet les matchs de poule retirés (une seule poule) : mêmes duels que « Passer en une poule » (ajoute les paires manquantes).
+function trnManquants(c,cat){
+  var n=c.equipes.filter(function(q){ return (q.cat||"Sans catégorie")===cat; }).length, pm=c.matchs.filter(function(m){ return m.cat===cat&&m.phase==="poule"; }).length;
+  return Math.max(0,n*(n-1)/2-pm);
+}
+function trnRemettre(eid,apres){
+  var e=trnEvenement(eid); if(!e) return;
+  var c=trnCfg(e), pv=(e.trn&&e.trn.poules)||{};
+  var cats=trnCatsDe(c.equipes).filter(function(k){ return (pv[k]||[]).length===1&&trnManquants(c,k)>0; });
+  if(!cats.length) return askAlert("Aucun match retiré à remettre.");
+  var cat=cats[0];
+  trnListerCodes(eid).catch(function(){ return []; }).then(function(codes){
+    var figes=codes.filter(function(x){ return x.statut&&x.statut!=="prevu"; }).map(function(x){ return x.matchId; });
+    var r=trnFusionnerPoulesCalc(c,cat,figes);
+    if(r.erreur) return askAlert(r.erreur);
+    askConfirm(r.ajoutes+" matchs de poule sont remis (non joués). Les matchs joués ou en cours ne changent pas. La suite est replacée à partir de maintenant.",{title:"Remettre les matchs retirés",confirmText:"Remettre"}).then(function(ok){
+      if(!ok) return;
+      var formats=Object.assign({},(e.trn&&e.trn.formats)||{}); formats[cat]=r.format;
+      trnSauver(eid,{matchs:r.matchs,formats:formats},true);
+      trnRecalculerSuite(eid,apres);
+    });
+  });
 }
 function trnLimiter(eid,apres){
   var e=trnEvenement(eid); if(!e) return;

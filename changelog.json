@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797780684",
+  "semver": "1.93.2",
+  "titre": "Remettre les matchs retirés",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : bouton « Remettre les matchs retirés » (Planning) pour annuler un retrait de matchs de poule."
+   }
+  ]
+ },
+ {
   "v": "1797778466",
   "semver": "1.93.1",
   "titre": "Retirer des matchs au choix",
