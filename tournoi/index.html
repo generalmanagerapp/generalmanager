@@ -507,6 +507,25 @@ var TRN=(function(){
       (r&&r.forfait&&st==="fin"?'<div class="ff">Forfait de '+esc(r.forfait==="a"?a:b)+'</div>':'')+
       '</div></article>';
   }
+  // Un concours est une ligne du planning, à son heure, comme un match.
+  function carteConcours(k){
+    var e=concoursEtat(k);
+    return '<article class="m'+(e==="live"?" live":"")+'"><div><div class="m-h num">'+esc(k.debut||"")+'</div><div class="m-t">'+esc(concoursTer(k))+'</div></div>'+
+      '<div class="m-body"><div class="m-k">Concours'+(e==="live"?' <span class="pill live">EN COURS</span>':'')+'</div><div class="row"><span class="n">'+esc(k.nom||"Concours")+'</span></div><div style="font-size:12px;color:var(--mut)">jusqu\'à '+esc(k.fin||"")+'</div></div></article>';
+  }
+  // Matchs et concours dans l'ordre des heures (à heure égale, les matchs d'abord).
+  function fusion(ms,cs){
+    var l=ms.map(function(m,i){ return {t:min(m.debut)||0,o:i,h:carte(m)}; }).concat(cs.map(function(k,i){ return {t:min(k.debut)||0,o:1000+i,h:carteConcours(k)}; }));
+    l.sort(function(a,b){ return a.t-b.t||a.o-b.o; });
+    return l.map(function(x){ return x.h; }).join("");
+  }
+  function concoursAffiches(etats,terFiltre){
+    return concoursListe().filter(function(k){
+      if(etats.indexOf(concoursEtat(k))<0) return false;
+      if(terFiltre&&Array.isArray(k.terrains)&&k.terrains.length&&k.terrains.map(String).indexOf(String(terFiltre))<0) return false;
+      return true;
+    });
+  }
   function filtres(){
     var h='<div class="filters">';
     if(D.cats.length>1) h+='<div class="chips">'+[""].concat(D.cats).map(function(c){ return '<button class="chip'+(c===catF?" on":"")+'" data-cat="'+esc(c)+'">'+esc(c||"Toutes catégories")+'</button>'; }).join("")+'</div>';
@@ -524,9 +543,9 @@ var TRN=(function(){
   function concoursTer(k){ var l=(Array.isArray(k.terrains)?k.terrains:[]).filter(function(n){ return n>=1; }); return l.length?l.map(function(n){ return terTxt(Number(n)); }).join(", "):"Tous les terrains"; }
   function concoursRes(k){ return (Array.isArray(k.res)?k.res:[]).filter(function(r){ return r&&r.n; }).slice(0,60); }
   function medaille(r){ var c={1:"#B7862B",2:"#8A91A6",3:"#A0613A"}[r.rang]; return c?'<span style="display:inline-flex;align-items:center;justify-content:center;width:1.5em;height:1.5em;border-radius:50%;background:'+c+';color:#fff;font-size:.8em;font-weight:900;vertical-align:.05em">'+r.rang+'</span>':(r.rang?r.rang+".":"–"); }
-  function concoursHtml(){
+  function concoursHtml(seulRes){
     return concoursListe().map(function(k){
-      var e=concoursEtat(k), res=concoursRes(k); if(e==="fin"&&!res.length) return "";
+      var e=concoursEtat(k), res=concoursRes(k); if((e==="fin"||seulRes)&&!res.length) return "";
       var pod=res.filter(function(r){ return r.rang&&r.rang<=3; });
       var h='<div style="margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--club);border-radius:12px;padding:10px 14px"><div style="font-weight:900">'+esc(k.nom||"Concours")+(e==="live"?' <span class="pill live">EN COURS</span>':e==="fin"&&res.length?' <span class="pill fin2">🏆 PODIUM</span>':'')+'</div><div style="font-size:13px;color:var(--mut)">'+esc(k.debut)+' – '+esc(k.fin)+' · '+esc(concoursTer(k))+'</div>';
       if(pod.length) h+='<div style="margin-top:8px;display:grid;gap:4px">'+pod.map(function(r){ return '<div style="display:flex;justify-content:space-between;gap:8px;font-weight:800"><span>'+medaille(r)+' '+esc(r.n)+(r.eq?' <small style="color:var(--mut);font-weight:600">'+esc(r.eq)+'</small>':'')+'</span><span class="num">'+esc(r.s)+'</span></div>'; }).join("")+'</div>';
@@ -581,16 +600,17 @@ var TRN=(function(){
     fin.reverse();
     var ouv=P.inscrOuvertes&&!(P.inscrFinMs&&Date.now()>=P.inscrFinMs);
     var h=(ouv&&(P.catsInscr||[]).length?'<a href="/?trn='+encodeURIComponent(PID)+'&inscrire=1" style="display:block;text-align:center;text-decoration:none;font-weight:900;font-size:15px;padding:14px;border-radius:12px;background:var(--club);color:var(--club-ink);margin-bottom:12px">Inscrire une équipe</a>'+(P.inscrLimite?'<div style="font-size:12px;color:var(--mut);text-align:center;margin:-6px 0 12px">Inscriptions jusqu\'au '+String(P.inscrLimite).split("-").reverse().join("/")+'</div>':''):(P.inscrOuvertes&&P.inscrFinMs?'<div style="font-size:12.5px;color:var(--mut);text-align:center;margin-bottom:12px">Les inscriptions d\'équipes sont closes depuis le '+String(P.inscrLimite).split("-").reverse().join("/")+'.</div>':''))+filtres();
-    h+=concoursHtml()+duelHtml();
+    h+=concoursHtml(true)+duelHtml();
     if(P.reglement){
       var rImgs=(Array.isArray(P.reglementImgs)?P.reglementImgs:[]).filter(function(x){ return typeof x==="string"&&x.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x); }).slice(0,3);
       var rSeul=rImgs.length&&P.reglement==="Règlement : voir l'image ci-dessous.";
       h+='<details style="margin:0 0 12px;background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:10px 14px"><summary style="font-weight:800;cursor:pointer">Règlement du tournoi</summary>'+rImgs.map(function(x){ return '<img src="'+x+'" alt="Règlement" style="display:block;width:100%;height:auto;margin-top:8px;border-radius:8px">'; }).join("")+(rSeul?'':'<div style="white-space:pre-line;font-size:13px;line-height:1.5;margin-top:8px">'+esc(P.reglement)+'</div>')+'</details>';
     }
     if(!ms.length) return h+'<p class="empty">Le planning sera publié ici.</p>';
-    if(live.length) h+='<h2 class="sec live">En cours <small>'+live.length+' match'+(live.length>1?"s":"")+'</small></h2><div class="grid">'+live.map(function(m){ return carte(m); }).join("")+'</div>';
+    var cLive=concoursAffiches(["live"],terF), cAvenir=concoursAffiches(["avenir"],terF);
+    if(live.length||cLive.length) h+='<h2 class="sec live">En cours <small>'+live.length+' match'+(live.length>1?"s":"")+'</small></h2><div class="grid">'+fusion(live,cLive)+'</div>';
     h+='<h2 class="sec">À venir <small>'+(avenir.length?avenir.length+" match"+(avenir.length>1?"s":""):"")+'</small></h2>';
-    h+=avenir.length?'<div class="grid">'+avenir.map(function(m){ return carte(m); }).join("")+'</div>':'<p class="empty">Tous les matchs ont commencé.</p>';
+    h+=(avenir.length||cAvenir.length)?'<div class="grid">'+fusion(avenir,cAvenir)+'</div>':'<p class="empty">Tous les matchs ont commencé.</p>';
     if(fin.length) h+='<h2 class="sec">Résultats <small>du plus récent au plus ancien</small></h2><div class="grid">'+fin.map(function(m){ return carte(m); }).join("")+'</div>';
     if(P.pause&&P.pause.debut) h+='<p class="empty" style="margin-top:14px">Pause de '+esc(P.pause.debut)+' à '+esc(P.pause.fin)+'.</p>';
     return h;
@@ -687,8 +707,8 @@ var TRN=(function(){
       h+='<div class="next"><div class="k">Tous ses matchs sont joués</div><div class="vs">Merci et bravo !</div></div>';
     }
     h+=rapBloc(id); rapRafraichir();
-    h+=concoursHtml();
-    h+='<h2 class="sec">Ses matchs <small>'+ms.length+'</small></h2><div class="grid">'+ms.map(function(m){ return carte(m); }).join("")+'</div>';
+    h+=concoursHtml(true);
+    h+='<h2 class="sec">Ses matchs <small>'+ms.length+'</small></h2><div class="grid">'+fusion(ms,concoursAffiches(["live","avenir"],""))+'</div>';
     var po=((P.poules||{})[q.cat]||[]).filter(function(x){ return (x.equipes||[]).indexOf(id)>=0; })[0];
     if(po) h+='<h2 class="sec">Sa poule</h2><div class="grid">'+tablePoule(q.cat,po,id)+'</div>';
     h+=vueJoueurs(id);

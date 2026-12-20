@@ -1,5 +1,21 @@
 [
  {
+  "v": "1797771475",
+  "semver": "1.92.1",
+  "titre": "Concours dans les plannings",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Les concours (3 points, 1 contre 1) apparaissent dans le planning à leur heure : page du tournoi, Mon équipe, planning du staff et planning PDF."
+   }
+  ]
+ },
+ {
   "v": "1797770835",
   "semver": "1.92.0",
   "titre": "Tournoi : concours 1 contre 1",

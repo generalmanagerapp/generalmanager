@@ -1321,11 +1321,17 @@ function trnListeHtml(c,matchs,publique){
   function nom(m,cote){ var id=(resolus[m.id]&&resolus[m.id][cote])||m[cote]; return id?trnNom(c,id):trnRefTxt(m[cote==="a"?"aRef":"bRef"],labels); }
   var box=document.createElement("div"), parH={};
   matchs.forEach(function(m){ (parH[m.debut]=parH[m.debut]||[]).push(m); });
+  (c.concours||[]).forEach(function(k){ (parH[k.debut]=parH[k.debut]||[]).push({_k:k}); });
   Object.keys(parH).sort(function(a,b){ return trnMin(a)-trnMin(b); }).forEach(function(h){
     var g=document.createElement("div"); g.style.cssText="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--bdr)";
     var hh=document.createElement("div"); hh.style.cssText="width:48px;flex-shrink:0;font-size:13px;font-weight:900;color:var(--dkg);font-variant-numeric:tabular-nums;padding-top:6px"; hh.textContent=h;
     var col=document.createElement("div"); col.style.cssText="flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px";
     parH[h].forEach(function(m){
+      if(m._k){
+        var dk=document.createElement("div"); dk.style.cssText="grid-column:1/-1;background:color-mix(in srgb, var(--dkg) 10%, var(--card));border:1px solid var(--bdr);border-left:4px solid var(--dkg);border-radius:10px;padding:7px 10px";
+        dk.innerHTML='<div style="font-size:10.5px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.4px">Concours · '+authEsc(trnConcoursTerrainsTxt(m._k))+' · jusqu\'à '+authEsc(m._k.fin||trnConcoursFin(m._k))+'</div><div style="font-size:13px;font-weight:800;color:var(--txt);margin-top:2px">'+authEsc(m._k.nom)+'</div>';
+        col.appendChild(dk); return;
+      }
       var r=res[m.id], a=nom(m,"a"), b=nom(m,"b"), fini=r&&r.statut==="termine", enc=r&&r.statut==="encours";
       var ga=fini&&r.sa>r.sb, gb=fini&&r.sb>r.sa;
       var d=document.createElement("div");
@@ -1379,13 +1385,23 @@ function trnPdf(eid){
   ligneTitre();
   var parH={}; c.matchs.forEach(function(m){ (parH[m.debut]=parH[m.debut]||[]).push(m); });
   var heures=Object.keys(parH).sort(function(a,b){ return trnMin(a)-trnMin(b); });
-  if(c.pause){ heures.push("_pause"); heures.sort(function(a,b){ return (a==="_pause"?trnMin(c.pause.debut)-0.5:trnMin(a))-(b==="_pause"?trnMin(c.pause.debut)-0.5:trnMin(b)); }); }
+  var concK={}; (c.concours||[]).forEach(function(k){ concK["_c"+k.id]=k; heures.push("_c"+k.id); });
+  if(c.pause) heures.push("_pause");
+  function cleH(h){ return h==="_pause"?trnMin(c.pause.debut)-0.5:(concK[h]?trnMin(concK[h].debut)-0.4:trnMin(h)); }
+  if(c.pause||heures.some(function(h){ return concK[h]; })) heures.sort(function(a,b){ return cleH(a)-cleH(b); });
   heures.forEach(function(h,i){
     if(y+13>204){ doc.addPage(); y=16; entete(); ligneTitre(); }
     if(h==="_pause"){
       doc.setFillColor(245,240,225); doc.rect(xH,y,W-24,7,"F");
       doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(120,90,20);
       doc.text("Pause de "+c.pause.debut+" à "+c.pause.fin,xH+2,y+5); y+=8; return;
+    }
+    if(concK[h]){
+      var kc=concK[h];
+      doc.setFillColor.apply(doc,clubPdfTint(0.88)); doc.rect(xH,y,W-24,8,"F");
+      doc.setFont("helvetica","bold"); doc.setFontSize(9.5); doc.setTextColor(20,20,20);
+      doc.text(kc.debut,xH+2,y+5.5);
+      doc.text("Concours : "+kc.nom+"  ("+kc.debut+" - "+(kc.fin||trnConcoursFin(kc))+", "+trnConcoursTerrainsTxt(kc)+")",xH+wH+2,y+5.5); y+=9; return;
     }
     var hRow=13;
     if(i%2===0){ doc.setFillColor.apply(doc,clubPdfTint(0.94)); doc.rect(xH,y,W-24,hRow,"F"); }
