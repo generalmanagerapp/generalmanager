@@ -10,7 +10,7 @@
 // lisible sans compte (lien + QR). Les codes de table de marque (jour J) n'y sont jamais.
 // Page publique dédiée (tournoi/index.html) ; les anciens liens ?trn= restent ouverts par l'appli.
 var TRN_URL_BASE="https://generalmanagerapp.fr/tournoi/?t=";
-var TRN_SUITES={aucune:"Rien : classement des poules",finale:"Finale",demis:"Demi-finales + finale",classement:"Matchs de classement (tout le monde rejoue)"};
+var TRN_SUITES={aucune:"Rien : classement des poules",finale:"Finale",quarts:"Quarts + demi-finales + finale",demis:"Demi-finales + finale",classement:"Matchs de classement (tout le monde rejoue)"};
 var TRN_LETTRES="ABCDEFGH";
 
 // ── Outils purs (testés dans tests/metier/tournoi.test.js) ────────────
@@ -191,9 +191,11 @@ function trnSuitesPossibles(nbPoules,taillePlusPetite,nbEquipes){
   var s=["aucune"];
   if(nbPoules===1&&nbEquipes>=3) s.push("finale");
   if(nbPoules===1&&nbEquipes>=4) s.push("demis");
+  if(nbPoules===1&&nbEquipes>=8) s.push("quarts");
   if(nbPoules===2&&taillePlusPetite>=1) s.push("finale");
   if(nbPoules===2&&taillePlusPetite>=2) s.push("demis","classement");
-  if(nbPoules===4) s.push("demis");
+  if(nbPoules===2&&taillePlusPetite>=4) s.push("quarts");
+  if(nbPoules===4) s.push("demis","quarts");
   return s;
 }
 // Répartition en poules : les équipes d'un même club sont écartées autant que possible.
@@ -247,6 +249,14 @@ function trnMatchsCat(cat,equipesCat,conf){
     // La petite finale passe avant la finale (la finale clôt la journée de la catégorie).
     if(P===1){ if(conf.petiteFinale&&equipesCat.length>=4) fin("PF","Petite finale",rang("A",3),rang("A",4),1); fin("F","Finale",rang("A",1),rang("A",2),1); }
     else { if(conf.petiteFinale) fin("PF","Petite finale",rang("A",2),rang("B",2),1); fin("F","Finale",rang("A",1),rang("B",1),1); }
+  } else if(suite==="quarts"){
+    var q1,q2,q3,q4;
+    if(P===1){ q1=fin("Q1","Quart de finale 1",rang("A",1),rang("A",8),1); q2=fin("Q2","Quart de finale 2",rang("A",4),rang("A",5),1); q3=fin("Q3","Quart de finale 3",rang("A",2),rang("A",7),1); q4=fin("Q4","Quart de finale 4",rang("A",3),rang("A",6),1); }
+    else if(P===2){ q1=fin("Q1","Quart de finale 1",rang("A",1),rang("B",4),1); q2=fin("Q2","Quart de finale 2",rang("B",2),rang("A",3),1); q3=fin("Q3","Quart de finale 3",rang("B",1),rang("A",4),1); q4=fin("Q4","Quart de finale 4",rang("A",2),rang("B",3),1); }
+    else { q1=fin("Q1","Quart de finale 1",rang("A",1),rang("B",2),1); q2=fin("Q2","Quart de finale 2",rang("C",1),rang("D",2),1); q3=fin("Q3","Quart de finale 3",rang("B",1),rang("A",2),1); q4=fin("Q4","Quart de finale 4",rang("D",1),rang("C",2),1); }
+    var e1=fin("D1","Demi-finale 1",{r:"vainq",match:q1.id},{r:"vainq",match:q2.id},2), e2=fin("D2","Demi-finale 2",{r:"vainq",match:q3.id},{r:"vainq",match:q4.id},2);
+    if(conf.petiteFinale) fin("PF","Petite finale",{r:"perd",match:e1.id},{r:"perd",match:e2.id},3);
+    fin("F","Finale",{r:"vainq",match:e1.id},{r:"vainq",match:e2.id},3);
   } else if(suite==="demis"){
     var d1,d2;
     if(P===1){ d1=fin("D1","Demi-finale 1",rang("A",1),rang("A",4),1); d2=fin("D2","Demi-finale 2",rang("A",2),rang("A",3),1); }
@@ -263,10 +273,10 @@ function trnMatchsCat(cat,equipesCat,conf){
     var plus=[], place=function(code,label,a,b){ plus.push({id:id(code),cat:cat,phase:"finale",niveau:1,label:label,a:null,b:null,aRef:a,bRef:b,duree:conf.duree}); };
     var nbEq=equipesCat.length;
     if(P===1){
-      var d0=suite==="demis"?5:(conf.petiteFinale&&nbEq>=4?5:3);
+      var d0=suite==="quarts"?9:suite==="demis"?5:(conf.petiteFinale&&nbEq>=4?5:3);
       for(var r1=d0;r1+1<=nbEq;r1+=2) place("CL"+r1,"Match pour la "+r1+"e place",rang("A",r1),rang("A",r1+1));
     } else if(P===2){
-      var r0=suite==="finale"?(conf.petiteFinale?3:2):3;
+      var r0=suite==="quarts"?5:suite==="finale"?(conf.petiteFinale?3:2):3;
       for(var r2=r0;r2<=mini;r2++) place("CL"+r2,"Match pour la "+(2*r2-1)+"e place",rang("A",r2),rang("B",r2));
     } else if(P===4&&suite==="demis"){
       var min4=Math.min.apply(null,tailles);
@@ -714,8 +724,8 @@ function trnOuvrir(eid){
         var ok=trnSuitesPossibles(nbP,Math.min.apply(null,tailles),n), cur=selS.value||cc.suite;
         selS.innerHTML=ok.map(function(sx){ return '<option value="'+authEsc(sx)+'">'+authEsc(TRN_SUITES[sx])+'</option>'; }).join("");
         selS.value=ok.indexOf(cur)>=0?cur:"aucune";
-        pfL.style.display=(selS.value==="demis"||selS.value==="finale")?"flex":"none";
-        toL.style.display=(selS.value==="demis"||selS.value==="finale")&&nbP!==3?"flex":"none";
+        pfL.style.display=(selS.value==="demis"||selS.value==="quarts"||selS.value==="finale")?"flex":"none";
+        toL.style.display=(selS.value==="demis"||selS.value==="quarts"||selS.value==="finale")&&nbP!==3?"flex":"none";
         var nbM=tailles.reduce(function(t,x){ return t+x*(x-1)/2; },0);
         var pb=(selS.value==="finale"&&pfC.checked&&nbP===1&&n<4)?" · Attention : pas de petite finale possible avec "+n+" équipes dans une seule poule (il en faut au moins 4, ou 2 poules).":"";
         info.textContent="Poules de "+tailles.join(", ")+" équipes · "+nbM+" matchs de poule"+pb;
@@ -736,7 +746,7 @@ function trnOuvrir(eid){
       var pause=null;
       if(cbP.checked){ var a=trnMin(pd.value), z=trnMin(pf.value); if(a==null||z==null||z<=a) return askAlert("La fin de la pause doit être après son début."); pause={debut:pd.value,fin:pf.value}; }
       var cs={}, errH="";
-      Object.keys(confs).forEach(function(k){ var x=confs[k], fs=x.selS.value==="demis"||x.selS.value==="finale";
+      Object.keys(confs).forEach(function(k){ var x=confs[k], fs=x.selS.value==="demis"||x.selS.value==="quarts"||x.selS.value==="finale";
         var a=trnMin(x.cDeb.value), z=trnMin(x.cFin.value);
         if(a!=null&&z!=null&&z<=a) errH=k;
         cs[k]={nbPoules:parseInt(x.selP.value,10),suite:x.selS.value,petiteFinale:x.pfC.checked&&fs,duree:Math.max(parseInt(x.selPer.value,10)>1?2:4,parseInt(x.dur.value,10)||20),periodes:parseInt(x.selPer.value,10)||1,pausePer:Math.max(0,Math.min(30,parseInt(x.pauP.value,10)||0)),fautes:parseInt(x.selF.value,10)||0,

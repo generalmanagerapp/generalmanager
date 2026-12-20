@@ -510,3 +510,24 @@ describe("Limiter les matchs par équipe", () => {
   });
   it("refuse s'il n'y a rien à retirer", () => { assert.ok(J(c.trnLimiterCalc(prep(), "U13 M", [], 20)).erreur); });
 });
+
+describe("Quarts de finale", () => {
+  it("1 poule de 8 : 4 quarts, 2 demis, petite finale, finale, bien croisés", () => {
+    const r = J(c.trnMatchsCat("U13 M", eq(8), { nbPoules: 1, suite: "quarts", petiteFinale: true, duree: 20 }));
+    const f = r.matchs.filter((m) => m.phase === "finale");
+    assert.equal(r.suite, "quarts");
+    assert.deepEqual(f.map((m) => m.label), ["Quart de finale 1", "Quart de finale 2", "Quart de finale 3", "Quart de finale 4", "Demi-finale 1", "Demi-finale 2", "Petite finale", "Finale"]);
+    assert.deepEqual([f[0].aRef.rang, f[0].bRef.rang], [1, 8]);
+    assert.deepEqual([f[1].aRef.rang, f[1].bRef.rang], [4, 5]);
+  });
+  it("2 poules de 4 : quarts 1A-4B ; pas de quarts avec 2 poules de 3", () => {
+    const r = J(c.trnMatchsCat("U13 M", eq(8), { nbPoules: 2, suite: "quarts", duree: 20 }));
+    assert.equal(r.matchs.filter((m) => m.label.startsWith("Quart")).length, 4);
+    const r2 = J(c.trnMatchsCat("U13 M", eq(6), { nbPoules: 2, suite: "quarts", duree: 20 }));
+    assert.equal(r2.suite, "aucune");
+  });
+  it("planning : un quart est joué avant sa demi-finale", () => {
+    const k = cfg(eq(8), { cats: { "U13 M": { nbPoules: 1, suite: "quarts", duree: 10 } } }), g = J(c.trnGenerer(k)), t = (l) => c.trnMin(g.matchs.find((m) => m.label === l).debut);
+    assert.ok(t("Quart de finale 1") < t("Demi-finale 1") && t("Demi-finale 1") < t("Finale"));
+  });
+});

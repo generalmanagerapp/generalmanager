@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797780938",
+  "semver": "1.94.0",
+  "titre": "Quarts de finale",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : nouvelle suite « Quarts + demi-finales + finale » dans les réglages du format (1 poule de 8 équipes ou plus, 2 poules de 4 ou plus, 4 poules)."
+   }
+  ]
+ },
+ {
   "v": "1797780738",
   "semver": "1.93.3",
   "titre": "Minimum de matchs par équipe",
