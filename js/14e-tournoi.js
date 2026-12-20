@@ -921,26 +921,49 @@ function trnConcoursResultats(eid,id,apres){
   var s=gmSheet("Résultats · "+k.nom), lignes=k.res.map(function(r){ return Object.assign({},r); });
   if(!lignes.length) lignes.push({n:"",eq:"",s:null});
   var aide=document.createElement("div"); aide.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin-bottom:10px";
-  aide.textContent="Un participant par ligne, avec son score (le plus haut gagne). Enregistrez au fil du concours : la page du tournoi et le grand écran affichent le classement.";
+  aide.textContent="Une ligne par participant : choisissez l'équipe, puis son joueur, puis tapez son score (le plus haut gagne). Enregistrez au fil du concours : la page du tournoi et le grand écran affichent le classement.";
   s.body.appendChild(aide);
-  var dl=document.createElement("datalist"); dl.id="trn-conc-eq"; dl.innerHTML=c.equipes.map(function(q){ return '<option value="'+authEsc(q.nom)+'">'; }).join(""); s.body.appendChild(dl);
   var box=document.createElement("div"); s.body.appendChild(box);
   function peindre(){
     box.innerHTML="";
     lignes.forEach(function(r,i){
-      var l=document.createElement("div"); l.style.cssText="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 64px 32px;gap:6px;margin-bottom:6px;align-items:center";
-      function inp(val,ph,type,fn){ var x=document.createElement("input"); x.className="form-input"; x.type=type||"text"; x.value=val==null?"":val; x.placeholder=ph; x.style.margin="0"; x.addEventListener("input",function(){ fn(x.value); }); return x; }
-      var n=inp(r.n,"Prénom Nom","text",function(v){ r.n=v; }); n.maxLength=40;
-      var q=inp(r.eq,"Équipe","text",function(v){ r.eq=v; }); q.maxLength=40; q.setAttribute("list","trn-conc-eq");
-      var sc=inp(r.s,"Score","number",function(v){ r.s=v===""?null:v; }); sc.min="0"; sc.step="1"; sc.inputMode="numeric";
+      var l=document.createElement("div"); l.style.cssText="padding:8px 0;border-bottom:1px solid var(--bdr)";
+      var h1=document.createElement("div"); h1.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) 32px;gap:6px;margin-bottom:6px;align-items:center";
+      var h2=document.createElement("div"); h2.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:6px;align-items:center";
+      // 1) l'équipe, 2) le joueur de cette équipe (liste), 3) le score
+      var tsel=document.createElement("select"); tsel.className="form-input"; tsel.style.margin="0"; tsel.setAttribute("data-notr","");
+      var noms=c.equipes.map(function(q){ return q.nom; });
+      var ot=[["","Équipe…"]].concat(noms.map(function(n){ return [n,n]; }));
+      if(r.eq&&noms.indexOf(r.eq)<0) ot.push([r.eq,r.eq]);
+      ot.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; tsel.appendChild(op); });
+      tsel.value=r.eq||"";
+      tsel.addEventListener("change",function(){ r.eq=tsel.value; r.n=""; r._txt=false; peindre(); });
       var x=document.createElement("button"); x.type="button"; x.textContent="✕"; x.setAttribute("aria-label","Retirer la ligne"); x.style.cssText="border:none;background:none;color:var(--red);font-size:16px;cursor:pointer";
       x.addEventListener("click",function(){ lignes.splice(i,1); peindre(); });
-      l.appendChild(n); l.appendChild(q); l.appendChild(sc); l.appendChild(x); box.appendChild(l);
+      h1.appendChild(tsel); h1.appendChild(x);
+      var eqObj=c.equipes.filter(function(q){ return q.nom===r.eq; })[0], js=((eqObj&&eqObj.joueurs)||[]).filter(function(j){ return j&&j.p; });
+      var enListe=js.some(function(j){ return j.p===r.n; });
+      var texte=r._txt||(r.n&&!enListe)||!js.length;
+      var jc;
+      if(texte){
+        jc=document.createElement("input"); jc.className="form-input"; jc.maxLength=40; jc.style.margin="0"; jc.placeholder="Prénom du joueur"; jc.value=r.n||""; jc.setAttribute("data-notr","");
+        jc.addEventListener("input",function(){ r.n=jc.value; });
+      } else {
+        jc=document.createElement("select"); jc.className="form-input"; jc.style.margin="0"; jc.setAttribute("data-notr","");
+        var oj=[["","Joueur…"]].concat(js.map(function(j){ return [j.p,j.p+(j.n?" (n°"+j.n+")":"")]; })).concat([["__autre","Autre joueur…"]]);
+        oj.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; jc.appendChild(op); });
+        jc.value=r.n||"";
+        jc.addEventListener("change",function(){ if(jc.value==="__autre"){ r.n=""; r._txt=true; peindre(); } else r.n=jc.value; });
+      }
+      var sc=document.createElement("input"); sc.className="form-input"; sc.type="number"; sc.value=r.s==null?"":r.s; sc.placeholder="Score"; sc.style.margin="0"; sc.min="0"; sc.step="1"; sc.inputMode="numeric";
+      sc.addEventListener("input",function(){ r.s=sc.value===""?null:sc.value; });
+      h2.appendChild(jc); h2.appendChild(sc);
+      l.appendChild(h1); l.appendChild(h2); box.appendChild(l);
     });
   }
   peindre();
   var r1=gmRow(s.body); r1.style.marginTop="4px";
-  r1.appendChild(gmBtn("+ Participant","soft",function(){ if(lignes.length>=60) return askAlert("60 participants au plus."); lignes.push({n:"",eq:"",s:null}); peindre(); var l=box.querySelectorAll("input"); if(l.length) l[l.length-3].focus(); }));
+  r1.appendChild(gmBtn("+ Participant","soft",function(){ if(lignes.length>=60) return askAlert("60 participants au plus."); lignes.push({n:"",eq:"",s:null}); peindre(); var d=box.lastChild&&box.lastChild.querySelector("select"); if(d) d.focus(); }));
   gmRow(s.body).appendChild(gmBtn("Enregistrer et publier","primary",function(){
     var res=trnConcoursResNet(lignes);
     var c2=trnCfg(trnEvenement(eid));

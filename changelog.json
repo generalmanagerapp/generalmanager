@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797772335",
+  "semver": "1.92.2",
+  "titre": "Résultats des concours : équipe puis joueur",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Résultats d'un concours : on choisit l'équipe, puis son joueur dans la liste de l'équipe (ou on tape un prénom), puis le score."
+   }
+  ]
+ },
+ {
   "v": "1797771475",
   "semver": "1.92.1",
   "titre": "Concours dans les plannings",
