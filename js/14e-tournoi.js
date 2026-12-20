@@ -1058,6 +1058,21 @@ function trnConcoursTermine(eid,id,rendre){
 }
 // Replace les matchs pas encore commencés (nouveaux horaires, concours compris). Les matchs joués ou en cours
 // restent à leur place ; les codes de table de marque et les scores ne changent pas.
+// Heures réelles des matchs joués ou en cours (tournoi du jour) : { idMatch : {debut, fin} } pour ceux qui ont eu lieu
+// à une autre heure que prévu. codes = documents trn_matchs (statut, clotureLe, chrono.depuis).
+function trnHeuresReelles(c,codes,nowMin){
+  var out={}, parM={}; c.matchs.forEach(function(m){ parM[m.id]=m; });
+  var minJ=function(ms){ var d=new Date(ms); return d.getHours()*60+d.getMinutes(); };
+  (codes||[]).forEach(function(x){
+    var m=parM[x.matchId]; if(!m||!x.statut||x.statut==="prevu") return;
+    var len=m.duree||trnConfCat(c,m.cat).duree||20, prevu=trnMin(m.debut), deb=null;
+    if(x.statut==="termine"&&x.clotureLe) deb=minJ(x.clotureLe)-len;
+    else if(x.statut==="encours") deb=(x.chrono&&x.chrono.depuis)?minJ(x.chrono.depuis):nowMin;
+    if(deb==null||prevu==null||deb<0) return;
+    if(deb<prevu-4) out[m.id]={debut:trnHeure(deb),fin:trnHeure(deb+len)};
+  });
+  return out;
+}
 function trnRecalculerSuite(eid,apres){
   var e=trnEvenement(eid); if(!e) return;
   var c=trnCfg(e); if(!c.matchs.length) return askAlert("Générez d'abord le planning.");
@@ -1067,6 +1082,10 @@ function trnRecalculerSuite(eid,apres){
     var figes=c.matchs.filter(function(m){ return st[m.id]&&st[m.id]!=="prevu"; }).map(function(m){ return m.id; });
     var prevus=c.matchs.filter(function(m){ return figes.indexOf(m.id)<0; });
     if(!prevus.length){ showToast("Tous les matchs sont joués ou en cours"); return; }
+    // Matchs joués ou en cours : ils prennent l'heure où ils ont VRAIMENT eu lieu (clôture moins la durée, ou maintenant
+    // s'ils tournent). Un match joué plus tôt que prévu libère son ancien créneau : un autre match peut le prendre.
+    var maintenant=new Date(), nowMin=Math.floor((maintenant.getHours()*60+maintenant.getMinutes())/5)*5, reels=trnHeuresReelles(c,codes,nowMin);
+    c.matchs=c.matchs.map(function(m){ return reels[m.id]?Object.assign({},m,reels[m.id]):m; });
     var dep=Math.min.apply(null,prevus.map(function(m){ return trnMin(m.debut); }).filter(function(x){ return x!=null; }));
     if(!isFinite(dep)) dep=trnMin(c.debut)||540;
     // Tournoi du jour : on repart de maintenant (jamais dans le passé, jamais avant le début du tournoi).
@@ -1074,6 +1093,8 @@ function trnRecalculerSuite(eid,apres){
     // inutile d'attendre la fin du plus tardif (un match en cours prévu tard repoussait tout après 19:00).
     var d=new Date(), iso=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
     if(e.date===iso){ dep=Math.max(Math.ceil((d.getHours()*60+d.getMinutes())/5)*5,trnMin(c.debut)||0); }
+    // Un match en cours occupe son terrain jusqu'à sa fin réelle : on ne replace rien avant.
+    if(e.date===iso) c.matchs.forEach(function(m){ if(st[m.id]==="encours"){ var f=trnMin(m.fin); if(f!=null&&f>dep) dep=f; } });
     var g=trnReplanifier(c,figes,trnHeure(dep));
     trnSauver(eid,{matchs:g.matchs},true);
     return trnApresReplan(eid,codes,res).then(function(){

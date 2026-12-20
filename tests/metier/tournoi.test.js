@@ -531,3 +531,15 @@ describe("Quarts de finale", () => {
     assert.ok(t("Quart de finale 1") < t("Demi-finale 1") && t("Demi-finale 1") < t("Finale"));
   });
 });
+
+describe("Heures réelles des matchs joués", () => {
+  it("un match prévu à 19h mais clôturé à 16h40 prend son heure réelle ; un match à l'heure ne bouge pas", () => {
+    const k = cfg(eq(4), { cats: { "U13 M": { nbPoules: 1, duree: 20 } } }), g = J(c.trnGenerer(k)), cf = c.trnCfg({ trn: Object.assign({}, k, { matchs: g.matchs, poules: g.poules, formats: g.formats }) });
+    const m0 = cf.matchs.find((m) => m.phase === "poule"), m1 = cf.matchs.filter((m) => m.phase === "poule")[1];
+    m0.debut = "19:00"; m0.fin = "19:20";
+    const clot = new Date(); clot.setHours(16, 40, 0, 0);
+    const r = J(c.trnHeuresReelles(cf, [{ matchId: m0.id, statut: "termine", clotureLe: clot.getTime() }, { matchId: m1.id, statut: "termine", clotureLe: new Date().setHours(Math.floor(c.trnMin(m1.fin) / 60), c.trnMin(m1.fin) % 60, 0, 0) }], 16 * 60 + 45));
+    assert.deepEqual(r[m0.id], { debut: "16:20", fin: "16:40" });
+    assert.equal(r[m1.id], undefined);
+  });
+});

@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797782106",
+  "semver": "1.94.1",
+  "titre": "Recalculer la suite : heures réelles",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : « Recalculer la suite » replace les matchs joués plus tôt que prévu à leur heure réelle et libère leur ancien créneau pour un autre match."
+   }
+  ]
+ },
+ {
   "v": "1797780938",
   "semver": "1.94.0",
   "titre": "Quarts de finale",
