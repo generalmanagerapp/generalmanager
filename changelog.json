@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797764940",
+  "semver": "1.90.1",
+  "titre": "Jour J : l'appel en haut",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Jour J : les boutons Appel des équipes, Équipe absente et Décaler sont maintenant en haut de l'écran, et l'Appel disparaît une fois fait."
+   }
+  ]
+ },
+ {
   "v": "1797720292",
   "semver": "1.90.0",
   "titre": "Tournois : filles et garçons à l'inscription, rappels avant match, décalage, podium des concours",

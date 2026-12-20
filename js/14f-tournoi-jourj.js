@@ -206,7 +206,13 @@ function trnJourJ(zone,eid,refaire){
   var aide=document.createElement("div"); aide.style.cssText="font-size:12px;color:var(--txt2);line-height:1.5;margin-bottom:8px";
   aide.textContent="Chaque match a son code. La table de marque ouvre le lien « Table de marque », tape le code du match et le PIN de la table (ci-dessous, à donner de vive voix), saisit le score, puis retape le code pour clôturer. Les matchs clôturés s'affichent tout seuls sur la page publique (scores, classements, équipes qualifiées). Gardez cet écran ouvert si vous voulez aussi les scores en cours et le nom des équipes qualifiées chez la table de marque.";
   zone.appendChild(aide);
-  var row=gmRow(zone); row.style.marginTop="0";
+  // Appel / absences / décalage : en haut de l'écran (au-dessus du lien de la table de marque).
+  var rowAbs=gmRow(zone); rowAbs.style.marginTop="6px";
+  var bAppel=gmBtn("📋 Appel des équipes","soft",function(){ trnAppel(eid,codes,refaire); });
+  var bAbs=gmBtn("🚫 Équipe absente ou partie","danger",function(){ trnDeclarerAbsente(eid,codes,rendre); });
+  rowAbs.appendChild(bAppel); rowAbs.appendChild(bAbs);
+  rowAbs.appendChild(gmBtn("⏱ Décaler les matchs","soft",function(){ trnDecaler(eid,refaire); }));
+  var row=gmRow(zone); row.style.marginTop="6px";
   var etat=document.createElement("div"); etat.style.cssText="font-size:11.5px;color:var(--mut);margin-top:8px";
   var liste=document.createElement("div");
   zone.appendChild(etat); zone.appendChild(liste);
@@ -227,12 +233,6 @@ function trnJourJ(zone,eid,refaire){
   function pinAfficher(st){ var cb=document.getElementById("trn-pin-on"), z=document.getElementById("trn-pin-zone"), x=document.getElementById("trn-pin"); if(!cb) return; cb.checked=!!st.actif; z.style.display=st.actif?"flex":"none"; if(x&&st.pin) x.textContent=st.pin; }
   trnPinEtat(eid).then(pinAfficher).catch(function(){});
   document.getElementById("trn-pin-on").addEventListener("change",function(){ var on=this.checked, cb=this; trnPinRegler(eid,on).then(pinAfficher).catch(function(){ cb.checked=!on; askAlert("Changement impossible (connexion ?)."); }); });
-  // Équipes absentes : appel avant le premier match, forfait général ensuite.
-  var rowAbs=gmRow(zone); rowAbs.style.marginTop="6px";
-  var bAppel=gmBtn("📋 Appel des équipes","soft",function(){ trnAppel(eid,codes,refaire); });
-  var bAbs=gmBtn("🚫 Équipe absente ou partie","danger",function(){ trnDeclarerAbsente(eid,codes,rendre); });
-  rowAbs.appendChild(bAppel); rowAbs.appendChild(bAbs);
-  rowAbs.appendChild(gmBtn("⏱ Décaler les matchs","soft",function(){ trnDecaler(eid,refaire); }));
   var ecrits={};
   function res(){ var r={}; codes.forEach(function(x){ r[x.matchId]={sa:x.sa||0,sb:x.sb||0,statut:x.statut,forfait:x.forfait||""}; if(x.stats) r[x.matchId].stats=x.stats; }); return r; }
   var verrouille=false;
@@ -241,7 +241,7 @@ function trnJourJ(zone,eid,refaire){
     TRN_REGLE=cc.points||null;
     var ap=trnAppliquerAbsentes(cc.matchs,(e2.trn&&e2.trn.poules)||{},res(),abs), r=ap.res, resolus=ap.resolus;
     var commence=codes.some(function(x){ return x.statut!=="prevu"; });
-    bAppel.style.display=commence?"none":""; bAbs.style.display=commence?"":"none";
+    bAppel.style.display=(commence||(e2.trn&&e2.trn.appelFait))?"none":""; bAbs.style.display=commence?"":"none";
     if(commence&&!verrouille&&typeof trnVerrouillerJoueurs==="function"){ verrouille=true; trnVerrouillerJoueurs(eid); }
     // Forfaits des absentes pas encore enregistrés (ex. finale où l'équipe vient de se qualifier).
     codes.forEach(function(x){
@@ -319,14 +319,14 @@ function trnAppel(eid,codes,refaire){
   });
   gmRow(s.body).appendChild(gmBtn("Valider l'appel","primary",function(){
     var absentes=coches.filter(function(o){ return !o.i.checked; }).map(function(o){ return o.q; });
-    if(!absentes.length){ s.modal.remove(); showToast("Toutes les équipes sont là"); return; }
+    if(!absentes.length){ trnSauver(eid,{appelFait:Date.now()},true); s.modal.remove(); showToast("Toutes les équipes sont là"); if(typeof refaire==="function") refaire(); return; }
     var restantes=c.equipes.filter(function(q){ return absentes.indexOf(q)<0; });
     var seules=trnCatsDe(c.equipes).filter(function(k){ return restantes.filter(function(q){ return (q.cat||"Sans catégorie")===k; }).length===1; });
     askConfirm(absentes.length+" équipe"+(absentes.length>1?"s absentes":" absente")+" : "+absentes.map(function(q){ return q.nom; }).join(", ")+". Le planning est refait et les codes de table de marque changent (réimprimez la feuille des codes)."+
       (seules.length?" Attention : il ne reste qu'une équipe en "+seules.join(", ")+", sa catégorie n'aura pas de match.":""),{confirmText:"Refaire le planning"}).then(function(ok){
       if(!ok) return;
       var c2=Object.assign({},c,{equipes:restantes}), g=trnGenerer(c2);
-      trnSauver(eid,{equipes:restantes,absentesAppel:(e.trn.absentesAppel||[]).concat(absentes.map(function(q){ return {id:q.id,nom:q.nom,cat:q.cat||""}; })),matchs:g.matchs,poules:g.poules,formats:g.formats,genereLe:Date.now()},true);
+      trnSauver(eid,{equipes:restantes,absentesAppel:(e.trn.absentesAppel||[]).concat(absentes.map(function(q){ return {id:q.id,nom:q.nom,cat:q.cat||""}; })),matchs:g.matchs,poules:g.poules,formats:g.formats,genereLe:Date.now(),appelFait:Date.now()},true);
       s.modal.remove();
       // Anciens codes supprimés (aucun match n'a commencé), puis nouveaux codes et page publique.
       trnListerCodes(eid).then(function(exist){
