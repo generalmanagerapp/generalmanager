@@ -118,7 +118,7 @@ function gmTicketMsgErreur(e){
     (e&&e.name==="AbortError")?"⏱ Lecture trop longue : photo jointe, complète à la main.":
     (e&&e.detail==="quota")?"⚠️ Limite de lecture du jour atteinte : photo jointe, complète à la main.":
     (e&&e.detail==="démo")?"Démo : la lecture du ticket marche avec un vrai compte. Complète à la main.":
-    "⚠️ Lecture impossible : photo jointe, complète à la main."+(e&&e.detail?"\n("+e.detail+")":"");
+    "⚠️ Lecture impossible : photo jointe, complète à la main."; // le détail technique reste dans les journaux du serveur
 }
 function comptaTicketLire(file){
   if(file.type&&file.type.indexOf("image")!==0){ askAlert("Choisissez une photo du ticket."); return; }

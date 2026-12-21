@@ -2195,7 +2195,8 @@ const { defineSecret } = require("firebase-functions/params");
 const OPENROUTER_KEY = defineSecret("OPENROUTER_KEY");
 const TICKET_MODELES = [
   "nvidia/nemotron-3.5-super-vl:free",
-  "inclusionai/ling-3.2-flash:free",
+  "google/gemma-4-31b-it:free",
+  "google/gemma-4-26b-a4b-it:free",
   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
 ];
 const TICKET_QUOTA_JOUR = 40;

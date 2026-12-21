@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797891515",
+  "semver": "1.96.6",
+  "titre": "Lecture des tickets : plus de modèles de secours",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "La lecture automatique des photos (tickets, fiches, règlements) a plus de solutions de secours quand le service gratuit est en panne, et le message d'erreur ne montre plus de texte technique."
+   }
+  ]
+ },
+ {
   "v": "1797891384",
   "semver": "1.96.5",
   "titre": "Mon compte : champs de nouveau lisibles",
