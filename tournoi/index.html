@@ -512,7 +512,7 @@ var TRN=(function(){
       Object.keys(st).forEach(function(n){ if(n==="?"||!st[n].p||!nm) return; all.push({n:n,p:noms[n]||"",eq:q.nom,pts:st[n].p,mj:nm,moy:st[n].p/nm}); });
     });
     all.sort(function(a,b){ return b.moy-a.moy||b.pts-a.pts; });
-    if(!all.length) return "";
+    if(!all.length) return '<h2 class="sec">Meilleurs marqueurs <small>moyenne par match</small></h2><p class="empty">Le classement apparaîtra dès que des points seront attribués à des joueurs (numéro choisi à la table de marque).</p>';
     return '<h2 class="sec">Meilleurs marqueurs <small>moyenne par match</small></h2><div class="cl"><table class="tbl"><thead><tr><th>Joueur</th><th>Équipe</th><th>Matchs</th><th>Moy.</th></tr></thead><tbody>'+
       all.slice(0,10).map(function(x,i){ return '<tr><td><span class="rk'+(i<3?" q":"")+'">'+(i===0?"🏆":i+1)+'</span>n°'+esc(x.n)+' '+esc(x.p)+'</td><td style="text-align:left;font-weight:600">'+esc(x.eq)+'</td><td>'+x.mj+'</td><td class="pts">'+(Math.round(x.moy*10)/10).toString().replace(".",",")+'</td></tr>'; }).join("")+'</tbody></table></div>';
   }

@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797890667",
+  "semver": "1.96.2",
+  "titre": "Tournoi : meilleurs marqueurs mieux publiés",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Cocher « meilleurs marqueurs » met la page du tournoi à jour tout de suite (avant, il fallait ouvrir les inscriptions ou republier). Le classement affiche un message tant qu'aucun point n'est attribué à un joueur, et il marche aussi sur les téléphones qui passent par le mode de secours."
+   }
+  ]
+ },
+ {
   "v": "1797890531",
   "semver": "1.96.1",
   "titre": "Tournoi : la voix sort du grand écran",

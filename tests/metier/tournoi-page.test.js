@@ -195,3 +195,23 @@ describe("Grand écran : voix de l'annonce", () => {
   });
 });
 
+// ── Meilleurs marqueurs ──
+describe("Page publique : meilleurs marqueurs", () => {
+  const avec = (page, live) => { ouvrir("classements", "", {}); ctx.TRN.donnees(page, live || {}); if (live) ctx.TRN.live(live); return appHtml; };
+  const joueurs = (n) => [{ n: "7", p: "Karim" }, { n: "9", p: "Sofiane" }].slice(0, n);
+  const page = (ex) => ({ ...P, topMarqueurs: true, equipes: P.equipes.map((q) => ({ ...q, joueurs: q.id === "a" || q.id === "b" ? joueurs(2) : [] })), ...ex });
+  it("option cochée sans point attribué : le titre est là avec une explication (pas de page muette)", () => {
+    const h = avec(page(), {});
+    assert.match(h, /Meilleurs marqueurs/); assert.match(h, /dès que des points seront attribués/);
+  });
+  it("option décochée : rien", () => {
+    assert.doesNotMatch(avec({ ...page(), topMarqueurs: false }, {}), /Meilleurs marqueurs/);
+  });
+  it("points attribués par numéro : classement par moyenne, « Sans n° » ignoré", () => {
+    const live = { m1: { matchId: "m1", sa: 12, sb: 8, le: Date.now(), statut: "termine", stats: { a: { "7": { p: 8, f: 1 }, "9": { p: 4, f: 0 }, "?": { p: 0, f: 0 } }, b: { "7": { p: 8, f: 0 } } } } };
+    const h = avec(page(), live);
+    assert.match(h, /Meilleurs marqueurs/); assert.match(h, /n°7 Karim/); assert.doesNotMatch(h, /n°\? /);
+    assert.doesNotMatch(h, /dès que des points seront attribués/);
+  });
+});
+
