@@ -6,6 +6,7 @@
 <script>window.GM_I18N_BASE="../";</script>
 <script src="../js/00-i18n.js"></script>
 <script>window.GM_IC_PAGE=true;</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <script src="../js/03c-icones.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1A2E5A">
@@ -79,6 +80,7 @@ h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(30px,7vw,46px);line
 .sec.live{color:var(--live)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
 .empty{color:var(--mut);font-size:14px;padding:6px 0}
+.regle{font-size:11.5px;color:var(--mut);margin:6px 2px 0;line-height:1.35}
 
 /* Carte de match */
 .m{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px 11px;display:grid;grid-template-columns:66px 1fr;gap:10px;min-width:0}
@@ -160,6 +162,55 @@ h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(30px,7vw,46px);line
 .tv-top .logo{width:6vh;height:6vh;border-radius:1.2vh;font-size:2.6vh;background:var(--club);color:var(--club-ink)}
 .tv-t{font-family:var(--f-disp);font-weight:800;font-size:4.4vh;text-transform:uppercase;line-height:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .tv-c{margin-left:auto;font-family:var(--f-disp);font-weight:700;font-size:5.4vh;color:var(--tv-acc);font-variant-numeric:tabular-nums}
+.tv-win{position:absolute;inset:0;z-index:6;background:var(--tv-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;padding:3vh 4vw;text-align:center}
+.tv-win[hidden]{display:none}
+.tv-win .wt{font-size:2.6vh;font-weight:800;letter-spacing:.4vh;text-transform:uppercase;color:var(--tv-mut)}
+.tv-win .wc{font-family:var(--f-disp);font-weight:800;font-size:7vh;text-transform:uppercase}
+.tv-win .wv{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+.tv-win .wv img{height:16vh;max-width:40vw;object-fit:contain;background:#fff;border-radius:1.4vh;padding:.6vh}
+.tv-win .wv .cup{font-size:11vh;line-height:1}
+.tv-win .wv b{font-family:var(--f-disp);font-size:10vh;text-transform:uppercase;color:var(--tv-acc);line-height:1.05}
+.tv-win .wp{display:flex;gap:4vw;justify-content:center;font-size:4.6vh;font-weight:800}
+.tv-win .wp span{opacity:.9}
+.tv-win .wr{display:grid;grid-template-columns:repeat(auto-fit,minmax(34vh,1fr));gap:.8vh 3vw;width:100%;max-width:140vh;text-align:left;font-size:3vh;font-weight:700}
+.tv-win .wr i{font-style:normal;color:var(--tv-mut);display:inline-block;min-width:4vh}
+.tv-win .wm{font-size:3vh;color:var(--tv-mut)}
+.tv-ann{position:absolute;left:0;right:0;top:0;z-index:8;background:var(--tv-acc);color:#0b1630;padding:2.4vh 3vw;font-family:var(--f-disp);font-weight:800;font-size:5.4vh;text-align:center;text-transform:uppercase;letter-spacing:.2vh;box-shadow:0 1vh 4vh rgba(0,0,0,.4)}
+.tv-ann[hidden]{display:none}
+.tv.avec-sp{grid-template-rows:auto 1fr auto auto}
+.tv-sp{overflow:hidden;background:var(--tv-card);border-radius:1.4vh;padding:1vh 0;display:flex;justify-content:center;align-items:center;min-height:8vh}
+.tv-sp[hidden]{display:none}
+.sp-i{display:inline-flex;align-items:center;gap:1.6vh;flex:0 0 auto}
+.sp-i img{height:6vh;max-width:18vh;object-fit:contain;background:#fff;border-radius:.8vh;padding:.4vh .8vh}
+.sp-i b{font-family:var(--f-disp);font-size:3.4vh;text-transform:uppercase;letter-spacing:.2vh}
+.sp-un{display:flex;justify-content:center;width:100%}
+.sp-def{display:inline-flex;gap:8vh;white-space:nowrap;align-items:center;animation:spdef linear infinite;will-change:transform}
+.sp-wrap{display:flex;width:100%;overflow:hidden}
+@keyframes spdef{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tv-fin{position:absolute;inset:0;z-index:5;background:var(--tv-bg);display:grid;grid-template-rows:auto 1fr auto;padding:3vh 3vw;gap:2vh;text-align:center}
+.tv-fin[hidden]{display:none}
+.tv-fin .ft{font-size:2.4vh;font-weight:700;color:var(--tv-mut);text-transform:uppercase;letter-spacing:.3vh}
+.tv-fin .fs{display:flex;justify-content:center;align-items:center;gap:3vh;font-family:var(--f-disp);font-weight:800;font-size:7vh;margin-top:1vh}
+.tv-fin .fs .n{font-size:5vh;text-transform:uppercase}
+.tv-fin .fs .sc{color:var(--tv-score);font-size:9vh;font-variant-numeric:tabular-nums}
+.tv-fin .fs img,.tv-fin .fc img{height:9vh;max-width:14vh;object-fit:contain;background:#fff;border-radius:1vh;padding:.5vh}
+.tv-fin .fm{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3vh}
+.tv-fin .fh{font-family:var(--f-disp);font-weight:800;font-size:5vh;text-transform:uppercase;letter-spacing:.4vh;color:var(--tv-acc)}
+.tv-fin .fp{display:flex;flex-direction:column;align-items:center;gap:2vh}
+.tv-fin .fp img{height:26vh;max-width:60vw;object-fit:contain;background:#fff;border-radius:2vh;padding:1.4vh 2.4vh}
+.tv-fin .fp b{font-family:var(--f-disp);font-size:7vh;text-transform:uppercase}
+.tv-fin .fc{display:flex;gap:2vh;justify-content:center;flex-wrap:wrap}
+.tv-fin .fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(30vh,1fr));gap:1.4vh;text-align:left}
+.tv-fin .fx h4{grid-column:1/-1;margin:0;font-family:var(--f-disp);font-size:2.6vh;text-transform:uppercase;color:var(--tv-mut)}
+.tv-qr{display:flex;gap:1.4vh;align-items:center;background:var(--tv-card);border-radius:1.4vh;padding:1vh 1.4vh;flex:0 0 auto}
+.tv-qr .q{background:#fff;padding:.6vh;border-radius:.8vh;line-height:0;flex:0 0 auto}
+.tv-qr .q img,.tv-qr .q canvas{width:9vh!important;height:9vh!important;display:block}
+.tv-qr .t{display:flex;flex-direction:column;gap:.3vh;min-width:0}
+.tv-qr .t b{font-family:var(--f-disp);font-size:2.2vh;text-transform:uppercase;letter-spacing:.2vh}
+.tv-qr .t span{font-size:1.6vh;color:var(--tv-mut)}
+.fiche{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:14px;line-height:1.5}
+.fiche h3{font:800 12px var(--f-body);text-transform:uppercase;letter-spacing:.5px;color:var(--mut);margin:0 0 6px}
+.fiche .ln{padding:3px 0;border-top:1px solid var(--line)}.fiche .ln:first-of-type{border-top:0}
 .tv-x{background:var(--tv-btn);border:none;color:var(--tv-btn-ink);font-size:2vh;font-weight:700;border-radius:999px;padding:1vh 1.6vh}
 .tv-main{display:grid;grid-template-columns:1.35fr 1fr;gap:2vw;min-height:0}
 .tv-col{display:flex;flex-direction:column;gap:1.4vh;min-height:0}
@@ -199,6 +250,7 @@ h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(30px,7vw,46px);line
 .tv-std td{font-size:2.5vh;padding:.7vh .4vh;border-top:1px solid var(--tv-line);text-align:center;font-variant-numeric:tabular-nums}
 .tv-std td:first-child{text-align:left;font-weight:700}
 .tv-std td.p{font-family:var(--f-disp);font-weight:800;font-size:3vh;color:var(--tv-acc)}
+.tv-std .regle{font-size:1.5vh;color:var(--tv-mut);margin-top:.8vh;line-height:1.3}
 .tv-bar{height:.6vh;background:var(--tv-btn);border-radius:999px;overflow:hidden}
 .tv-bar i{display:block;height:100%;width:0;background:var(--club);filter:var(--tv-bright)}
 @media (max-aspect-ratio: 1/1){ .tv-main{grid-template-columns:1fr} .tv-col.side{display:none} }
@@ -223,12 +275,16 @@ h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(30px,7vw,46px);line
 <main class="wrap" id="app"><div class="load">Chargement du tournoi…</div></main>
 
 <section class="tv" id="tv" hidden aria-label="Grand écran">
-  <div class="tv-top"><div class="logo" id="tv-logo"></div><div class="tv-t" id="tv-titre"></div><div class="tv-c num" id="tv-clock"></div><button class="tv-x" id="tv-theme" type="button">Mode clair</button><button class="tv-x" id="tv-close" type="button">Quitter</button></div>
+  <div class="tv-top"><div class="logo" id="tv-logo"></div><div class="tv-t" id="tv-titre"></div><div class="tv-c num" id="tv-clock"></div><select class="tv-x" id="tv-ter" aria-label="Terrain affiché" hidden></select><button class="tv-x" id="tv-theme" type="button">Mode clair</button><button class="tv-x" id="tv-close" type="button">Quitter</button></div>
   <div class="tv-main">
     <div class="tv-col"><div class="tv-h">Sur les terrains</div><div class="tv-courts" id="tv-courts"></div></div>
-    <div class="tv-col side"><div class="tv-h">À suivre</div><div class="tv-list" id="tv-next"></div><div class="tv-h" id="tv-std-h" style="margin-top:1vh"></div><div class="tv-std" id="tv-std"></div></div>
+    <div class="tv-col side"><div class="tv-h">À suivre</div><div class="tv-list" id="tv-next"></div><div class="tv-h" id="tv-std-h" style="margin-top:1vh"></div><div class="tv-std" id="tv-std"></div><div class="tv-qr" id="tv-qr"><div class="q" id="tv-qr-img"></div><div class="t"><b>Suis ton équipe en direct</b><span>Scanne pour choisir ton équipe</span></div></div></div>
   </div>
+  <div class="tv-sp" id="tv-sp" hidden></div>
   <div class="tv-bar"><i id="tv-bar"></i></div>
+  <div class="tv-fin" id="tv-fin" hidden></div>
+  <div class="tv-win" id="tv-win" hidden></div>
+  <div class="tv-ann" id="tv-ann" role="status" aria-live="polite" hidden></div>
 </section>
 
 <script>
@@ -259,7 +315,7 @@ var TRN=(function(){
   // ── Classement des poules (copie de js/14f-tournoi-jourj.js) ──
   var TRN_REGLE=null;
   function trnClassement(ids,matchs,res,regle){
-    var R=Object.assign({v:2,n:1,d:1,f:0,dep:"direct"},regle||TRN_REGLE||{});
+    var R=Object.assign({v:2,n:1,d:1,f:0,dep:"ecart"},regle||TRN_REGLE||{});
     var st={}, joues=[];
     ids.forEach(function(id){ st[id]={id:id,j:0,g:0,p:0,pts:0,pour:0,contre:0}; });
     function pts(pour,contre,forfait){ return forfait?R.f:pour>contre?R.v:pour===contre?R.n:R.d; }
@@ -289,6 +345,7 @@ var TRN=(function(){
       var gr=l.slice(i,k);
       if(gr.length>1){
         var m=mini(gr);
+        gr.forEach(function(x){ x.egal=true; });
         gr.sort(function(x,y){ var a=m[x.id], b=m[y.id];
           return R.dep==="ecart"?(y.diff-x.diff||y.pour-x.pour||b.pts-a.pts||b.diff-a.diff||b.pour-a.pour)
             :(b.pts-a.pts||b.diff-a.diff||b.pour-a.pour||y.diff-x.diff||y.pour-x.pour); });
@@ -593,6 +650,56 @@ var TRN=(function(){
     if(!enCours.length) return "";
     return '<div class="tv-r"><div class="h">1v1</div><div class="v">'+esc(d.nom||"1 contre 1")+'<small>'+enCours.slice(0,3).map(function(m){ return duelNom(d,m.a)+' – '+duelNom(d,m.b); }).join("<br>")+'</small></div></div>';
   }
+  // ── Heure de fin estimée : fin prévue du dernier match + retard actuel (matchs dont l'heure de fin est passée sans être clôturés) ──
+  function hhmm(n){ n=Math.max(0,Math.round(n)); return ("0"+Math.floor(n/60)%24).slice(-2)+":"+("0"+(n%60)).slice(-2); }
+  function finEstimee(){
+    var fins=D.matchs.map(function(m){ return min(m.fin); }).filter(function(x){ return x!=null; });
+    if(!fins.length) return null;
+    var restants=D.matchs.filter(function(m){ return statut(m)!=="fin"; });
+    if(!restants.length) return {fini:true};
+    var now=maintenant(), t=now.getHours()*60+now.getMinutes(), auj=jourISO(now)===String(P.date||"").slice(0,10), prevu=Math.max.apply(null,fins), retard=0;
+    if(auj) restants.forEach(function(m){ var f=min(m.fin); if(f!=null&&t>f) retard=Math.max(retard,t-f); });
+    return {prevu:prevu,est:prevu+retard,retard:retard};
+  }
+  function finHtml(){
+    var f=finEstimee(); if(!f) return "";
+    if(f.fini) return '<p class="empty" style="margin:6px 0 10px">🏁 Tous les matchs sont terminés.</p>';
+    return '<p class="empty" style="margin:6px 0 10px">🏁 Fin estimée vers <b>'+esc(hhmm(f.est))+'</b>'+(f.retard>=5?' (prévu à '+esc(hhmm(f.prevu))+')':'')+'</p>';
+  }
+  // ── Fiche d'équipe : parcours, adversaires restants, chemin vers la finale ──
+  function cheminHtml(id,q){
+    var po=((P.poules||{})[q.cat]||[]).filter(function(x){ return (x.equipes||[]).indexOf(id)>=0; })[0]; if(!po) return "";
+    var fins=D.matchs.filter(function(m){ return m.cat===q.cat&&m.phase==="finale"; }); if(!fins.length) return "";
+    function suite(m){ return fins.filter(function(x){ return [x.aRef,x.bRef].some(function(r){ return r&&r.r==="vainq"&&r.match===m.id; }); })[0]||null; }
+    var lignes=[];
+    fins.forEach(function(m){
+      [["aRef","bRef"],["bRef","aRef"]].forEach(function(p){
+        var r=m[p[0]]; if(!(r&&r.r==="rang"&&r.poule===po.nom)) return;
+        var t=r.rang+(r.rang===1?"er":"e")+' de ta poule → <b>'+esc(m.label)+'</b> à '+esc(m.debut)+' contre '+esc(refTxt(m[p[1]])), s=suite(m), n=0;
+        while(s&&n<4){ t+=' → '+esc(s.label); s=suite(s); n++; }
+        lignes.push(t);
+      });
+    });
+    return lignes.length?'<div class="fiche"><h3>Chemin vers la finale</h3>'+lignes.map(function(l){ return '<div class="ln">'+l+'</div>'; }).join("")+'<div style="font-size:12px;color:var(--mut);margin-top:4px">« Vainqueur » à chaque tour : le chemin continue vers la finale.</div></div>':"";
+  }
+  function ficheHtml(id,q,ms){
+    var joues=ms.filter(function(m){ return statut(m)==="fin"; }), restes=ms.filter(function(m){ return statut(m)!=="fin"; });
+    var h="";
+    if(joues.length){
+      h+='<div class="fiche"><h3>Parcours</h3>'+joues.map(function(m){
+        var r=D.res[m.id]||{}, moi=idEq(m,"a")===id, pour=moi?r.sa:r.sb, contre=moi?r.sb:r.sa, adv=nomEq(m,moi?"b":"a")||refTxt(moi?m.bRef:m.aRef);
+        var ico=r.forfait?"⚠️":pour>contre?"✅":pour<contre?"❌":"➖";
+        return '<div class="ln">'+ico+' <b>'+esc(pour)+' – '+esc(contre)+'</b> contre '+esc(adv)+' <span style="color:var(--mut)">· '+esc(m.label)+(r.forfait?' · forfait':'')+'</span></div>';
+      }).join("")+'</div>';
+    }
+    if(restes.length){
+      h+='<div class="fiche"><h3>Adversaires à venir</h3>'+restes.map(function(m){
+        var moi=idEq(m,"a")===id, adv=nomEq(m,moi?"b":"a")||refTxt(moi?m.bRef:m.aRef);
+        return '<div class="ln"><b>'+esc(m.debut)+'</b> · '+esc(adv)+' <span style="color:var(--mut)">· '+esc(m.label)+'</span></div>';
+      }).join("")+'</div>';
+    }
+    return h+cheminHtml(id,q);
+  }
   function vueMatchs(){
     var ms=D.matchs.filter(function(m){ return (!catF||m.cat===catF)&&(!terF||String(m.terrain)===terF); });
     var live=[], avenir=[], fin=[];
@@ -600,6 +707,7 @@ var TRN=(function(){
     fin.reverse();
     var ouv=P.inscrOuvertes&&!(P.inscrFinMs&&Date.now()>=P.inscrFinMs);
     var h=(ouv&&(P.catsInscr||[]).length?'<a href="/?trn='+encodeURIComponent(PID)+'&inscrire=1" style="display:block;text-align:center;text-decoration:none;font-weight:900;font-size:15px;padding:14px;border-radius:12px;background:var(--club);color:var(--club-ink);margin-bottom:12px">Inscrire une équipe</a>'+(P.inscrLimite?'<div style="font-size:12px;color:var(--mut);text-align:center;margin:-6px 0 12px">Inscriptions jusqu\'au '+String(P.inscrLimite).split("-").reverse().join("/")+'</div>':''):(P.inscrOuvertes&&P.inscrFinMs?'<div style="font-size:12.5px;color:var(--mut);text-align:center;margin-bottom:12px">Les inscriptions d\'équipes sont closes depuis le '+String(P.inscrLimite).split("-").reverse().join("/")+'.</div>':''))+filtres();
+    h+=finHtml();
     h+=concoursHtml(true)+duelHtml();
     if(P.reglement){
       var rImgs=(Array.isArray(P.reglementImgs)?P.reglementImgs:[]).filter(function(x){ return typeof x==="string"&&x.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x); }).slice(0,3);
@@ -615,14 +723,40 @@ var TRN=(function(){
     if(P.pause&&P.pause.debut) h+='<p class="empty" style="margin-top:14px">Pause de '+esc(P.pause.debut)+' à '+esc(P.pause.fin)+'.</p>';
     return h;
   }
+  // Classement final d'une catégorie d'après ses matchs de classement : Finale = places 1-2, Petite finale = 3-4,
+  // « Match pour la Ne place » = N et N+1. eqDe(m,"a"|"b") donne l'équipe de chaque côté. (Recopiée dans tournoi/index.html.)
+  function trnPodium(matchs,res,cat,eqDe){
+    var vus={}, out=[];
+    (matchs||[]).forEach(function(m){
+      if(m.cat!==cat||m.phase!=="finale") return;
+      var r=(res||{})[m.id]; if(!r||r.statut!=="termine"||r.sa===r.sb) return;
+      var base=m.label==="Finale"?1:m.label==="Petite finale"?3:0;
+      if(!base){ var k=/^Match pour la (\d+)e place$/.exec(String(m.label||"")); base=k?parseInt(k[1],10):0; }
+      if(!base) return;
+      var a=eqDe(m,"a"), b=eqDe(m,"b"); if(!a||!b) return;
+      var gagn=r.sa>r.sb?a:b, perd=r.sa>r.sb?b:a;
+      [[base,gagn],[base+1,perd]].forEach(function(x){ if(!vus[x[0]]){ vus[x[0]]=1; out.push({rang:x[0],id:x[1]}); } });
+    });
+    return out.sort(function(x,y){ return x.rang-y.rang; });
+  }
+  // Tous les matchs de la catégorie sont clôturés ? (cat vide = tout le tournoi). (Recopiée dans tournoi/index.html.)
+  function trnCatTerminee(matchs,res,cat){
+    var ms=(matchs||[]).filter(function(m){ return !cat||m.cat===cat; });
+    return ms.length>0&&ms.every(function(m){ var r=(res||{})[m.id]; return r&&r.statut==="termine"; });
+  }
+  function trnRegleTxt(){
+    return (TRN_REGLE&&TRN_REGLE.dep==="direct")
+      ?"Égalité de points : matchs entre les équipes concernées, puis écart de points."
+      :"Égalité de points : écart de points, puis points marqués, puis matchs entre elles.";
+  }
   function tablePoule(cat,po,moi){
     var ms=D.matchs.filter(function(m){ return m.cat===cat&&m.phase==="poule"&&m.poule===po.nom; });
     var l=trnClassement(po.equipes,ms,D.res);
     var fini=ms.length&&ms.every(function(m){ var r=D.res[m.id]; return r&&r.statut==="termine"; });
     var qual=D.matchs.some(function(m){ return m.cat===cat&&m.phase==="finale"; });
     return '<div class="cl"><h3>Poule '+esc(po.nom)+(fini?'<small>✓ terminée</small>':'')+'</h3><table class="tbl"><thead><tr><th>Équipe</th><th>J</th><th>G</th><th>P</th><th>+/-</th><th>Pts</th></tr></thead><tbody>'+
-      l.map(function(x){ var q=D.eqs[x.id]||{}; return '<tr'+(x.id===moi?' class="me"':'')+'><td><span class="rk'+(qual&&fini&&x.rang<=2?" q":"")+'">'+x.rang+'</span>'+esc(q.nom||"?")+badgeAbs(x.id)+'</td><td>'+x.j+'</td><td>'+x.g+'</td><td>'+x.p+'</td><td>'+(x.diff>0?"+":"")+x.diff+'</td><td class="pts">'+x.pts+'</td></tr>'; }).join("")+
-      '</tbody></table></div>';
+      l.map(function(x){ var q=D.eqs[x.id]||{}; return '<tr'+(x.id===moi?' class="me"':'')+'><td><span class="rk'+(qual&&fini&&x.rang<=2?" q":"")+'">'+x.rang+'</span>'+esc(q.nom||"?")+(x.egal?'<sup title="Départagée à égalité de points">*</sup>':'')+badgeAbs(x.id)+'</td><td>'+x.j+'</td><td>'+x.g+'</td><td>'+x.p+'</td><td>'+(x.diff>0?"+":"")+x.diff+'</td><td class="pts">'+x.pts+'</td></tr>'; }).join("")+
+      '</tbody></table><p class="regle">'+esc(trnRegleTxt())+(l.some(function(x){ return x.egal; })?' * Départagée à égalité de points.':'')+'</p></div>';
   }
   function vueClassements(){
     if(!D.cats.length) return '<p class="empty">Les poules seront publiées ici.</p>';
@@ -683,6 +817,46 @@ var TRN=(function(){
     if(rapGuide&&suivi!==id) h+='<div style="margin-top:10px;font-size:13px;line-height:1.45"><b>📲 Ajouter à l\'écran d\'accueil</b><div style="color:var(--mut)">Sur iPhone, les notifications ne marchent que si la page est sur ton écran d\'accueil. 30 secondes :</div><ol style="margin:6px 0 0 18px;padding:0"><li>Ouvre cette page dans Safari (pas dans WhatsApp ou un autre navigateur).</li><li>Touche le bouton Partager : le carré avec une flèche vers le haut.</li><li>Touche « Sur l\'écran d\'accueil », puis Ajouter.</li><li>Ouvre la page depuis l\'icône sur ton écran d\'accueil.</li><li>Ouvre la page de ton équipe et touche « Me prévenir avant chaque match », puis Autoriser.</li></ol></div>';
     return h+'</div>';
   }
+  // ── Confirmation d'arrivée par le coach : tout passe par la fonction trnPublic (le serveur contrôle code, heure et activation) ──
+  // ── Match avancé / retardé : la page compare avec les heures vues la dernière fois (par appareil) et prévient ──
+  function decVu(){ try{ return JSON.parse(localStorage.getItem("gm_trn_vu_"+PID)||"null"); }catch(e){ return null; } }
+  function decCourant(id){ var o={}; D.matchs.forEach(function(m){ if((idEq(m,"a")===id||idEq(m,"b")===id)&&statut(m)!=="fin") o[m.id]=m.debut; }); return o; }
+  function decBloc(id){
+    if(ls("gm_trn_fav_"+PID)!==id) return "";
+    var cur=decCourant(id), vu=decVu();
+    if(!vu){ ls("gm_trn_vu_"+PID,JSON.stringify(cur)); return ""; }
+    var ch=D.matchs.filter(function(m){ return cur[m.id]&&vu[m.id]&&Math.abs(min(cur[m.id])-min(vu[m.id]))>=5; });
+    var neuf=false; Object.keys(cur).forEach(function(k){ if(!vu[k]){ vu[k]=cur[k]; neuf=true; } });
+    if(neuf&&!ch.length) ls("gm_trn_vu_"+PID,JSON.stringify(vu));
+    if(!ch.length) return "";
+    return '<div style="margin:12px 0;border-radius:12px;padding:14px;border:2px solid #d97706;background:color-mix(in srgb, #d97706 10%, var(--card))"><div style="font-weight:900;font-size:15px">⏱ Horaire modifié</div>'+
+      ch.map(function(m){ var avance=min(cur[m.id])<min(vu[m.id]), adv=idEq(m,"a")===id?(nomEq(m,"b")||refTxt(m.bRef)):(nomEq(m,"a")||refTxt(m.aRef));
+        return '<div style="font-size:13.5px;margin-top:6px">'+(avance?'Match avancé':'Match retardé')+' · contre '+esc(adv)+' : maintenant <b>'+esc(cur[m.id])+'</b> (avant '+esc(vu[m.id])+')</div>'; }).join("")+
+      '<button class="chip on" data-decok="1" style="margin-top:10px">Compris</button></div>';
+  }
+  var arrEnCours=false, arrMsg="";
+  function codeEquipe(){ try{ var m=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}")||{}; return String(m[PID]||"").replace(/[^A-HJ-NP-Z2-9]/g,"").slice(0,6); }catch(e){ return ""; } }
+  function arrBloc(id){
+    if(!P.arriveeOn||!P.arriveeLimiteMs) return "";
+    var code=codeEquipe(); if(code.length!==6||ls("gm_trn_codeeq_"+PID)!==id) return ""; // le code est celui de CETTE équipe
+    var box='<div style="margin:12px 0;border-radius:12px;padding:14px;border:2px solid ';
+    if(D.absentes&&D.absentes[id]) return box+'var(--line);background:var(--card)"><div style="font-weight:800">Équipe notée absente</div><div style="font-size:13px;color:var(--mut);margin-top:4px">La confirmation d\'arrivée n\'est pas arrivée à temps. Voyez l\'organisateur à l\'accueil.</div></div>';
+    if(ls("gm_trn_arr_"+PID+"_"+code)==="1") return box+'#16a34a;background:color-mix(in srgb, #16a34a 10%, var(--card))"><div style="font-weight:800">✅ Arrivée confirmée</div><div style="font-size:13px;color:var(--mut);margin-top:4px">L\'organisateur est prévenu. Bon tournoi !</div></div>';
+    var lim=new Date(Number(P.arriveeLimiteMs)), hl=("0"+lim.getHours()).slice(-2)+":"+("0"+lim.getMinutes()).slice(-2);
+    if(Date.now()>Number(P.arriveeLimiteMs)) return box+'var(--line);background:var(--card)"><div style="font-weight:800">Délai de confirmation dépassé</div><div style="font-size:13px;color:var(--mut);margin-top:4px">Voyez l\'organisateur à l\'accueil.</div></div>';
+    return box+'#d97706;background:color-mix(in srgb, #d97706 10%, var(--card))"><div style="font-weight:900;font-size:15px">Confirme l\'arrivée de ton équipe</div>'+
+      '<div style="font-size:13px;margin:4px 0 10px">À faire avant <b>'+esc(hl)+'</b> : sans confirmation, l\'équipe est retirée du tournoi.</div>'+
+      '<button class="chip on" data-arrivee="1" style="width:100%;font-size:16px;padding:14px"'+(arrEnCours?' disabled':'')+'>✅ Nous sommes arrivés</button>'+
+      (arrMsg?'<div style="font-size:12.5px;color:var(--red);margin-top:8px">'+esc(arrMsg)+'</div>':'')+'</div>';
+  }
+  function arrConfirmer(){
+    var code=codeEquipe(); if(code.length!==6||arrEnCours) return;
+    arrEnCours=true; arrMsg=""; rendre();
+    rapAppel({action:"arrivee",code:code}).then(function(j){
+      if(j&&j.ok){ ls("gm_trn_arr_"+PID+"_"+code,"1"); }
+      else arrMsg=(j&&j.erreur==="tard")?"Le délai est dépassé : voyez l'organisateur.":(j&&j.erreur==="tot")?"Trop tôt : la confirmation s'ouvre peu avant l'heure limite.":"Confirmation impossible. Réessayez ou voyez l'organisateur.";
+    }).catch(function(){ arrMsg="Connexion impossible. Réessayez."; }).then(function(){ arrEnCours=false; rendre(); });
+  }
   function vueEquipe(){
     var fav=favori(), id=vue||fav;
     var tous=(P.equipes||[]).slice();
@@ -706,8 +880,11 @@ var TRN=(function(){
     } else if(ms.length){
       h+='<div class="next"><div class="k">Tous ses matchs sont joués</div><div class="vs">Merci et bravo !</div></div>';
     }
+    h+=decBloc(id);
+    h+=arrBloc(id);
     h+=rapBloc(id); rapRafraichir();
     h+=concoursHtml(true);
+    h+='<h2 class="sec">Fiche d\'équipe</h2>'+ficheHtml(id,q,ms);
     h+='<h2 class="sec">Ses matchs <small>'+ms.length+'</small></h2><div class="grid">'+fusion(ms,concoursAffiches(["live","avenir"],""))+'</div>';
     var po=((P.poules||{})[q.cat]||[]).filter(function(x){ return (x.equipes||[]).indexOf(id)>=0; })[0];
     if(po) h+='<h2 class="sec">Sa poule</h2><div class="grid">'+tablePoule(q.cat,po,id)+'</div>';
@@ -737,11 +914,118 @@ var TRN=(function(){
   }
 
   // ── Grand écran ──
+  // ── Partenaires sur le grand écran : bandeau en bas + écran « Merci à nos partenaires » à la fin d'un match ──
+  // Tout ce qui vient de la page est revalidé ici : logos data: png/jpeg/webp seulement (jamais de lien externe), textes échappés.
+  var TV_LOGO_RE=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/, tvTer="";
+  function logoOk(d){ d=String(d||""); return (d.length<=70000&&TV_LOGO_RE.test(d))?d:""; }
+  function spData(){
+    var s=P&&P.sponsors; if(!s||!Array.isArray(s.items)) return null;
+    var items=s.items.slice(0,12).map(function(x){ x=x||{}; return {nom:String(x.nom||"").slice(0,40),logo:logoOk(x.logo),t:(Array.isArray(x.t)?x.t:[]).map(Number).filter(function(k){ return k>=1&&k<=12; })}; })
+      .filter(function(x){ return x.nom||x.logo; })
+      .filter(function(x){ return !tvTer||!x.t.length||x.t.indexOf(Number(tvTer))>=0; });
+    return items.length?{items:items,duree:Math.max(5,Math.min(20,Number(s.duree)||8)),clubs:s.clubs===true}:null;
+  }
+  function spItem(x){ return '<span class="sp-i">'+(x.logo?'<img src="'+x.logo+'" alt="">':'')+(x.nom?'<b>'+esc(x.nom)+'</b>':'')+'</span>'; }
+  function tvBandeau(){
+    var el=document.getElementById("tv-sp"), tv=document.getElementById("tv"), sp=spData();
+    if(!sp){ el.hidden=true; el.innerHTML=""; el.removeAttribute("data-h"); tv.classList.remove("avec-sp"); return; }
+    var h;
+    if(sp.items.length===1) h='<div class="sp-un">'+spItem(sp.items[0])+'</div>';
+    else {
+      var k=Math.max(1,Math.ceil(8/sp.items.length)), g="";
+      for(var i=0;i<k;i++) g+=sp.items.map(spItem).join("");
+      h='<div class="sp-wrap"><div class="sp-def" style="animation-duration:'+Math.max(14,sp.items.length*k*5)+'s">'+g+g+'</div></div>';
+    }
+    if(el.getAttribute("data-h")!==h){ el.innerHTML=h; el.setAttribute("data-h",h); }
+    el.hidden=false; tv.classList.add("avec-sp");
+  }
+  // Écran du vainqueur : 45 s après la clôture de la finale d'une catégorie ; une fois tout le tournoi terminé, il reste
+  // à l'écran et fait défiler les catégories (10 s chacune). Le classement vient des matchs de classement (trnPodium).
+  function tvVictoire(){
+    var el=document.getElementById("tv-win"); if(!el||!P) return false;
+    var now=Date.now(), cible=null;
+    var cats=D.cats.filter(function(c){ return trnPodium(D.matchs,D.res,c,idEq).some(function(x){ return x.rang===1; }); });
+    var tout=trnCatTerminee(D.matchs,D.res,"");
+    if(tout&&cats.length) cible=cats[Math.floor(now/10000)%cats.length];
+    else {
+      var rec=null;
+      D.matchs.forEach(function(m){
+        if(m.phase!=="finale"||m.label!=="Finale"||statut(m)!=="fin") return;
+        var l=LIVE[m.id], t=(l&&Number(l.le))||0;
+        if(t&&now-t>=0&&now-t<45000&&(!rec||t>rec.t)) rec={cat:m.cat,t:t};
+      });
+      if(rec) cible=rec.cat;
+    }
+    if(!cible){ if(!el.hidden){ el.hidden=true; el.innerHTML=""; el.removeAttribute("data-k"); } return false; }
+    var pod=trnPodium(D.matchs,D.res,cible,idEq), k=JSON.stringify([cible,pod,tout]);
+    if(el.getAttribute("data-k")!==k){
+      function nom(id){ return esc((D.eqs[id]||{}).nom||"?"); }
+      var lg=logoOk((D.eqs[pod[0].id]||{}).logo);
+      var h='<div class="wt">'+(tout?"Tournoi terminé":"Finale terminée")+'</div><div class="wc">'+esc(cible)+'</div>'+
+        '<div class="wv">'+(lg?'<img src="'+lg+'" alt="">':'<div class="cup">🏆</div>')+'<div class="wt">Vainqueur</div><b>'+nom(pod[0].id)+'</b></div>';
+      var haut=pod.filter(function(x){ return x.rang===2||x.rang===3; });
+      if(haut.length) h+='<div class="wp">'+haut.map(function(x){ return '<span>'+(x.rang===2?'🥈':'🥉')+' '+nom(x.id)+'</span>'; }).join("")+'</div>';
+      var reste=pod.filter(function(x){ return x.rang>=4; }).slice(0,12);
+      if(reste.length) h+='<div class="wr">'+reste.map(function(x){ return '<div><i>'+x.rang+'.</i>'+nom(x.id)+'</div>'; }).join("")+'</div>';
+      if(tout) h+='<div class="wm">Merci à toutes les équipes, aux bénévoles et au public !</div>';
+      el.innerHTML=h; el.setAttribute("data-k",k);
+    }
+    el.hidden=false; return true;
+  }
+  // Annonce du speaker (posée par le staff dans trn_pages.annonce) : bandeau sur tout l'écran, 2 minutes au plus.
+  function tvAnnonce(){
+    var el=document.getElementById("tv-ann"); if(!el) return;
+    var a=P&&P.annonce, now=Date.now(), t=(a&&typeof a.texte==="string")?a.texte.trim().slice(0,140):"", j=(a&&Number(a.jusqua))||0;
+    if(!t||!(j>now)||j-now>120000){ if(!el.hidden){ el.hidden=true; el.textContent=""; } return; }
+    if(el.textContent!=="📢 "+t) el.textContent="📢 "+t;
+    el.hidden=false;
+  }
+  // Dernier match clôturé du terrain affiché : l'écran dure « durée » secondes par partenaire (rotation s'il y en a plusieurs),
+  // et s'arrête dès qu'un autre match démarre sur ce terrain.
+  function tvFinEcran(){
+    tvAnnonce();
+    var el=document.getElementById("tv-fin"), sp=spData(), cand=null;
+    if(tvVictoire()){ if(!el.hidden){ el.hidden=true; el.innerHTML=""; el.removeAttribute("data-k"); } return; }
+    if(sp&&P){
+      D.matchs.forEach(function(m){
+        if(tvTer&&String(m.terrain)!==String(tvTer)) return;
+        var l=LIVE[m.id]; if(statut(m)!=="fin"||!l||!Number(l.le)) return;
+        if(!cand||Number(l.le)>Number(LIVE[cand.id].le)) cand=m;
+      });
+    }
+    if(cand){
+      var age=Date.now()-Number(LIVE[cand.id].le), total=Math.min(90000,sp.duree*1000*sp.items.length);
+      var repris=D.matchs.some(function(m){ var r=D.res[m.id]; return String(m.terrain)===String(cand.terrain)&&r&&r.statut==="encours"; });
+      if(age<0||age>total||repris) cand=null; else cand={m:cand,i:Math.min(sp.items.length-1,Math.floor(age/(sp.duree*1000)))};
+    }
+    if(!cand){ if(!el.hidden){ el.hidden=true; el.innerHTML=""; el.removeAttribute("data-k"); } return; }
+    var m=cand.m, x=sp.items[cand.i], k=m.id+"|"+cand.i;
+    if(el.getAttribute("data-k")!==k){
+      var r=D.res[m.id]||{}, ia=idEq(m,"a"), ib=idEq(m,"b"), qa=(ia&&D.eqs[ia])||{}, qb=(ib&&D.eqs[ib])||{};
+      function lg(q){ var l=logoOk(q.logo); return l?'<img src="'+l+'" alt="">':''; }
+      var h='<div><div class="ft">'+esc(terTxt(m.terrain))+' · '+esc(m.cat)+' · '+esc(m.label)+'</div><div class="fs">'+lg(qa)+'<span class="n">'+esc(nomEq(m,"a")||"")+'</span><span class="sc">'+esc(r.sa)+' – '+esc(r.sb)+'</span><span class="n">'+esc(nomEq(m,"b")||"")+'</span>'+lg(qb)+'</div></div>';
+      h+='<div class="fm"><div class="fh">Merci à nos partenaires</div><div class="fp">'+(x.logo?'<img src="'+x.logo+'" alt="">':'')+(x.nom?'<b>'+esc(x.nom)+'</b>':'')+'</div>';
+      if(sp.clubs){ var lc=(P.equipes||[]).map(function(q){ return logoOk(q.logo); }).filter(Boolean).slice(0,16); if(lc.length) h+='<div class="fc">'+lc.map(function(l){ return '<img src="'+l+'" alt="">'; }).join("")+'</div>'; }
+      h+='</div>';
+      var suite=D.matchs.filter(function(z){ return statut(z)==="avenir"&&(!tvTer||String(z.terrain)===String(tvTer)); }).slice(0,3);
+      h+='<div class="fx">'+(suite.length?'<h4>À suivre</h4>'+suite.map(function(z){ return '<div class="tv-r"><div class="h">'+esc(z.debut)+'</div><div class="v">'+esc(nomEq(z,"a")||refTxt(z.aRef))+' – '+esc(nomEq(z,"b")||refTxt(z.bRef))+'<small>'+esc(terTxt(z.terrain))+' · '+esc(z.cat)+'</small></div></div>'; }).join(""):'')+'</div>';
+      el.innerHTML=h; el.setAttribute("data-k",k);
+    }
+    el.hidden=false;
+  }
   function tvRendre(){
     var now=maintenant();
     document.getElementById("tv-clock").textContent=now.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+    // QR code « Suis ton équipe » : la page du tournoi, ouverte sur la liste des équipes à suivre.
+    try{
+      var qb=document.getElementById("tv-qr-img"), qu=location.origin+location.pathname.replace(/index\.html$/,"")+"?t="+encodeURIComponent(PID)+"&suivre=1";
+      if(window.QRCode&&qb&&qb.getAttribute("data-u")!==qu){ qb.innerHTML=""; new QRCode(qb,{text:qu,width:128,height:128,colorDark:"#0b1630",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M}); qb.setAttribute("data-u",qu); }
+      document.getElementById("tv-qr").style.display=(window.QRCode&&qb)?"":"none";
+    }catch(e){}
+    tvBandeau(); tvFinEcran();
     var n=Number(P.terrains)||1, h="", affiches={};
     for(var t=1;t<=n;t++){
+      if(tvTer&&String(t)!==String(tvTer)) continue;
       var ms=D.matchs.filter(function(m){ return String(m.terrain)===String(t); });
       var cur=ms.filter(function(m){ return statut(m)==="live"; })[0], nxt=ms.filter(function(m){ return statut(m)==="avenir"; })[0];
       var m=cur||nxt, r=m&&D.res[m.id]; if(m) affiches[m.id]=1;
@@ -765,7 +1049,7 @@ var TRN=(function(){
     var cle=x[0]+"|"+x[1].nom; if(tvSd.cle!==cle){ tvSd.cle=cle; tvSd.y=0; tvSd.pause=2500; tvSd.fin=0; }
     document.getElementById("tv-std-h").textContent="Classement · "+x[0]+" · Poule "+x[1].nom;
     var htmlStd='<table><thead><tr><th>Équipe</th><th>J</th><th>G</th><th>P</th><th>+/-</th><th>Pts</th></tr></thead><tbody>'+
-      trnClassement(x[1].equipes,ms2,D.res).map(function(s){ return '<tr><td>'+s.rang+'. '+esc((D.eqs[s.id]||{}).nom)+'</td><td>'+s.j+'</td><td>'+s.g+'</td><td>'+s.p+'</td><td>'+(s.diff>0?"+":"")+s.diff+'</td><td class="p">'+s.pts+'</td></tr>'; }).join("")+'</tbody></table>';
+      trnClassement(x[1].equipes,ms2,D.res).map(function(s){ return '<tr><td>'+s.rang+'. '+esc((D.eqs[s.id]||{}).nom)+'</td><td>'+s.j+'</td><td>'+s.g+'</td><td>'+s.p+'</td><td>'+(s.diff>0?"+":"")+s.diff+'</td><td class="p">'+s.pts+'</td></tr>'; }).join("")+'</tbody></table><div class="regle">'+esc(trnRegleTxt())+'</div>';
     var elS=document.getElementById("tv-std"); if(elS.getAttribute("data-h")!==htmlStd){ elS.innerHTML=htmlStd; elS.setAttribute("data-h",htmlStd); }
   }
   var wake=null;
@@ -796,6 +1080,11 @@ var TRN=(function(){
     if(b){ b.textContent=clair?"Mode sombre":"Mode clair"; b.setAttribute("aria-pressed",clair?"true":"false"); }
   }
   function tvOuvrir(){
+    (function(){
+      var sel=document.getElementById("tv-ter"), n=Number(P.terrains)||1, v=ls("gm_trn_tv_ter")||"";
+      if(n>1){ sel.innerHTML='<option value="">Tous les terrains</option>'+Array.apply(null,Array(n)).map(function(_,i){ return '<option value="'+(i+1)+'">Terrain '+(i+1)+'</option>'; }).join(""); sel.hidden=false; tvTer=(v&&Number(v)>=1&&Number(v)<=n)?v:""; sel.value=tvTer; }
+      else { sel.hidden=true; tvTer=""; }
+    })();
     var tv=document.getElementById("tv"); tv.hidden=false; tvCat=0; tvT0=Date.now(); tvTheme(ls("gm_trn_tv_theme")==="clair");
     try{ if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function(){}); }catch(e){}
     try{ if(navigator.wakeLock) navigator.wakeLock.request("screen").then(function(w){ wake=w; }).catch(function(){}); }catch(e){}
@@ -807,6 +1096,7 @@ var TRN=(function(){
       if(p>=1){ tvCat++; tvT0=Date.now(); p=0; tvRendre(); }
       document.getElementById("tv-bar").style.width=Math.round(p*100)+"%";
       if(new Date().getSeconds()===0) tvRendre();
+      tvFinEcran();
     },250);
     if(location.hash!=="#ecran") try{ history.replaceState(null,"","#ecran"); }catch(e){}
   }
@@ -827,6 +1117,8 @@ var TRN=(function(){
     if(b.dataset.ter!==undefined){ terF=b.dataset.ter; rendre(); return; }
     if(b.dataset.catc!==undefined){ catC=b.dataset.catc; rendre(); return; }
     if(b.dataset.voir!==undefined){ vue=b.dataset.voir; if(!favori()) ls("gm_trn_fav_"+PID,vue); rendre(); window.scrollTo(0,0); return; }
+    if(b.dataset.arrivee){ arrConfirmer(); return; }
+    if(b.dataset.decok){ var f0=favori(); if(f0){ var vv=decVu()||{}; var cc=decCourant(f0); Object.keys(cc).forEach(function(k){ vv[k]=cc[k]; }); ls("gm_trn_vu_"+PID,JSON.stringify(vv)); } rendre(); return; }
     if(b.dataset.rappel==="on"){ var eqR=vue||favori(); if(eqR) rapActiver(eqR); return; }
     if(b.dataset.rappel==="off"){ rapArreter(); return; }
     if(b.dataset.fav!==undefined){ ls("gm_trn_fav_"+PID,favori()===b.dataset.fav?null:b.dataset.fav); rendre(); return; }
@@ -834,7 +1126,7 @@ var TRN=(function(){
     if(b.id==="tv-theme"){ var c=!document.getElementById("tv").classList.contains("clair"); tvTheme(c); ls("gm_trn_tv_theme",c?"clair":"sombre"); return; }
     if(b.id==="tv-close"){ tvFermer(); return; }
   });
-  document.addEventListener("change",function(ev){ if(ev.target.id==="pick"&&ev.target.value){ vue=ev.target.value; rendre(); window.scrollTo(0,0); } });
+  document.addEventListener("change",function(ev){ if(ev.target.id==="tv-ter"){ tvTer=ev.target.value; ls("gm_trn_tv_ter",tvTer||null); tvRendre(); return; } if(ev.target.id==="pick"&&ev.target.value){ vue=ev.target.value; rendre(); window.scrollTo(0,0); } });
   document.addEventListener("keydown",function(ev){ if(ev.key==="Escape"&&!document.getElementById("tv").hidden) tvFermer(); });
   setInterval(function(){ if(P&&document.getElementById("tv").hidden) rendre(); },60000); // statuts « en cours » selon l'heure
 
@@ -842,13 +1134,17 @@ var TRN=(function(){
     horloge:null,
     init:function(pid){ PID=pid; tab=ls("gm_trn_tab")||"matchs"; if(tab==="equipe"&&!ls("gm_trn_fav_"+pid)) tab="matchs"; },
     // Lien personnel d'une équipe (?eq=ID ou, après lecture du code « Mon équipe », equipe()) : la page s'ouvre sur son planning.
+    // ?suivre=1 (QR du grand écran) : la page s'ouvre sur la liste des équipes à suivre.
+    suivre:function(){ vue=""; tab="equipe"; ls("gm_trn_tab","equipe"); if(P) rendre(); },
     equipe:function(id,code){ id=String(id||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,40); if(!id) return; ls("gm_trn_fav_"+PID,id); vue=""; tab="equipe"; ls("gm_trn_tab","equipe");
-      if(code){ try{ var m=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}")||{}; m[PID]=code; localStorage.setItem("gm_trn_codes",JSON.stringify(m)); }catch(e){} }
+      if(code){ try{ var m=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}")||{}; m[PID]=code; localStorage.setItem("gm_trn_codes",JSON.stringify(m)); localStorage.setItem("gm_trn_codeeq_"+PID,id); }catch(e){} }
       if(P) rendre(); },
     donnees:function(page,live){ var premier=!P; P=page;
       // Poules d'une ancienne catégorie (équipes qui n'existent plus) : ignorées, sinon le classement s'affiche sans noms.
       try{ var ids={}; (P.equipes||[]).forEach(function(q){ ids[q.id]=1; }); var np={}; Object.keys(P.poules||{}).forEach(function(c){ var l=(P.poules[c]||[]).map(function(po){ return Object.assign({},po,{equipes:(po.equipes||[]).filter(function(i){ return ids[i]; })}); }).filter(function(po){ return po.equipes.length; }); if(l.length) np[c]=l; }); P=Object.assign({},P,{poules:np,matchs:(P.matchs||[]).map(function(m){ return (m.label==="Poule"&&m.poule)?Object.assign({},m,{label:"Poule "+m.poule}):m; })}); }catch(e){} if(live) LIVE=live; rendre(); if(premier&&location.hash==="#ecran"&&P.jourJ!==false) tvOuvrir(); },
     live:function(live){ LIVE=live||{}; rendre(); },
+    // Pour les tests (tests/metier/tournoi-page.test.js) : dessine le bandeau et l'écran de fin de match du grand écran pour un terrain.
+    tvEtat:function(ter){ tvTer=ter?String(ter):""; tvBandeau(); tvFinEcran(); },
     erreur:function(msg){ document.getElementById("app").innerHTML='<div class="load">'+esc(msg)+'</div>'; }
   };
 })();
@@ -873,8 +1169,9 @@ if(!pid){ TRN.erreur("Lien incomplet : demandez au club le lien du tournoi."); }
 else {
   TRN.init(pid);
   const qs=new URLSearchParams(location.search), eqP=(qs.get("eq")||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,40), cP=(qs.get("c")||"").toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g,"").slice(0,6);
+  if(qs.get("suivre")==="1") TRN.suivre();
   if(eqP) TRN.equipe(eqP,"");
-  else if(cP.length===6) getDoc(doc(db,"trn_equipes",cP)).then(s=>{ const d=s.exists()?s.data():null; if(d&&d.equipeId&&(d.clubId+"__"+d.eventId)===pid) TRN.equipe(d.equipeId,cP); }).catch(()=>{});
+  else if(cP.length===6) getDoc(doc(db,"trn_equipes",cP)).then(s=>{ const d=s.exists()?s.data():null; if(d&&d.equipeId&&(d.clubId+"__"+d.eventId)===pid) if(d&&d.presente) try{ localStorage.setItem('gm_trn_arr_'+pid+'_'+cP,'1'); }catch(e){} TRN.equipe(d.equipeId,cP); }).catch(()=>{});
   let page=null, live={};
   onSnapshot(doc(db,"trn_pages",pid), s=>{
     if(!s.exists()){ TRN.erreur("Ce tournoi n'existe pas ou n'est pas encore publié."); return; }

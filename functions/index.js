@@ -55,7 +55,16 @@ const NOTIF_TXT = {
   "Rappel bénévole": ["Volunteer reminder", "تذكير للمتطوع", "Recordatorio de voluntario", "Promemoria volontario", "Helfer-Erinnerung"],
   "Nouveau message": ["New message", "رسالة جديدة", "Nuevo mensaje", "Nuovo messaggio", "Neue Nachricht"],
   "Prochain match": ["Next match", "المباراة القادمة", "Próximo partido", "Prossima partita", "Nächstes Spiel"],
+  "Match avancé": ["Match moved earlier", "تم تقديم المباراة", "Partido adelantado", "Partita anticipata", "Spiel vorverlegt"],
+  "Match retardé": ["Match delayed", "تم تأخير المباراة", "Partido retrasado", "Partita rinviata", "Spiel verschoben"],
+  "nouvelle heure": ["new time", "الوقت الجديد", "nueva hora", "nuovo orario", "neue Zeit"],
+  "au lieu de": ["instead of", "بدلاً من", "en lugar de", "invece di", "statt"],
   "Terrain": ["Court", "الملعب", "Pista", "Campo", "Feld"],
+  "Souci à la table de marque": ["Problem at the scorer's table", "مشكلة عند طاولة التسجيل", "Problema en la mesa de anotación", "Problema al tavolo di segnapunti", "Problem am Kampfgericht"],
+  "problème de score": ["score problem", "مشكلة في النتيجة", "problema con el marcador", "problema con il punteggio", "Problem mit dem Spielstand"],
+  "problème de chrono": ["clock problem", "مشكلة في المؤقّت", "problema con el cronómetro", "problema con il cronometro", "Problem mit der Uhr"],
+  "souci avec une équipe": ["issue with a team", "مشكلة مع فريق", "problema con un equipo", "problema con una squadra", "Problem mit einer Mannschaft"],
+  "besoin d'aide au terrain": ["help needed at the court", "نحتاج مساعدة في الملعب", "se necesita ayuda en la pista", "serve aiuto al campo", "Hilfe am Feld nötig"],
   "contre": ["vs", "ضد", "contra", "contro", "gegen"],
   "Joyeux anniversaire !": ["Happy birthday!", "عيد ميلاد سعيد!", "¡Feliz cumpleaños!", "Buon compleanno!", "Alles Gute zum Geburtstag!"],
   "Tu as 18 ans : ton compte passe en adulte. Ouvre l'appli, une surprise t'attend.": ["You're 18: your account is now an adult account. Open the app, a surprise is waiting for you.", "أصبح عمرك 18 سنة: حسابك صار حساب بالغ. افتح التطبيق، مفاجأة بانتظارك.", "Tienes 18 años: tu cuenta pasa a adulta. Abre la app, te espera una sorpresa.", "Hai 18 anni: il tuo account diventa da adulto. Apri l'app, ti aspetta una sorpresa.", "Du bist 18: dein Konto ist jetzt ein Erwachsenenkonto. Öffne die App, eine Überraschung wartet auf dich."],
@@ -697,6 +706,38 @@ exports.trnRappelsMatch = onSchedule({ schedule: "every 5 minutes", timeZone: "E
         }));
       }
     } catch (e) { console.error("trnRappelsMatch", pid, e); }
+  }
+});
+
+// ── Tournoi : « match avancé / retardé » ──────────────────────────────────────
+// À chaque écriture du staff sur trn_pages : si l'heure d'un match pas encore joué a bougé d'au moins 5 minutes,
+// les appareils qui suivent une des deux équipes (trn_rappels) reçoivent la nouvelle heure. Aucune donnée du public.
+const { trnDecalages, trnDecalagePourEquipe } = require("./trn-decalage");
+exports.trnMatchDecale = onDocumentUpdated("trn_pages/{pid}", async (event) => {
+  const avant = event.data.before.data(), apres = event.data.after.data(), pid = event.params.pid;
+  const dec = trnDecalages(avant, apres, 5);
+  if (!dec.length) return;
+  const subs = await db.collection("trn_rappels").where("pid", "==", pid).limit(1000).get();
+  if (subs.empty) return;
+  const noms = {}; (apres.equipes || []).forEach((q) => { if (q && q.id) noms[q.id] = String(q.nom || ""); });
+  const parMatch = {}; (apres.matchs || []).forEach((m) => { if (m && m.id) parMatch[m.id] = m; });
+  const resolus = apres.resolus || {};
+  const messages = [], cibles = [];
+  subs.forEach((d) => {
+    const x = d.data(), nom = noms[x.equipeId], dd = nom && trnDecalagePourEquipe(dec, x.equipeId);
+    if (!dd) return;
+    const m = parMatch[dd.matchId] || {}, r = resolus[dd.matchId] || {};
+    const advId = (m.a || r.a) === x.equipeId ? (m.b || r.b) : (m.a || r.a), adv = advId ? noms[advId] : "";
+    const L = notifLangue(x.langue), lien = "https://generalmanagerapp.fr/tournoi/?t=" + encodeURIComponent(pid) + "&eq=" + encodeURIComponent(x.equipeId);
+    messages.push({ token: x.token, notification: { title: (tn(L, dd.delta < 0 ? "Match avancé" : "Match retardé") + " · " + dd.vers).slice(0, 80),
+      body: (nom + " " + tn(L, "contre") + " " + (adv || "?") + " · " + tn(L, "nouvelle heure") + " " + dd.vers + " (" + tn(L, "au lieu de") + " " + dd.de + ")" + (dd.terrain ? " · " + tn(L, "Terrain") + " " + dd.terrain : "")).slice(0, 160) },
+      data: { url: lien }, webpush: webpushClub(String(apres.clubId || ""), { headers: { Urgency: "high" }, fcmOptions: { link: lien } }) });
+    cibles.push(d.ref);
+  });
+  for (let i = 0; i < messages.length; i += 400) {
+    const lot = messages.slice(i, i + 400), cib = cibles.slice(i, i + 400);
+    const rep = await getMessaging().sendEach(lot);
+    await Promise.all(rep.responses.map((r, k) => (!r.success && jetonMort(r.error && r.error.code)) ? cib[k].delete().catch(() => {}) : null));
   }
 });
 
@@ -2422,7 +2463,7 @@ exports.trnMarque = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
   if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
   const b = (req.body && typeof req.body === "object") ? req.body : {};
   const action = String(b.action || ""), code = String(b.code || "").toUpperCase(), pin = String(b.pin || "");
-  if (!["ouvrir", "maj", "clore"].includes(action) || !/^[A-HJ-NP-Z2-9]{6}$/.test(code)) { res.status(400).json({ erreur: "requete" }); return; }
+  if (!["ouvrir", "maj", "clore", "souci"].includes(action) || !/^[A-HJ-NP-Z2-9]{6}$/.test(code)) { res.status(400).json({ erreur: "requete" }); return; }
   const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean);
   const ipBrute = xff.length ? xff[xff.length - 1] : String(req.ip || "");
   const ipRef = db.collection("trn_pin_essais").doc("ip_" + crypto.createHash("sha256").update("gm-marque|" + ipBrute).digest("hex").slice(0, 32));
@@ -2445,6 +2486,37 @@ exports.trnMarque = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
     }
     const { chrono, stats, ...info } = m;
     if (action === "ouvrir") { res.json({ ok: true, match: Object.assign(info, { stats: stats || null, chrono: chrono || null }) }); return; }
+    // « J'ai un souci » : prévient le responsable du tournoi et les dirigeants avec le numéro du terrain.
+    // Motif choisi dans une liste fixe (aucun texte libre venant du public), au plus 1 alerte par match toutes les
+    // 45 s et 20 par heure et par tournoi (pas d'inondation de notifications).
+    if (action === "souci") {
+      const MOTIFS = { score: "problème de score", chrono: "problème de chrono", equipe: "souci avec une équipe", autre: "besoin d'aide au terrain" };
+      const motif = Object.prototype.hasOwnProperty.call(MOTIFS, String(b.motif)) ? String(b.motif) : "autre";
+      if (maintenant - (Number(m.souciLe) || 0) < 45000) { res.status(429).json({ erreur: "attendre" }); return; }
+      const cleEv = String(m.clubId) + "__" + String(m.eventId);
+      const limRef = db.collection("trn_pin_essais").doc("souci_" + crypto.createHash("sha256").update(cleEv).digest("hex").slice(0, 32));
+      const limSnap = await limRef.get(), limD = limSnap.exists ? limSnap.data() : null;
+      const nEv = limD && maintenant - (limD.depuis || 0) < 3600000 ? (limD.n || 0) : 0;
+      if (nEv >= 20) { res.status(429).json({ erreur: "attendre" }); return; }
+      await limRef.set(nEv === 0 ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 7200000) } : { n: FieldValue.increment(1) }, { merge: true });
+      await mRef.update({ souciLe: maintenant });
+      const clubId = String(m.clubId), uids = new Set();
+      try {
+        const ev = await db.collection("clubs").doc(clubId).collection("events").doc(String(m.eventId)).get();
+        const r = ev.exists ? String(ev.get("responsableUid") || "") : "";
+        if (r) uids.add(r);
+      } catch (e) { /* responsable facultatif */ }
+      const dirs = await db.collection("users").where("clubId", "==", clubId).where("roles", "array-contains", "dirigeant").get();
+      dirs.docs.forEach((d) => uids.add(uidDe(d)));
+      const ter = String(m.terrain == null ? "" : m.terrain).slice(0, 4), cat = String(m.cat || "").slice(0, 20), duel = String(m.nomA || "").slice(0, 40) + " – " + String(m.nomB || "").slice(0, 40);
+      for (const uid of uids) {
+        await notifierCompte(clubId, uid, (l) => ({
+          titre: tn(l, "Souci à la table de marque"),
+          corps: tn(l, "Terrain") + " " + ter + (cat ? " · " + cat : "") + " · " + duel + " : " + tn(l, MOTIFS[motif])
+        })).catch(() => {});
+      }
+      res.json({ ok: true, prevenus: uids.size }); return;
+    }
     if (m.statut === "termine") { res.status(409).json({ erreur: "clos" }); return; }
     const sa = parseInt(b.sa, 10), sb = parseInt(b.sb, 10);
     if (!(sa >= 0 && sa <= 250 && sb >= 0 && sb <= 250)) { res.status(400).json({ erreur: "score" }); return; }
@@ -2588,6 +2660,25 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       });
       res.json({ ok: true, restes }); return;
     }
+    // Arrivée de l'équipe : le coach confirme sur place (code « Mon équipe »). Seule cette fonction pose
+    // presente/presenteLe (les règles refusent au public toute autre écriture sur trn_equipes). Possible seulement si le
+    // club a activé la confirmation (trn_pages.arriveeOn), dans les 4 h qui précèdent l'heure limite, jamais après.
+    if (action === "arrivee") {
+      const code = String(b.code || "");
+      if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) { res.status(400).json({ erreur: "code" }); return; }
+      const ref = db.collection("trn_equipes").doc(code), s = await ref.get();
+      if (!s.exists) { res.status(404).json({ erreur: "absent" }); return; }
+      const e = s.data();
+      if (e.presente) { res.json({ ok: true, deja: true }); return; }
+      const ps = await db.collection("trn_pages").doc(e.clubId + "__" + e.eventId).get();
+      const pg = ps.exists ? ps.data() : {};
+      const limite = Number(pg.arriveeLimiteMs) || 0, now = Date.now();
+      if (pg.arriveeOn !== true || !limite) { res.status(403).json({ erreur: "inactif" }); return; }
+      if (now > limite) { res.status(403).json({ erreur: "tard" }); return; }
+      if (now < limite - 4 * 3600 * 1000) { res.status(403).json({ erreur: "tot" }); return; }
+      await ref.update({ presente: true, presenteLe: now });
+      res.json({ ok: true }); return;
+    }
     // « Mon équipe » (code à 6 caractères) : lire et modifier ses joueurs tant que le tournoi n'a pas commencé.
     if (action === "equipe" || action === "equipe_maj") {
       const code = String(b.code || "");
@@ -2598,7 +2689,7 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       let pg = {};
       try { const ps = await db.collection("trn_pages").doc(e.clubId + "__" + e.eventId).get(); if (ps.exists) pg = ps.data(); } catch (x) { /* page facultative */ }
       const titre = pg.titre || "", annees = pg.annees === true, verrouMs = Number(pg.verrouMs) || 0;
-      if (action === "equipe") { res.json({ ok: true, equipe: { clubId: e.clubId, eventId: e.eventId, nom: e.nom, cat: e.cat, joueurs: e.joueurs || [], verrou: !!e.verrou, titre, annees, verrouMs, pageLue: true } }); return; }
+      if (action === "equipe") { res.json({ ok: true, equipe: { clubId: e.clubId, eventId: e.eventId, nom: e.nom, cat: e.cat, joueurs: e.joueurs || [], verrou: !!e.verrou, titre, annees, verrouMs, pageLue: true, presente: !!e.presente, arriveeOn: pg.arriveeOn === true, arriveeLimiteMs: Number(pg.arriveeLimiteMs) || 0 } }); return; }
       if (e.verrou || (verrouMs && Date.now() >= verrouMs)) { res.status(403).json({ erreur: "verrou" }); return; }
       const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
       const joueurs = (Array.isArray(b.joueurs) ? b.joueurs : []).slice(0, 15).map((j) => trnJoueurSrv(j, str, annees)).filter((j) => j.n || j.p);

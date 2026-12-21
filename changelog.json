@@ -1,5 +1,58 @@
 [
  {
+  "v": "1797872062",
+  "semver": "1.95.0",
+  "titre": "Tournoi : sponsors, table de marque, speaker, fin de tournoi",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : le départage par défaut est l'écart de points, la règle est affichée sous chaque classement (page publique, grand écran, Jour J)."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Tournoi : le coach confirme l'arrivée de son équipe depuis « Mon équipe » ; une équipe non confirmée à l'heure limite est mise absente automatiquement (et peut être rétablie)."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Tournoi : alerte « match avancé / retardé » avec la nouvelle heure, fiche d'équipe (parcours, adversaires, chemin vers la finale), heure de fin estimée et QR code « suis ton équipe » sur le grand écran."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : partenaires sur le grand écran (bandeau en bas, écran « Merci à nos partenaires » à la fin de chaque match, sponsors par terrain) et logo facultatif par équipe."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : table de marque refaite (gros score, gros boutons, annulation visible, adaptée à la tablette) avec le bouton « J'ai un souci » qui prévient le responsable et les dirigeants avec le numéro du terrain."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : écran du speaker (prochains matchs et joueurs, classements, partenaires à citer, annonce sur le grand écran), écran du vainqueur, onglet Bilan et bilan PDF de la journée."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Tournoi : onglets groupés Avant / Pendant / Après et menus « Plus » et « Ajuster le planning » pour moins de boutons à l'écran."
+   }
+  ]
+ },
+ {
   "v": "1797782106",
   "semver": "1.94.1",
   "titre": "Recalculer la suite : heures réelles",

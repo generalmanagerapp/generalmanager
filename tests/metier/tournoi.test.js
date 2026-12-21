@@ -255,8 +255,33 @@ describe("Points et départage", () => {
     assert.equal(ecart[0], "y");
     const def = J(c3.trnClassement(["x", "y", "z"], ms, res)).map((s) => s.id);
     assert.equal(def.length, 3);
+    assert.deepEqual(def, ecart); // sans réglage, le départage par l'écart est celui par défaut
+    const direct = J(c3.trnClassement(["x", "y", "z"], ms, res, { dep: "direct" })).map((s) => s.id);
+    assert.equal(direct.length, 3);
     assert.equal(c3.trnPointsNet({ v: "4", dep: "ecart" }).v, 4);
-    assert.equal(c3.trnPointsNet({}).dep, "direct");
+    assert.equal(c3.trnPointsNet({}).dep, "ecart");
+    assert.equal(c3.trnPointsNet({ dep: "direct" }).dep, "direct");
+    assert.equal(c3.trnPointsNet({ dep: "n'importe quoi" }).dep, "ecart");
+  });
+  it("4 équipes à 1 victoire chacune : l'écart de points général fait le classement", () => {
+    // a bat b 50-40, b bat c 41-40, c bat d 70-20, d bat a 31-30 : 3 pts chacune, c a le meilleur écart
+    const ms = [m("1", "a", "b"), m("2", "b", "c"), m("3", "c", "d"), m("4", "d", "a")];
+    const res = { 1: fin(50, 40), 2: fin(41, 40), 3: fin(70, 20), 4: fin(31, 30) };
+    const l = J(c3.trnClassement(["a", "b", "c", "d"], ms, res));
+    assert.ok(l.every((x) => x.pts === 3));
+    const diffs = l.map((x) => x.diff);
+    assert.deepEqual(diffs, diffs.slice().sort((p, q) => q - p)); // trié par écart décroissant
+    assert.equal(l[0].id, "c");
+    assert.ok(l.every((x) => x.egal === true)); // toutes départagées
+  });
+  it("une équipe seule à son nombre de points n'est pas marquée « départagée »", () => {
+    const ms = [m("1", "a", "b")];
+    const l = J(c3.trnClassement(["a", "b", "c"], ms, { 1: fin(30, 20) }));
+    assert.equal(l.find((x) => x.id === "a").egal, undefined);
+  });
+  it("la règle de départage s'écrit en toutes lettres selon le réglage", () => {
+    assert.match(c3.trnRegleTxt(null), /écart de points, puis points marqués/);
+    assert.match(c3.trnRegleTxt({ dep: "direct" }), /matchs entre les équipes concernées/);
   });
 });
 
@@ -541,5 +566,41 @@ describe("Heures réelles des matchs joués", () => {
     const r = J(c.trnHeuresReelles(cf, [{ matchId: m0.id, statut: "termine", clotureLe: clot.getTime() }, { matchId: m1.id, statut: "termine", clotureLe: new Date().setHours(Math.floor(c.trnMin(m1.fin) / 60), c.trnMin(m1.fin) % 60, 0, 0) }], 16 * 60 + 45));
     assert.deepEqual(r[m0.id], { debut: "16:20", fin: "16:40" });
     assert.equal(r[m1.id], undefined);
+  });
+});
+
+describe("Présence des équipes confirmée par le coach", () => {
+  const c4 = charger(["js/14e-tournoi.js", "js/14f-tournoi-jourj.js"]);
+  const eq = [{ id: "a", code: "AAAAAA" }, { id: "b", code: "BBBBBB" }, { id: "c" }];
+  it("heure limite : jour de l'événement + HH:MM, rien si désactivé ou sans date", () => {
+    const e = { date: "2026-12-20", trn: { arrivee: { on: true, limite: "08:45" } } };
+    assert.equal(c4.trnArriveeLimiteMs(e), new Date("2026-12-20T08:45:00").getTime());
+    assert.equal(c4.trnArriveeLimiteMs({ date: "2026-12-20", trn: { arrivee: { on: false, limite: "08:45" } } }), 0);
+    assert.equal(c4.trnArriveeLimiteMs({ trn: { arrivee: { on: true, limite: "08:45" } } }), 0);
+    assert.equal(c4.trnArriveeLimiteMs({ date: "2026-12-20", trn: { arrivee: { on: true, limite: "25:99" } } }), 0);
+  });
+  it("réglage nettoyé : heure invalide refusée, activation seulement si true", () => {
+    assert.deepEqual(J(c4.trnArriveeNet({ on: "oui", limite: "ab" })), { on: false, limite: "", armeLe: 0 });
+    assert.deepEqual(J(c4.trnArriveeNet({ on: true, limite: "09:15", armeLe: 5 })), { on: true, limite: "09:15", armeLe: 5 });
+  });
+  it("après l'heure limite, seules les équipes ni confirmées ni déjà absentes sont mises absentes", () => {
+    const lim = 1000, arme = 500;
+    assert.deepEqual(J(c4.trnArriveeManquantes(eq, { a: 900 }, ["c"], lim, 1001, arme)), ["b"]);
+    assert.deepEqual(J(c4.trnArriveeManquantes(eq, {}, [], lim, 999, arme)), []); // avant la limite : rien
+    assert.deepEqual(J(c4.trnArriveeManquantes(eq, {}, [], 0, 5000, arme)), []); // pas d'heure limite : rien
+  });
+  it("activé après l'heure limite (ou sans date d'activation) : personne n'est retiré", () => {
+    assert.deepEqual(J(c4.trnArriveeManquantes(eq, {}, [], 1000, 2000, 1500)), []);
+    assert.deepEqual(J(c4.trnArriveeManquantes(eq, {}, [], 1000, 2000, 0)), []);
+    assert.deepEqual(J(c4.trnArriveeManquantes(eq, {}, [], 1000, 2000, 1000)), []);
+  });
+  it("une équipe rétablie (présente) n'est pas remise absente", () => {
+    assert.deepEqual(J(c4.trnArriveeManquantes(eq, { a: 1, b: 1100, c: 1 }, [], 1000, 5000, 500)), []);
+  });
+  it("les confirmations des coachs (trn_equipes.presente) sont recopiées, sans écraser une présence déjà notée", () => {
+    const docs = { AAAAAA: { presente: true, presenteLe: 700 }, BBBBBB: { presente: false } };
+    assert.deepEqual(J(c4.trnArriveeFusion(eq, {}, docs)), { a: 700 });
+    assert.equal(c4.trnArriveeFusion(eq, { a: 100 }, docs), null);
+    assert.equal(c4.trnArriveeFusion(eq, {}, {}), null);
   });
 });

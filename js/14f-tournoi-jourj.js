@@ -53,13 +53,13 @@ function trnChronoTxt(sec){ sec=Math.ceil(Math.max(0,sec)); return ("0"+Math.flo
 function trnCodeNet(s){ return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6); }
 // Classement des poules. Points réglables par tournoi (e.trn.points, publiés dans trn_pages.points) ;
 // par défaut FIBA : victoire 2, défaite 1, forfait 0 (égalité au score = « nul », 1). Départage :
-// « direct » (défaut) = d'abord les matchs entre équipes à égalité (points, écart, points marqués),
-// puis l'écart général ; « ecart » = d'abord l'écart général, puis les points marqués, puis les
-// matchs entre elles. TRN_REGLE = règle du tournoi en cours d'affichage (posée avant le calcul).
+// « ecart » (défaut depuis 1.95.0, demande d'Ahmed) = d'abord l'écart général, puis les points
+// marqués, puis les matchs entre elles ; « direct » = d'abord les matchs entre équipes à égalité
+// (points, écart, points marqués), puis l'écart général. Une équipe départagée porte egal:true. TRN_REGLE = règle du tournoi en cours d'affichage (posée avant le calcul).
 // (Recopié dans tournoi/index.html.)
 var TRN_REGLE=null;
 function trnClassement(ids,matchs,res,regle){
-  var R=Object.assign({v:2,n:1,d:1,f:0,dep:"direct"},regle||TRN_REGLE||{});
+  var R=Object.assign({v:2,n:1,d:1,f:0,dep:"ecart"},regle||TRN_REGLE||{});
   var st={}, joues=[];
   ids.forEach(function(id){ st[id]={id:id,j:0,g:0,p:0,pts:0,pour:0,contre:0}; });
   function pts(pour,contre,forfait){ return forfait?R.f:pour>contre?R.v:pour===contre?R.n:R.d; }
@@ -89,6 +89,7 @@ function trnClassement(ids,matchs,res,regle){
     var gr=l.slice(i,k);
     if(gr.length>1){
       var m=mini(gr);
+      gr.forEach(function(x){ x.egal=true; });
       gr.sort(function(x,y){ var a=m[x.id], b=m[y.id];
         return R.dep==="ecart"?(y.diff-x.diff||y.pour-x.pour||b.pts-a.pts||b.diff-a.diff||b.pour-a.pour)
           :(b.pts-a.pts||b.diff-a.diff||b.pour-a.pour||y.diff-x.diff||y.pour-x.pour); });
@@ -97,6 +98,34 @@ function trnClassement(ids,matchs,res,regle){
   }
   out.forEach(function(x,n){ x.rang=n+1; });
   return out;
+}
+// Règle de départage en toutes lettres (affichée sous chaque classement). (Recopiée dans tournoi/index.html.)
+function trnRegleTxt(regle){
+  var R=regle||TRN_REGLE||{};
+  return R.dep==="direct"
+    ?"Égalité de points : matchs entre les équipes concernées, puis écart de points."
+    :"Égalité de points : écart de points, puis points marqués, puis matchs entre elles.";
+}
+// Classement final d'une catégorie d'après ses matchs de classement : Finale = places 1-2, Petite finale = 3-4,
+// « Match pour la Ne place » = N et N+1. eqDe(m,"a"|"b") donne l'équipe de chaque côté. (Recopiée dans tournoi/index.html.)
+function trnPodium(matchs,res,cat,eqDe){
+  var vus={}, out=[];
+  (matchs||[]).forEach(function(m){
+    if(m.cat!==cat||m.phase!=="finale") return;
+    var r=(res||{})[m.id]; if(!r||r.statut!=="termine"||r.sa===r.sb) return;
+    var base=m.label==="Finale"?1:m.label==="Petite finale"?3:0;
+    if(!base){ var k=/^Match pour la (\d+)e place$/.exec(String(m.label||"")); base=k?parseInt(k[1],10):0; }
+    if(!base) return;
+    var a=eqDe(m,"a"), b=eqDe(m,"b"); if(!a||!b) return;
+    var gagn=r.sa>r.sb?a:b, perd=r.sa>r.sb?b:a;
+    [[base,gagn],[base+1,perd]].forEach(function(x){ if(!vus[x[0]]){ vus[x[0]]=1; out.push({rang:x[0],id:x[1]}); } });
+  });
+  return out.sort(function(x,y){ return x.rang-y.rang; });
+}
+// Tous les matchs de la catégorie sont clôturés ? (cat vide = tout le tournoi). (Recopiée dans tournoi/index.html.)
+function trnCatTerminee(matchs,res,cat){
+  var ms=(matchs||[]).filter(function(m){ return !cat||m.cat===cat; });
+  return ms.length>0&&ms.every(function(m){ var r=(res||{})[m.id]; return r&&r.statut==="termine"; });
 }
 // Équipes des phases finales, dès qu'on les connaît (poule finie, match précédent clôturé).
 function trnResoudre(matchs,poules,res){
@@ -151,6 +180,24 @@ function trnAppliquerAbsentes(matchs,poules,res,absentes){
   return {res:r,resolus:resolus};
 }
 function trnAbsentes(e){ return ((e&&e.trn&&e.trn.absentes)||[]).slice(); }
+// ── Présence confirmée par le coach (1.95.0) ──────────────────────────
+// Équipes à mettre absentes : heure limite passée (et la confirmation activée avant elle), ni confirmées (presents) ni déjà absentes.
+// Pure : testée dans tests/metier/tournoi.test.js.
+function trnArriveeManquantes(equipes,presents,absentes,limiteMs,now,armeLe){
+  if(!(limiteMs>0)||!(now>limiteMs)||!(armeLe>0)||armeLe>=limiteMs) return [];
+  var pr=presents||{}, ab={}; (absentes||[]).forEach(function(id){ ab[id]=1; });
+  return (equipes||[]).filter(function(q){ return q&&q.id&&!pr[q.id]&&!ab[q.id]; }).map(function(q){ return q.id; });
+}
+// Les confirmations des coachs (trn_equipes.presente, posées par la fonction trnPublic) arrivent dans e.trn.presents.
+function trnArriveeFusion(equipes,presents,docs){
+  var out=Object.assign({},presents||{}), change=false;
+  (equipes||[]).forEach(function(q){
+    var d=q&&q.code&&docs[q.code]; if(!d||!d.presente||out[q.id]) return;
+    out[q.id]=Number(d.presenteLe)||Date.now(); change=true;
+  });
+  return change?out:null;
+}
+
 
 // ── Staff : préparer les codes de table de marque ─────────────────────
 function trnListerCodes(eid){
@@ -212,13 +259,105 @@ function trnJourJ(zone,eid,refaire){
   var bAbs=gmBtn("🚫 Équipe absente ou partie","danger",function(){ trnDeclarerAbsente(eid,codes,rendre); });
   rowAbs.appendChild(bAppel); rowAbs.appendChild(bAbs);
   rowAbs.appendChild(gmBtn("⏱ Décaler les matchs","soft",function(){ trnDecaler(eid,refaire); }));
+  rowAbs.appendChild(gmBtn("🎙 Speaker","soft",function(){ trnSpeaker(eid,donnees); }));
+  trnMenu(rowAbs,"Plus ▾","Plus d'outils",[
+    {label:"📄 Bilan de la journée (PDF)",aide:"Résultats, classements et chiffres de la journée",fn:function(){ trnBilanPdf(eid,donnees); }},
+    {label:"Codes à imprimer (PDF)",aide:"Une feuille par terrain, avec le QR code de chaque match",fn:function(){ trnCodesPdf(eid,codes); }}
+  ]);
   var row=gmRow(zone); row.style.marginTop="6px";
   var etat=document.createElement("div"); etat.style.cssText="font-size:11.5px;color:var(--mut);margin-top:8px";
   var liste=document.createElement("div");
-  zone.appendChild(etat); zone.appendChild(liste);
+  // Classement des poules sous les yeux du dirigeant (mêmes calculs que la page publique, absentes comprises).
+  var clas=document.createElement("details"); clas.open=true; clas.style.cssText="margin-top:8px";
+  var clasT=document.createElement("summary"); clasT.style.cssText="cursor:pointer;font-size:13px;font-weight:800;color:var(--txt);padding:6px 0"; clasT.textContent="Classement des poules";
+  var clasZ=document.createElement("div"); clas.appendChild(clasT); clas.appendChild(clasZ);
+  // Présence des équipes : le coach confirme son arrivée (fonction trnPublic) ; non confirmée à l'heure limite = absente.
+  var presBox=document.createElement("div"); presBox.style.cssText="margin-top:8px;display:none";
+  var presEnCours=false;
+  function presMaj(maj){ trnSauver(eid,maj,true); return trnPublier(eid).catch(function(){}); }
+  function presEcrireDoc(q,v){
+    if(!q||!q.code||!window.fbUpdateDoc) return;
+    window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_equipes",q.code),v?{presente:true,presenteLe:Date.now()}:{presente:false}).catch(function(){});
+  }
+  function presRendre(){
+    var e2=getEvents().find(function(x){ return x.id===eid; }); if(!e2) return;
+    var c2=trnCfg(e2), a=c2.arrivee, lim=trnArriveeLimiteMs(e2,c2);
+    if(!a.on||!lim){ presBox.style.display="none"; return; }
+    var presents=(e2.trn&&e2.trn.presents)||{}, auto=(e2.trn&&e2.trn.absentesAuto)||{}, abs=trnAbsentes(e2), now=Date.now();
+    // Heure limite passée : les équipes non confirmées deviennent absentes (une seule fois, rétablissables).
+    var ids=trnArriveeManquantes(c2.equipes,presents,abs,lim,now,a.armeLe);
+    if(ids.length&&!presEnCours){
+      presEnCours=true;
+      var nvAuto=Object.assign({},auto); ids.forEach(function(id){ nvAuto[id]=now; });
+      presMaj({absentes:abs.concat(ids.filter(function(id){ return abs.indexOf(id)<0; })),absentesAuto:nvAuto}).then(function(){
+        presEnCours=false; showToast("Équipes non confirmées mises absentes : "+ids.length); rendre(); presRendre();
+      });
+      return;
+    }
+    presBox.style.display="";
+    presBox.innerHTML="";
+    var hLim=new Date(lim).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+    var nbOk=c2.equipes.filter(function(q){ return presents[q.id]; }).length;
+    var tete=document.createElement("div"); tete.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap";
+    var tt=document.createElement("div"); tt.style.cssText="font-size:13px;font-weight:800;color:var(--txt)";
+    tt.textContent="Présence des équipes · "+nbOk+" / "+c2.equipes.length+" confirmées · limite "+hLim;
+    tete.appendChild(tt);
+    var nonConf=c2.equipes.filter(function(q){ return !presents[q.id]&&abs.indexOf(q.id)<0; });
+    if(nonConf.length&&now<lim) tete.appendChild(gmBtn("Relancer les équipes","soft",function(){
+      var lien=trnLien(eid);
+      gmWhatsApp((e2.titre||"Tournoi")+" : les coachs doivent confirmer l'arrivée de leur équipe avant "+hLim+" (bouton « Nous sommes arrivés » sur le lien de l'équipe), sans quoi elle est retirée du tournoi. "+lien);
+    }));
+    presBox.appendChild(tete);
+    c2.equipes.forEach(function(q){
+      var estAbs=abs.indexOf(q.id)>=0, ok=!!presents[q.id], estAuto=!!auto[q.id]&&estAbs;
+      var d=document.createElement("div"); d.style.cssText="display:flex;align-items:center;gap:8px;padding:7px 10px;margin-top:5px;border-radius:10px;border:1px solid var(--bdr);background:var(--card)";
+      var n=document.createElement("div"); n.style.cssText="flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--txt)"; n.textContent=q.nom+(q.cat?" · "+q.cat:"");
+      var st=document.createElement("span"); st.style.cssText="font-size:11px;font-weight:800;white-space:nowrap";
+      if(estAbs){ st.style.color="var(--red)"; st.textContent=estAuto?"Absente (non confirmée)":"Absente"; }
+      else if(ok){ st.style.color="var(--grn)"; st.textContent="✓ Arrivée "+new Date(presents[q.id]).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); }
+      else { st.style.color="#d97706"; st.textContent="Pas encore confirmée"; }
+      d.appendChild(n); d.appendChild(st);
+      if(estAuto){
+        d.appendChild(gmBtn("Rétablir","soft",function(){
+          askConfirm("« "+q.nom+" » est finalement là ? Elle rejoue ; les forfaits déjà enregistrés restent (corrigez les scores un par un si besoin).",{confirmText:"Rétablir"}).then(function(okk){
+            if(!okk) return;
+            var e3=getEvents().find(function(x){ return x.id===eid; }), p3=Object.assign({},(e3.trn&&e3.trn.presents)||{}), a3=Object.assign({},(e3.trn&&e3.trn.absentesAuto)||{});
+            p3[q.id]=Date.now(); delete a3[q.id];
+            presMaj({presents:p3,absentesAuto:a3,absentes:trnAbsentes(e3).filter(function(id){ return id!==q.id; })}).then(function(){ presEcrireDoc(q,true); showToast(q.nom+" rejoue"); rendre(); presRendre(); });
+          });
+        }));
+      } else if(!estAbs&&!ok){
+        d.appendChild(gmBtn("Présente","soft",function(){
+          var e3=getEvents().find(function(x){ return x.id===eid; }), p3=Object.assign({},(e3.trn&&e3.trn.presents)||{}); p3[q.id]=Date.now();
+          presMaj({presents:p3}).then(function(){ presEcrireDoc(q,true); presRendre(); });
+        }));
+      } else if(ok&&!estAbs){
+        d.appendChild(gmBtn("Annuler","ghost",function(){
+          var e3=getEvents().find(function(x){ return x.id===eid; }), p3=Object.assign({},(e3.trn&&e3.trn.presents)||{}); delete p3[q.id];
+          presMaj({presents:p3}).then(function(){ presEcrireDoc(q,false); presRendre(); });
+        }));
+      }
+      presBox.appendChild(d);
+    });
+  }
+  // Confirmations reçues des coachs (trn_equipes.presente) : recopiées dans e.trn.presents.
+  if(window.fbOnSnapshot){
+    try{
+      var unPres=window.fbOnSnapshot(window.fbQuery(window.fbCollection(window.fbDb,"trn_equipes"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID),window.fbWhere("eventId","==",String(eid))),function(sn){
+        if(!document.body.contains(zone)){ unPres(); return; }
+        var docs={}; sn.forEach(function(d){ docs[d.id]=d.data(); });
+        var e2=getEvents().find(function(x){ return x.id===eid; }); if(!e2) return;
+        var nv=trnArriveeFusion(trnCfg(e2).equipes,(e2.trn&&e2.trn.presents)||{},docs);
+        if(nv) trnSauver(eid,{presents:nv},true);
+        presRendre();
+      },function(){});
+    }catch(err){}
+  }
+  var presTimer=setInterval(function(){ if(!document.body.contains(zone)){ clearInterval(presTimer); return; } presRendre(); },20000);
+  zone.appendChild(presBox); presRendre();
+  zone.appendChild(etat); zone.appendChild(clas); zone.appendChild(liste);
   var codes=[], unsub=null, pousse=null, dernier="";
   row.appendChild(gmBtn("Table de marque : lien + QR","primary",function(){ trnPartagerMarque(); }));
-  row.appendChild(gmBtn("Codes à imprimer (PDF)","soft",function(){ trnCodesPdf(eid,codes); }));
   // PIN de la table : à donner de vive voix aux bénévoles, jamais imprimé. « Changer » coupe les téléphones déjà ouverts.
   var pinBox=document.createElement("div"); pinBox.style.cssText="margin-top:8px;padding:10px 12px;border-radius:var(--rs);background:color-mix(in srgb, var(--dkg) 8%, var(--card));border:1px solid var(--bdr)";
   pinBox.innerHTML='<label style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--txt);cursor:pointer"><input type="checkbox" id="trn-pin-on" style="width:18px;height:18px"> Exiger un PIN à la table de marque</label>'+
@@ -235,11 +374,13 @@ function trnJourJ(zone,eid,refaire){
   document.getElementById("trn-pin-on").addEventListener("change",function(){ var on=this.checked, cb=this; trnPinRegler(eid,on).then(pinAfficher).catch(function(){ cb.checked=!on; askAlert("Changement impossible (connexion ?)."); }); });
   var ecrits={};
   function res(){ var r={}; codes.forEach(function(x){ r[x.matchId]={sa:x.sa||0,sb:x.sb||0,statut:x.statut,forfait:x.forfait||""}; if(x.stats) r[x.matchId].stats=x.stats; }); return r; }
-  var verrouille=false;
+  var verrouille=false, donneesJJ=null;
+  function donnees(){ return donneesJJ; }
   function rendre(){
     var e2=getEvents().find(function(x){ return x.id===eid; })||e, cc=trnCfg(e2), abs=trnAbsentes(e2);
     TRN_REGLE=cc.points||null;
     var ap=trnAppliquerAbsentes(cc.matchs,(e2.trn&&e2.trn.poules)||{},res(),abs), r=ap.res, resolus=ap.resolus;
+    donneesJJ={c:Object.assign({},cc,{poules:(e2.trn&&e2.trn.poules)||{}}),res:r,resolus:resolus,e:e2};
     var commence=codes.some(function(x){ return x.statut!=="prevu"; });
     bAppel.style.display=(commence||(e2.trn&&e2.trn.appelFait))?"none":""; bAbs.style.display=commence?"":"none";
     if(commence&&!verrouille&&typeof trnVerrouillerJoueurs==="function"){ verrouille=true; trnVerrouillerJoueurs(eid); }
@@ -254,6 +395,18 @@ function trnJourJ(zone,eid,refaire){
     var nbT=codes.filter(function(x){ return x.statut==="termine"; }).length, nbE=codes.filter(function(x){ return x.statut==="encours"; }).length;
     etat.textContent=codes.length?(nbT+" match"+(nbT>1?"s":"")+" terminé"+(nbT>1?"s":"")+" · "+nbE+" en cours · "+(codes.length-nbT-nbE)+" à venir"):"Codes en préparation…";
     liste.innerHTML="";
+    clasZ.innerHTML="";
+    try{
+      var c3=Object.assign({},cc,{resultats:r}), pCl=(e2.trn&&e2.trn.poules)||{};
+      Object.keys(pCl).forEach(function(cat){
+        var ps=pCl[cat]||[]; if(!ps.length) return;
+        var msCat=cc.matchs.filter(function(m){ return m.cat===cat; });
+        gmSection(clasZ,cat);
+        var gg=document.createElement("div"); gg.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px";
+        ps.forEach(function(po){ var card=gmCard(); card.style.margin="0"; card.style.padding="10px 12px"; card.innerHTML=trnClassementHtml(c3,po,msCat); gg.appendChild(card); });
+        clasZ.appendChild(gg);
+      });
+    }catch(err){}
     cc.matchs.forEach(function(m){
       var x=parM[m.id]; if(!x) return;
       var d=document.createElement("div");
@@ -453,6 +606,7 @@ function showMarque(code){
   stack=["marque"]; showScr("marque");
   var el=document.getElementById("marque-content"); if(!el) return;
   try{ document.title="Table de marque"; }catch(e){}
+  trnMarqueStyle();
   function saisieCode(msg){
     el.innerHTML='<div style="max-width:420px;margin:0 auto;padding:40px 20px;text-align:center">'+
       '<div style="font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut)">Table de marque</div>'+
@@ -515,23 +669,32 @@ function showMarque(code){
       else { var v=Number(h.act); if(h.c==="a") sa=Math.max(0,sa-v); else sb=Math.max(0,sb-v); x.p=Math.max(0,x.p-v); }
       attente=null; rendre(); envoyer();
     }
+    // Dernière action, en clair, pour le bouton « Annuler » (« +2 · Les Lions · n°7 »).
+    function derniere(){
+      var h=hist[hist.length-1]; if(!h) return "";
+      var nom=h.c==="a"?m.nomA:m.nomB;
+      return (h.act==="f"?"Faute":"+"+h.act)+" · "+(nom||"")+(h.n&&h.n!=="?"?" · n°"+h.n:"");
+    }
     function rendre(){
       var fini=m.statut==="termine";
       var marche=!!m.chrono.depuis, finT=!m.chrono.pause&&m.chrono.per>=m.chrono.nb&&trnChronoReste(m.chrono)<=0;
       var libC=finT?"Fin du temps de jeu":trnChronoLib(m.chrono);
-      el.innerHTML='<div style="max-width:720px;margin:0 auto;padding:18px 16px 40px">'+
-        '<div style="font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mut);text-align:center">'+authEsc((m.debut||"")+" · Terrain "+(m.terrain||"")+" · "+(m.cat||"")+" · "+(m.label||""))+'</div>'+
-        (fini?'':'<div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:16px;background:'+(m.chrono.pause?"color-mix(in srgb, #E8670A 10%, var(--card))":"var(--card)")+';border:1px solid var(--bdr)">'+
-          '<div style="flex:1;text-align:center">'+(libC?'<div style="font-size:11.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:'+(m.chrono.pause?"#E8670A":"var(--mut)")+'">'+authEsc(libC)+'</div>':'')+
-          '<div id="mq-chrono" style="font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--txt)">'+trnChronoTxt(trnChronoReste(m.chrono))+'</div></div>'+
-          (finT?'':'<button id="mq-chr-go" style="padding:14px 16px;border-radius:12px;border:none;background:'+(m.chrono.pause?"var(--dkg)":marche?"#E8670A":"var(--dkg)")+';color:#fff;font-size:15px;font-weight:900;cursor:pointer">'+(m.chrono.pause?"⏭ Période "+(m.chrono.per+1):marche?"⏸ Pause":"▶ Démarrer")+'</button>')+
-          '<button id="mq-chr-raz" aria-label="Remettre le chrono au début" style="padding:14px 12px;border-radius:12px;border:none;background:var(--bdr);color:var(--txt);font-size:15px;font-weight:900;cursor:pointer">↺</button></div>')+
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">'+cote("a",m.nomA,sa,fini)+cote("b",m.nomB,sb,fini)+'</div>'+
-        (fini?'':'<button id="mq-undo" style="width:100%;margin-top:10px;padding:12px;border-radius:14px;border:none;background:var(--bdr);color:var(--txt);font-size:14px;font-weight:800;cursor:pointer"'+(hist.length?'':' disabled')+'>↩ Annuler la dernière action</button>')+
-        '<div id="mq-etat" style="text-align:center;font-size:12px;color:var(--mut);margin-top:10px">'+(fini?"":"Score enregistré au fur et à mesure.")+'</div>'+
-        (fini?'<div style="text-align:center;margin-top:16px;padding:14px;border-radius:14px;background:color-mix(in srgb, var(--grn) 12%, transparent);color:var(--grn);font-weight:900">✓ Match clôturé : '+sa+' – '+sb+'</div><div style="text-align:center;font-size:12px;color:var(--mut);margin-top:6px">Une erreur ? Le responsable du tournoi peut corriger le score.</div>'
-          :'<button id="mq-clore" style="width:100%;margin-top:14px;padding:16px;border-radius:14px;border:none;background:var(--dkg);color:#fff;font-size:16px;font-weight:900;cursor:pointer">Clôturer le match</button>')+
-        '<button id="mq-autre" style="width:100%;margin-top:10px;padding:13px;border-radius:14px;border:none;background:var(--bdr);color:var(--txt);font-size:14px;font-weight:700;cursor:pointer">Saisir un autre match</button></div>';
+      var dern=derniere();
+      el.innerHTML='<div class="mq">'+
+        '<div class="mq-top"><div class="mq-info">'+authEsc((m.debut||"")+" · Terrain "+(m.terrain||"")+" · "+(m.cat||"")+" · "+(m.label||""))+'</div>'+
+        '<button id="mq-souci" class="mq-souci" type="button">⚠ J\'ai un souci</button></div>'+
+        (souciOuvert?souciPanneau():'')+
+        (fini?'':'<div class="mq-chr'+(m.chrono.pause?' pause':'')+'">'+
+          '<div class="mq-chr-c">'+(libC?'<div class="mq-chr-l'+(m.chrono.pause?' pause':'')+'">'+authEsc(libC)+'</div>':'')+
+          '<div id="mq-chrono" class="mq-chrono">'+trnChronoTxt(trnChronoReste(m.chrono))+'</div></div>'+
+          (finT?'':'<button id="mq-chr-go" type="button" class="mq-chr-go'+(!m.chrono.pause&&marche?' stop':'')+'">'+(m.chrono.pause?"⏭ Période "+(m.chrono.per+1):marche?"⏸ Pause":"▶ Démarrer")+'</button>')+
+          '<button id="mq-chr-raz" type="button" class="mq-chr-raz" aria-label="Remettre le chrono au début">↺</button></div>')+
+        '<div class="mq-teams">'+cote("a",m.nomA,sa,fini)+cote("b",m.nomB,sb,fini)+'</div>'+
+        (fini?'':'<button id="mq-undo" type="button" class="mq-undo"'+(hist.length?'':' disabled')+'><span class="mq-undo-t">↩ Annuler la dernière action</span>'+(dern?'<span class="mq-undo-d">'+authEsc(dern)+'</span>':'')+'</button>')+
+        '<div id="mq-etat" class="mq-etat">'+(fini?"":"Score enregistré au fur et à mesure.")+'</div>'+
+        (fini?'<div class="mq-fini">✓ Match clôturé : '+sa+' – '+sb+'</div><div class="mq-etat">Une erreur ? Le responsable du tournoi peut corriger le score.</div>'
+          :'<button id="mq-clore" type="button" class="mq-clore">Clôturer le match</button>')+
+        '<button id="mq-autre" type="button" class="mq-autre">Saisir un autre match</button></div>';
       el.querySelectorAll("[data-act]").forEach(function(b){
         b.addEventListener("click",function(){
           var c=b.dataset.cote, act=b.dataset.act;
@@ -546,29 +709,53 @@ function showMarque(code){
         var dpS=(Number(m.duree)||10)*60, c0=m.chrono, perR=c0.pause?c0.per+1:c0.per;
         askConfirm("Remettre le chrono à "+trnChronoTxt(dpS)+(c0.nb>1?" (période "+perR+")":"")+" ?",{confirmText:"Remettre"}).then(function(ok){ if(!ok) return; m.chrono={total:dpS,reste:dpS,depuis:null,per:perR,nb:c0.nb,pause:false}; rendre(); chronoEnvoyer(); });
       });
+      var so=document.getElementById("mq-souci"); if(so) so.addEventListener("click",function(){ souciOuvert=!souciOuvert; rendre(); });
+      var sx=document.getElementById("mq-souci-x"); if(sx) sx.addEventListener("click",function(){ souciOuvert=false; rendre(); });
+      el.querySelectorAll("[data-motif]").forEach(function(b){ b.addEventListener("click",function(){ souciEnvoyer(b.dataset.motif); }); });
       clearInterval(tic);
       if(!fini) tic=setInterval(chronoTic,250);
       var cl=document.getElementById("mq-clore"); if(cl) cl.addEventListener("click",clore);
       document.getElementById("mq-autre").addEventListener("click",function(){ clearInterval(tic); saisieCode(""); });
     }
+    // « J'ai un souci » : motif dans une liste fixe, le serveur prévient le responsable du tournoi et les dirigeants
+    // (avec le terrain). Aucun texte libre n'est envoyé.
+    var souciOuvert=false, souciEnCours=false;
+    var SOUCIS=[["score","Problème de score"],["chrono","Problème de chrono"],["equipe","Souci avec une équipe"],["autre","Besoin d'aide"]];
+    function souciPanneau(){
+      return '<div class="mq-souci-p"><div class="mq-souci-t">Prévenir le responsable du tournoi (terrain '+authEsc(m.terrain||"")+') :</div><div class="mq-souci-g">'+
+        SOUCIS.map(function(x){ return '<button type="button" data-motif="'+x[0]+'"'+(souciEnCours?' disabled':'')+'>'+authEsc(x[1])+'</button>'; }).join("")+
+        '</div><button id="mq-souci-x" type="button" class="mq-souci-x">Annuler</button></div>';
+    }
+    function souciEnvoyer(motif){
+      if(souciEnCours) return;
+      souciEnCours=true; rendre();
+      trnMarqueAppel({action:"souci",code:k,pin:trnPinLu(),motif:motif}).then(function(){
+        souciEnCours=false; souciOuvert=false; rendre(); showToast("Le responsable est prévenu");
+      }).catch(function(err){
+        souciEnCours=false;
+        if(err==="pin"){ trnPinGarder(""); clearInterval(tic); return saisiePin(k,"Le PIN de la table a changé : demandez le nouveau au responsable."); }
+        rendre();
+        askAlert(err==="attendre"?"Le responsable vient déjà d'être prévenu pour ce terrain. Patientez un instant.":"Impossible de prévenir : vérifiez la connexion, ou appelez directement le responsable.");
+      });
+    }
     function cote(c,nom,v,fini){
-      var btn=function(act,txt,fond,fg){ var on=attente&&attente.c===c&&attente.act===act;
-        return '<button data-cote="'+c+'" data-act="'+act+'" style="flex:1;padding:13px 0;border-radius:12px;border:'+(on?"3px solid #E8670A":"none")+';background:'+fond+';color:'+(fg||"#fff")+';font-size:16px;font-weight:900;cursor:pointer">'+txt+'</button>'; };
+      var btn=function(act,txt,cls){ var on=attente&&attente.c===c&&attente.act===act;
+        return '<button type="button" data-cote="'+c+'" data-act="'+act+'" class="mq-b '+cls+(on?' on':'')+'">'+txt+'</button>'; };
       var choix="";
       if(attente&&attente.c===c){
-        choix='<div style="margin-top:8px;padding:8px;border-radius:12px;background:color-mix(in srgb, #E8670A 12%, transparent)"><div style="font-size:11.5px;font-weight:800;color:#E8670A;margin-bottom:6px">'+(attente.act==="f"?"Faute de qui ?":"Qui a marqué +"+attente.act+" ?")+'</div><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center">'+
+        choix='<div class="mq-choix"><div class="mq-choix-t">'+(attente.act==="f"?"Faute de qui ?":"Qui a marqué +"+attente.act+" ?")+'</div><div class="mq-choix-g">'+
           J[c].map(function(j){ var x=stats[c][j.n]||{p:0,f:0}, out=FMAX>0&&x.f>=FMAX;
-            return '<button data-num="'+authEsc(j.n)+'"'+(out?' disabled':'')+' style="min-width:44px;padding:9px 8px;border-radius:10px;border:none;background:'+(out?"var(--bdr)":"var(--card)")+';color:var(--txt);font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)">'+authEsc(j.n)+'</button>'; }).join("")+
-          '<button data-num="?" style="padding:9px 10px;border-radius:10px;border:none;background:var(--card);color:var(--mut);font-size:12px;font-weight:800;cursor:pointer">Sans n°</button></div></div>';
+            return '<button type="button" data-num="'+authEsc(j.n)+'"'+(out?' disabled':'')+' class="mq-num'+(out?' out':'')+'">'+authEsc(j.n)+'</button>'; }).join("")+
+          '<button type="button" data-num="?" class="mq-num sans">Sans n°</button></div></div>';
       }
-      var liste=J[c].length?'<div style="margin-top:8px;text-align:left">'+J[c].map(function(j){ var x=stats[c][j.n]||{p:0,f:0}, out=FMAX>0&&x.f>=FMAX, dots="";
-          if(FMAX>0){ for(var i=0;i<FMAX;i++) dots+='<span style="display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:2px;background:'+(i<x.f?(x.f>=FMAX-1?"var(--red)":"#E8670A"):"var(--bdr)")+'"></span>'; }
-          else dots='<span style="font-size:11px;color:var(--mut)">'+x.f+' f.</span>';
-          return '<div style="display:flex;align-items:center;gap:6px;padding:4px 2px;border-top:1px solid var(--bdr);font-size:12.5px;color:var(--txt);opacity:'+(out?".45":"1")+'"><b style="width:24px;text-align:right">'+authEsc(j.n)+'</b><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(j.p)+'</span><b>'+x.p+'</b><span>'+dots+'</span></div>'; }).join("")+'</div>':'';
-      return '<div style="background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:12px;text-align:center;min-width:0">'+
-        '<div style="font-size:14px;font-weight:900;color:var(--txt);min-height:36px;display:flex;align-items:center;justify-content:center">'+authEsc(nom||"")+'</div>'+
-        '<div style="font-size:52px;font-weight:900;color:var(--dkg);font-variant-numeric:tabular-nums;line-height:1.1">'+v+'</div>'+
-        (fini?'':'<div style="display:flex;gap:6px;margin-top:8px">'+btn("1","+1","var(--ltg)")+btn("2","+2","var(--dkg)")+btn("3","+3","var(--dkg)")+'</div><div style="display:flex;margin-top:6px">'+btn("f","Faute","var(--bdr)","var(--txt)")+'</div>'+choix)+
+      var liste=J[c].length?'<div class="mq-liste">'+J[c].map(function(j){ var x=stats[c][j.n]||{p:0,f:0}, out=FMAX>0&&x.f>=FMAX, dots="";
+          if(FMAX>0){ for(var i=0;i<FMAX;i++) dots+='<span class="mq-dot'+(i<x.f?(x.f>=FMAX-1?' r':' o'):'')+'"></span>'; }
+          else dots='<span class="mq-fa">'+x.f+' f.</span>';
+          return '<div class="mq-j'+(out?' out':'')+'"><b class="mq-jn">'+authEsc(j.n)+'</b><span class="mq-jp">'+authEsc(j.p)+'</span><b>'+x.p+'</b><span>'+dots+'</span></div>'; }).join("")+'</div>':'';
+      return '<div class="mq-team">'+
+        '<div class="mq-nom">'+authEsc(nom||"")+'</div>'+
+        '<div class="mq-score">'+v+'</div>'+
+        (fini?'':'<div class="mq-pts">'+btn("1","+1","p1")+btn("2","+2","p2")+btn("3","+3","p3")+'</div>'+btn("f","Faute","fa")+choix)+
         liste+'</div>';
     }
     function chronoTic(){
@@ -625,6 +812,76 @@ function showMarque(code){
   }
   var k=trnCodeNet(code);
   if(k.length===6) ouvrir(k); else saisieCode("");
+}
+
+// Styles de la table de marque (une seule fois). Téléphone : 2 colonnes serrées ; tablette (≥ 700 px) : gros score,
+// gros boutons ; paysage bas (téléphone couché) : compact. Les unités d'écran passent par --vh (zoom de la version ordinateur).
+function trnMarqueStyle(){
+  if(document.getElementById("gm-mq-css")) return;
+  var st=document.createElement("style"); st.id="gm-mq-css";
+  st.textContent=
+'.mq{max-width:760px;margin:0 auto;padding:14px 12px 40px;box-sizing:border-box;touch-action:manipulation;-webkit-user-select:none;user-select:none}'+
+'.mq button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}'+
+'.mq button:disabled{opacity:.45;cursor:default}'+
+'.mq-top{display:flex;align-items:center;justify-content:space-between;gap:8px}'+
+'.mq-info{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mut);min-width:0}'+
+'.mq-souci{flex:0 0 auto;padding:10px 12px;border-radius:12px;border:2px solid var(--red);background:transparent;color:var(--red);font-size:13px;font-weight:900}'+
+'.mq-souci-p{margin-top:10px;padding:12px;border-radius:16px;background:color-mix(in srgb, var(--red) 8%, var(--card));border:1.5px solid var(--red)}'+
+'.mq-souci-t{font-size:13px;font-weight:800;color:var(--txt);margin-bottom:8px}'+
+'.mq-souci-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}'+
+'.mq-souci-g button{min-height:56px;padding:8px;border-radius:12px;border:none;background:var(--red);color:#fff;font-size:15px;font-weight:900}'+
+'.mq-souci-x{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:none;background:var(--bdr);color:var(--txt);font-size:14px;font-weight:800}'+
+'.mq-chr{display:flex;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--bdr)}'+
+'.mq-chr.pause{background:color-mix(in srgb, #E8670A 10%, var(--card))}'+
+'.mq-chr-c{flex:1;text-align:center}'+
+'.mq-chr-l{font-size:11.5px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mut)}'+
+'.mq-chr-l.pause{color:#E8670A}'+
+'.mq-chrono{font-size:44px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--txt);line-height:1.1}'+
+'.mq-chr-go{min-height:56px;padding:0 18px;border-radius:14px;border:none;background:var(--dkg);color:#fff;font-size:16px;font-weight:900}'+
+'.mq-chr-go.stop{background:#E8670A}'+
+'.mq-chr-raz{min-height:56px;padding:0 14px;border-radius:14px;border:none;background:var(--bdr);color:var(--txt);font-size:18px;font-weight:900}'+
+'.mq-teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}'+
+'.mq-team{background:var(--card);border:1px solid var(--bdr);border-radius:18px;padding:12px;text-align:center;min-width:0}'+
+'.mq-nom{font-size:15px;font-weight:900;color:var(--txt);min-height:38px;display:flex;align-items:center;justify-content:center;line-height:1.15;word-break:break-word}'+
+'.mq-score{font-size:clamp(64px,22vw,130px);font-weight:900;color:var(--dkg);font-variant-numeric:tabular-nums;line-height:1.05}'+
+'.mq-pts{display:flex;gap:6px;margin-top:8px}'+
+'.mq-b{flex:1;min-height:64px;border-radius:14px;border:3px solid transparent;color:#fff;font-size:22px;font-weight:900}'+
+'.mq-b.p1{background:var(--ltg)}.mq-b.p2,.mq-b.p3{background:var(--dkg)}'+
+'.mq-b.fa{width:100%;margin-top:6px;min-height:52px;background:var(--bdr);color:var(--txt);font-size:17px}'+
+'.mq-b.on{border-color:#E8670A}'+
+'.mq-choix{margin-top:8px;padding:8px;border-radius:12px;background:color-mix(in srgb, #E8670A 12%, transparent)}'+
+'.mq-choix-t{font-size:12px;font-weight:800;color:#E8670A;margin-bottom:6px}'+
+'.mq-choix-g{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}'+
+'.mq-num{min-width:52px;min-height:52px;padding:6px 8px;border-radius:12px;border:none;background:var(--card);color:var(--txt);font-size:18px;font-weight:900;box-shadow:0 1px 3px rgba(0,0,0,.2)}'+
+'.mq-num.out{background:var(--bdr)}.mq-num.sans{font-size:12px;color:var(--mut);font-weight:800}'+
+'.mq-liste{margin-top:8px;text-align:left}'+
+'.mq-j{display:flex;align-items:center;gap:6px;padding:4px 2px;border-top:1px solid var(--bdr);font-size:12.5px;color:var(--txt)}.mq-j.out{opacity:.45}'+
+'.mq-jn{width:24px;text-align:right}.mq-jp{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+'.mq-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:2px;background:var(--bdr)}.mq-dot.o{background:#E8670A}.mq-dot.r{background:var(--red)}'+
+'.mq-fa{font-size:11px;color:var(--mut)}'+
+'.mq-undo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;margin-top:12px;min-height:60px;padding:8px;border-radius:16px;border:2px solid var(--bdr);background:var(--card);color:var(--txt)}'+
+'.mq-undo:not(:disabled){border-color:#E8670A}'+
+'.mq-undo-t{font-size:16px;font-weight:900}.mq-undo-d{font-size:13px;font-weight:700;color:#E8670A}'+
+'.mq-etat{text-align:center;font-size:12px;color:var(--mut);margin-top:10px}'+
+'.mq-fini{text-align:center;margin-top:16px;padding:14px;border-radius:14px;background:color-mix(in srgb, var(--grn) 12%, transparent);color:var(--grn);font-weight:900}'+
+'.mq-clore{width:100%;margin-top:14px;min-height:60px;padding:16px;border-radius:16px;border:none;background:var(--dkg);color:#fff;font-size:18px;font-weight:900}'+
+'.mq-autre{width:100%;margin-top:10px;padding:14px;border-radius:14px;border:none;background:var(--bdr);color:var(--txt);font-size:14px;font-weight:700}'+
+'@media (min-width:700px){'+
+'.mq{max-width:1100px;padding:18px 24px 48px}'+
+'.mq-info{font-size:13px}.mq-souci{font-size:15px;padding:14px 18px}'+
+'.mq-chrono{font-size:72px}.mq-chr-go{min-height:76px;padding:0 30px;font-size:22px}.mq-chr-raz{min-height:76px;font-size:24px;padding:0 22px}'+
+'.mq-team{padding:18px}.mq-nom{font-size:24px;min-height:60px}'+
+'.mq-score{font-size:clamp(110px,calc(26*var(--vh,1vh)),240px)}'+
+'.mq-b{min-height:92px;font-size:34px;border-radius:18px}.mq-b.fa{min-height:68px;font-size:22px}'+
+'.mq-num{min-width:68px;min-height:68px;font-size:24px}.mq-choix-t{font-size:15px}'+
+'.mq-j{font-size:15px;padding:6px 2px}.mq-dot{width:11px;height:11px}'+
+'.mq-undo{min-height:80px}.mq-undo-t{font-size:22px}.mq-undo-d{font-size:16px}'+
+'.mq-clore{min-height:76px;font-size:22px}'+
+'}'+
+'@media (orientation:landscape) and (max-height:560px) and (max-width:699px){'+
+'.mq{padding:8px 10px 24px}.mq-score{font-size:clamp(48px,16vw,90px)}.mq-b{min-height:52px;font-size:20px}.mq-chrono{font-size:34px}'+
+'}';
+  document.head.appendChild(st);
 }
 
 // Table de marque sans compte : tout passe par la fonction trnMarque (code du match + PIN de la table).
@@ -856,6 +1113,16 @@ function trnInscritsResume(s,p,liste,frais,tel,autre){
   var t=document.createElement("div"); t.style.cssText="font-size:12.5px;color:var(--txt2);line-height:1.45;margin:10px 0 8px";
   t.textContent=liste.length>1?"Vos équipes : chacune a son lien. Envoyez à chaque coach le lien de son équipe.":"Envoyez ce lien au coach de l'équipe : le jour du tournoi, il voit son planning.";
   s.body.appendChild(t);
+  // Confirmation d'arrivée demandée par le club : message bien visible (le jour J, sans confirmation l'équipe est retirée).
+  if(p.arriveeOn&&Number(p.arriveeLimiteMs)>0){
+    var av=document.createElement("div"); av.style.cssText="margin:0 0 12px;padding:12px 14px;border-radius:12px;border:2px solid #d97706;background:rgba(217,119,6,.10);color:var(--txt)";
+    var av1=document.createElement("div"); av1.style.cssText="font-size:14px;font-weight:900"; av1.textContent="Important : le jour du tournoi";
+    var av2=document.createElement("div"); av2.style.cssText="font-size:13px;line-height:1.5;margin-top:4px";
+    av2.appendChild(document.createTextNode("Le coach confirme l'arrivée de son équipe avant "));
+    var av3=document.createElement("b"); av3.setAttribute("data-notr",""); av3.textContent=new Date(Number(p.arriveeLimiteMs)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); av2.appendChild(av3);
+    av2.appendChild(document.createTextNode(", avec le bouton « Nous sommes arrivés » du lien de l'équipe. Sans confirmation, l'équipe est retirée du tournoi."));
+    av.appendChild(av1); av.appendChild(av2); s.body.appendChild(av);
+  }
   liste.forEach(function(x,i){
     var ton=tons[trnGenreCat(x.cat)]||tons[""];
     var card=document.createElement("div"); card.style.cssText="background:"+ton[0]+";border:1.5px solid "+ton[1]+";border-radius:16px;padding:14px;margin-bottom:10px;color:"+ton[2];

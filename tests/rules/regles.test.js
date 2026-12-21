@@ -1308,6 +1308,11 @@ describe("Planning public d'un tournoi", () => {
     await assertFails(setDoc(doc(await as("dirB"), "trn_pages/A__t2"), page({ eventId: "t2" })));
     await assertFails(setDoc(doc(await as("parentA"), "trn_pages/A__t2"), page({ eventId: "t2" })));
     await assertFails(updateDoc(doc(await as(null), "trn_pages/A__t1"), { titre: "X" }));
+    // Annonce du speaker sur le grand écran : le staff seul peut la poser, jamais le public ni un autre club.
+    await assertSucceeds(setDoc(doc(await as("dirA"), "trn_pages/A__t1"), { clubId: "A", eventId: "t1", annonce: { texte: "Pause", jusqua: Date.now() + 30000 } }, { merge: true }));
+    await assertFails(setDoc(doc(await as(null), "trn_pages/A__t1"), { clubId: "A", eventId: "t1", annonce: { texte: "Faux", jusqua: Date.now() + 30000 } }, { merge: true }));
+    await assertFails(setDoc(doc(await as("dirB"), "trn_pages/A__t1"), { clubId: "A", eventId: "t1", annonce: { texte: "Faux", jusqua: Date.now() + 30000 } }, { merge: true }));
+    await assertFails(setDoc(doc(await as("parentA"), "trn_pages/A__t1"), { clubId: "A", eventId: "t1", annonce: { texte: "Faux", jusqua: Date.now() + 30000 } }, { merge: true }));
     await assertFails(setDoc(doc(await as("dirA"), "trn_pages/B__t3"), page({ eventId: "t3" })));
     await assertFails(updateDoc(doc(await as("dirA"), "trn_pages/A__t1"), { clubId: "B" }));
   });
@@ -1455,6 +1460,10 @@ describe("Tournoi : joueurs des équipes (code « Mon équipe ») et stats", () 
     await assertSucceeds(getDoc(doc(db, "trn_equipes/K7P2XR")));
     await assertSucceeds(updateDoc(doc(db, "trn_equipes/K7P2XR"), { joueurs: [{ n: "7", p: "Lina" }, { n: "10", p: "Inès" }], majLe: 2 }));
     await assertFails(updateDoc(doc(db, "trn_equipes/K7P2XR"), { nom: "Autre" }));
+    // Présence (arrivée du coach) : seule la fonction trnPublic la pose ; le public ne peut ni la poser ni la créer ainsi.
+    await assertFails(updateDoc(doc(db, "trn_equipes/K7P2XR"), { presente: true, presenteLe: 5 }));
+    await assertFails(setDoc(doc(db, "trn_equipes/M7P2XR"), eqDoc({ presente: true })));
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "trn_equipes/K7P2XR"), { presente: true, presenteLe: 5 }));
     await assertFails(getDocs(query(collection(db, "trn_equipes"), where("eventId", "==", "t1"))));
     await assertSucceeds(updateDoc(doc(await as("dirA"), "trn_equipes/K7P2XR"), { verrou: true, equipeId: "q1" }));
     await assertFails(updateDoc(doc(db, "trn_equipes/K7P2XR"), { joueurs: [], majLe: 3 }));

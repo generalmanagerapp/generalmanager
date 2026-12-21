@@ -201,6 +201,33 @@ function trnVerrouillerJoueurs(eid){
   }).catch(function(){});
 }
 
+// Confirmation d'arrivée sur la page « Mon équipe » : le serveur (trnPublic, action « arrivee ») contrôle code, heure et activation.
+function trnArriveeBloc(el,k,d){
+  var h=el.querySelector("#te-arrivee"); if(h) h.remove();
+  h=document.createElement("div"); h.id="te-arrivee";
+  var host=el.querySelector("#te-liste"); if(!host||!host.parentNode) return;
+  host.parentNode.insertBefore(h,host);
+  var limite=Number(d.arriveeLimiteMs)||0, hl=new Date(limite).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  function boite(coul,t1,t2){
+    h.style.cssText="margin:0 0 14px;border-radius:12px;padding:14px;border:2px solid "+coul+";background:color-mix(in srgb, "+coul+" 10%, var(--card));color:var(--txt)";
+    h.innerHTML=""; var a=document.createElement("div"); a.style.cssText="font-size:15px;font-weight:900"; a.textContent=t1; h.appendChild(a);
+    if(t2){ var b=document.createElement("div"); b.style.cssText="font-size:13px;margin-top:4px;line-height:1.45"; b.textContent=t2; h.appendChild(b); }
+  }
+  function ok(){ boite("#16a34a","✅ Arrivée confirmée","L'organisateur est prévenu. Bon tournoi !"); }
+  if(d.presente){ ok(); return; }
+  if(Date.now()>limite){ boite("#6b7280","Délai de confirmation dépassé","Voyez l'organisateur à l'accueil."); return; }
+  boite("#d97706","Confirmez l'arrivée de votre équipe","À faire avant "+hl+" : sans confirmation, l'équipe est retirée du tournoi.");
+  var b=document.createElement("button"); b.type="button"; b.textContent="✅ Nous sommes arrivés";
+  b.style.cssText="width:100%;margin-top:10px;padding:15px;border-radius:14px;border:none;background:#16a34a;color:#fff;font-size:16px;font-weight:900;cursor:pointer";
+  h.appendChild(b);
+  b.addEventListener("click",function(){
+    b.disabled=true;
+    trnSecours({action:"arrivee",code:k}).then(function(){ ok(); }).catch(function(e){
+      b.disabled=false;
+      var c=e&&e.code; askAlert(c==="tard"?"Le délai est dépassé : voyez l'organisateur.":c==="tot"?"Trop tôt : la confirmation s'ouvre peu avant l'heure limite.":"Confirmation impossible. Réessayez ou voyez l'organisateur.");
+    });
+  });
+}
 // ── Page du responsable : ?trnequipe=CODE ─────────────────────────────
 function showTrnEquipe(code){
   if(typeof gmModePublic==="function") gmModePublic(true);
@@ -239,7 +266,7 @@ function showTrnEquipe(code){
   function page(k,d){
     if(d.pageLue||window.__trnSecours||!d.clubId||!d.eventId) return dessiner(k,d);
     trnAvecDelai(window.fbGetDoc(window.fbDoc(window.fbDb,"trn_pages",d.clubId+"__"+d.eventId)),5000).then(function(sp){
-      var pg=sp.exists()?sp.data():{}; dessiner(k,Object.assign({},d,{titre:pg.titre||"",annees:!!pg.annees,verrouMs:Number(pg.verrouMs)||0,pageLue:true}));
+      var pg=sp.exists()?sp.data():{}; dessiner(k,Object.assign({},d,{titre:pg.titre||"",annees:!!pg.annees,verrouMs:Number(pg.verrouMs)||0,arriveeOn:pg.arriveeOn===true,arriveeLimiteMs:Number(pg.arriveeLimiteMs)||0,pageLue:true}));
     }).catch(function(){ dessiner(k,d); });
   }
   function dessiner(k,d){
@@ -248,6 +275,7 @@ function showTrnEquipe(code){
       '<div style="font-size:24px;font-weight:900;color:var(--txt);margin:2px 0 6px">'+authEsc(d.nom||"Mon équipe")+'</div>'+
       '<div style="font-size:13px;color:var(--txt2);line-height:1.45;margin-bottom:14px">'+(d.verrouAvant?"La liste des joueurs est fermée avant le tournoi. Contactez l'organisateur en cas d'erreur.":d.verrou?"Le tournoi a commencé : la liste ne peut plus être modifiée. Voyez la table de marque en cas d'erreur.":"Numéro et prénom de chaque joueur (le nom de famille n'est jamais demandé). Modifiable jusqu'au premier match.")+'</div><div id="te-liste"></div></div>';
     var host=document.getElementById("te-liste");
+    if(d.arriveeOn&&d.arriveeLimiteMs) trnArriveeBloc(el,k,d);
     if(d.clubId&&d.eventId){ var ap=document.createElement("a"); ap.href=TRN_URL_BASE+encodeURIComponent(d.clubId+"__"+d.eventId)+"&c="+encodeURIComponent(k); ap.textContent="Voir le planning de mon équipe"; ap.style.cssText="display:block;text-align:center;padding:12px;margin-bottom:14px;border-radius:12px;border:1.5px solid var(--dkg);color:var(--dkg);font-weight:800;text-decoration:none"; host.parentNode.insertBefore(ap,host); }
     if(d.verrou){
       host.innerHTML=trnJoueursTri(trnJoueursNet(d.joueurs)).map(function(j){ return '<div style="display:flex;gap:10px;padding:9px 12px;margin-bottom:6px;border-radius:10px;background:var(--card);border:1px solid var(--bdr);font-size:15px;color:var(--txt)"><b style="width:36px">'+authEsc(j.n||"–")+'</b>'+authEsc(j.p)+'</div>'; }).join("")||'<div style="color:var(--mut)">Aucun joueur.</div>';
