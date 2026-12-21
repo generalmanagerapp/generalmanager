@@ -1,5 +1,21 @@
 [
  {
+  "v": "1797891384",
+  "semver": "1.96.5",
+  "titre": "Mon compte : champs de nouveau lisibles",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach",
+     "parent",
+     "joueur"
+    ],
+    "texte": "Dans « Mon compte » (et le changement d'e-mail), le texte des champs n'est plus blanc sur blanc."
+   }
+  ]
+ },
+ {
   "v": "1797891155",
   "semver": "1.96.4",
   "titre": "Tournoi : scores du 1 contre 1 alignés",

@@ -1112,7 +1112,7 @@ html.gm-club-clair #gm-visite .gv-suiv{color:#fff}
 @media (prefers-reduced-motion:reduce){.f18-cadeau{animation:none}.f18-couvercle,.f18-chiffre{transition:none}.ouvert .f18-apres{animation:none}}
 
 /* ═══ Connexion « Salle » (js/18-auth.js, 1.54.0) : couleurs du club, demi-terrain, carte en verre ═══ */
-#auth-content.auth-salle{color:#fff;--txt:#ffffff;--txt2:rgba(255,255,255,.82);--mut:rgba(255,255,255,.62);--bdr:rgba(255,255,255,.22);--red:#ffb3ab;--dkg:var(--a-btn);--card:rgba(255,255,255,.08);--bg:rgba(255,255,255,.06)}
+#auth-content.auth-salle{color:#fff;--txt:#ffffff;--txt2:rgba(255,255,255,.82);--mut:rgba(255,255,255,.62);--bdr:rgba(255,255,255,.22);--red:#ffb3ab;--dkg:var(--a-btn);--card:rgba(255,255,255,.12);--bg:rgba(255,255,255,.06)}
 #auth-content.auth-salle input::placeholder{color:rgba(255,255,255,.5)}
 #auth-content.auth-salle input[type=checkbox]{accent-color:var(--a-btn)}
 .auth-hero{position:relative;flex:1 0 auto;min-height:calc(36*var(--vh,1vh));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 40px) 24px 26px;text-align:center;overflow:hidden}

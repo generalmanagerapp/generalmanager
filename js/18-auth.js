@@ -105,8 +105,10 @@ function authHero(title, tag, clubId){
     +'</div>';
 }
 
-var AUTH_LBL='font-size:12.5px;font-weight:600;color:rgba(255,255,255,.75);display:block;margin:14px 2px 6px';
-var AUTH_INP='width:100%;padding:15px 14px;border:1.5px solid rgba(255,255,255,.22);border-radius:14px;font-size:15px;background:rgba(255,255,255,.12);color:#fff;outline:none;-webkit-appearance:none';
+// Couleurs en variables : blanches sur l'écran de connexion (.auth-salle les redéfinit), lisibles dans les
+// fenêtres claires ou sombres qui réutilisent ces styles (Mon compte, changement d'e-mail, Plateforme).
+var AUTH_LBL='font-size:12.5px;font-weight:600;color:var(--txt2);display:block;margin:14px 2px 6px';
+var AUTH_INP='width:100%;padding:15px 14px;border:1.5px solid var(--bdr);border-radius:14px;font-size:15px;background:var(--card);color:var(--txt);outline:none;-webkit-appearance:none';
 var AUTH_BTN='width:100%;padding:16px;border:none;border-radius:14px;background:var(--a-btn,#D4AF37);color:var(--a-btnt,#0a1326);font-size:15px;font-weight:800;margin-top:22px;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.25)';
 var AUTH_BTN2='width:100%;padding:13px;border:none;border-radius:14px;background:transparent;color:rgba(255,255,255,.75);font-size:13.5px;font-weight:600;margin-top:8px;cursor:pointer';
 
