@@ -1,5 +1,39 @@
 [
  {
+  "v": "1797890108",
+  "semver": "1.96.0",
+  "titre": "Tournoi : voix off, gros scores, Jour J qui reste ouvert",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Annonces du speaker lues à voix haute : le grand écran parle (bouton « Activer le son » une fois sur la TV), et « Écouter » sur l'écran Speaker."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Scores bien plus gros dans Jour J et sur l'écran Speaker, pour annoncer sans se pencher."
+   },
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Si le téléphone se verrouille, Jour J se rouvre tout seul au retour dans l'appli (12 h)."
+   },
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Meilleurs marqueurs : une aide explique ce qu'il faut pour qu'ils s'affichent."
+   }
+  ]
+ },
+ {
   "v": "1797872062",
   "semver": "1.95.0",
   "titre": "Tournoi : sponsors, table de marque, speaker, fin de tournoi",

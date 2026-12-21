@@ -83,12 +83,17 @@ function trnSpeakerHtml(d){
   h+=suite.length?suite.map(function(m){
     var r=res[m.id], live=r&&r.statut==="encours";
     return carte('<div style="font-size:11px;font-weight:800;color:'+(live?"#d97706":"var(--mut)")+';text-transform:uppercase">'+E(m.debut+" · "+trnTerrainTxt(c.typesTerrains,m.terrain)+" · "+m.cat+" · "+m.label)+(live?" · en cours":"")+'</div>'+
-      '<div style="font-size:18px;font-weight:900;color:var(--txt);margin-top:2px">'+E(nomM(m,"a"))+' <span style="color:var(--mut)">-</span> '+E(nomM(m,"b"))+'</div>'+
+      (live?
+        // Match en cours : le score en très gros, pour l'annoncer sans se pencher sur l'écran.
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px"><div style="flex:1;min-width:0;font-size:19px;font-weight:900;color:var(--txt);text-align:center;line-height:1.15">'+E(nomM(m,"a"))+'</div>'+
+        '<div style="flex-shrink:0;font-size:46px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;color:#d97706;letter-spacing:1px">'+(Number(r.sa)||0)+' – '+(Number(r.sb)||0)+'</div>'+
+        '<div style="flex:1;min-width:0;font-size:19px;font-weight:900;color:var(--txt);text-align:center;line-height:1.15">'+E(nomM(m,"b"))+'</div></div>'
+      :'<div style="font-size:18px;font-weight:900;color:var(--txt);margin-top:2px">'+E(nomM(m,"a"))+' <span style="color:var(--mut)">-</span> '+E(nomM(m,"b"))+'</div>')+
       (joueurs(m,"a")||joueurs(m,"b")?'<div style="font-size:12px;color:var(--txt2);margin-top:4px;line-height:1.4"><b>'+E(nomM(m,"a"))+' :</b> '+E(joueurs(m,"a")||"-")+'<br><b>'+E(nomM(m,"b"))+' :</b> '+E(joueurs(m,"b")||"-")+'</div>':''));
   }).join(""):carte('<div style="color:var(--mut);font-size:13px">Plus aucun match à venir.</div>');
   var faits=c.matchs.filter(function(m){ var r=res[m.id]; return r&&r.statut==="termine"; }).slice().sort(function(a,b){ return String(b.debut).localeCompare(String(a.debut)); }).slice(0,5);
   if(faits.length) h+=titre("Derniers résultats")+faits.map(function(m){ var r=res[m.id];
-    return carte('<div style="font-size:14px;font-weight:800;color:var(--txt)">'+E(nomM(m,"a"))+' <span style="color:var(--dkg)">'+E(r.sa)+' - '+E(r.sb)+'</span> '+E(nomM(m,"b"))+(r.forfait?' <span style="color:var(--red);font-size:11px">forfait</span>':'')+'</div><div style="font-size:11px;color:var(--mut)">'+E(m.cat+" · "+m.label)+'</div>'); }).join("");
+    return carte('<div style="font-size:14px;font-weight:800;color:var(--txt)">'+E(nomM(m,"a"))+' <span style="color:var(--dkg);font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;margin:0 4px">'+E(r.sa)+' - '+E(r.sb)+'</span> '+E(nomM(m,"b"))+(r.forfait?' <span style="color:var(--red);font-size:11px">forfait</span>':'')+'</div><div style="font-size:11px;color:var(--mut)">'+E(m.cat+" · "+m.label)+'</div>'); }).join("");
   var b=trnBilanDonnees(c,res,resolus), c3=Object.assign({},c,{resultats:res});
   b.parCat.forEach(function(k){
     var ps=(c.poules||{})[k.cat]||[], msK=c.matchs.filter(function(m){ return m.cat===k.cat; });
@@ -102,11 +107,22 @@ function trnSpeakerHtml(d){
 }
 
 // Annonce sur le grand écran : texte de 140 caractères au plus, affiché 30 s. null = retirer.
-function trnAnnoncer(eid,texte,secondes){
+function trnAnnoncer(eid,texte,secondes,voix){
   var t=String(texte||"").trim().slice(0,140);
-  var a=t?{texte:t,jusqua:Date.now()+(secondes||30)*1000,le:Date.now()}:null;
+  var a=t?{texte:t,jusqua:Date.now()+(secondes||30)*1000,le:Date.now(),voix:voix===true}:null;
   if(!window.fbSetDoc||window.GM_DEMO) return Promise.resolve(a);
   return window.fbSetDoc(window.fbDoc(window.fbDb,"trn_pages",trnPageId(eid)),{clubId:window.CURRENT_CLUB_ID,eventId:String(eid),annonce:a},{merge:true}).then(function(){ return a; });
+}
+
+// Lecture à voix haute avec la voix de l'appareil (français si elle existe). Rien n'est envoyé ailleurs.
+function trnDire(texte){
+  try{
+    var ss=window.speechSynthesis; if(!ss||typeof SpeechSynthesisUtterance!=="function") return false;
+    ss.cancel();
+    var u=new SpeechSynthesisUtterance(String(texte||"").trim().slice(0,140)); u.lang="fr-FR"; u.rate=0.95;
+    var vs=ss.getVoices?ss.getVoices():[]; for(var i=0;i<vs.length;i++){ if(/^fr/i.test(vs[i].lang)){ u.voice=vs[i]; break; } }
+    ss.speak(u); return true;
+  }catch(e){ return false; }
 }
 
 var TRN_ANNONCES=["Les équipes du prochain match sont attendues au terrain","Remise des récompenses dans quelques minutes","La buvette est ouverte","Merci de ne pas laisser d'objets au bord des terrains"];
@@ -119,14 +135,22 @@ function trnSpeaker(eid,donnees){
   inp.style.cssText="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid var(--bdr);background:var(--card);color:var(--txt);font-size:15px";
   var rapide=document.createElement("div"); rapide.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px";
   TRN_ANNONCES.forEach(function(x){ rapide.appendChild(gmBtn(x,"soft",function(){ inp.value=x; })); });
+  // Voix : le grand écran lit l'annonce (s'il a le son activé) ; « Écouter » la lit ici, sur cet appareil.
+  var voixL=document.createElement("label"); voixL.style.cssText="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:700;color:var(--txt)";
+  var voixC=document.createElement("input"); voixC.type="checkbox"; voixC.checked=true; voixL.appendChild(voixC);
+  var voixT=document.createElement("span"); voixT.textContent="Faire lire par le grand écran"; voixL.appendChild(voixT);
   var act=document.createElement("div"); act.style.cssText="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap";
   function erreur(){ askAlert("Annonce impossible : vérifiez la connexion."); }
   act.appendChild(gmBtn("📢 Afficher 30 secondes","primary",function(){
     if(!String(inp.value||"").trim()) return askAlert("Écrivez ou choisissez un message.");
-    trnAnnoncer(eid,inp.value,30).then(function(){ showToast("Annonce affichée sur le grand écran"); }).catch(erreur);
+    trnAnnoncer(eid,inp.value,30,voixC.checked).then(function(){ showToast("Annonce affichée sur le grand écran"); }).catch(erreur);
+  }));
+  act.appendChild(gmBtn("🔊 Écouter","soft",function(){
+    if(!String(inp.value||"").trim()) return askAlert("Écrivez ou choisissez un message.");
+    if(!trnDire(inp.value)) askAlert("La lecture à voix haute n'est pas disponible sur cet appareil.");
   }));
   act.appendChild(gmBtn("Retirer","ghost",function(){ trnAnnoncer(eid,"").then(function(){ showToast("Annonce retirée"); }).catch(erreur); }));
-  ann.appendChild(t); ann.appendChild(inp); ann.appendChild(rapide); ann.appendChild(act);
+  ann.appendChild(t); ann.appendChild(inp); ann.appendChild(rapide); ann.appendChild(voixL); ann.appendChild(act);
   var zone=document.createElement("div");
   s.body.appendChild(ann); s.body.appendChild(zone);
   function dessiner(){

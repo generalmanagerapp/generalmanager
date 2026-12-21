@@ -61,4 +61,9 @@ describe("Annonce du grand écran", () => {
     assert.equal(a.texte.length, 140); assert.ok(a.jusqua - a.le === 30000);
     assert.equal(await c.trnAnnoncer("e1", "   "), null);
   });
+  it("la voix n'est demandée que si on dit true (jamais par un autre type de valeur)", async () => {
+    assert.equal((await c.trnAnnoncer("e1", "Pause", 30, true)).voix, true);
+    assert.equal((await c.trnAnnoncer("e1", "Pause", 30)).voix, false);
+    assert.equal((await c.trnAnnoncer("e1", "Pause", 30, "oui")).voix, false);
+  });
 });

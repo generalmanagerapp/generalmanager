@@ -275,7 +275,7 @@ h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(30px,7vw,46px);line
 <main class="wrap" id="app"><div class="load">Chargement du tournoi…</div></main>
 
 <section class="tv" id="tv" hidden aria-label="Grand écran">
-  <div class="tv-top"><div class="logo" id="tv-logo"></div><div class="tv-t" id="tv-titre"></div><div class="tv-c num" id="tv-clock"></div><select class="tv-x" id="tv-ter" aria-label="Terrain affiché" hidden></select><button class="tv-x" id="tv-theme" type="button">Mode clair</button><button class="tv-x" id="tv-close" type="button">Quitter</button></div>
+  <div class="tv-top"><div class="logo" id="tv-logo"></div><div class="tv-t" id="tv-titre"></div><div class="tv-c num" id="tv-clock"></div><select class="tv-x" id="tv-ter" aria-label="Terrain affiché" hidden></select><button class="tv-x" id="tv-son" type="button" aria-pressed="false">🔊 Activer le son</button><button class="tv-x" id="tv-theme" type="button">Mode clair</button><button class="tv-x" id="tv-close" type="button">Quitter</button></div>
   <div class="tv-main">
     <div class="tv-col"><div class="tv-h">Sur les terrains</div><div class="tv-courts" id="tv-courts"></div></div>
     <div class="tv-col side"><div class="tv-h">À suivre</div><div class="tv-list" id="tv-next"></div><div class="tv-h" id="tv-std-h" style="margin-top:1vh"></div><div class="tv-std" id="tv-std"></div><div class="tv-qr" id="tv-qr"><div class="q" id="tv-qr-img"></div><div class="t"><b>Suis ton équipe en direct</b><span>Scanne pour choisir ton équipe</span></div></div></div>
@@ -979,6 +979,27 @@ var TRN=(function(){
     if(!t||!(j>now)||j-now>120000){ if(!el.hidden){ el.hidden=true; el.textContent=""; } return; }
     if(el.textContent!=="📢 "+t) el.textContent="📢 "+t;
     el.hidden=false;
+    // Voix : une seule fois par annonce, seulement si le staff l'a demandée, si le son est activé sur cet écran
+    // (un navigateur exige un appui avant de parler) ; tant que la bannière est affichée (30 s), l'annonce reste valide.
+    var le=Number(a.le)||0;
+    if(a.voix===true&&tvSon&&le&&le!==tvDit){ tvDit=le; tvDire(t); }
+  }
+  // Lecture à voix haute (voix du navigateur, rien n'est envoyé ailleurs). Le texte est lu tel quel : jamais interprété comme du HTML.
+  var tvSon=false, tvDit=0;
+  function tvDire(t){
+    try{
+      var ss=window.speechSynthesis; if(!ss||typeof SpeechSynthesisUtterance!=="function") return false;
+      ss.cancel();
+      var u=new SpeechSynthesisUtterance(String(t||"").slice(0,140)); u.lang="fr-FR"; u.rate=0.95; u.volume=1;
+      var vs=ss.getVoices?ss.getVoices():[]; for(var i=0;i<vs.length;i++){ if(/^fr/i.test(vs[i].lang)){ u.voice=vs[i]; break; } }
+      ss.speak(u); return true;
+    }catch(e){ return false; }
+  }
+  function tvSonBascule(){
+    var b=document.getElementById("tv-son"); if(!b) return;
+    if(tvSon){ tvSon=false; try{ window.speechSynthesis.cancel(); }catch(e){} }
+    else { var ok=tvDire("Son activé"); if(!ok){ b.textContent="🔇 Son indisponible"; return; } tvSon=true; }
+    b.textContent=tvSon?"🔊 Son activé":"🔊 Activer le son"; b.setAttribute("aria-pressed",tvSon?"true":"false");
   }
   // Dernier match clôturé du terrain affiché : l'écran dure « durée » secondes par partenaire (rotation s'il y en a plusieurs),
   // et s'arrête dès qu'un autre match démarre sur ce terrain.
@@ -1124,6 +1145,7 @@ var TRN=(function(){
     if(b.dataset.fav!==undefined){ ls("gm_trn_fav_"+PID,favori()===b.dataset.fav?null:b.dataset.fav); rendre(); return; }
     if(b.id==="tv-open"){ tvOuvrir(); return; }
     if(b.id==="tv-theme"){ var c=!document.getElementById("tv").classList.contains("clair"); tvTheme(c); ls("gm_trn_tv_theme",c?"clair":"sombre"); return; }
+    if(b.id==="tv-son"){ tvSonBascule(); return; }
     if(b.id==="tv-close"){ tvFermer(); return; }
   });
   document.addEventListener("change",function(ev){ if(ev.target.id==="tv-ter"){ tvTer=ev.target.value; ls("gm_trn_tv_ter",tvTer||null); tvRendre(); return; } if(ev.target.id==="pick"&&ev.target.value){ vue=ev.target.value; rendre(); window.scrollTo(0,0); } });
@@ -1145,6 +1167,7 @@ var TRN=(function(){
     live:function(live){ LIVE=live||{}; rendre(); },
     // Pour les tests (tests/metier/tournoi-page.test.js) : dessine le bandeau et l'écran de fin de match du grand écran pour un terrain.
     tvEtat:function(ter){ tvTer=ter?String(ter):""; tvBandeau(); tvFinEcran(); },
+    tvSonBascule:tvSonBascule,
     erreur:function(msg){ document.getElementById("app").innerHTML='<div class="load">'+esc(msg)+'</div>'; }
   };
 })();

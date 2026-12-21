@@ -180,9 +180,9 @@ setTimeout(function(){
 },9000);
 
 // ═══ DETECTION NOUVELLE VERSION ═══════════════════════════════════
-var APP_VERSION="1797872062";
+var APP_VERSION="1797890108";
 // Numéro lisible (versionnage sémantique MAJEUR.MINEUR.CORRECTIF), affiché à l'écran ; APP_VERSION reste le jeton technique de mise à jour.
-var APP_SEMVER="1.95.0";
+var APP_SEMVER="1.96.0";
 (function(){ var e=document.getElementById("gm-semver"); if(e) e.textContent=APP_SEMVER; })();
 // Principe : la mise à jour se prépare et s'installe toute seule en arrière-plan, mais le
 // bandeau reste affiché jusqu'à ce que la personne l'ait vu (« Voir le contenu de la mise à
@@ -480,6 +480,7 @@ whenClubReady(function(){
   setTimeout(checkWeatherAlerts,3000);
   setTimeout(backupToCloud,5000);
   setTimeout(listenJoinRequestsGlobal,3500);
+  setTimeout(function(){ if(typeof trnReprendre=="function") trnReprendre(); },1500); // Jour J rouvert après un verrouillage du téléphone
 });
 setInterval(function(){ if(window.CURRENT_CLUB_ID) backupToCloud(); },300000);
 // Le logo vient de la fiche du club, qui arrive en asynchrone : on pose les

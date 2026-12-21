@@ -163,3 +163,35 @@ describe("Grand écran : vainqueur et annonce", () => {
     assert.equal(avec(undefined).hidden, true);
   });
 });
+
+// ── Voix du grand écran ──
+describe("Grand écran : voix de l'annonce", () => {
+  const dits = [];
+  ctx.window.speechSynthesis = ctx.speechSynthesis = { cancel() {}, speak: (u) => dits.push(u.text), getVoices: () => [{ lang: "fr-FR" }] };
+  ctx.SpeechSynthesisUtterance = function (t) { this.text = t; };
+  const base = () => { const b = finalesP(); delete b.resultats.m3; delete b.resultats.m4; return b; };
+  const annonce = (a) => tvVictoireDe({ ...base(), annonce: a }, {});
+  it("jamais sans appui sur « Activer le son », même si l'annonce le demande", () => {
+    dits.length = 0;
+    annonce({ texte: "Pause", jusqua: Date.now() + 20000, le: Date.now(), voix: true });
+    assert.equal(dits.length, 0);
+  });
+  it("son activé : lue une seule fois, seulement si le staff l'a demandé", () => {
+    dits.length = 0; ctx.TRN.tvSonBascule(); assert.deepEqual(dits, ["Son activé"]);
+    const le = Date.now();
+    annonce({ texte: "Remise des prix", jusqua: Date.now() + 20000, le, voix: true });
+    annonce({ texte: "Remise des prix", jusqua: Date.now() + 20000, le, voix: true });
+    assert.deepEqual(dits, ["Son activé", "Remise des prix"]);
+    annonce({ texte: "Sans voix", jusqua: Date.now() + 20000, le: le + 1, voix: false });
+    annonce({ texte: "Sans le champ", jusqua: Date.now() + 20000, le: le + 2 });
+    annonce({ texte: "Périmée", jusqua: Date.now() - 1000, le: le + 3, voix: true });
+    assert.equal(dits.length, 2);
+  });
+  it("une nouvelle annonce est lue à son tour ; le son coupé, plus rien", () => {
+    const n = dits.length; const le = Date.now() + 50;
+    annonce({ texte: "Deuxième", jusqua: Date.now() + 20000, le, voix: true }); assert.equal(dits.length, n + 1);
+    ctx.TRN.tvSonBascule();
+    annonce({ texte: "Troisième", jusqua: Date.now() + 20000, le: le + 1, voix: true }); assert.equal(dits.length, n + 1);
+  });
+});
+

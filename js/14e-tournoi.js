@@ -523,16 +523,61 @@ function trnMenu(parent,label,titre,items){
   });
   parent.appendChild(b); return b;
 }
-function trnOuvrir(eid){
+// Reprise après verrouillage du téléphone : le système peut vider la page, l'appli repartait sur l'accueil.
+// On retient « tournoi X, onglet Jour J » (appareil, 12 h, même compte et même club) et on le rouvre au démarrage.
+var TRN_REPRISE_CLE="gm_trn_reprise";
+function trnRepriseUid(){ var u=window.fbAuth&&window.fbAuth.currentUser; return u&&u.uid?String(u.uid):""; }
+function trnRepriseGarder(eid){
+  try{
+    if(!eid){ localStorage.removeItem(TRN_REPRISE_CLE); return; }
+    localStorage.setItem(TRN_REPRISE_CLE,JSON.stringify({e:String(eid),c:String(window.CURRENT_CLUB_ID||""),u:trnRepriseUid(),t:Date.now()}));
+  }catch(x){}
+}
+// Identifiant du tournoi à rouvrir, ou "" (rien de gardé, trop ancien, autre compte ou autre club).
+function trnRepriseLire(){
+  try{
+    var r=JSON.parse(localStorage.getItem(TRN_REPRISE_CLE)||"null");
+    if(!r||typeof r.e!=="string"||!r.e) return "";
+    if(!(Date.now()-Number(r.t)<12*3600*1000)||Number(r.t)>Date.now()+60000) return "";
+    var u=trnRepriseUid(); if(!u||r.u!==u) return "";
+    if(String(window.CURRENT_CLUB_ID||"")!==String(r.c||"")) return "";
+    return r.e;
+  }catch(x){ return ""; }
+}
+function trnReprendre(){
+  var essais=0;
+  var t=setInterval(function(){
+    essais++;
+    var raw=null; try{ raw=localStorage.getItem(TRN_REPRISE_CLE); }catch(x){}
+    if(!raw||essais>45){ clearInterval(t); return; }
+    var uid=trnRepriseUid(); if(!uid||!window.CURRENT_CLUB_ID) return; // pas encore connecté : on attend
+    var eid=trnRepriseLire();
+    if(!eid){ clearInterval(t); trnRepriseGarder(""); return; }
+    var e=(typeof getEvents==="function"?getEvents():[]).find(function(x){ return x.id===eid; });
+    if(!e) return; // les événements n'ont pas encore été reçus
+    clearInterval(t);
+    if(document.querySelector(".gm-sheet")) return;
+    trnOuvrir(eid,"jourj");
+  },1500);
+}
+
+function trnOuvrir(eid,onglet0){
   var e=getEvents().find(function(x){ return x.id===eid; }); if(!e) return;
   if(typeof trnSyncJoueurs==="function") trnSyncJoueurs(eid).then(function(ch){ if(ch&&document.body.contains(zone)) rendre(); });
   var s=gmSheet("Tournoi · "+(e.titre||"Tournoi")), b=s.body;
   var zone=document.createElement("div"); b.appendChild(zone);
-  var onglet="equipes";
+  var onglet=(onglet0==="jourj")?"jourj":"equipes";
+  // Garde « Jour J ouvert » tant que la fenêtre est affichée ; fermée (croix, retour), on oublie.
+  var obs=null;
+  if(typeof MutationObserver==="function"){
+    obs=new MutationObserver(function(){ if(!document.body.contains(s.modal)){ obs.disconnect(); trnRepriseGarder(""); } });
+    obs.observe(document.body,{childList:true});
+  }
   function cfg(){ return trnCfg(getEvents().find(function(x){ return x.id===eid; })||e); }
   function rendre(){
     var c=cfg();
     zone.innerHTML="";
+    if(document.body.contains(s.modal)) trnRepriseGarder(onglet==="jourj"?eid:"");
     // Onglets groupés par moment : avant le tournoi, le jour J, après.
     var tabs=document.createElement("div"); tabs.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px";
     var premium=(typeof hasPremium==="function"&&!hasPremium()), verrou=premium?" 🔒":"";
@@ -665,6 +710,9 @@ function trnOuvrir(eid){
     // Par défaut, tous les terrains démarrent ensemble (rotations). Case cochée = chaque terrain enchaîne seul.
     var cbS=coche("Chaque terrain enchaîne ses matchs sans attendre les autres (horaires décalés)",!c.synchro);
     var cbM=coche("Afficher le classement des meilleurs marqueurs (moyenne de points par match) sur la page du tournoi",!!c.topMarqueurs);
+    var aideM=document.createElement("div"); aideM.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin:-4px 0 10px";
+    aideM.textContent="Il apparaît dès qu'un match clôturé a des points attribués à des joueurs : chaque équipe doit avoir ses joueurs avec leur numéro, et la table de marque doit choisir le numéro à chaque panier (« Sans n° » ne compte pas).";
+    zone.appendChild(aideM);
     gmSection(zone,"Classement des poules","Points gagnés à chaque match, et ce qui départage deux équipes à égalité de points.");
     var gPts=document.createElement("div"); gPts.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px";
     var pV=inp("number",c.points.v,{min:0,max:10}), pN=inp("number",c.points.n,{min:0,max:10}), pD=inp("number",c.points.d,{min:0,max:10}), pFo=inp("number",c.points.f,{min:0,max:10});
