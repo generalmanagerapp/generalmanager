@@ -114,17 +114,6 @@ function trnAnnoncer(eid,texte,secondes,voix){
   return window.fbSetDoc(window.fbDoc(window.fbDb,"trn_pages",trnPageId(eid)),{clubId:window.CURRENT_CLUB_ID,eventId:String(eid),annonce:a},{merge:true}).then(function(){ return a; });
 }
 
-// Lecture à voix haute avec la voix de l'appareil (français si elle existe). Rien n'est envoyé ailleurs.
-function trnDire(texte){
-  try{
-    var ss=window.speechSynthesis; if(!ss||typeof SpeechSynthesisUtterance!=="function") return false;
-    ss.cancel();
-    var u=new SpeechSynthesisUtterance(String(texte||"").trim().slice(0,140)); u.lang="fr-FR"; u.rate=0.95;
-    var vs=ss.getVoices?ss.getVoices():[]; for(var i=0;i<vs.length;i++){ if(/^fr/i.test(vs[i].lang)){ u.voice=vs[i]; break; } }
-    ss.speak(u); return true;
-  }catch(e){ return false; }
-}
-
 var TRN_ANNONCES=["Les équipes du prochain match sont attendues au terrain","Remise des récompenses dans quelques minutes","La buvette est ouverte","Merci de ne pas laisser d'objets au bord des terrains"];
 
 function trnSpeaker(eid,donnees){
@@ -135,22 +124,17 @@ function trnSpeaker(eid,donnees){
   inp.style.cssText="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1.5px solid var(--bdr);background:var(--card);color:var(--txt);font-size:15px";
   var rapide=document.createElement("div"); rapide.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px";
   TRN_ANNONCES.forEach(function(x){ rapide.appendChild(gmBtn(x,"soft",function(){ inp.value=x; })); });
-  // Voix : le grand écran lit l'annonce (s'il a le son activé) ; « Écouter » la lit ici, sur cet appareil.
-  var voixL=document.createElement("label"); voixL.style.cssText="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:700;color:var(--txt)";
-  var voixC=document.createElement("input"); voixC.type="checkbox"; voixC.checked=true; voixL.appendChild(voixC);
-  var voixT=document.createElement("span"); voixT.textContent="Faire lire par le grand écran"; voixL.appendChild(voixT);
-  var act=document.createElement("div"); act.style.cssText="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap";
+  var act=document.createElement("div"); act.style.cssText="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap";
   function erreur(){ askAlert("Annonce impossible : vérifiez la connexion."); }
-  act.appendChild(gmBtn("📢 Afficher 30 secondes","primary",function(){
+  // Deux envois : bandeau seul, ou bandeau + voix. La voix sort UNIQUEMENT du grand écran (jamais de ce téléphone).
+  function envoyer(voix){
     if(!String(inp.value||"").trim()) return askAlert("Écrivez ou choisissez un message.");
-    trnAnnoncer(eid,inp.value,30,voixC.checked).then(function(){ showToast("Annonce affichée sur le grand écran"); }).catch(erreur);
-  }));
-  act.appendChild(gmBtn("🔊 Écouter","soft",function(){
-    if(!String(inp.value||"").trim()) return askAlert("Écrivez ou choisissez un message.");
-    if(!trnDire(inp.value)) askAlert("La lecture à voix haute n'est pas disponible sur cet appareil.");
-  }));
+    trnAnnoncer(eid,inp.value,30,voix).then(function(){ showToast(voix?"Le grand écran lit l'annonce":"Annonce affichée sur le grand écran"); }).catch(erreur);
+  }
+  act.appendChild(gmBtn("🔊 Lire sur le grand écran","primary",function(){ envoyer(true); }));
+  act.appendChild(gmBtn("📢 Afficher 30 secondes","soft",function(){ envoyer(false); }));
   act.appendChild(gmBtn("Retirer","ghost",function(){ trnAnnoncer(eid,"").then(function(){ showToast("Annonce retirée"); }).catch(erreur); }));
-  ann.appendChild(t); ann.appendChild(inp); ann.appendChild(rapide); ann.appendChild(voixL); ann.appendChild(act);
+  ann.appendChild(t); ann.appendChild(inp); ann.appendChild(rapide); ann.appendChild(act);
   var zone=document.createElement("div");
   s.body.appendChild(ann); s.body.appendChild(zone);
   function dessiner(){

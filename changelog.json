@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797890531",
+  "semver": "1.96.1",
+  "titre": "Tournoi : la voix sort du grand écran",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Écran Speaker : le bouton « Lire sur le grand écran » fait parler la TV (jamais le téléphone du speaker) ; « Afficher 30 secondes » reste silencieux."
+   }
+  ]
+ },
+ {
   "v": "1797890108",
   "semver": "1.96.0",
   "titre": "Tournoi : voix off, gros scores, Jour J qui reste ouvert",
