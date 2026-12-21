@@ -106,7 +106,96 @@ function gmTicketIA(file,statut){
     var d=new Date(), j=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
     ok({date:j,montant:42.9,fournisseur:"Supermarché",description:"Courses buvette",categorie:"Achats buvette",moyen:"CB"});
   },1500); });
-  return comptaTicketReduire(file,1024,0.6).then(function(petite){ return comptaTicketServeur(petite); });
+  return comptaTicketReduire(file,1024,0.6).then(function(petite){ return comptaTicketServeur(petite); }).catch(function(err){
+    // Service d'IA indisponible (saturé, quota) : on lit la photo sur le téléphone, rien n'est envoyé.
+    if(err&&err.message==="image") throw err;
+    if(statut) statut("⏳ Lecture sur ton téléphone… (le premier essai est plus long)");
+    return gmTicketLocal(file).catch(function(){ throw err; });
+  });
+}
+// ── Lecture sur le téléphone (Tesseract), comme dans l'appli d'arbitrage. Versions figées : changer de
+// version = recalculer l'empreinte sha384 de tesseract.min.js.
+var GM_TESS_BASE="https://cdn.jsdelivr.net/npm/";
+var GM_TESS_SRI="sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM";
+var gmTessW=null;
+function gmTessScript(){
+  if(window.Tesseract) return Promise.resolve();
+  return new Promise(function(ok,ko){
+    var el=document.createElement("script");
+    el.src=GM_TESS_BASE+"tesseract.js@7.0.0/dist/tesseract.min.js"; el.integrity=GM_TESS_SRI; el.crossOrigin="anonymous";
+    el.onload=function(){ ok(); }; el.onerror=function(){ el.remove(); ko(new Error("script")); };
+    document.head.appendChild(el);
+  });
+}
+function gmTessOuvrir(){
+  if(!gmTessW) gmTessW=gmTessScript().then(function(){
+    return window.Tesseract.createWorker("fra",1,{
+      workerPath:GM_TESS_BASE+"tesseract.js@7.0.0/dist/worker.min.js",
+      corePath:GM_TESS_BASE+"tesseract.js-core@7.0.0",
+      langPath:GM_TESS_BASE+"@tesseract.js-data/fra@1.0.0/4.0.0_best_int"
+    });
+  }).catch(function(e){ gmTessW=null; throw e; });
+  return gmTessW;
+}
+// Image en niveaux de gris, agrandie si petite ; « noirBlanc » = 2e passe quand le total n'est pas lu.
+function gmTicketImage(file,noirBlanc){
+  return new Promise(function(ok,ko){
+    var img=new Image(), url=URL.createObjectURL(file);
+    img.onload=function(){
+      var r=Math.min(2,2200/Math.max(img.width,img.height)), c=document.createElement("canvas");
+      c.width=Math.max(1,Math.round(img.width*r)); c.height=Math.max(1,Math.round(img.height*r));
+      var g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      var d=g.getImageData(0,0,c.width,c.height), p=d.data, somme=0, i, v;
+      for(i=0;i<p.length;i+=4){ v=(p[i]*3+p[i+1]*6+p[i+2])/10; p[i]=p[i+1]=p[i+2]=v; somme+=v; }
+      if(noirBlanc){ var seuil=somme/(p.length/4)*0.92; for(i=0;i<p.length;i+=4){ p[i]=p[i+1]=p[i+2]=p[i]>seuil?255:0; } }
+      g.putImageData(d,0,0);
+      ok(c);
+    };
+    img.onerror=function(){ URL.revokeObjectURL(url); ko(new Error("image")); };
+    img.src=url;
+  });
+}
+// Texte lu → mêmes champs que l'IA (vérifiés par comptaTicketAnalyser). Dans le doute, champ vide.
+function gmTicketDepuisTexte(txt){
+  var lignes=String(txt||"").split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean);
+  function dernier(l){
+    var re=/(\d{1,5}) ?[.,] ?(\d{2})(?![\d%])/g, m, v=null;
+    while((m=re.exec(l))) v=parseFloat(m[1]+"."+m[2]);
+    return v;
+  }
+  function chercher(re){
+    for(var i=0;i<lignes.length;i++){
+      var l=lignes[i];
+      if(!re.test(l)||/sous.?total|remise|rendu|\bh\.? ?t\b/i.test(l)&&!/t\.? ?t\.? ?c/i.test(l)) continue;
+      if(/t\.?v\.?a/i.test(l)&&!/t\.? ?t\.? ?c/i.test(l)) continue;
+      var v=dernier(l); if(v>0) return v;
+    }
+    return null;
+  }
+  var montant=chercher(/total.{0,6}t\.? ?t\.? ?c|[àa] ?payer/i)||chercher(/total|montant|t\.? ?t\.? ?c/i)||chercher(/\bcb\b|carte|esp[eè]ces/i);
+  var date=null, md=String(txt||"").match(/\b([0-3]\d) ?[\/.\-] ?([01]\d) ?[\/.\-] ?(20\d\d|\d\d)\b/);
+  if(md) date=(md[3].length===2?"20"+md[3]:md[3])+"-"+md[2]+"-"+md[1];
+  var fournisseur=lignes.slice(0,4).filter(function(l){ var lettres=(l.match(/[A-Za-zÀ-ÿ]/g)||[]).length; return lettres>=4&&lettres/l.length>0.7; })[0]||null;
+  var moyen=/\bcb\b|carte (bleu|bancaire)/i.test(txt)?"CB":/esp[eè]ces/i.test(txt)?"Espèces":null;
+  if(!montant&&!date) return null;
+  return comptaTicketAnalyser(JSON.stringify({montant:montant,date:date,fournisseur:fournisseur,moyen:moyen}));
+}
+function gmTicketLocal(file){
+  if(typeof document==="undefined"||!document.createElement) return Promise.reject(new Error("local"));
+  var travail=gmTessOuvrir().then(function(w){
+    function passe(noirBlanc){
+      return gmTicketImage(file,noirBlanc).then(function(c){ return w.recognize(c); }).then(function(o){ return gmTicketDepuisTexte(o&&o.data&&o.data.text); });
+    }
+    return passe(false).then(function(a){
+      if(a&&a.montant) return a;
+      return passe(true).then(function(b){ return (b&&b.montant)?Object.assign({},a||{},b):(a||b); });
+    });
+  });
+  return new Promise(function(ok,ko){
+    var t=setTimeout(function(){ ko(new Error("trop long")); },90000);
+    travail.then(function(r){ clearTimeout(t); if(r) ok(r); else ko(new Error("illisible")); },function(e){ clearTimeout(t); ko(e); });
+  });
 }
 // Limite de lecture du jour atteinte (quota du compte ou limite gratuite du service) : fenêtre.
 function gmIaLimite(quoi){

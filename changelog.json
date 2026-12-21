@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797893123",
+  "semver": "1.97.0",
+  "titre": "Tickets lus sur le téléphone en secours",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Si le service de lecture est saturé, la photo du ticket est lue directement sur le téléphone. Vérifie toujours le montant et la date."
+   }
+  ]
+ },
+ {
   "v": "1797892147",
   "semver": "1.96.7",
   "titre": "Lecture des photos : plus d'essais et un code d'erreur",
