@@ -86,9 +86,13 @@ function comptaTicketServeur(dataUrl){
   .then(function(o){
     clearTimeout(t);
     if(o.st===429) throw comptaTicketErr("quota");
-    if(o.st!==200||!o.j.ok) throw comptaTicketErr("serveur "+o.st+" : "+(o.j.detail||o.j.erreur||""));
+    if(o.st!==200||!o.j.ok){
+      var err=comptaTicketErr("serveur "+o.st+" : "+(o.j.detail||o.j.erreur||""));
+      err.code=String(o.st)+(o.j.code?" · "+String(o.j.code).replace(/[^0-9A-Z\/]/g,"").slice(0,40):"");
+      throw err;
+    }
     var res=comptaTicketAnalyser(o.j.texte);
-    if(!res) throw comptaTicketErr("illisible ("+(o.j.modele||"")+")");
+    if(!res){ var ill=comptaTicketErr("illisible ("+(o.j.modele||"")+")"); ill.code="L"; throw ill; }
     return res;
   },function(e){ clearTimeout(t); throw (e&&e.detail)?e:comptaTicketErr("réseau : "+(e&&e.name==="AbortError"?"trop long":(e&&e.message||e))); });
 }
@@ -111,6 +115,11 @@ function gmIaLimite(quoi){
     :"La photo est jointe : complète la ligne à la main. La lecture automatique revient demain.",
     {title:"Limite de lecture du jour atteinte"});
 }
+function gmTicketEchec(code){
+  var t="⚠️ Lecture impossible : photo jointe, complète à la main.";
+  if(typeof window!=="undefined"&&window.gmT) t=window.gmT(t);
+  return code?t+" (code "+code+")":t;
+}
 function gmTicketMsgErreur(e){
   var m=e&&e.message;
   return m==="image"?"⚠️ Photo illisible. Réessaie ou complète à la main.":
@@ -118,7 +127,8 @@ function gmTicketMsgErreur(e){
     (e&&e.name==="AbortError")?"⏱ Lecture trop longue : photo jointe, complète à la main.":
     (e&&e.detail==="quota")?"⚠️ Limite de lecture du jour atteinte : photo jointe, complète à la main.":
     (e&&e.detail==="démo")?"Démo : la lecture du ticket marche avec un vrai compte. Complète à la main.":
-    "⚠️ Lecture impossible : photo jointe, complète à la main."; // le détail technique reste dans les journaux du serveur
+    // Code court (pas de texte technique) : dit pourquoi ça a échoué. Le détail reste dans les journaux du serveur.
+    gmTicketEchec(e&&e.code);
 }
 function comptaTicketLire(file){
   if(file.type&&file.type.indexOf("image")!==0){ askAlert("Choisissez une photo du ticket."); return; }

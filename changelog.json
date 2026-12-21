@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797892147",
+  "semver": "1.96.7",
+  "titre": "Lecture des photos : plus d'essais et un code d'erreur",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "La lecture des photos de tickets essaie davantage de solutions. Si elle échoue, un petit code s'affiche pour trouver la cause."
+   }
+  ]
+ },
+ {
   "v": "1797891515",
   "semver": "1.96.6",
   "titre": "Lecture des tickets : plus de modèles de secours",

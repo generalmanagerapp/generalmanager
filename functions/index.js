@@ -2254,19 +2254,25 @@ async function iaLireImage(req, res, o) {
   ] }];
   const debut = Date.now();
   let derniere = "aucun modèle";
-  for (const modele of TICKET_MODELES) {
+  const statuts = []; // un code par essai (429, 404, T = trop long, V = réponse vide), affiché en petit sur l'appli
+  // « openrouter/free » (le service choisit un modèle gratuit) : jamais pour les fiches d'adhésion (données d'enfants).
+  const modeles = o.routeurLibre ? TICKET_MODELES.concat("openrouter/free") : TICKET_MODELES;
+  for (const modele of modeles) {
     if (Date.now() - debut > 80000) break;
     const ctrl = new AbortController();
     const minuteur = setTimeout(() => ctrl.abort(), 35000);
     try {
-      const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      const appeler = (sansRaisonnement) => fetch("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST", signal: ctrl.signal,
         headers: {
           "Authorization": "Bearer " + OPENROUTER_KEY.value(), "Content-Type": "application/json",
           "HTTP-Referer": "https://generalmanagerapp.fr", "X-Title": "General Manager",
         },
-        body: JSON.stringify({ model: modele, messages, temperature: 0, max_tokens: o.maxTokens || 1200, reasoning: { enabled: false } }),
+        body: JSON.stringify(Object.assign({ model: modele, messages, temperature: 0, max_tokens: o.maxTokens || 1200 },
+          sansRaisonnement ? { reasoning: { enabled: false } } : {})),
       });
+      let r = await appeler(true);
+      if (r.status === 400) r = await appeler(false); // certains modèles refusent qu'on coupe le raisonnement
       const j = await r.json().catch(() => ({}));
       const texte = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
       if (r.ok && typeof texte === "string" && (o.brut ? texte.trim().length >= 10 : texte.indexOf("{") >= 0)) {
@@ -2281,17 +2287,19 @@ async function iaLireImage(req, res, o) {
         return;
       }
       derniere = modele + " " + r.status + " " + msg.slice(0, 80);
+      statuts.push(r.ok ? "V" : String(r.status));
     } catch (e) {
       derniere = modele + " " + (e && e.name === "AbortError" ? "trop long" : String(e && e.message || e).slice(0, 80));
+      statuts.push(e && e.name === "AbortError" ? "T" : "R");
     } finally { clearTimeout(minuteur); }
   }
   console.warn(o.nom + " échec", derniere);
-  res.status(502).json({ erreur: "ia", detail: derniere.slice(0, 160) });
+  res.status(502).json({ erreur: "ia", detail: derniere.slice(0, 160), code: statuts.join("/").slice(0, 40) });
 }
 const IA_CORS = ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"];
 exports.lireTicket = onRequest({ cors: IA_CORS, memory: "256MiB", timeoutSeconds: 120, secrets: [OPENROUTER_KEY] }, (req, res) =>
   iaLireImage(req, res, {
-    nom: "lireTicket", suffixe: "", quota: TICKET_QUOTA_JOUR,
+    nom: "lireTicket", suffixe: "", quota: TICKET_QUOTA_JOUR, routeurLibre: true,
     prompt: (corps) => ticketPrompt((Array.isArray(corps.categories) ? corps.categories : []).slice(0, 40)
       .map((c) => String(c || "").replace(/[\r\n|]/g, " ").trim().slice(0, 60)).filter(Boolean)),
   }));
