@@ -177,6 +177,9 @@ h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(30px,7vw,46px);line
 .tv-win .wm{font-size:3vh;color:var(--tv-mut)}
 .tv-ann{position:absolute;left:0;right:0;top:0;z-index:8;background:var(--tv-acc);color:#0b1630;padding:2.4vh 3vw;font-family:var(--f-disp);font-weight:800;font-size:5.4vh;text-align:center;text-transform:uppercase;letter-spacing:.2vh;box-shadow:0 1vh 4vh rgba(0,0,0,.4)}
 .tv-ann[hidden]{display:none}
+/* Bouton son : au-dessus de tous les écrans (vainqueur, fin de match), sinon on ne peut plus l'activer. */
+.tv-son{position:absolute;right:2vw;bottom:2vh;z-index:9;background:var(--tv-acc);color:#0b1630;border:none;font-size:2.4vh;font-weight:800;border-radius:999px;padding:1.4vh 2.2vh;box-shadow:0 .6vh 2vh rgba(0,0,0,.45)}
+.tv-son[aria-pressed="true"]{opacity:.35}
 .tv.avec-sp{grid-template-rows:auto 1fr auto auto}
 .tv-sp{overflow:hidden;background:var(--tv-card);border-radius:1.4vh;padding:1vh 0;display:flex;justify-content:center;align-items:center;min-height:8vh}
 .tv-sp[hidden]{display:none}
@@ -275,7 +278,7 @@ h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(30px,7vw,46px);line
 <main class="wrap" id="app"><div class="load">Chargement du tournoi…</div></main>
 
 <section class="tv" id="tv" hidden aria-label="Grand écran">
-  <div class="tv-top"><div class="logo" id="tv-logo"></div><div class="tv-t" id="tv-titre"></div><div class="tv-c num" id="tv-clock"></div><select class="tv-x" id="tv-ter" aria-label="Terrain affiché" hidden></select><button class="tv-x" id="tv-son" type="button" aria-pressed="false">🔊 Activer le son</button><button class="tv-x" id="tv-theme" type="button">Mode clair</button><button class="tv-x" id="tv-close" type="button">Quitter</button></div>
+  <div class="tv-top"><div class="logo" id="tv-logo"></div><div class="tv-t" id="tv-titre"></div><div class="tv-c num" id="tv-clock"></div><select class="tv-x" id="tv-ter" aria-label="Terrain affiché" hidden></select><button class="tv-x" id="tv-theme" type="button">Mode clair</button><button class="tv-x" id="tv-close" type="button">Quitter</button></div>
   <div class="tv-main">
     <div class="tv-col"><div class="tv-h">Sur les terrains</div><div class="tv-courts" id="tv-courts"></div></div>
     <div class="tv-col side"><div class="tv-h">À suivre</div><div class="tv-list" id="tv-next"></div><div class="tv-h" id="tv-std-h" style="margin-top:1vh"></div><div class="tv-std" id="tv-std"></div><div class="tv-qr" id="tv-qr"><div class="q" id="tv-qr-img"></div><div class="t"><b>Suis ton équipe en direct</b><span>Scanne pour choisir ton équipe</span></div></div></div>
@@ -284,6 +287,7 @@ h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(30px,7vw,46px);line
   <div class="tv-bar"><i id="tv-bar"></i></div>
   <div class="tv-fin" id="tv-fin" hidden></div>
   <div class="tv-win" id="tv-win" hidden></div>
+  <button class="tv-son" id="tv-son" type="button" aria-pressed="false">🔊 Activer le son</button>
   <div class="tv-ann" id="tv-ann" role="status" aria-live="polite" hidden></div>
 </section>
 

@@ -1,5 +1,19 @@
 [
  {
+  "v": "1797890930",
+  "semver": "1.96.3",
+  "titre": "Grand écran : bouton du son toujours visible",
+  "points": [
+   {
+    "roles": [
+     "dirigeant",
+     "coach"
+    ],
+    "texte": "Le bouton « Activer le son » est maintenant en bas à droite du grand écran, par-dessus l'écran du vainqueur et de fin de match (il était caché dessous)."
+   }
+  ]
+ },
+ {
   "v": "1797890667",
   "semver": "1.96.2",
   "titre": "Tournoi : meilleurs marqueurs mieux publiés",

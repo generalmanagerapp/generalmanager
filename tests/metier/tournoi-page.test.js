@@ -215,3 +215,12 @@ describe("Page publique : meilleurs marqueurs", () => {
   });
 });
 
+
+describe("Grand écran : bouton du son", () => {
+  it("reste au-dessus de l'écran du vainqueur et de fin de match (pas dans la barre du haut)", () => {
+    const barre = html.split('<div class="tv-top">')[1].split('<div class="tv-main">')[0];
+    assert.doesNotMatch(barre, /id="tv-son"/);
+    const z = (c) => Number(html.match(new RegExp("\\." + c + "\\{[^}]*z-index:(\\d+)"))[1]);
+    assert.ok(z("tv-son") > z("tv-win") && z("tv-son") > z("tv-fin") && z("tv-son") > z("tv-ann"));
+  });
+});
