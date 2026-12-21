@@ -1,5 +1,6 @@
 [
- {
+ {"v": "1797895414", "semver": "1.98.0", "titre": "Comptabilité : grand livre et balance", "points": [{"roles": ["dirigeant", "bureau"], "texte": "Dans Comptabilité › Comptes annuels, tu peux sortir en PDF le grand livre et la balance des comptes de l'exercice choisi, en plus du compte de résultat, du bilan et du FEC."}]},
+  {
   "v": "1797893123",
   "semver": "1.97.0",
   "titre": "Tickets lus sur le téléphone en secours",

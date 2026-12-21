@@ -120,6 +120,15 @@ describe("Compte de résultat et FEC", () => {
     assert.equal(cr.totalCharges, 280);
     assert.equal(cr.resultat, 85.5);
   });
+  it("grand livre : comptes triés, soldes, débit = crédit", () => {
+    const g = app().comptaGrandLivre(lignes);
+    assert.equal(g.debit, g.credit);
+    const banque = g.comptes.find((x) => x.num === "512");
+    assert.equal(banque.solde, 40); // +120 -300 +200 +20
+    assert.equal(banque.lignes.at(-1).solde, banque.solde);
+    assert.deepEqual(J(g.comptes.map((x) => x.num)), J(g.comptes.map((x) => x.num).sort()));
+    assert.equal(g.comptes.find((x) => x.num === "613").solde, 300);
+  });
   it("FEC : 18 colonnes, écritures équilibrées, tabulations nettoyées", () => {
     const c = app();
     const f = c.comptaFecTexte(lignes);

@@ -345,6 +345,8 @@ function openComptaComptes(){
   function exChoisi(){ return exs.filter(function(e){ return e.cle===sel.value; })[0]; }
   row.appendChild(gmBtn("📄 Compte de résultat (PDF)","primary",function(){ comptaCompteResultatPdf(exChoisi()); }));
   row.appendChild(gmBtn("📘 Bilan et annexe","primary",function(){ if(typeof openComptaBilan==="function") openComptaBilan(exChoisi()); }));
+  row.appendChild(gmBtn("📒 Grand livre (PDF)","soft",function(){ comptaGrandLivrePdf(exChoisi()); }));
+  row.appendChild(gmBtn("⚖️ Balance (PDF)","soft",function(){ comptaBalancePdf(exChoisi()); }));
   row.appendChild(gmBtn("🧾 Export FEC","soft",function(){ comptaExportFec(exChoisi()); }));
   var aide=document.createElement("div"); aide.style.cssText="font-size:11.5px;color:var(--mut);line-height:1.5;margin-top:12px";
   aide.textContent="Le FEC (fichier des écritures comptables) est le format officiel que lisent les logiciels des experts-comptables et l'administration fiscale. Le compte de résultat suit le plan comptable des associations, avec l'exercice précédent pour comparer.";
@@ -427,6 +429,94 @@ function comptaCompteResultatPdf(ex){
   doc.setFontSize(7.5); doc.setTextColor(140,140,140);
   doc.text("Présenté selon le plan comptable des associations (règlement ANC n° 2018-06). Comptabilité de trésorerie : recettes et dépenses à la date de paiement.",14,290);
   doc.save(clubSlug()+"_compte_de_resultat_"+ex.label+".pdf");
+}
+
+// ── Grand livre et balance : les mêmes écritures que le FEC, rangées par compte ──
+// Mouvements de l'exercice seulement (pas de reprise des soldes d'ouverture).
+function comptaGrandLivre(lines){
+  var comptes={}, totD=0, totC=0;
+  (lines||[]).slice().sort(function(a,b){ return (a.date||"").localeCompare(b.date||"")||String(a.piece||"").localeCompare(String(b.piece||"")); }).forEach(function(l){
+    var lib=String(l.motif||l.categorie||"Écriture")+(l.tiers?" - "+l.tiers:"");
+    comptaEcritures(l).forEach(function(e){
+      var c=comptes[e.compte]||(comptes[e.compte]={num:e.compte,lignes:[],debit:0,credit:0,solde:0});
+      c.debit=comptaArrondi(c.debit+e.debit); c.credit=comptaArrondi(c.credit+e.credit); c.solde=comptaArrondi(c.debit-c.credit);
+      totD=comptaArrondi(totD+e.debit); totC=comptaArrondi(totC+e.credit);
+      c.lignes.push({date:l.date||"",piece:l.piece||"",lib:lib.replace(/\s+/g," ").trim(),debit:e.debit,credit:e.credit,solde:c.solde});
+    });
+  });
+  return {comptes:Object.keys(comptes).sort().map(function(k){ return comptes[k]; }),debit:totD,credit:totC};
+}
+function comptaGrandLivreDonnees(ex){
+  var all=getComptabiliteTout();
+  if(comptaDedoublonnerPieces(all)+comptaNumeroter(all)>0) saveComptabilite(all);
+  var lignes=comptaLignesPeriode((typeof comptaVueLegale==="function")?comptaVueLegale(all):all,ex,true);
+  if(!lignes.length){ askAlert("Aucune ligne sur l'exercice "+ex.label+"."); return null; }
+  return comptaGrandLivre(lignes);
+}
+// Page commune aux deux PDF : titre, période, puis tableau avec en-tête répété.
+function comptaPdfTableau(ex,titre,cols){
+  var doc=new window.jspdf.jsPDF(), rgb=clubPdfRgb(), t={doc:doc,rgb:rgb,y:18};
+  function fr(d){ return d.split("-").reverse().join("/"); }
+  doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.setTextColor.apply(doc,rgb);
+  doc.text((typeof comptaTitreStructure==="function"?comptaTitreStructure():(clubTitle()||"Association")),14,t.y); t.y+=8;
+  doc.setFontSize(13); doc.setTextColor(30,30,30); doc.text(titre+" - exercice "+ex.label,14,t.y); t.y+=6;
+  doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(110,110,110);
+  doc.text("Du "+fr(ex.debut)+" au "+fr(ex.fin)+"  -  édité le "+new Date().toLocaleDateString("fr-FR"),14,t.y); t.y+=10;
+  t.entete=function(){
+    doc.setFillColor.apply(doc,rgb); doc.rect(12,t.y-5,186,7,"F");
+    doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.setTextColor(255,255,255);
+    cols.forEach(function(c){ doc.text(c[0],c[1],t.y,c[2]?{align:"right"}:{}); }); t.y+=8;
+  };
+  t.place=function(h){ if(t.y+h>285){ doc.addPage(); t.y=28; t.entete(); } };
+  t.coupe=function(s,w){ return doc.splitTextToSize(String(s),w)[0]||""; };
+  t.entete();
+  return t;
+}
+function comptaGrandLivrePdf(ex){
+  if(typeof window.jspdf==="undefined"){ askAlert("Chargement du générateur PDF, réessayez dans quelques secondes"); return; }
+  var g=comptaGrandLivreDonnees(ex); if(!g) return;
+  var t=comptaPdfTableau(ex,"Grand livre",[["Date",14],["Pièce",33],["Libellé",57],["Débit",150,true],["Crédit",173,true],["Solde",196,true]]), doc=t.doc;
+  function eur(n){ return comptaEur(n).replace(" €",""); }
+  g.comptes.forEach(function(c){
+    t.place(16);
+    doc.setFont("helvetica","bold"); doc.setFontSize(9.5); doc.setTextColor.apply(doc,t.rgb);
+    doc.text(t.coupe(c.num+"  "+comptaLibCompte(c.num),180),14,t.y); t.y+=5;
+    doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(50,50,50);
+    c.lignes.forEach(function(l){
+      t.place(4.5);
+      doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(50,50,50);
+      doc.text(l.date.split("-").reverse().join("/"),14,t.y); doc.text(t.coupe(l.piece,22),33,t.y); doc.text(t.coupe(l.lib,68),57,t.y);
+      if(l.debit) doc.text(eur(l.debit),150,t.y,{align:"right"});
+      if(l.credit) doc.text(eur(l.credit),173,t.y,{align:"right"});
+      doc.text(eur(l.solde),196,t.y,{align:"right"}); t.y+=4.5;
+    });
+    t.place(8);
+    doc.setDrawColor(200,200,200); doc.line(120,t.y-3,198,t.y-3);
+    doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.setTextColor(30,30,30);
+    doc.text("Total du compte "+c.num,57,t.y+1); doc.text(eur(c.debit),150,t.y+1,{align:"right"}); doc.text(eur(c.credit),173,t.y+1,{align:"right"}); doc.text(eur(c.solde),196,t.y+1,{align:"right"}); t.y+=9;
+  });
+  t.place(8); doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.setTextColor(20,20,20);
+  doc.text("Total général (EUR)",57,t.y+1); doc.text(eur(g.debit),150,t.y+1,{align:"right"}); doc.text(eur(g.credit),173,t.y+1,{align:"right"});
+  doc.save(clubSlug()+"_grand_livre_"+ex.label+".pdf");
+}
+function comptaBalancePdf(ex){
+  if(typeof window.jspdf==="undefined"){ askAlert("Chargement du générateur PDF, réessayez dans quelques secondes"); return; }
+  var g=comptaGrandLivreDonnees(ex); if(!g) return;
+  var t=comptaPdfTableau(ex,"Balance des comptes",[["Compte",14],["Intitulé",32],["Débit",122,true],["Crédit",147,true],["Solde débiteur",172,true],["Solde créditeur",196,true]]), doc=t.doc, sd=0, sc=0;
+  function eur(n){ return comptaEur(n).replace(" €",""); }
+  g.comptes.forEach(function(c){
+    t.place(5.5);
+    doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(40,40,40);
+    doc.text(c.num,14,t.y); doc.text(t.coupe(comptaLibCompte(c.num),68),32,t.y);
+    doc.text(eur(c.debit),122,t.y,{align:"right"}); doc.text(eur(c.credit),147,t.y,{align:"right"});
+    if(c.solde>0){ sd=comptaArrondi(sd+c.solde); doc.text(eur(c.solde),172,t.y,{align:"right"}); }
+    if(c.solde<0){ sc=comptaArrondi(sc-c.solde); doc.text(eur(-c.solde),196,t.y,{align:"right"}); }
+    t.y+=5.5;
+  });
+  t.place(8); doc.setDrawColor(150,150,150); doc.line(14,t.y-3,198,t.y-3);
+  doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(20,20,20);
+  doc.text("Totaux (EUR)",32,t.y+1); doc.text(eur(g.debit),122,t.y+1,{align:"right"}); doc.text(eur(g.credit),147,t.y+1,{align:"right"}); doc.text(eur(sd),172,t.y+1,{align:"right"}); doc.text(eur(sc),196,t.y+1,{align:"right"});
+  doc.save(clubSlug()+"_balance_"+ex.label+".pdf");
 }
 
 // FEC (article A47 A-1 du LPF) : 18 colonnes séparées par des tabulations,
