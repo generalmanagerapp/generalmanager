@@ -224,3 +224,9 @@ describe("Grand écran : bouton du son", () => {
     assert.ok(z("tv-son") > z("tv-win") && z("tv-son") > z("tv-fin") && z("tv-son") > z("tv-ann"));
   });
 });
+
+describe("Page publique : 1 contre 1", () => {
+  it("score dans une colonne fixe au milieu (aligné d'une ligne à l'autre)", () => {
+    assert.match(html, /class="dl" style="display:grid;grid-template-columns:minmax\(0,1fr\) 56px minmax\(0,1fr\)/);
+  });
+});

@@ -1,5 +1,18 @@
 [
  {
+  "v": "1797891155",
+  "semver": "1.96.4",
+  "titre": "Tournoi : scores du 1 contre 1 alignés",
+  "points": [
+   {
+    "roles": [
+     "dirigeant"
+    ],
+    "texte": "Page du tournoi : dans le 1 contre 1, les scores sont bien au centre et alignés les uns sous les autres."
+   }
+  ]
+ },
+ {
   "v": "1797890930",
   "semver": "1.96.3",
   "titre": "Grand écran : bouton du son toujours visible",
