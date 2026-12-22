@@ -25,4 +25,4 @@
 
 - 22/12 : **logo officiel des 3x3 Series** = autocollant « SAINTE » sans accent (noir, X orange en ballon, contour blanc), fichier `img/series3x3.png` (900 px, fond transparent, plus large que haut : `afLogoL`). Remplace le logo rond. Les textes gardent « Sainté ». La charte PDF (logos et couleurs) n'est pas retenue pour les logos. Pour l'impression en grand, il manque le fichier vectoriel.
 
-- 22/12 : règlement 3x3 Series : durée des matchs reprise du « Format » du tournoi (`serieDureeTxt`), bloc « Soyez à l'heure » (accueil 30 min avant, forfait sans 3 joueurs prêts, planning non décalé). « Chrono qui tourne » et les 30 min sont à confirmer par Ahmed.
+- 22/12 : règlement 3x3 Series : durée des matchs reprise du « Format » du tournoi (`serieDureeTxt`), bloc « Soyez à l'heure » (accueil 30 min avant, forfait sans 3 joueurs prêts, planning non décalé). « Chrono qui tourne » et les 30 min validés par Ahmed (22/12).

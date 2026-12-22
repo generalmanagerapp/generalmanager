@@ -1,12 +1,12 @@
 # État du projet (à tenir à jour après chaque livraison)
 
-Version en ligne : **2.6.2** (22/12/2026). Vérifier avec `git log --oneline -5`.
+Version en ligne : **2.7.0** (22/12/2026). Vérifier avec `git log --oneline -5`.
 
-> 22/12 soir : 2.7.0 committée, **pas poussée** (Ahmed dit « pousse »). Au push : les fonctions se déploient aussi (trnPublic : `ouverts`, doublons) et les règles trn_inscriptions.
+> 22/12 soir : 2.7.0 poussée sur son accord (inscription 3x3 Series, anti-doublon, concours en direct, nouveau logo, règlement). Les fonctions et règles se déploient avec.
 
 ## En attente
 
-1. **2.7.0 commitée en local, PAS poussée** (page d'inscription Series, anti-doublon, concours +2/+1, règles) : attend son « pousse ». Au push : vérifier les tests de règles en CI et le déploiement Firebase.
+1. **2.7.0 poussée le 22/12** : attend ses retours (vrai téléphone et vraie télé non testés).
 2. Logos 3x3 Series : secondaire sur les PDF ? Attend sa réponse.
 3. Attend Ahmed : bilan 2023 à importer, sens de « CRM », photo de ticket, retour sur le Jour J au verrouillage du téléphone, test d'un vrai lien Play FIBA.
 
