@@ -80,21 +80,7 @@ function sigDessiner(doc,sg,x,y){
   if(sg.initiales){
     doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(60,60,60);
     doc.text(sg.initiales,x,y+28); doc.setFont("helvetica","normal");
-    doc._gmParaphe=sg.initiales;   // posé sur chaque page à la sortie du PDF
   }
-}
-// Paraphe : les initiales en bas à droite de CHAQUE page (appelé par save / output, js/01-config.js).
-function sigParapher(doc){
-  if(!doc||!doc._gmParaphe||doc._gmParaphePose) return;
-  doc._gmParaphePose=true;
-  var n=doc.getNumberOfPages(), cur=doc.internal.getCurrentPageInfo().pageNumber;
-  for(var i=1;i<=n;i++){
-    doc.setPage(i);
-    var W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight();
-    doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(60,60,60);
-    doc.text(doc._gmParaphe,W-8,H-5,{align:"right"});
-  }
-  doc.setPage(cur);
 }
 // Bas des états financiers : « Le président » à gauche, « Le trésorier » à droite, déjà écrits à la hauteur y.
 function sigBilan(doc,sg,y){

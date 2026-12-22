@@ -475,10 +475,9 @@ function gmPdfLogoPoser(doc){
     var Neuf=function(){
       var d=new (Function.prototype.bind.apply(Orig,[null].concat(Array.prototype.slice.call(arguments))))();
       var sortir=d.output, sauver=d.save;
-      d.output=function(){ gmPdfLogoPoser(d); if(typeof sigParapher==="function") sigParapher(d); return sortir.apply(d,arguments); };
+      d.output=function(){ gmPdfLogoPoser(d); return sortir.apply(d,arguments); };
       d.save=function(){
         gmPdfLogoPoser(d);
-        if(typeof sigParapher==="function") sigParapher(d);
         var args=arguments, nom=(args[0]||"document.pdf"); if(!/\.pdf$/i.test(nom)) nom+=".pdf";
         // Téléphone : feuille de partage (WhatsApp, mail, Fichiers…) ; ailleurs ou si refusée : téléchargement.
         try{

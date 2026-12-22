@@ -23,10 +23,6 @@ describe("Signer un document", () => {
     const vue = { width: 600, height: 800, rotation: -270, convertToPdfPoint: (x, y) => [x, 800 - y] };
     assert.deepEqual(J(c.sigPdfCadre(vue, { x: 0.5, y: 0.75, w: 0.25, h: 0.125 })), { x: 300, y: 100, width: 150, height: 100, angle: 90 });
   });
-  it("paraphe en bas à droite, dans la page", () => {
-    const p = c.sigPoseParaphe(2, page);
-    assert.ok(p.x > 0.9 && p.y > 0.95 && p.x + p.w < 1 && p.y + p.h < 1);
-  });
   it("nom de la copie", () => {
     assert.equal(c.docsNomSigne("Statuts ASMB.pdf"), "Statuts ASMB signé.pdf");
     assert.equal(c.docsNomSigne("photo.JPEG"), "photo signé.pdf");

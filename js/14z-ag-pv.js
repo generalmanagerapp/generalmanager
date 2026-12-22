@@ -306,7 +306,7 @@ function pvEcran(e,enregistre,donnees,presences,votes){
       showToast("Création du PDF…");
       var nom=(typeof clubSlug==="function"?clubSlug():"club")+"_PV_AG"+(e.date?"_"+e.date:"")+".pdf";
       pvPdf(pv,{club:(window.CURRENT_CLUB||{}).name||"",nature:cfg.nature},donnees,sg)
-        .then(function(doc){ return pvFichierPdf(doc,nom,sg&&sg.initiales); }).then(suite)
+        .then(function(doc){ return pvFichierPdf(doc,nom); }).then(suite)
         .catch(function(x){ console.warn("pv",x); askAlert("Le PDF n'a pas pu être créé (connexion ?)."); });
     });
   }

@@ -273,24 +273,16 @@ function pvOctets(dataUrl){
   for(var i=0;i<b.length;i++) o[i]=b.charCodeAt(i);
   return o;
 }
-// Le fichier final : les PDF joints sont ajoutés à la fin, avec le paraphe sur leurs pages aussi.
-async function pvFichierPdf(doc,nom,initiales){
+// Le fichier final : les PDF joints sont ajoutés à la fin.
+async function pvFichierPdf(doc,nom){
   var annexes=doc._pvAnnexes||[];
   if(!annexes.length) return new File([doc.output("blob")],nom,{type:"application/pdf"});
   await chargerPdfLib();
   var sortie=await window.PDFLib.PDFDocument.load(doc.output("arraybuffer"));
-  var gras=initiales?await sortie.embedFont(window.PDFLib.StandardFonts.HelveticaBold):null;
   for(var i=0;i<annexes.length;i++){
     var src=await window.PDFLib.PDFDocument.load(pvOctets(annexes[i]));
     var pages=await sortie.copyPages(src,src.getPageIndices());
-    pages.forEach(function(pg){
-      sortie.addPage(pg);
-      if(!gras) return;
-      // En bas à droite de la page telle qu'on la voit, même si elle est pivotée.
-      var r=((pg.getRotation().angle%360)+360)%360, t=9, m=22, b=14, lt=gras.widthOfTextAtSize(initiales,t), taille=pg.getSize(), x=taille.width, h=taille.height;
-      var pos=r===90?{x:x-b,y:h-m-lt}:r===180?{x:m+lt,y:h-b}:r===270?{x:b,y:m+lt}:{x:x-m-lt,y:b};
-      pg.drawText(initiales,{x:pos.x,y:pos.y,size:t,font:gras,rotate:window.PDFLib.degrees(r)});
-    });
+    pages.forEach(function(pg){ sortie.addPage(pg); });
   }
   return new File([await sortie.save()],nom,{type:"application/pdf"});
 }
