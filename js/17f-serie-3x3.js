@@ -117,6 +117,26 @@ function serieDoublons(places){ var v={}, d=[]; (places||[]).forEach(function(p)
 // Date d'un stop : celle de l'événement s'il existe (il peut être déplacé dans le planning), sinon celle notée, sinon "".
 function serieStopDate(st,events){ var e=st.eventId&&(events||[]).filter(function(x){ return x.id===st.eventId; })[0]; return e?e.date||"":st.date||""; }
 
+// La Series vue comme un événement par l'éditeur d'affiche (js/14d) : dates et stops relus à chaque ouverture.
+function serieAfficheEvt(id){
+  var s=serieDe(id); if(!s) return null;
+  var ev=getEvents(), auj=gmJourIso(), lieux=[], prochain="";
+  var stops=(s.stops||[]).map(function(x){
+    var e=x.eventId&&ev.filter(function(z){ return z.id===x.eventId; })[0];
+    if(e){
+      var l=[e.lieu||"",e.adresse||""].filter(Boolean).join("\n"); if(l&&lieux.indexOf(l)<0) lieux.push(l);
+      if(!prochain&&e.date>=auj&&e.trn&&e.trn.inscr&&e.trn.inscr.ouvert) prochain=e.id;
+    }
+    return {n:x.nom,d:serieStopDate(x,ev)};
+  });
+  var dates=stops.map(function(x){ return x.d; }).filter(Boolean).sort();
+  return {id:"serie:"+s.id,serieId:s.id,type:"serie3x3",titre:s.nom,date:dates[0]||"",datesListe:dates,stops:stops,
+    lieu:lieux.length===1?lieux[0]:"",prochainId:prochain,affiche:s.affiche||null};
+}
+function serieAfficheSauver(id,a){
+  var s=serieDe(id); if(!s||JSON.stringify(s.affiche||null)===JSON.stringify(a)) return;
+  s.affiche=a; serieSauver(s);
+}
 // Résumé public (page du tournoi) : classement et stops seulement.
 function seriePublique(e){
   if(!e) return null; var id=e.f3&&e.f3.serie, s=id?serieDe(id):getSeries3().filter(function(x){ return (x.stops||[]).some(function(st){ return st.eventId===e.id; }); })[0]; if(!s) return null;

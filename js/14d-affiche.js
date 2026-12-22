@@ -14,7 +14,7 @@ var AF_FORMATS={
   a4:{nom:"A4 à imprimer",bw:424,bh:600,W:1240,H:1754}
 };
 var AF_INFOS=[["accroche","Accroche"],["dates","Dates"],["horaires","Horaires"],["lieu","Lieu"],["prix","Tarifs"],["places","Places restantes"],["texte","Texte libre"],["programme","Programme"],["intervenants","Intervenants"],["qr","QR code d'inscription"],["sponsors","Logos des sponsors"]];
-var AF_TAGS={stage:"Stage",tournoi:"Tournoi",soiree:"Soirée",formation:"Formation",autre:"Événement",plateau:"Plateau baby"};
+var AF_TAGS={serie3x3:"Tournoi 3x3",stage:"Stage",tournoi:"Tournoi",soiree:"Soirée",formation:"Formation",autre:"Événement",plateau:"Plateau baby"};
 var AF_F={sans:"'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",anton:"Anton, Impact, 'Arial Narrow', sans-serif",serif:"Fraunces, Georgia, serif",mono:"'JetBrains Mono', ui-monospace, monospace"};
 var AF_JOURS=["DIM","LUN","MAR","MER","JEU","VEN","SAM"];
 var AF_MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
@@ -66,6 +66,7 @@ function afMix(hex, k){ // k<0 : plus sombre, k>0 : plus clair
 // ── Dates sous plusieurs formes ─────────────────────────────────────
 function afDates(e){
   if(!e||!e.date) return null;
+  if(e.datesListe&&e.datesListe.length>1) return afDatesListe(e.datesListe);
   var a=new Date(e.date+"T12:00:00"), b=new Date((e.dateFin||e.date)+"T12:00:00");
   if(isNaN(a)) return null; if(isNaN(b)||b<a) b=a;
   var meme=a.getTime()===b.getTime(), mm=a.getMonth()===b.getMonth()&&a.getFullYear()===b.getFullYear();
@@ -85,6 +86,16 @@ function afDates(e){
     mois:(AF_MOIS[a.getMonth()]+" "+a.getFullYear()).toUpperCase()+(mm?"":" → "+AF_MOIS[b.getMonth()].toUpperCase()),
     jours:liste
   };
+}
+// Plusieurs dates séparées (3x3 Series) : listées une à une, jamais présentées comme une période.
+function afDatesListe(l){
+  var d=l.map(function(x){ return new Date(x+"T12:00:00"); }).filter(function(x){ return !isNaN(x); });
+  if(!d.length) return null;
+  var an=d[d.length-1].getFullYear(), memeAn=d[0].getFullYear()===an;
+  var long=d.map(function(x){ return x.getDate()+" "+AF_MOIS[x.getMonth()]+(memeAn?"":" "+x.getFullYear()); }).join(" · ")+(memeAn?" "+an:"");
+  var court=d.map(function(x){ return x.getDate()+" "+AF_MOIS_C[x.getMonth()]; }).join(" · ");
+  return {long:long, court:court, espace:long.toUpperCase(), badge:String(d.length), badgeMois:"DATES", mois:d.length+" DATES · "+(memeAn?an:d[0].getFullYear()+"-"+an),
+    jours:d.length<=7?d.map(function(x){ return {j:AF_MOIS_C[x.getMonth()],n:String(x.getDate())}; }):null};
 }
 function afPlacesTxt(n){ return n===1?"DERNIÈRE PLACE !":(n<=5?"PLUS QUE "+n+" PLACES":n+" PLACES RESTANTES"); }
 function afAlerteTxt(n){ return n===0?"C'est complet":(n===1?"Il ne reste plus qu'une place":"Il ne reste plus que "+n+" places"); }
@@ -169,6 +180,8 @@ function afImgContient(c,img,x,y,w,h){
 // Logo du club dans un rond (ou carré arrondi), sinon ses initiales.
 function afLogo(D,C,x,y,d,o){
   if(D.dry) return; var c=D.ctx; o=o||{};
+  // Logo déjà rond et détouré (3x3 Series) : posé tel quel, sans pastille blanche.
+  if(C.logo&&C.logoPlein){ afImgContient(c,C.logo,x,y,d,d); return; }
   c.save(); c.beginPath();
   if(o.carre&&c.roundRect) c.roundRect(x,y,d,d,d*0.2); else c.arc(x+d/2,y+d/2,d/2,0,Math.PI*2);
   c.fillStyle=C.logo?"#fff":(o.bg||"#fff"); c.fill();
@@ -419,7 +432,53 @@ function afModeleCalendrier(D,C,L,k){
   if(S.intervenants&&C.interv.length) y+=14*k+afIntervenants(D,C,x,y+14*k,w,"#fff","left",k);
   return y>limite;
 }
-var AF_DESSIN={degrade:function(D,C,L,k){return afModeleSimple(D,C,L,k,false);},plein:function(D,C,L,k){return afModeleSimple(D,C,L,k,true);},sport:afModeleSport,photo:afModelePhoto,epure:afModeleEpure,calendrier:afModeleCalendrier};
+// Affiche 3x3 Series : le logo en grand et les stops avec leur date (relus dans les réglages à chaque fois).
+function afModeleSerie(D,C,L,k){
+  var c=D.ctx, S=C.show, x=L.x+20, w=L.w-40, cx=L.x+L.w/2, y=L.y+14, bas=L.y+L.h-16;
+  if(!D.dry){
+    var g=c.createLinearGradient(L.x,L.y,L.x+L.w*0.75,L.y+L.h); g.addColorStop(0,"#120904"); g.addColorStop(.5,"#4a1806"); g.addColorStop(1,"#f26403");
+    c.fillStyle=g; c.fillRect(L.x,L.y,L.w,L.h);
+  }
+  var qrS=S.qr&&C.qr?(C.carre?70:76):0;
+  var d=Math.min(L.w*(C.carre?0.74:0.86),L.h*(C.carre?0.44:0.46))*(0.4+0.6*k);
+  function haut(D,y){
+  afLogo(D,C,cx-d/2,y,d,{fg:"#c2410c"});
+  y+=d+8*k;
+  if(C.titrePerso) y+=afTexte(D,C.titrePerso.toUpperCase(),cx,y,{size:28*k,fam:AF_F.anton,weight:400,color:"#fff",align:"center",maxW:w,maxLines:2,fit:true,lh:1.05})+6*k;
+  if(C.tag) y+=afTexte(D,C.tag.toUpperCase(),cx,y,{size:11*k,weight:800,ls:3*k,color:"#fdba74",align:"center",maxW:w,maxLines:1})+10*k;
+  var st=S.dates?(C.stops||[]):[];
+  if(st.length){
+    var col=C.carre?(st.length>4?Math.ceil(st.length/2):st.length):Math.min(2,st.length), gap=8*k, tw=(w-gap*(col-1))/col, th=62*k;
+    st.forEach(function(s,i){
+      var lig=Math.floor(i/col), dans=Math.min(col,st.length-lig*col), tx=x+(w-(dans*tw+(dans-1)*gap))/2+(i%col)*(tw+gap), ty=y+lig*(th+gap);
+      afRect(D,tx,ty,tw,th,10,"#fff");
+      afTexte(D,String(s.n||"").toUpperCase(),tx+tw/2,ty+9*k,{size:10*k,weight:800,ls:1.5*k,color:"#c2410c",align:"center",maxW:tw-8,maxLines:1,fit:true,lh:1});
+      var q=s.d?new Date(s.d+"T12:00:00"):null;
+      afTexte(D,q?q.getDate()+" "+AF_MOIS_C[q.getMonth()]:"BIENTÔT",tx+tw/2,ty+24*k,{size:25*k,fam:AF_F.anton,weight:400,color:"#111827",align:"center",maxW:tw-8,maxLines:1,fit:true,lh:1.15});
+      if(q) afTexte(D,String(q.getFullYear()),tx+tw/2,ty+th-12*k,{size:9*k,weight:700,color:"#78716c",align:"center",lh:1});
+    });
+    var n=Math.ceil(st.length/col); y+=n*th+(n-1)*gap+10*k;
+  }
+  return y;
+  }
+  // Bas : lieu, texte libre, intervenants à gauche ; QR code à droite.
+  var gw=w-(qrS?qrS+22:0), al=qrS?"left":"center", tx0=qrS?x:cx;
+  function infos(D3,y0){
+    var h=0;
+    if(S.lieu&&C.lieu) h+=4*k+afTexte(D3,C.lieu,tx0,y0+h+4*k,{size:13*k,weight:700,color:"#fff",align:al,maxW:gw,maxLines:3});
+    if(S.texte&&C.texte) h+=4*k+afTexte(D3,C.texte,tx0,y0+h+4*k,{size:13*k,weight:600,color:"#fff",align:al,maxW:gw,pre:true,maxLines:8});
+    if(S.intervenants&&C.interv.length) h+=10*k+afIntervenants(D3,C,x,y0+h+10*k,gw,"#fff",al,k);
+    return h;
+  }
+  var hi=infos({ctx:c,dry:true,lastW:0},0), hb=Math.max(hi,qrS?qrS+12:0);
+  // Logo et dates centrés dans la place qui reste au-dessus du bas.
+  var fin=haut({ctx:c,dry:true,lastW:0},y), libre=bas-(hb?hb+6*k:0)-fin;
+  haut(D,y+Math.max(0,libre/2));
+  infos(D,bas-hi-(qrS&&hi<qrS+12?(qrS+12-hi)/2:0));
+  if(qrS) afQrBox(D,C,x+w-qrS-12,bas-qrS-12,qrS,6,{r:8});
+  return libre<0;
+}
+var AF_DESSIN={serie:afModeleSerie,degrade:function(D,C,L,k){return afModeleSimple(D,C,L,k,false);},plein:function(D,C,L,k){return afModeleSimple(D,C,L,k,true);},sport:afModeleSport,photo:afModelePhoto,epure:afModeleEpure,calendrier:afModeleCalendrier};
 
 // Rendu complet : bandeau places (haut), affiche, tampon complet, bandeau sponsors (bas).
 function afRendre(canvas, C){
@@ -484,15 +543,17 @@ function afContenu(e, st, page, imgs){
   var txt=[trnCats,(st.show.texte?(st.texte||""):"").replace(/^\n+|\s+$/g,""),prog].filter(Boolean).join("\n");
   var qrLibre=!!(st.qrPos&&st.show.qr&&imgs.qr);
   var fondLibre=st.libre&&st.libre.fond&&st.libre.fond.mode==="img"&&st.libre.fond.img&&typeof AF_LIBRE_IMG!=="undefined"?AF_LIBRE_IMG[st.libre.fond.img]:null;
-  var lienTrn=e.type==="tournoi"&&typeof trnLien==="function"?trnLien(e.id):"", lienEvt=e.inscr&&typeof evtLien==="function"?evtLien(e.id):"";
+  // 3x3 Series : le QR code mène au prochain stop ouvert aux inscriptions.
+  var lienTrn=typeof trnLien==="function"?(e.type==="tournoi"?trnLien(e.id):(e.prochainId?trnLien(e.prochainId):"")):"", lienEvt=e.inscr&&typeof evtLien==="function"?evtLien(e.id):"";
   // Plateau baby : le QR code mène à la page d'inscription des équipes du plateau.
   if(e.type==="plateau"&&!lienEvt&&typeof plateauLien==="function") lienEvt=plateauLien(e.id);
   return {
     libre:st.modele==="libre"?st.libre:null, ratio:fondLibre?fondLibre.height/fondLibre.width:1.5,
     liens:{evt:lienEvt,trn:lienTrn},
-    lienQr:lienTrn?{lien:"trn",label:(trn&&trn.inscr&&trn.inscr.ouvert)?"S'INSCRIRE":"RÉSULTATS"}:(lienEvt?{lien:"evt",label:"S'INSCRIRE"}:null),
+    lienQr:lienTrn?{lien:"trn",label:(e.prochainId||(trn&&trn.inscr&&trn.inscr.ouvert))?"S'INSCRIRE":"RÉSULTATS"}:(lienEvt?{lien:"evt",label:"S'INSCRIRE"}:null),
     modele:st.modele, format:st.format, carre:st.format==="carre", show:Object.assign({},st.show,{texte:!!txt}),
-    c1:c1, c2:c2, club:club.name||"", initiales:afInitiales(club.name), logo:imgs.logo,
+    c1:c1, c2:c2, club:club.name||"", initiales:afInitiales(club.name), logo:imgs.logo, logoPlein:!!afLogoSerie(e),
+    stops:e.stops||null, titrePerso:(st.titre||"").trim(),
     tag:tag, accrocheEpure:!tag?"":(st.accroche?st.accroche.trim():(e.type==="soiree"?"la ":"le ")+tag.toLowerCase()),
     titre:(st.titre||e.titre||"").trim(), dates:afDates(e), horaires:e.heure||"", lieu:[e.lieu||"",e.adresse||""].filter(Boolean).join("\n"), texte:txt,
     prix:((e.inscr&&e.inscr.tarifs)||[]).reduce(function(l,t){
@@ -507,10 +568,12 @@ function afContenu(e, st, page, imgs){
     qrLabel:trn?((trn.inscr&&trn.inscr.ouvert)?"S'INSCRIRE":"RÉSULTATS"):null
   };
 }
+// Logo des 3x3 Series à la place de celui du club : affiche de la Series et de ses stops.
+function afLogoSerie(e){ return e&&(e.serieId||(e.f3&&e.f3.serie))&&typeof serieDispo==="function"&&serieDispo()?"img/series3x3.png":""; }
 function afReglagesDefaut(e){
   var a=e.affiche||{};
   return {
-    modele:a.modele||"degrade", format:a.format||"carre",
+    modele:a.modele||(e.serieId?"serie":"degrade"), format:a.format||"carre",
     show:Object.assign({accroche:true,dates:true,horaires:true,lieu:true,prix:true,places:true,texte:true,programme:true,intervenants:true,qr:true,sponsors:false},a.show||{}),
     titre:a.titre||"", accroche:a.accroche||"", texte:a.texte||"", qrPos:a.qrPos||null,
     libre:a.libre?JSON.parse(JSON.stringify(a.libre)):null,
@@ -540,8 +603,10 @@ function afChoisirImage(cb, max){
 }
 
 // ── Éditeur (plein écran) ────────────────────────────────────────────
+// eid = un événement, ou « serie:<id> » pour l'affiche de la 3x3 Series (js/17f).
 function evtAffiche(eid){
-  var e=getEvents().find(function(x){return x.id===eid;}); if(!e) return;
+  var serieId=String(eid).indexOf("serie:")===0?String(eid).slice(6):"";
+  var e=serieId?(typeof serieAfficheEvt==="function"?serieAfficheEvt(serieId):null):getEvents().find(function(x){return x.id===eid;}); if(!e) return;
   var st=afReglagesDefaut(e), page=null, unsub=null;
   var cleePhoto="gm_af_photo_"+(window.CURRENT_CLUB_ID||"")+"_"+eid, photoSrc=null;
   try{ photoSrc=localStorage.getItem(cleePhoto); }catch(err){}
@@ -573,7 +638,7 @@ function evtAffiche(eid){
   var cv=document.getElementById("af-cv"), ctrl=document.getElementById("af-ctrl");
   // Tournoi : le QR mène à la page du tournoi (inscription des équipes, poules, planning, résultats).
   var estTrn=e.type==="tournoi"&&typeof trnLien==="function";
-  function lien(){ return estTrn?trnLien(e.id):(e.inscr?evtLien(e.id):""); }
+  function lien(){ return estTrn?trnLien(e.id):(e.prochainId?trnLien(e.prochainId):(e.inscr?evtLien(e.id):"")); }
   if(estTrn&&typeof trnPublier==="function") trnPublier(e.id).catch(function(){});
   var redessinT=null, libreSel=null, libreBoites=[];
   function dessinerVite(){
@@ -677,10 +742,11 @@ function evtAffiche(eid){
     telecharger(f); showToast("Affiche téléchargée : ajoutez-la dans la conversation WhatsApp");
   });
   function garder(){
-    var evs=getEvents(), i=evs.findIndex(function(x){return x.id===eid;}); if(i<0) return;
     var a={modele:st.modele,format:st.format,show:st.show,titre:st.titre,accroche:st.accroche,texte:st.texte,qrPos:st.qrPos||null,
       libre:st.libre?JSON.parse(JSON.stringify(st.libre)):null,
       intervenants:st.intervenants.filter(function(x){return x.nom;}).slice(0,4)};
+    if(serieId){ e.affiche=a; serieAfficheSauver(serieId,a); return; }
+    var evs=getEvents(), i=evs.findIndex(function(x){return x.id===eid;}); if(i<0) return;
     if(JSON.stringify(evs[i].affiche||null)===JSON.stringify(a)) return;
     evs[i].affiche=a; e.affiche=a; saveEvents(evs);
   }
@@ -695,7 +761,7 @@ function evtAffiche(eid){
       b.addEventListener("click",function(){ set(m[0]); p(); peindrePhoto(); redessiner(); }); box.appendChild(b); }); }
     p();
   }
-  chips(bloc("Modèle"),AF_MODELES,function(){return st.modele;},function(v){
+  chips(bloc("Modèle"),serieId?[["serie","3x3 Series"]].concat(AF_MODELES):AF_MODELES,function(){return st.modele;},function(v){
     st.modele=v;
     if(v==="libre"&&!st.libre) st.libre=afLibreDefaut(e,afContenu(e,st,page,imgs));
     if(v!=="libre"&&st.format==="image") st.format="story";
@@ -847,7 +913,7 @@ function evtAffiche(eid){
   var sponsors=(typeof getSponsors==="function"?getSponsors():[]).filter(function(s){ return s&&(s.logo||s.nom||s.name); }).slice(0,6);
   Promise.all([
     afPolices(),
-    afImage(typeof club.logo==="string"&&/^data:image\//.test(club.logo)?club.logo:null).then(function(i){ imgs.logo=i; }),
+    afImage(afLogoSerie(e)||(typeof club.logo==="string"&&/^data:image\//.test(club.logo)?club.logo:null)).then(function(i){ imgs.logo=i; }),
     afImage(photoSrc).then(function(i){ imgs.photo=i; }),
     Promise.all(st.intervenants.map(function(x){ return afImage(x.photo); })).then(function(l){ imgs.interv=l; }),
     Promise.all(sponsors.map(function(s){ return afImage(s.logo).then(function(i){ return {img:i,nom:s.nom||s.name||""}; }); })).then(function(l){ imgs.sponsors=l; }),
