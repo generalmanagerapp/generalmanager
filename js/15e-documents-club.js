@@ -80,7 +80,8 @@ async function docsAjouter(files, categorie, publie){
         size:docsTaille(f.size),octets:f.size,parts:parts.length,category:categorie||"autre",publie:!!publie,
         date:new Date().toLocaleDateString("fr-FR"),ts:Date.now()};
       await window.fbSetDoc(window.fbDoc(window.fbDb,"club_docs",id),fiche);
-      var cur=getClubDocs(); cur.push(fiche); localStorage.setItem(DOCS_CLE,JSON.stringify(cur));
+      // La synchro a souvent déjà ajouté la fiche pendant l'envoi : ne pas l'afficher deux fois.
+      var cur=getClubDocs().filter(function(x){return x.id!==id;}); cur.push(fiche); localStorage.setItem(DOCS_CLE,JSON.stringify(cur));
       ok++;
     }catch(e){ console.log("doc",e); askAlert("« "+f.name+" » n'a pas pu être envoyé ("+((e&&e.code)||"erreur")+")."); }
   }
@@ -119,18 +120,23 @@ function docsSupprimer(id){
 }
 
 // ── Ouverture d'un fichier ────────────────────────────────────────
+// Le fichier recollé (octets), à partir de ses morceaux.
+async function docsOctets(d){
+  var morceaux=[];
+  for(var n=0;n<(d.parts||1);n++){
+    var s=await window.fbGetDoc(window.fbDoc(window.fbDb,"club_docs_parts",d.id+"_"+n));
+    if(!s.exists()) throw new Error("morceau manquant");
+    morceaux.push(s.data().data||"");
+  }
+  var bin=atob(morceaux.join("")), octets=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) octets[i]=bin.charCodeAt(i);
+  return octets;
+}
 async function docsOuvrir(id){
   var d=getClubDocs().filter(function(x){return x.id===id;})[0]; if(!d) return;
   showToast("Ouverture…");
   try{
-    var morceaux=[];
-    for(var n=0;n<(d.parts||1);n++){
-      var s=await window.fbGetDoc(window.fbDoc(window.fbDb,"club_docs_parts",id+"_"+n));
-      if(!s.exists()) throw new Error("morceau manquant");
-      morceaux.push(s.data().data||"");
-    }
-    var bin=atob(morceaux.join("")), octets=new Uint8Array(bin.length);
-    for(var i=0;i<bin.length;i++) octets[i]=bin.charCodeAt(i);
+    var octets=await docsOctets(d);
     // Le type du fichier est imposé (PDF ou image) : un document déclaré autrement ne s'ouvre jamais
     // dans le navigateur (une page HTML ouverte ainsi s'exécuterait avec les droits de l'appli), il se télécharge.
     var mimeSur=d.type==="pdf"?"application/pdf":(d.type==="image"&&/^image\/(png|jpe?g|gif|webp|heic|heif)$/i.test(String(d.mime||""))?String(d.mime):"application/octet-stream");

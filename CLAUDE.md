@@ -153,6 +153,7 @@ pour ces comptes, pas seulement pour le rôle `dirigeant`.
 - Âge maximal d'une date de naissance (1.79.5, demande d'Ahmed) : 110 ans ; refusée à partir de 111 ans (`evtNaissanceVerif` ; règles : `naissOk()` en nombres entiers, sans timestamp car un timestamp d’avant 1970 fait échouer l’évaluation, utilisé par `evt_inscrits`, essais, réinscriptions et fiche d’adhésion).
 
 - Signature du président et du secrétaire (2.2.0, `js/08e-signature.js`, demande d'Ahmed du 22/12/2026) : `clubs/{id}/signatures/{uid}` {img, cachet, nom, le}, lue et écrite par son propriétaire seul (règles : dirigeant ou titre `secretaire`), jamais en `localStorage` ni dans le document du club. Paramètres › Mon compte › Ma signature. Sur un PDF : case « Apposer ma signature » décochée. Un générateur signable prend un dernier paramètre `sg` et commence (après ses contrôles, avant tout effet) par `if(sg===undefined) return sigAvant(...)`. Reçus fiscaux : président seulement (`{president:true}`). Branchés : CERFA, budget, compte de résultat, bilan, factures sponsors, convention, PV d'AG. Image simple, pas de signature certifiée (écartée par Ahmed).
+- Signer un fichier ajouté (2.3.0, `js/15j-documents-signer.js`, demande d'Ahmed : « comme le QR code sur les affiches ») : Documents › « Signer » (PDF et images, `sigRole()` seulement), la copie est un nouveau PDF (l'original ne change pas), « Ranger dans les documents » la range réservée au bureau. pdf-lib 1.17.1 de cdnjs avec `integrity` (même fichier que npm).
 
 ## E-mails de connexion (Firebase Auth)
 

@@ -179,6 +179,7 @@ const PRECACHE = [
   './js/15d-compta-bilan.js',
   './js/15h-compta-virements.js',
   './js/15i-compta-sections.js',
+  './js/15j-documents-signer.js',
   './js/16-communaute.js',
   './js/16b-messagerie.js',
   './js/17-poles.js',

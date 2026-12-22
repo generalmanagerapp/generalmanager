@@ -1,0 +1,30 @@
+// Signer un fichier ajouté (js/15j-documents-signer.js) : la signature doit rester dans la page et tomber au bon endroit du PDF.
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { charger } from "./contexte.js";
+
+const c = charger(["js/15j-documents-signer.js"]);
+const J = (x) => JSON.parse(JSON.stringify(x));
+const page = { l: 600, h: 800 };
+describe("Signer un document", () => {
+  it("seuls les PDF et les images affichables peuvent être signés", () => {
+    assert.equal(c.docsSignable({ type: "pdf" }), true);
+    assert.equal(c.docsSignable({ type: "image", mime: "image/png" }), true);
+    assert.equal(c.docsSignable({ type: "image", mime: "image/heic" }), false);
+    assert.equal(c.docsSignable({ type: "image", mime: "image/svg+xml" }), false);
+    assert.equal(c.docsSignable({ type: "word" }), false);
+  });
+  it("un élément poussé hors de la page y revient", () => {
+    const p = c.sigPoseBornee({ x: 5, y: -3, w: 0.3 }, 3, page);
+    assert.equal(p.x, 0.7); assert.equal(p.y, 0); assert.equal(p.h, 0.075);
+    assert.ok(c.sigPoseBornee({ x: 0, y: 0, w: 4 }, 0.2, page).h <= 0.9);
+  });
+  it("PDF : on part du coin bas gauche affiché, avec la rotation de la page", () => {
+    const vue = { width: 600, height: 800, rotation: -270, convertToPdfPoint: (x, y) => [x, 800 - y] };
+    assert.deepEqual(J(c.sigPdfCadre(vue, { x: 0.5, y: 0.75, w: 0.25, h: 0.125 })), { x: 300, y: 100, width: 150, height: 100, angle: 90 });
+  });
+  it("nom de la copie", () => {
+    assert.equal(c.docsNomSigne("Statuts ASMB.pdf"), "Statuts ASMB signé.pdf");
+    assert.equal(c.docsNomSigne("photo.JPEG"), "photo signé.pdf");
+  });
+});

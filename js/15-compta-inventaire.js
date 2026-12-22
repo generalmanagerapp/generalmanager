@@ -1315,7 +1315,8 @@ function buildDocs(){
     var id=gmJs(d.id);
     var btns="<div style=\"display:flex;gap:6px;margin-top:8px;flex-wrap:wrap\">"
       +"<button onclick=\"docsOuvrir('"+id+"')\" style=\"padding:6px 12px;border-radius:20px;background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg);font-size:10px;font-weight:700;border:none;cursor:pointer\">Ouvrir</button>"
-      +"<button onclick=\"docsBasculerPublication('"+id+"')\" style=\"padding:6px 12px;border-radius:20px;background:var(--bdr);color:var(--txt);font-size:10px;font-weight:700;border:none;cursor:pointer\">"+(d.publie?"Retirer aux parents":"Publier aux parents")+"</button></div>";
+      +"<button onclick=\"docsBasculerPublication('"+id+"')\" style=\"padding:6px 12px;border-radius:20px;background:var(--bdr);color:var(--txt);font-size:10px;font-weight:700;border:none;cursor:pointer\">"+(d.publie?"Retirer aux parents":"Publier aux parents")+"</button>"
+      +(typeof docsSignable==="function"&&docsSignable(d)&&sigRole()?"<button onclick=\"docsSigner('"+id+"')\" style=\"padding:6px 12px;border-radius:20px;background:var(--dkg);color:#fff;font-size:10px;font-weight:700;border:none;cursor:pointer\">Signer</button>":"")+"</div>";
     var docDel="<button onclick=\"docsSupprimer('"+id+"')\" style=\"padding:5px 10px;border-radius:var(--rx);background:rgba(192,57,43,.1);color:var(--red);font-size:10px;font-weight:600;border:none;cursor:pointer;flex-shrink:0\">✕</button>";
     div.innerHTML="<div class=\"doc-icon\">"+icon+"</div><div style=\"flex:1;min-width:0\"><div style=\"font-size:13px;font-weight:700;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">"+authEsc(d.name)+"</div><div style=\"font-size:11px;color:var(--mut);margin-top:2px\">"+authEsc(d.size)+" · "+authEsc(d.date)+"</div><div style=\"margin-top:4px\">"+catBadge+pubBadge+"</div>"+btns+"</div>"+docDel;
     el.appendChild(div);
