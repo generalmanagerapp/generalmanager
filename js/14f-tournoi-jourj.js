@@ -1084,7 +1084,7 @@ var TRN_INSCR_MEMO={};
 // haut à gauche, et le tournoi choisi bien visible, avec les autres tournois ouverts pour en changer.
 function trnPageInscription(el,p){
   var pid=p.clubId+"__"+p.eventId;
-  var visuel=p.serie?'<img src="img/series3x3.png" alt="3x3 Series" style="width:124px;height:124px;object-fit:contain;display:block;margin:0 auto">':'';
+  var visuel=p.serie?'<img src="img/series3x3.png" alt="3x3 Series" style="width:min(230px,60vw);height:auto;display:block;margin:0 auto">':'';
   el.innerHTML='<div id="ti-tete" style="position:relative;background:linear-gradient(135deg,#1b1410,#7a2f05 60%,#E8670A);color:#fff;text-align:center;padding:calc(18px + env(safe-area-inset-top,0px)) 18px 20px">'+
       '<div style="position:absolute;left:14px;top:calc(12px + env(safe-area-inset-top,0px));background:#fff;border-radius:10px;padding:2px">'+clubLogoHtml(38)+'</div>'+visuel+
       '<div style="display:inline-block;margin-top:12px;padding:5px 14px;border-radius:20px;background:#fff;color:#7a2f05;font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase">'+(p.serie?"3x3 Series":"Tournoi")+'</div>'+

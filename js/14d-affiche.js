@@ -177,11 +177,13 @@ function afImgContient(c,img,x,y,w,h){
   var r=Math.min(w/img.width,h/img.height), iw=img.width*r, ih=img.height*r;
   c.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
 }
+// Largeur occupée par un logo de hauteur d : le texte posé à côté commence après.
+function afLogoL(C,d){ return C.logo&&C.logoPlein?Math.round(d*C.logo.width/C.logo.height):d; }
 // Logo du club dans un rond (ou carré arrondi), sinon ses initiales.
 function afLogo(D,C,x,y,d,o){
   if(D.dry) return; var c=D.ctx; o=o||{};
-  // Logo déjà rond et détouré (3x3 Series) : posé tel quel, sans pastille blanche.
-  if(C.logo&&C.logoPlein){ afImgContient(c,C.logo,x,y,d,d); return; }
+  // Logo détouré (3x3 Series) : posé tel quel, sans pastille blanche. Il est plus large que haut (afLogoL).
+  if(C.logo&&C.logoPlein){ afImgContient(c,C.logo,x,y,afLogoL(C,d),d); return; }
   c.save(); c.beginPath();
   if(o.carre&&c.roundRect) c.roundRect(x,y,d,d,d*0.2); else c.arc(x+d/2,y+d/2,d/2,0,Math.PI*2);
   c.fillStyle=C.logo?"#fff":(o.bg||"#fff"); c.fill();
@@ -242,7 +244,7 @@ function afModeleSimple(D,C,L,k,plein){
   }
   var limite=bas-hb-12;
   afLogo(D,C,x,y,46,{fg:C.c1});
-  afTexte(D,C.club.toUpperCase(),x+56,y+15,{size:13,weight:800,ls:1,maxW:w-56,maxLines:1,color:"#fff"});
+  afTexte(D,C.club.toUpperCase(),x+afLogoL(C,46)+10,y+15,{size:13,weight:800,ls:1,maxW:w-afLogoL(C,46)-10,maxLines:1,color:"#fff"});
   y+=46+16*k;
   if(C.tag){
     var tag=C.tag.toUpperCase(); c.font=afFont({size:12,weight:800});
@@ -309,7 +311,7 @@ function afModelePhoto(D,C,L,k){
   }
   afLogo(D,C,L.x+18,L.y+18,40,{fg:C.c1});
   var bw=S.dates&&C.dates?92:0;
-  afTexte(D,C.club.toUpperCase(),L.x+66,L.y+31,{size:12,weight:800,ls:1,maxW:L.w-84-(bw?bw+10:0),maxLines:1,color:"#fff"});
+  afTexte(D,C.club.toUpperCase(),L.x+26+afLogoL(C,40),L.y+31,{size:12,weight:800,ls:1,maxW:L.w-44-afLogoL(C,40)-(bw?bw+10:0),maxLines:1,color:"#fff"});
   if(bw&&!D.dry){
     var bx=L.x+L.w-18-bw, by=L.y+18;
     c.save(); c.shadowColor="rgba(0,0,0,.35)"; c.shadowBlur=20; c.shadowOffsetY=6;
@@ -370,7 +372,7 @@ function afModeleEpure(D,C,L,k){
   if(S.prix) tarifs(D,gx,bas-hb/2-hp/2);
   if(qrS) afQrBox(D,C,gx+gw-qrS-13,bas-qrS-13,qrS,5,{bg:"#faf8f4",stroke:ink,sw:1.5});
   var limite=bas-hb-12;
-  afLogo(D,C,cx-22,y,44,{bg:"#faf8f4",ring:C.c1,fg:C.c1});
+  afLogo(D,C,cx-afLogoL(C,44)/2,y,44,{bg:"#faf8f4",ring:C.c1,fg:C.c1});
   y+=44+10*k;
   y+=afTexte(D,(C.club+" présente").toUpperCase(),cx,y,{size:11*k,weight:600,ls:4*k,color:"#78716c",align:"center",maxW:w,maxLines:2});
   y+=18*k; afRect(D,cx-20,y,40,1.5,0,C.c1); y+=1.5+18*k;
@@ -408,7 +410,7 @@ function afModeleCalendrier(D,C,L,k){
   }
   var limite=bas-(hp||qrS?hc:0)-12;
   afLogo(D,C,x,y,40,{carre:true,bg:C.c1,fg:"#fff"});
-  afTexte(D,(C.club+(C.tag?" · "+C.tag:"")).toUpperCase(),x+50,y+14,{size:12,weight:800,ls:1.5,maxW:w-50,maxLines:1,color:"#fff"});
+  afTexte(D,(C.club+(C.tag?" · "+C.tag:"")).toUpperCase(),x+afLogoL(C,40)+10,y+14,{size:12,weight:800,ls:1.5,maxW:w-afLogoL(C,40)-10,maxLines:1,color:"#fff"});
   y+=40+12*k;
   y+=afTexte(D,C.titre,x,y,{size:(C.carre?38:32)*k,weight:800,lh:1.04,maxW:w,maxLines:3,fit:true,color:"#fff"});
   if(S.dates&&C.dates){
@@ -442,8 +444,10 @@ function afModeleSerie(D,C,L,k){
   var qrS=S.qr&&C.qr?(C.carre?70:76):0;
   var d=Math.min(L.w*(C.carre?0.74:0.86),L.h*(C.carre?0.44:0.46))*(0.4+0.6*k);
   function haut(D,y){
-  afLogo(D,C,cx-d/2,y,d,{fg:"#c2410c"});
-  y+=d+8*k;
+  var lw=d, lh=d;
+  if(C.logo&&C.logoPlein){ lw=Math.min(d*1.35,L.w*0.88); lh=lw*C.logo.height/C.logo.width; }
+  afLogo(D,C,cx-lw/2,y,lh,{fg:"#c2410c"});
+  y+=lh+8*k;
   if(C.titrePerso) y+=afTexte(D,C.titrePerso.toUpperCase(),cx,y,{size:28*k,fam:AF_F.anton,weight:400,color:"#fff",align:"center",maxW:w,maxLines:2,fit:true,lh:1.05})+6*k;
   if(C.tag) y+=afTexte(D,C.tag.toUpperCase(),cx,y,{size:11*k,weight:800,ls:3*k,color:"#fdba74",align:"center",maxW:w,maxLines:1})+10*k;
   var st=S.dates?(C.stops||[]):[];

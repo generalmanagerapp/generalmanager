@@ -22,3 +22,5 @@
 - Doublons (`functions/trn-doublon.js`) : même nom + catégorie ; même téléphone (tout le stop en Series, même catégorie sinon) ; 3 mêmes prénoms dans la catégorie. Deux prénoms identiques dans une équipe : ajouter l'initiale.
 - Concours : mêmes cartes que le tournoi classique (les points Series sont lus dans le tournoi, plus de listes à remplir). 1 contre 1 : un tableau filles, un tableau garçons en Series.
 - En direct : document `trn_live` `matchId: "direct"` (`stats.direct`), affiché sur le grand écran, ignoré après 15 min.
+
+- 22/12 : **logo officiel des 3x3 Series** = autocollant « SAINTE » sans accent (noir, X orange en ballon, contour blanc), fichier `img/series3x3.png` (900 px, fond transparent, plus large que haut : `afLogoL`). Remplace le logo rond. Les textes gardent « Sainté ». La charte PDF (logos et couleurs) n'est pas retenue pour les logos. Pour l'impression en grand, il manque le fichier vectoriel.
