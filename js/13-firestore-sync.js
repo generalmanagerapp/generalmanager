@@ -102,7 +102,9 @@ function fsWriteCollection(coll, arr){
       window.fbDeleteDoc(window.fbDoc(window.fbDb,coll,String(x.id))).catch(function(){});
     }
   });
-  FS_PREV[coll]=(arr||[]).slice();
+  // Une vraie copie : avec les mêmes objets, un appelant qui les modifie puis réenregistre ne serait
+  // plus vu comme un changement (3x3 Series : le lien stop → tournoi se perdait, d'où des doublons).
+  FS_PREV[coll]=JSON.parse(JSON.stringify(arr||[]));
 }
 
 // Évaluations : stockées en map {eventId:{playerId:{critère:score}}} → 1 doc par eventId

@@ -237,12 +237,15 @@ function f3TitresStops(se){
 // ── Série ─────────────────────────────────────────────────────────────
 // Chaque stop daté à venir a son événement (donc sa place dans le calendrier) ; il se prépare ensuite (« Préparer le tournoi »).
 function f3StopsCalendrier(se){
-  var ev=getEvents(), auj=gmJourIso(), n=0, ajout=[];
+  var ev=getEvents(), auj=gmJourIso(), n=0, lies=0, ajout=[];
   se.stops.forEach(function(x,i){
     if(!x.date||x.date<auj||(se.resultats||{})[x.id]||ev.some(function(e){ return e.id===x.eventId; })) return;
+    // Le stop a déjà son tournoi mais le lien est perdu : on le retrouve au lieu d'en créer un autre.
+    var deja=ev.filter(function(e){ return e.f3&&e.f3.serie===se.id&&e.f3.stop===x.id; }).pop(); if(deja){ x.eventId=deja.id; lies++; return; }
     var e=f3Tournoi({id:String(Date.now()+i),titre:se.nom+" · "+x.nom,date:x.date,niveaux:se.niveau?[se.niveau]:[],serie:se.id,stop:x.id}); e.f3.auto=true; x.eventId=e.id; ajout.push(e); n++;
   });
-  if(n){ serieSauver(se); ajout.forEach(function(e,i){ var u=window.ASMB_USER||{}, dir=(u.roles||[]).indexOf("dirigeant")>=0||(typeof isSuperAdmin==="function"&&isSuperAdmin()); e.statut=dir?"validee":"attente"; e.creePar=u.email||""; e.creeParRole=dir?"dirigeant":"coach"; if(dir&&typeof evtCanalSynchro==="function") evtCanalSynchro(e); }); saveEvents(getEvents().concat(ajout)); }
+  if(n||lies) serieSauver(se);
+  if(n){ ajout.forEach(function(e,i){ var u=window.ASMB_USER||{}, dir=(u.roles||[]).indexOf("dirigeant")>=0||(typeof isSuperAdmin==="function"&&isSuperAdmin()); e.statut=dir?"validee":"attente"; e.creePar=u.email||""; e.creeParRole=dir?"dirigeant":"coach"; if(dir&&typeof evtCanalSynchro==="function") evtCanalSynchro(e); }); saveEvents(getEvents().concat(ajout)); }
   return n;
 }
 function f3SerieEditer(id){
