@@ -58,7 +58,7 @@ describe("Écran du speaker", () => {
 describe("Annonce du grand écran", () => {
   it("texte coupé à 140 caractères, 30 s par défaut ; vide = retirer", async () => {
     const a = J(await c.trnAnnoncer("e1", "x".repeat(300)));
-    assert.equal(a.texte.length, 140); assert.ok(a.jusqua - a.le === 30000);
+    assert.equal(a.texte.length, 140); assert.ok(Math.abs(a.jusqua - a.le - 30000) < 50);   // deux lectures de l'heure : 1 ms d'écart possible
     assert.equal(await c.trnAnnoncer("e1", "   "), null);
   });
   it("la voix n'est demandée que si on dit true (jamais par un autre type de valeur)", async () => {
