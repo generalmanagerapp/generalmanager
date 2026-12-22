@@ -490,7 +490,7 @@ function trnAppel(eid,codes,refaire){
       (seules.length?" Attention : il ne reste qu'une équipe en "+seules.join(", ")+", sa catégorie n'aura pas de match.":""),{confirmText:"Refaire le planning"}).then(function(ok){
       if(!ok) return;
       var c2=Object.assign({},c,{equipes:restantes}), g=trnGenerer(c2);
-      trnSauver(eid,{equipes:restantes,absentesAppel:(e.trn.absentesAppel||[]).concat(absentes.map(function(q){ return {id:q.id,nom:q.nom,cat:q.cat||""}; })),matchs:g.matchs,poules:g.poules,formats:g.formats,genereLe:Date.now(),appelFait:Date.now()},true);
+      trnSauver(eid,Object.assign(trnPlanMaj(eid,c2,g),{equipes:restantes,absentesAppel:(e.trn.absentesAppel||[]).concat(absentes.map(function(q){ return {id:q.id,nom:q.nom,cat:q.cat||""}; })),appelFait:Date.now()}),true);
       s.modal.remove();
       // Anciens codes supprimés (aucun match n'a commencé), puis nouveaux codes et page publique.
       trnListerCodes(eid).then(function(exist){
