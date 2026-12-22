@@ -31,3 +31,15 @@ describe("Règles 3x3 Series", () => {
     assert.equal(c.serie3x3ReglesHtml(null), "");
   });
 });
+
+describe("3x3 Series : durée réglable et retards", () => {
+  const S2 = { bareme: { part: 1, p1: 10, p2: 7, p3: 5, p4: 3, manque: 0 } };
+  it("reprend la durée réglée pour le tournoi, 10 minutes par défaut", () => {
+    assert.match(c.serie3x3ReglesHtml({ ...S2, duree: "8" }), /8 minutes, chrono qui tourne/);
+    assert.match(c.serie3x3ReglesHtml(S2), /10 minutes, chrono qui tourne/);
+    assert.doesNotMatch(c.serie3x3ReglesHtml({ ...S2, duree: "<img>" }), /<img/);
+  });
+  it("annonce le forfait en cas de retard", () => {
+    assert.match(c.serie3x3ReglesHtml(S2), /Soyez à l.heure[\s\S]*perdu par forfait/);
+  });
+});

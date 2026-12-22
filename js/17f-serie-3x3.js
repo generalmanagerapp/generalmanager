@@ -168,11 +168,16 @@ function serieAfficheSauver(id,a){
   var s=serieDe(id); if(!s||JSON.stringify(s.affiche||null)===JSON.stringify(a)) return;
   s.affiche=a; serieSauver(s);
 }
-// Résumé public (page du tournoi) : classement et stops seulement.
+// Durée des matchs réglée pour le tournoi (« Format » de chaque catégorie), pour le règlement : « 10 » ou « 8 à 10 ».
+function serieDureeTxt(e){
+  var cats=((e&&e.trn)||{}).cats||{}, d=Object.keys(cats).map(function(k){ return parseInt((cats[k]||{}).duree,10)||0; }).filter(function(x){ return x>0; }).sort(function(a,b){ return a-b; });
+  return !d.length?"10":d[0]===d[d.length-1]?String(d[0]):d[0]+" à "+d[d.length-1];
+}
+// Résumé public (page du tournoi) : classement, stops et durée des matchs seulement.
 function seriePublique(e){
   if(!e) return null; var id=e.f3&&e.f3.serie, s=id?serieDe(id):getSeries3().filter(function(x){ return (x.stops||[]).some(function(st){ return st.eventId===e.id; }); })[0]; if(!s) return null;
   var ev=getEvents();
-  return {nom:String(s.nom||"3x3 Series").slice(0,60),niveau:String(s.niveau||""),recompense:String(s.recompense||"").slice(0,140),bareme:serieBareme(s.bareme),entree:parseInt(s.entreeMax,10)||0,
+  return {nom:String(s.nom||"3x3 Series").slice(0,60),niveau:String(s.niveau||""),recompense:String(s.recompense||"").slice(0,140),bareme:serieBareme(s.bareme),entree:parseInt(s.entreeMax,10)||0,duree:serieDureeTxt(e),
     stops:(s.stops||[]).slice(0,20).map(function(x){ return {n:String(x.nom||"").slice(0,40),d:serieStopDate(x,ev),ici:x.eventId===e.id}; }),
     l:[].concat.apply([],serieClassements(s).map(function(c){ return c.l.slice(0,40).map(function(x){ return {g:c.g,r:x.rang,n:String(x.nom||"").slice(0,40),t:x.total,p:x.detail.map(function(d){ return d.etat==="joue"?String(d.pts):d.etat==="manque"?"abs":d.etat==="avant"?"-":""; })}; }); }))};
 }
