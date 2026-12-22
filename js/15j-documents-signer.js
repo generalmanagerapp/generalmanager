@@ -53,7 +53,7 @@ function docsSigner(id){
   }).catch(docsSignerEchec);
 }
 function docsSignerEchec(e){ console.warn("signer",e); askAlert("Impossible d'ouvrir ce document pour l'instant. Réessayez avec du réseau."); }
-// Les initiales sont tapées au moment de signer : sous la signature.
+// Les initiales sont tapées au moment de signer : sous la signature et en paraphe sur chaque page.
 function docsDemanderInitiales(suite){
   var s=gmSheet("Signer le document"), ini=sigChampInitiales(); ini.style.cssText="margin-bottom:12px"; s.body.appendChild(ini);
   gmRow(s.body).appendChild(gmBtn("Continuer","primary",function(){
@@ -99,6 +99,14 @@ function sigAvecInitiales(img,ini){
     i.src=img;
   });
 }
+// Paraphe : en bas à droite de la page affichée, en fractions de la page (ratio = largeur/hauteur du texte).
+// Chaque signataire suivant se place à gauche du précédent (rang) ; le nombre posé est noté dans les mots-clés du PDF.
+function sigRangParaphe(motsCles){ var m=String(motsCles||"").match(/gm-paraphes-(\d+)/); return m?Math.min(+m[1],6):0; }
+function sigMotsCles(motsCles,n){ return String(motsCles||"").split(/\s+/).filter(function(x){ return x&&!/^gm-paraphes-/.test(x); }).concat("gm-paraphes-"+n); }
+function sigPoseParaphe(ratio,page,rang){
+  var w=Math.min(0.2,page.l*0.022*ratio/page.l), h=w*page.l/ratio/page.h;
+  return {x:1-w-0.025-(rang||0)*0.09,y:1-h-0.012,w:w,h:h};
+}
 // « Nom, qualité, date » : une image comme les autres, pour se déplacer de la même façon.
 function sigImageTexte(lignes){
   var c=document.createElement("canvas"), x=c.getContext("2d"), police="34px Helvetica, Arial, sans-serif";
@@ -119,6 +127,8 @@ async function docsSignerEcran(octets,d,sg,initiales){
   var pdf=await window.pdfjsLib.getDocument({data:source.slice()}).promise;
   var role=sigRole(), qualite=role==="dirigeant"?"Le président":"Le secrétaire";
   var images={signature:await sigAvecInitiales(sg.img,initiales)};
+  var paraphe=sigImageTexte([initiales]);
+  var ratioParaphe=await new Promise(function(ok,ko){ var i=new Image(); i.onload=function(){ ok(i.width/i.height); }; i.onerror=ko; i.src=paraphe; });
   if(sigImgOk(sg.cachet)) images.cachet=sg.cachet;
   images.texte=sigImageTexte([qualite+(sg.nom?" : "+sg.nom:""),"Signé le "+new Date().toLocaleDateString("fr-FR")]);
   var ratios={};
@@ -200,6 +210,12 @@ async function docsSignerEcran(octets,d,sg,initiales){
       if(!cartes[p.type]) cartes[p.type]=/^data:image\/png/.test(images[p.type])?await doc.embedPng(images[p.type]):await doc.embedJpg(images[p.type]);
       doc.getPage(p.page-1).drawImage(cartes[p.type],{x:cadre.x,y:cadre.y,width:cadre.width,height:cadre.height,rotate:window.PDFLib.degrees(cadre.angle)});
     }
+    var marque=await doc.embedPng(paraphe), rang=sigRangParaphe(doc.getKeywords());
+    for(var n=1;n<=pdf.numPages;n++){
+      var v=(await pdf.getPage(n)).getViewport({scale:1}), z=sigPdfCadre(v,sigPoseParaphe(ratioParaphe,{l:v.width,h:v.height},rang));
+      doc.getPage(n-1).drawImage(marque,{x:z.x,y:z.y,width:z.width,height:z.height,rotate:window.PDFLib.degrees(z.angle)});
+    }
+    doc.setKeywords(sigMotsCles(doc.getKeywords(),rang+1));
     return new File([await doc.save()],docsNomSigne(d.name),{type:"application/pdf"});
   }
   function produire(suite){

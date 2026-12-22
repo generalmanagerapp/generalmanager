@@ -1,6 +1,6 @@
 # État du projet (à tenir à jour après chaque livraison)
 
-Version en ligne : **2.6.1** (22/12/2026). Vérifier avec `git log --oneline -5`.
+Version en ligne : **2.6.2** (22/12/2026). Vérifier avec `git log --oneline -5`.
 
 ## En attente
 
