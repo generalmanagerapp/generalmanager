@@ -9,6 +9,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <script src="../js/03c-icones.js"></script>
 <script src="../js/14yf-tournoi-scenario.js"></script>
+<script src="../js/17h-regles-3x3.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1A2E5A">
 <link rel="manifest" href="manifest.json">
@@ -754,7 +755,8 @@ var TRN=(function(){
     var h=(ouv&&(P.catsInscr||[]).length?'<a href="/?trn='+encodeURIComponent(PID)+'&inscrire=1" style="display:block;text-align:center;text-decoration:none;font-weight:900;font-size:15px;padding:14px;border-radius:12px;background:var(--club);color:var(--club-ink);margin-bottom:12px">Inscrire une équipe</a>'+(P.inscrLimite?'<div style="font-size:12px;color:var(--mut);text-align:center;margin:-6px 0 12px">Inscriptions jusqu\'au '+String(P.inscrLimite).split("-").reverse().join("/")+'</div>':''):(P.inscrOuvertes&&P.inscrFinMs?'<div style="font-size:12.5px;color:var(--mut);text-align:center;margin-bottom:12px">Les inscriptions d\'équipes sont closes depuis le '+String(P.inscrLimite).split("-").reverse().join("/")+'.</div>':''))+filtres();
     h+=finHtml();
     h+=concoursHtml(true)+duelHtml();
-    if(P.reglement){
+    if(P.serie) h+=serie3x3ReglesHtml(P.serie);
+    if(P.reglement&&P.reglement!==SERIE_REGL_PHRASE){
       var rImgs=(Array.isArray(P.reglementImgs)?P.reglementImgs:[]).filter(function(x){ return typeof x==="string"&&x.length<=200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(x); }).slice(0,3);
       var rSeul=rImgs.length&&P.reglement==="Règlement : voir l'image ci-dessous.";
       h+='<details style="margin:0 0 12px;background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:10px 14px"><summary style="font-weight:800;cursor:pointer">Règlement du tournoi</summary>'+rImgs.map(function(x){ return '<img src="'+x+'" alt="Règlement" style="display:block;width:100%;height:auto;margin-top:8px;border-radius:8px">'; }).join("")+(rSeul?'':'<div style="white-space:pre-line;font-size:13px;line-height:1.5;margin-top:8px">'+esc(P.reglement)+'</div>')+'</details>';

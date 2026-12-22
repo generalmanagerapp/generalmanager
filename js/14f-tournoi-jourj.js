@@ -1026,6 +1026,8 @@ function trnInscrireEquipe(p,apres){
     var majMinTi=function(){ var c=String((document.getElementById("ti-cat")||{}).value||""); miTi.textContent="Au moins "+trnJoueursMin(c,titF)+" joueurs pour cette catégorie."; };
     var selTi=document.getElementById("ti-cat"); if(selTi) selTi.addEventListener("change",function(){ majMinTi(); if(ed&&ed.repeindre) ed.repeindre(); }); majMinTi();
   }
+  // Stop d'un 3x3 Series : règles expliquées avant la case à cocher (js/17h).
+  if(p.serie&&typeof serie3x3ReglesHtml==="function"){ var rg=document.createElement("div"); rg.innerHTML=serie3x3ReglesHtml(p.serie); s.body.appendChild(rg); }
   var regE=(p.reglement&&typeof evtReglementPublic==="function")?evtReglementPublic(s.body,p.reglement,p.reglementImgs):null;
   // Droit à l'image : une case à part, facultative (la réponse, oui ou non, est transmise au club).
   var cbImg=null;
