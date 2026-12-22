@@ -3,19 +3,28 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { charger } from "./contexte.js";
 const J = (x) => JSON.parse(JSON.stringify(x));
-const c = charger(["js/17f-serie-3x3.js"], { fsWriteCollection() {}, getEvents: () => c.evts || [] });
+const c = charger(["js/17f-serie-3x3.js"], { fsWriteCollection() {}, getEvents: () => c.evts || [], CURRENT_CLUB_ID: "asmb" });
 const serie = (o = {}) => Object.assign({ id: "s", nom: "3x3 Series", niveau: "U18", stops: [{ id: "s1", nom: "Stop 1" }, { id: "s2", nom: "Stop 2" }, { id: "s3", nom: "Stop 3" }],
   equipes: [{ id: "a", nom: "A", entree: "s1" }, { id: "b", nom: "B", entree: "s1" }, { id: "c", nom: "C", entree: "s1" }, { id: "d", nom: "D", entree: "s1" }], resultats: {} }, o);
 describe("3x3 Series", () => {
-  it("barème d'Ahmed par défaut : 1 + 10 / 5 / 3, 0 si manqué", () => {
-    assert.deepEqual([1, 2, 3, 4, 0, null].map((r) => c.seriePoints({}, r)), [11, 6, 4, 1, 1, 0]);
+  it("barème d'Ahmed par défaut : 1 + 10 / 7 / 5 / 3, 0 si manqué", () => {
+    assert.deepEqual([1, 2, 3, 4, 5, 0, null].map((r) => c.seriePoints({}, r)), [11, 8, 6, 4, 1, 1, 0]);
   });
   it("barème propre à chaque club, valeurs folles bornées", () => {
-    assert.equal(c.seriePoints({ part: 2, p1: 20 }, 1), 22); assert.deepEqual(J(c.serieBareme({ part: -5, p1: 9999, p2: "x" })), { part: 0, p1: 100, p2: 5, p3: 3, manque: 0 });
+    assert.equal(c.seriePoints({ part: 2, p1: 20 }, 1), 22); assert.deepEqual(J(c.serieBareme({ part: -5, p1: 9999, p2: "x" })), { part: 0, p1: 100, p2: 7, p3: 5, p4: 3, manque: 0 });
+  });
+  it("ancien barème sans 4e place : celui de base passe au nouveau, un barème choisi ne bouge pas", () => {
+    assert.deepEqual(J(c.serieBareme({ part: 1, p1: 10, p2: 5, p3: 3, manque: 0 })), { part: 1, p1: 10, p2: 7, p3: 5, p4: 3, manque: 0 });
+    assert.deepEqual(J(c.serieBareme({ part: 2, p1: 8, p2: 4, p3: 2, manque: 0 })), { part: 2, p1: 8, p2: 4, p3: 2, p4: 0, manque: 0 });
+  });
+  it("réservé à l'ASMB : un autre club ne lit, n'écrit et ne publie rien", () => {
+    c.localStorage.setItem("asmb_series3x3", JSON.stringify([serie()])); c.CURRENT_CLUB_ID = "autre";
+    c.saveSeries3([]); assert.equal(c.getSeries3().length, 0); assert.equal(c.seriePublique({ id: "e", f3: { serie: "s" } }), null);
+    c.CURRENT_CLUB_ID = "asmb"; assert.equal(c.getSeries3().length, 1); c.localStorage.removeItem("asmb_series3x3");
   });
   it("classement général sur deux stops, équipe absente à 0", () => {
     const l = J(c.serieClassement(serie({ resultats: { s1: { rangs: { a: 1, b: 2, c: 3, d: 0 } }, s2: { rangs: { b: 1, a: 2, d: 3 } } } })));
-    assert.deepEqual(l.map((x) => [x.nom, x.total, x.rang]), [["A", 17, 1], ["B", 17, 1], ["D", 5, 3], ["C", 4, 4]]);
+    assert.deepEqual(l.map((x) => [x.nom, x.total, x.rang]), [["A", 19, 1], ["B", 19, 1], ["D", 7, 3], ["C", 6, 4]]);
     assert.deepEqual(l.find((x) => x.id === "c").detail.map((d) => d.etat), ["joue", "manque", "avenir"]);
   });
   it("entrée en cours de série : ni points ni pénalité avant son arrivée", () => {
@@ -35,7 +44,7 @@ describe("3x3 Series", () => {
     assert.deepEqual(p.lignes.map((x) => [x.id, x.place]), [["a", 2], ["b", null], ["c", null], ["d", null]]); assert.deepEqual(p.nouvelles, [{ nom: "Zé", club: "Z", place: 1 }]);
     assert.equal(c.serieCatDuStop(serie(), eq), "U18 M"); assert.equal(c.serieCatDuStop(serie({ niveau: "" }), []), "");
   });
-  it("deux premiers : refusé", () => { assert.deepEqual(J(c.serieDoublons([1, 1, 2, 0, 0, null, 5, 5])), [1]); });
+  it("deux premiers : refusé", () => { assert.deepEqual(J(c.serieDoublons([1, 1, 2, 4, 4, 0, 0, null, 5, 5])), [1, 4]); });
   it("résumé public : aucune donnée en plus, date suivie dans le planning", () => {
     const s = serie({ secret: "0600000000", resultats: { s1: { rangs: { a: 1 } } } }); s.stops[0].eventId = "e1"; s.stops[1].date = "2027-05-09"; s.equipes[0].tel = "0600000000";
     c.localStorage.setItem("asmb_series3x3", JSON.stringify([s])); c.evts = [{ id: "e1", date: "2027-03-28" }];

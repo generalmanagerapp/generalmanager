@@ -95,12 +95,27 @@ describe("Rôles à l'intérieur d'un club", () => {
     await assertSucceeds(getDoc(doc(db, "clubs/A/championnats/DFU18-2_2026-2027")));
   });
   it("3x3 : le staff écrit séries et équipes, un parent lit sans écrire, un autre club ne voit rien", async () => {
-    for (const col of ["series3x3", "equipes3x3"]) {
+    for (const col of ["equipes3x3"]) {
       await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/" + col + "/x"), { nom: "S" }));
       await assertSucceeds(getDoc(doc(await as("parentA"), "clubs/A/" + col + "/x")));
       await assertFails(setDoc(doc(await as("parentA"), "clubs/A/" + col + "/x"), { nom: "pirate" }));
       await assertFails(getDoc(doc(await as("dirB"), "clubs/A/" + col + "/x")));
     }
+  });
+  it("3x3 Series : réservé au club d'origine, même le dirigeant d'un autre club ne peut rien créer ni publier", async () => {
+    const e = await getEnv();
+    await e.withSecurityRulesDisabled(async (ctx) => { const db = ctx.firestore();
+      await setDoc(doc(db, "clubs/asmb"), { name: "ASMB", status: "active", plan: "premium" });
+      await setDoc(doc(db, "users/coachO"), { clubId: "asmb", roles: ["coach"], phone: "0600000077" });
+      await setDoc(doc(db, "users/parentO"), { clubId: "asmb", roles: ["parent"], phone: "0600000078" }); });
+    await assertSucceeds(setDoc(doc(await as("coachO"), "clubs/asmb/series3x3/x"), { nom: "3x3 Series" }));
+    await assertSucceeds(getDoc(doc(await as("parentO"), "clubs/asmb/series3x3/x")));
+    await assertFails(setDoc(doc(await as("parentO"), "clubs/asmb/series3x3/x"), { nom: "pirate" }));
+    for (const u of ["coachA", "dirA"]) await assertFails(setDoc(doc(await as(u), "clubs/A/series3x3/x"), { nom: "S" }));
+    const page = (c, serie) => ({ clubId: c, eventId: "z", titre: "T", serie });
+    await assertSucceeds(setDoc(doc(await as("coachO"), "trn_pages/asmb__z"), page("asmb", { nom: "3x3 Series" })));
+    await assertSucceeds(setDoc(doc(await as("coachA"), "trn_pages/A__z"), page("A", null)));
+    await assertFails(setDoc(doc(await as("coachA"), "trn_pages/A__z"), page("A", { nom: "S" })));
   });
   it("championnats : un coach écrit, un parent lit sans écrire", async () => {
     await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/championnats/c2"), { division: "DF4" }));

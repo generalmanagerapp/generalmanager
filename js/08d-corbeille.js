@@ -4,7 +4,7 @@
 // par clubs/{id}/corbeille/{collection}__{id} : copie complète, date, qui a supprimé (fsWriteCollection,
 // js/13-firestore-sync.js, appelle corbMettre avant d'effacer). Le dirigeant restaure depuis
 // Paramètres › Données & saison › Corbeille. La fonction de nuit corbeillePurge efface après 30 jours.
-var CORB_COLL={events:"Événement",series3x3:"Série 3x3",equipes3x3:"Équipe 3x3",licences:"Licence",players:"Joueur",teams:"Équipe",sponsors:"Sponsor",annuaire:"Contact",
+var CORB_COLL={events:"Événement",series3x3:"3x3 Series",equipes3x3:"Équipe 3x3",licences:"Licence",players:"Joueur",teams:"Équipe",sponsors:"Sponsor",annuaire:"Contact",
   inventaire:"Inventaire",comptabilite:"Compta",factures:"Facture",notes_frais:"Note de frais",championnats:"Championnat",papiers:"Papier"};
 var CORB_JOURS=30;
 

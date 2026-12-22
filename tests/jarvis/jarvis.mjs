@@ -150,7 +150,7 @@ async function fermer(page) {
 }
 
 async function ouvrirDemo(page, journal, base, profil, ou) {
-  await page.goto(base + "/index.html?demo=" + profil, { waitUntil: "load" });
+  await page.goto(base + "/index.html?demo=" + profil + (/ordinateur/.test(ou) ? "&serie=1" : ""), { waitUntil: "load" });
   try {
     await page.waitForFunction(() => { const on = document.querySelector(".scr.on"); return on && on.innerText.trim().length > 40; }, null, { timeout: 15000 });
   } catch (e) { /* vérifié juste après */ }
@@ -250,10 +250,13 @@ async function profil(navigateur, base, nom, taille, libTaille) {
         await action(page, journal, ou + " › paramètres", () => { window.stack = ["portal"]; window.openParametres(); });
       }
       // Pôle 3x3 : chaque onglet et chaque fenêtre.
-      for (const t of ["agenda", "serie", "equipes", "resultats"])
+      // 3x3 Series (réservé à l'ASMB) : parcouru sur ordinateur (?serie=1), et vérifié absent sur téléphone.
+      const avecSerie = await page.evaluate(() => window.serieDispo());
+      if (avecSerie !== (libTaille === "ordinateur")) await echec(page, ou, "3x3 Series au mauvais endroit");
+      for (const t of ["agenda", ...(avecSerie ? ["serie"] : []), "equipes", "resultats"])
         await action(page, journal, ou + " › 3x3 " + t, (x) => { window.stack = ["portal"]; window.openPole("3x3"); document.querySelector("[data-f3=onglet][data-v=" + x + "]").click(); }, t);
-      for (const [nom3, fn, arg] of [["j'organise", "f3Organiser"], ["je participe", "f3Participer"], ["chercher", "f3Chercher"], ["convoquer", "f3Convoquer", ["demo-3x3-2"]], ["série", "f3SerieEditer", ["demo-serie"]],
-        ["équipes de la série", "f3SerieEquipes", ["demo-serie"]], ["résultats du stop", "f3ValiderStop", ["demo-serie", "st1"]], ["équipe", "f3EquipeEditer", ["demo-eq3a"]]])
+      for (const [nom3, fn, arg] of [["j'organise", "f3Organiser"], ["je participe", "f3Participer"], ["chercher", "f3Chercher"], ["convoquer", "f3Convoquer", ["demo-3x3-2"]],
+        ...(avecSerie ? [["Series", "f3SerieEditer", ["demo-serie"]], ["équipes Series", "f3SerieEquipes", ["demo-serie"]], ["résultats du stop", "f3ValiderStop", ["demo-serie", "st1"]]] : []), ["équipe", "f3EquipeEditer", ["demo-eq3a"]]])
         await action(page, journal, ou + " › 3x3 " + nom3, ([f, a]) => window[f](...(a || [])), [fn, arg]);
       // La fête des 18 ans : le cadeau s'ouvre, « Merci » ferme.
       await action(page, journal, ou + " › fête des 18 ans", () => {

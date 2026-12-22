@@ -108,7 +108,7 @@ var VISITES={
     {sel:"#comp-btn-amical", t:"Match amical", d:"Un amical s'ajoute au planning et aux prochains matchs, hors classement."}
   ],
   "pole-3x3":[
-    {sel:"#f3-onglets", t:"Le 3x3 en quatre onglets", d:"L'agenda des tournois, la série et son classement, vos équipes de saison, et les podiums."},
+    {sel:"#f3-onglets", t:"Le 3x3 en onglets", d:"L'agenda des tournois, vos équipes de saison et les podiums."},
     {sel:"[data-f3='organiser']", t:"J'organise", d:"Créez votre tournoi 3x3 : catégories, terrains, règlement, prix et lien d'inscription."},
     {sel:"[data-f3='participer']", t:"Je participe", d:"Un tournoi d'un autre organisateur : collez son lien Play FIBA ou remplissez à la main."},
     {sel:"#f3-liste .f3-carte", t:"Vos tournois", d:"Ouvrez le tournoi, engagez une équipe et convoquez 4 joueurs. Les familles répondent depuis leur accueil."}

@@ -1,16 +1,20 @@
-/* ===== 17f-serie-3x3.js — 3x3 Series : barème, classement, stops, équipes de saison =====
+/* ===== 17f-serie-3x3.js — 3x3 Series (ASMB seulement) et équipes de saison =====
+ * « 3x3 Series » est un nom propre (trois-trois Series) : à l'écran on écrit « 3x3 Series », jamais « la série ».
+ * Réservé au club d'origine (serieDispo) : les autres clubs ont le tournoi 3x3 classique. Bloqué aussi dans firestore.rules.
  * clubs/{club}/series3x3/{id} = {id, nom, niveau ("" | "U18" | "U21" | "Senior"), saison, bareme, recompense, entreeMax,
  *   stops:[{id, nom, date (facultative), eventId}], equipes:[{id, nom, club, entree: idStop}], resultats:{idStop:{le, rangs:{idEquipe: place (0 = présente sans place)}}}}
  *   Lu par tout le club, écrit par le staff. JAMAIS de donnée personnelle ici (ni téléphone, ni licence).
  * clubs/{club}/equipes3x3/{id} = {id, nom, niveau, joueurs:[ids, 4 à 7]} : effectif de saison du club.
  * Le calcul est pur : testé dans tests/metier/serie-3x3.test.js. Écran : js/17g-pole-3x3.js. */
 var SERIE_CLE="asmb_series3x3", EQ3_CLE="asmb_equipes3x3";
-var SERIE_BAREME={part:1,p1:10,p2:5,p3:3,manque:0};
+var SERIE_BAREME={part:1,p1:10,p2:7,p3:5,p4:3,manque:0};
+// 3x3 Series : club d'origine seulement (la démo ne le montre qu'avec ?serie=1).
+function serieDispo(){ return window.GM_DEMO?window.GM_DEMO_SERIE===true:window.CURRENT_CLUB_ID===(typeof BOOTSTRAP_CLUB_ID!=="undefined"?BOOTSTRAP_CLUB_ID:"asmb"); }
 var F3_ROSTER_MIN=4, F3_ROSTER_MAX=7, F3_CONVOQUES=4;
 
 function serieLire(cle){ try{ var a=JSON.parse(localStorage.getItem(cle)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
-function getSeries3(){ return serieLire(SERIE_CLE); }
-function saveSeries3(a){ localStorage.setItem(SERIE_CLE,JSON.stringify(a)); fsWriteCollection("series3x3",a); }
+function getSeries3(){ return serieDispo()?serieLire(SERIE_CLE):[]; }
+function saveSeries3(a){ if(!serieDispo()) return; localStorage.setItem(SERIE_CLE,JSON.stringify(a)); fsWriteCollection("series3x3",a); }
 function getEquipes3(){ return serieLire(EQ3_CLE); }
 function saveEquipes3(a){ localStorage.setItem(EQ3_CLE,JSON.stringify(a)); fsWriteCollection("equipes3x3",a); }
 function serieDe(id){ return getSeries3().filter(function(s){ return s.id===id; })[0]||null; }
@@ -19,31 +23,34 @@ function serieSauver(s){ var l=getSeries3(), i=l.findIndex(function(x){ return x
 
 // Barème choisi par le club : entiers de 0 à 100.
 function serieBareme(b){
-  b=b||{}; var o={}; Object.keys(SERIE_BAREME).forEach(function(k){ var v=parseInt(b[k],10); o[k]=isNaN(v)?SERIE_BAREME[k]:Math.max(0,Math.min(100,v)); });
+  b=b||{}; var o={};
+  // Barème d'avant la 4e place : l'ancien réglage de base passe au nouveau, un barème choisi garde ses points (4e = 0).
+  if(b.p3!=null&&b.p4==null) b=Number(b.p1)===10&&Number(b.p2)===5&&Number(b.p3)===3?{part:b.part,manque:b.manque}:Object.assign({},b,{p4:0});
+  Object.keys(SERIE_BAREME).forEach(function(k){ var v=parseInt(b[k],10); o[k]=isNaN(v)?SERIE_BAREME[k]:Math.max(0,Math.min(100,v)); });
   return o;
 }
-function serieBaremeTxt(b){ b=serieBareme(b); return [["Participation",b.part],["1er",b.p1],["2e",b.p2],["3e",b.p3],["Stop manqué",b.manque]]; }
+function serieBaremeTxt(b){ b=serieBareme(b); return [["Participation",b.part],["1er",b.p1],["2e",b.p2],["3e",b.p3],["4e",b.p4],["Stop manqué",b.manque]]; }
 function serieRangStop(s,stopId){ return (s.stops||[]).findIndex(function(x){ return x.id===stopId; }); }
 // Une équipe peut-elle encore entrer à ce stop ? entreeMax = dernier stop d'entrée (1, 2…), 0 = toujours.
 function serieEntreeOuverte(s,stopId){ var i=serieRangStop(s,stopId), m=parseInt(s.entreeMax,10)||0; return i>=0&&(!m||i<m); }
 // Points d'une place : participation + place (cumulés). rang 0 = présente sans place ; null = absente.
-function seriePoints(b,rang){ b=serieBareme(b); if(rang==null) return b.manque; return b.part+(rang===1?b.p1:rang===2?b.p2:rang===3?b.p3:0); }
+function seriePoints(b,rang){ b=serieBareme(b); if(rang==null) return b.manque; return b.part+(rang===1?b.p1:rang===2?b.p2:rang===3?b.p3:rang===4?b.p4:0); }
 // Classement général : [{id, nom, club, total, rang, victoires, detail:[{stop, pts, place, etat:"joue"|"manque"|"avant"|"avenir"}]}].
 // Une équipe arrivée en cours de série n'a ni point ni pénalité pour les stops déjà passés.
 function serieClassement(s){
   var stops=s.stops||[], R=s.resultats||{};
   var l=(s.equipes||[]).map(function(q){
-    var entree=Math.max(0,serieRangStop(s,q.entree)), o={id:q.id,nom:q.nom,club:q.club||"",total:0,places:[0,0,0],detail:[]};
+    var entree=Math.max(0,serieRangStop(s,q.entree)), o={id:q.id,nom:q.nom,club:q.club||"",total:0,places:[0,0,0,0],detail:[]};
     stops.forEach(function(st,i){
       var r=R[st.id]; if(!r||!r.rangs){ o.detail.push({stop:st.id,pts:null,place:null,etat:"avenir"}); return; }
       if(i<entree){ o.detail.push({stop:st.id,pts:null,place:null,etat:"avant"}); return; }
       var pr=Object.prototype.hasOwnProperty.call(r.rangs,q.id), rg=pr?Number(r.rangs[q.id])||0:null, p=seriePoints(s.bareme,rg);
-      o.total+=p; if(rg>=1&&rg<=3) o.places[rg-1]++;
+      o.total+=p; if(rg>=1&&rg<=4) o.places[rg-1]++;
       o.detail.push({stop:st.id,pts:p,place:rg,etat:pr?"joue":"manque"});
     });
     return o;
   });
-  function cmp(a,b){ return b.total-a.total||b.places[0]-a.places[0]||b.places[1]-a.places[1]||b.places[2]-a.places[2]; }
+  function cmp(a,b){ return b.total-a.total||b.places[0]-a.places[0]||b.places[1]-a.places[1]||b.places[2]-a.places[2]||b.places[3]-a.places[3]; }
   l.sort(function(a,b){ return cmp(a,b)||String(a.nom).localeCompare(String(b.nom)); });
   l.forEach(function(x,i){ x.rang=i&&cmp(l[i-1],x)===0?l[i-1].rang:i+1; });
   return l;
@@ -70,8 +77,8 @@ function serieProposer(s,stopId,equipes,podium,absentes,cat){
   });
   return {lignes:lignes,nouvelles:venues.filter(function(q){ return !pris[q.id]; }).map(function(q){ return {nom:q.nom,club:q.club||"",place:rg[q.id]||0}; })};
 }
-// Deux équipes à la même place 1, 2 ou 3 : refusé.
-function serieDoublons(places){ var v={}, d=[]; (places||[]).forEach(function(p){ if(p>=1&&p<=3){ if(v[p]&&d.indexOf(p)<0) d.push(p); v[p]=1; } }); return d; }
+// Deux équipes à la même place, de 1 à 4 : refusé.
+function serieDoublons(places){ var v={}, d=[]; (places||[]).forEach(function(p){ if(p>=1&&p<=4){ if(v[p]&&d.indexOf(p)<0) d.push(p); v[p]=1; } }); return d; }
 // Date d'un stop : celle de l'événement s'il existe (il peut être déplacé dans le planning), sinon celle notée, sinon "".
 function serieStopDate(st,events){ var e=st.eventId&&(events||[]).filter(function(x){ return x.id===st.eventId; })[0]; return e?e.date||"":st.date||""; }
 

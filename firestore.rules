@@ -628,8 +628,10 @@ service cloud.firestore {
       allow get: if true;
       allow list: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
       allow create: if staff(request.resource.data.clubId)
+        && (request.resource.data.get('serie', null) == null || request.resource.data.clubId == "asmb")
         && pid == request.resource.data.clubId + '__' + request.resource.data.eventId;
       allow update: if staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId
+        && (request.resource.data.get('serie', null) == null || request.resource.data.clubId == "asmb")
         && request.resource.data.eventId == resource.data.eventId;
       allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }
@@ -906,7 +908,12 @@ service cloud.firestore {
       // Championnats suivis (import FBI : rencontres, équipe du club, classement calculé) : tout le club lit, le staff écrit.
       match /championnats/{id} { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
       // 3x3 : séries (classement, stops) et équipes de saison du club, sans donnée personnelle (js/17f) ; tout le club lit.
-      match /series3x3/{id}    { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
+      // 3x3 Series : réservé au club d'origine (demande d'Ahmed, 22/12/2026).
+      match /series3x3/{id}    {
+        allow read: if readMember(clubId);
+        allow create, update: if clubId == "asmb" && (staff(clubId) || secretaire(clubId));
+        allow delete: if staff(clubId) || secretaire(clubId);
+      }
       match /equipes3x3/{id}   { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
       match /benevoles/{id}    { allow read: if readStaff(clubId); allow write: if staff(clubId); }
       match /evaluations/{id}  { allow read: if readMember(clubId); allow write: if staff(clubId); }

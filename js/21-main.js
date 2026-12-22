@@ -180,9 +180,9 @@ setTimeout(function(){
 },9000);
 
 // ═══ DETECTION NOUVELLE VERSION ═══════════════════════════════════
-var APP_VERSION="1797904062";
+var APP_VERSION="1797936722";
 // Numéro lisible (versionnage sémantique MAJEUR.MINEUR.CORRECTIF), affiché à l'écran ; APP_VERSION reste le jeton technique de mise à jour.
-var APP_SEMVER="2.0.0";
+var APP_SEMVER="2.0.1";
 (function(){ var e=document.getElementById("gm-semver"); if(e) e.textContent=APP_SEMVER; })();
 // Principe : la mise à jour se prépare et s'installe toute seule en arrière-plan, mais le
 // bandeau reste affiché jusqu'à ce que la personne l'ait vu (« Voir le contenu de la mise à
@@ -276,6 +276,8 @@ function showChangelog(historique){
     .then(function(list){
       // Entrées « demo:true » : changements des données de démonstration uniquement, jamais montrés.
       list=(list||[]).filter(function(en){ return !en.demo; });
+      // Point « club:"asmb" » : nouveauté propre à un club, jamais montrée aux autres.
+      if(!voitTout) list.forEach(function(en){ en.points=(en.points||[]).filter(function(pt){ return !pt.club||pt.club===window.CURRENT_CLUB_ID; }); });
       if(historique===true){   // Paramètres › Nouveautés : les 15 dernières mises à jour
         var sh=gmSheet("Nouveautés"), n=0;
         (list||[]).forEach(function(en){
