@@ -44,6 +44,24 @@ describe("3x3 Series", () => {
     assert.deepEqual(p.lignes.map((x) => [x.id, x.place]), [["a", 2], ["b", null], ["c", null], ["d", null]]); assert.deepEqual(p.nouvelles, [{ nom: "Zé", club: "Z", place: 1 }]);
     assert.equal(c.serieCatDuStop(serie(), eq), "U18 M"); assert.equal(c.serieCatDuStop(serie({ niveau: "" }), []), "");
   });
+  it("un stop ajouté avec une date avant passe en tête, noms et équipes suivent", () => {
+    const s = serie({ entreeMax: 2, stops: [{ id: "s1", nom: "Stop 1", date: "2027-03-28" }, { id: "s2", nom: "Stop 2", date: "2027-05-09" }, { id: "s3", nom: "Finale", date: "" }, { id: "s4", nom: "Stop 4", date: "2026-12-19" }] });
+    s.equipes[1].entree = "s2";
+    const o = J(c.serieOrdonner(s, []));
+    assert.deepEqual(o.stops.map((x) => [x.id, x.nom]), [["s4", "Stop 1"], ["s1", "Stop 2"], ["s2", "Stop 3"], ["s3", "Finale"]]);
+    assert.deepEqual(o.equipes.slice(0, 2).map((q) => q.entree), ["s4", "s2"]); assert.equal(o.entreeMax, 3);
+    assert.deepEqual(J(c.serieOrdonner(o, [])), o);
+  });
+  it("tournoi classique rattaché à un stop : sa page publique reçoit le classement", () => {
+    c.localStorage.setItem("asmb_series3x3", JSON.stringify([serie({ stops: [{ id: "s1", nom: "Stop 1", eventId: "t19" }] })])); c.evts = [{ id: "t19", date: "2026-12-19" }];
+    assert.equal(c.seriePublique({ id: "t19" }).stops[0].ici, true); assert.equal(c.seriePublique({ id: "autre" }), null);
+  });
+  it("équipe entrée plus tard mais présente à un stop antérieur ajouté : proposée et comptée", () => {
+    const s = serie({ stops: [{ id: "s0", nom: "Stop 1" }, { id: "s1", nom: "Stop 2" }], equipes: [{ id: "a", nom: "Faucons", entree: "s1" }], resultats: {} });
+    assert.equal(J(c.serieProposer(s, "s0", [{ id: "x", nom: "Faucons" }], [{ id: "x", rang: 1 }], [], "")).lignes[0].place, 1);
+    s.resultats = { s0: { rangs: { a: 1 } } };
+    assert.equal(J(c.serieClassement(s))[0].total, 11);
+  });
   it("deux premiers : refusé", () => { assert.deepEqual(J(c.serieDoublons([1, 1, 2, 4, 4, 0, 0, null, 5, 5])), [1, 4]); });
   it("résumé public : aucune donnée en plus, date suivie dans le planning", () => {
     const s = serie({ secret: "0600000000", resultats: { s1: { rangs: { a: 1 } } } }); s.stops[0].eventId = "e1"; s.stops[1].date = "2027-05-09"; s.equipes[0].tel = "0600000000";

@@ -225,6 +225,46 @@ function f3EquipesTournoi(equipes,eng,eqs,players,cats,club){
   return out;
 }
 
+// Les tournois des stops reprennent le bon numéro quand l'ordre change.
+function f3TitresStops(se){
+  var l=getEvents(), ch=false; (se.stops||[]).forEach(function(x){ if(!/^Stop \d+$/.test(x.nom)) return; l.forEach(function(e){ if(e.id!==x.eventId||!e.f3) return; var t=String(e.titre||"").replace(/ · Stop \d+$/," · "+x.nom); if(t!==e.titre){ e.titre=t; ch=true; } }); });
+  if(ch) saveEvents(l);
+}
+// Tournois du club qu'on peut rattacher à un stop : pas déjà pris, les plus proches de la date d'abord.
+function f3Rattachables(date){
+  var pris={}; getSeries3().forEach(function(s){ (s.stops||[]).forEach(function(x){ if(x.eventId) pris[x.eventId]=1; }); });
+  var ref=Date.parse(date||gmJourIso()), ecart=function(e){ return Math.abs(Date.parse(e.date)-ref)||0; };
+  return getEvents().filter(function(e){ return e.type==="tournoi"&&!pris[e.id]&&!(e.f3&&e.f3.serie); }).sort(function(a,b){ return ecart(a)-ecart(b); }).slice(0,30);
+}
+function f3Lier(serieId,stopId,eid){
+  var y=serieDe(serieId), e=getEvents().filter(function(x){ return x.id===eid; })[0]; if(!y||!e) return null;
+  y.stops.forEach(function(x){ if(x.id===stopId){ x.eventId=e.id; x.date=e.date||""; } });
+  var so=serieSauver(serieOrdonner(y,getEvents()));
+  if(e.f3) f3Maj(e.id,function(x){ x.f3=Object.assign({},x.f3,{serie:serieId,stop:stopId}); });
+  f3TitresStops(so); return so;
+}
+function f3Rattacher(serieId,stopId){
+  if(f3Verrou()) return;
+  var se=serieDe(serieId), st=se&&se.stops.filter(function(x){ return x.id===stopId; })[0]; if(!st) return;
+  var l=f3Rattachables(st.date), s=gmSheet("Rattacher un tournoi"), b=s.body;
+  if(!l.length) return f3Aide(b,"Aucun tournoi du club à rattacher.");
+  f3Aide(b,"Choisissez le tournoi déjà créé. Le stop prend sa date, et vous pourrez valider ses résultats.").style.marginTop="0";
+  l.forEach(function(e){
+    var k=document.createElement("button"); k.type="button"; k.style.cssText="display:block;width:100%;text-align:left;border:1px solid var(--bdr);background:var(--card);color:var(--txt);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-family:inherit";
+    var t=document.createElement("div"); t.setAttribute("data-notr",""); t.style.cssText="font-size:14.5px;font-weight:800"; t.textContent=e.titre||"";
+    var d=document.createElement("div"); d.style.cssText="font-size:12px;color:var(--mut);margin-top:2px"; d.textContent=f3DateTxt(e.date);
+    k.appendChild(t); k.appendChild(d);
+    k.addEventListener("click",function(){ var so=f3Lier(serieId,stopId,e.id); s.modal.remove(); if(!so) return; showToast("Tournoi rattaché"); f3Rafraichir(); serieRepublier(so); });
+    b.appendChild(k);
+  });
+}
+function f3Detacher(serieId,stopId){
+  if(f3Verrou()) return;
+  askConfirm("Détacher ce tournoi du stop ? Le tournoi n'est pas supprimé.",{confirmText:"Détacher"}).then(function(ok){ if(!ok) return; var y=serieDe(serieId); if(!y) return; var eid="";
+    y.stops.forEach(function(x){ if(x.id===stopId){ eid=x.eventId; x.eventId=""; } }); serieSauver(y); f3Rafraichir(); serieRepublier(y);
+    if(eid&&typeof trnPublier==="function"&&!window.GM_DEMO){ var e=getEvents().filter(function(z){ return z.id===eid; })[0]; if(e&&e.trn&&e.trn.publieLe) trnPublier(eid).catch(function(){}); } });
+}
+
 // ── Série ─────────────────────────────────────────────────────────────
 // Chaque stop daté à venir a son événement (donc sa place dans le calendrier) ; il se prépare ensuite (« Préparer le tournoi »).
 function f3StopsCalendrier(se){
@@ -253,16 +293,20 @@ function f3SerieEditer(id){
     stops.forEach(function(x,i){
       var r=document.createElement("div"); r.style.cssText="display:flex;gap:6px;align-items:center;margin-bottom:8px";
       var n=document.createElement("input"); n.className="form-input"; n.maxLength=40; n.value=x.nom; n.setAttribute("aria-label","Nom du stop"); n.style.cssText="flex:1;min-width:0"; n.addEventListener("input",function(){ x.nom=n.value; });
-      var d=document.createElement("input"); d.type="date"; d.className="form-input"; d.value=x.date||""; d.setAttribute("aria-label","Date du stop"); d.style.cssText="flex:0 0 146px"; d.addEventListener("change",function(){ x.date=d.value; });
+      var d=document.createElement("input"); d.type="date"; d.className="form-input"; d.value=x.date||""; d.setAttribute("aria-label","Date du stop"); d.style.cssText="flex:0 0 146px"; d.addEventListener("change",function(){ x.date=d.value; if(d!==document.activeElement) reclasser(); });
       var k=document.createElement("button"); k.type="button"; k.textContent="✕"; k.setAttribute("aria-label","Retirer ce stop"); k.style.cssText="border:none;background:none;color:var(--red);font-size:15px;cursor:pointer;padding:8px";
       k.addEventListener("click",function(){ if(a&&(a.resultats||{})[x.id]) return askAlert("Ce stop a déjà des résultats : il ne peut pas être retiré."); if(stops.length<2) return askAlert("Il faut au moins un stop."); stops.splice(i,1); peindre(); });
       r.appendChild(n); r.appendChild(d); r.appendChild(k); z.appendChild(r);
     });
     var aj=gmBtn("+ Ajouter un stop","soft",function(){ if(stops.length>=20) return; stops.push({id:f3Id("st"),nom:"Stop "+(stops.length+1),date:"",eventId:""}); peindre(); }); z.appendChild(aj);
-    var v=ent?ent.value:String((a&&a.entreeMax)||0); if(ent){ ent.innerHTML='<option value="0"></option>'; ent.options[0].textContent="Tous les stops"; stops.forEach(function(x,i){ var o=document.createElement("option"); o.value=i+1; o.setAttribute("data-notr",""); o.textContent=x.nom||"Stop "+(i+1); ent.appendChild(o); }); ent.value=v; if(!ent.value) ent.value="0"; }
+    var v=ent?ent.value:entree0; if(ent){ ent.innerHTML='<option value="0"></option>'; ent.options[0].textContent="Tous les stops"; stops.forEach(function(x,i){ var o=document.createElement("option"); o.value=x.id; o.setAttribute("data-notr",""); o.textContent=x.nom||"Stop "+(i+1); ent.appendChild(o); }); ent.value=v; if(!ent.value) ent.value="0"; }
   }
+  var entree0=(a&&a.entreeMax&&a.stops[a.entreeMax-1])?a.stops[a.entreeMax-1].id:"0", premier=a&&a.stops[0]?a.stops[0].id:"";
+  // Le classement attend qu'on ait quitté la liste : repeindre pendant la saisie d'une date ferait perdre le champ.
+  function reclasser(){ var l=serieTrier(stops.map(function(x){ return Object.assign({},x,{eventId:""}); }),[]).map(function(t){ var x=stops.filter(function(y){ return y.id===t.id; })[0]; return Object.assign(x,{nom:t.nom}); }); var change=l.some(function(x,i){ return x!==stops[i]; }); stops=l; if(change) peindre(); }
+  z.addEventListener("focusout",function(ev){ if(!ev.relatedTarget||!z.contains(ev.relatedTarget)) setTimeout(function(){ if(document.body.contains(z)&&!z.contains(document.activeElement)) reclasser(); },120); });
   var ent=null; var boite=document.createElement("div"); boite.style.marginTop="14px"; b.appendChild(boite);
-  ent=f3Champ(boite,"Nouvelles équipes acceptées jusqu'à","select","",{},[["0","Tous les stops"]]); peindre(); ent.value=String((a&&a.entreeMax)||0); if(!ent.value) ent.value="0";
+  ent=f3Champ(boite,"Nouvelles équipes acceptées jusqu'à","select","",{},[["0","Tous les stops"]]); peindre(); ent.value=entree0; if(!ent.value) ent.value="0"; reclasser();
   f3Aide(boite,"Une équipe qui arrive en cours de route n'a pas de points pour les stops déjà passés.");
   gmRow(b).appendChild(gmBtn("Enregistrer","primary",function(){
     var n=String(nom.value).trim(); if(!n) return askAlert("Donnez un nom."); if(stops.some(function(x){ return !String(x.nom).trim(); })) return askAlert("Donnez un nom à chaque stop.");
@@ -270,8 +314,9 @@ function f3SerieEditer(id){
     // Dates : celles des tournois déjà créés bougent aussi dans le planning.
     var bouge=[]; stops.forEach(function(x){ var e=x.eventId&&ev.filter(function(z){ return z.id===x.eventId; })[0]; if(e&&x.date&&e.date!==x.date) bouge.push({id:e.id,date:x.date}); });
     var frais=a?serieDe(a.id)||a:null;
-    var so=serieSauver({id:a?a.id:f3Id("se"),nom:n,niveau:niv.value,saison:a?a.saison||getCurrentSeason():getCurrentSeason(),bareme:serieBareme(v),recompense:String(rec.value).trim().slice(0,140),entreeMax:parseInt(ent.value,10)||0,stops:stops.map(function(x){ return {id:x.id,nom:String(x.nom).trim().slice(0,40),date:x.date||"",eventId:x.eventId||""}; }),equipes:frais?frais.equipes||[]:[],resultats:frais?frais.resultats||{}:{}});
+    var so=serieSauver(serieOrdonner({id:a?a.id:f3Id("se"),nom:n,niveau:niv.value,saison:a?a.saison||getCurrentSeason():getCurrentSeason(),bareme:serieBareme(v),recompense:String(rec.value).trim().slice(0,140),entreeMax:0,stops:stops.map(function(x){ return {id:x.id,nom:String(x.nom).trim().slice(0,40),date:x.date||"",eventId:x.eventId||""}; }),equipes:frais?frais.equipes||[]:[],resultats:frais?frais.resultats||{}:{}},[],{premier:premier||(stops[0]&&stops[0].id),entree:ent.value}));
     bouge.forEach(function(x){ f3Maj(x.id,function(e){ e.date=x.date; }); });
+    f3TitresStops(so);
     f3StopsCalendrier(so);
     F3_ETAT.serie=so.id; s.modal.remove(); showToast("3x3 Series enregistré"); f3Rafraichir(); serieRepublier(so);
   }));
@@ -368,7 +413,7 @@ function f3ValiderStop(serieId,stopId){
 }
 function f3GarderPodium(eid,r){
   var l=Object.keys(r.podium).filter(function(k){ return r.fini[k]&&r.podium[k].length; }).map(function(k){ return {cat:k,l:r.podium[k].slice(0,4).map(function(x){ var q=r.equipes.filter(function(z){ return z.id===x.id; })[0]; return {rang:x.rang,nom:q?q.nom:"?"}; })}; });
-  if(!l.length) return false; var e=getEvents().filter(function(x){ return x.id===eid; })[0]; if(!e||JSON.stringify((e.f3||{}).podium||[])===JSON.stringify(l)) return false;
+  if(!l.length) return false; var e=getEvents().filter(function(x){ return x.id===eid; })[0]; if(!e||!e.f3||JSON.stringify((e.f3||{}).podium||[])===JSON.stringify(l)) return false;
   f3Maj(eid,function(x){ x.f3=Object.assign({},x.f3,{podium:l}); }); return true;
 }
 function f3Place(eid){
@@ -426,7 +471,7 @@ function f3HtmlSerie(staff){
     var e=ev.filter(function(z){ return z.id===x.eventId; })[0], d=serieStopDate(x,ev), fait=!!R[x.id], passe=d&&d<=gmJourIso();
     var g=fait?cl.filter(function(q){ return q.detail.some(function(z){ return z.stop===x.id&&z.place===1; }); })[0]:null;
     return f3Carte('<div style="display:flex;gap:12px;align-items:center">'+f3DateBloc(d)+'<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:900;color:var(--txt)" data-notr>'+authEsc(x.nom)+'</div><div style="font-size:12px;color:var(--mut);margin-top:2px"><span>'+(d?authEsc(f3DateTxt(d)):"Date à fixer")+'</span>'+(e&&e.lieu?' · <span data-notr>'+authEsc(e.lieu)+'</span>':'')+'</div>'+(g?'<div style="font-size:12.5px;font-weight:800;color:#b85407;margin-top:3px" data-notr>🏆 '+authEsc(g.nom)+'</div>':'')+'</div></div>'+
-      (staff?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(e?(e.f3&&e.f3.auto?f3Btn("creerstop",s.id,"Préparer le tournoi",0,x.id):f3Btn("ouvrir",e.id,"Ouvrir le tournoi",fait||passe)):(fait?"":f3Btn("creerstop",s.id,"Créer le tournoi",0,x.id)))+(fait||passe||(e&&!(e.f3&&e.f3.auto))?f3Btn("valider",s.id,fait?"Corriger les résultats":"Valider les résultats",fait||!passe,x.id):"")+'</div>':''));
+      (staff?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(e?(e.f3&&e.f3.auto?f3Btn("creerstop",s.id,"Préparer le tournoi",0,x.id):f3Btn("ouvrir",e.id,"Ouvrir le tournoi",fait||passe)):((fait||passe?"":f3Btn("creerstop",s.id,"Créer le tournoi",0,x.id))+f3Btn("rattacher",s.id,"Rattacher un tournoi",!passe,x.id)))+(e&&!e.f3&&!fait?f3Btn("detacher",s.id,"Détacher",1,x.id):"")+(fait||passe||(e&&!(e.f3&&e.f3.auto))?f3Btn("valider",s.id,fait?"Corriger les résultats":"Valider les résultats",fait||!passe,x.id):"")+'</div>':''));
   }).join("");
   return h;
 }
@@ -471,6 +516,8 @@ function f3Clic(ev){
     case "convoquer": f3Convoquer(id); break;
     case "modifier": var e=getEvents().filter(function(x){ return x.id===id; })[0]; if(e&&e.f3&&e.f3.role==="participe") f3Participer(id); else editEventDateTime(id); break;
     case "supprimer": deleteEvent(id); break;
+    case "rattacher": f3Rattacher(id,v); break;
+    case "detacher": f3Detacher(id,v); break;
     case "equserie": f3SerieEquipes(id); break;
     case "editserie": f3SerieEditer(id); break;
     case "valider": f3ValiderStop(id,v); break;

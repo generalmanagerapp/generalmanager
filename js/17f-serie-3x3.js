@@ -13,7 +13,21 @@ function serieDispo(){ return window.GM_DEMO?window.GM_DEMO_SERIE===true:window.
 var F3_ROSTER_MIN=4, F3_ROSTER_MAX=7, F3_CONVOQUES=4;
 
 function serieLire(cle){ try{ var a=JSON.parse(localStorage.getItem(cle)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
-function getSeries3(){ return serieDispo()?serieLire(SERIE_CLE):[]; }
+function getSeries3(){ if(!serieDispo()) return []; var ev=typeof getEvents==="function"?getEvents():[]; return serieLire(SERIE_CLE).map(function(s){ return serieOrdonner(s,ev); }); }
+// Stops classés par date (sans date : à la fin) ; les noms par défaut « Stop n » suivent l'ordre.
+function serieTrier(stops,events){
+  var l=(stops||[]).map(function(x,i){ return {x:Object.assign({},x),d:serieStopDate(x,events)||"9999",i:i}; }).sort(function(a,b){ return a.d.localeCompare(b.d)||a.i-b.i; }).map(function(o){ return o.x; });
+  l.forEach(function(x,i){ if(/^Stop \d+$/.test(x.nom||"")) x.nom="Stop "+(i+1); });
+  return l;
+}
+// Série remise dans l'ordre. Les équipes présentes depuis le premier stop le restent, et « nouvelles équipes jusqu'à » vise le même stop.
+// o = {premier, entree} : premier stop et dernier stop d'entrée AVANT le classement (déduits de la série sinon).
+function serieOrdonner(s,events,o){
+  var av=s.stops||[]; if(!av.length) return s; o=o||{};
+  var premier=o.premier||av[0].id, m=parseInt(s.entreeMax,10)||0, lim=o.entree!==undefined?o.entree:(m&&av[m-1]?av[m-1].id:"");
+  var stops=serieTrier(av,events), tete=stops[0].id, k=stops.findIndex(function(x){ return x.id===lim; });
+  return Object.assign({},s,{stops:stops,entreeMax:k<0?0:k+1,equipes:(s.equipes||[]).map(function(q){ return q.entree===premier&&premier!==tete?Object.assign({},q,{entree:tete}):q; })});
+}
 function saveSeries3(a){ if(!serieDispo()) return; localStorage.setItem(SERIE_CLE,JSON.stringify(a)); fsWriteCollection("series3x3",a); }
 function getEquipes3(){ return serieLire(EQ3_CLE); }
 function saveEquipes3(a){ localStorage.setItem(EQ3_CLE,JSON.stringify(a)); fsWriteCollection("equipes3x3",a); }
@@ -40,7 +54,10 @@ function seriePoints(b,rang){ b=serieBareme(b); if(rang==null) return b.manque; 
 function serieClassement(s){
   var stops=s.stops||[], R=s.resultats||{};
   var l=(s.equipes||[]).map(function(q){
-    var entree=Math.max(0,serieRangStop(s,q.entree)), o={id:q.id,nom:q.nom,club:q.club||"",total:0,places:[0,0,0,0],detail:[]};
+    var entree=Math.max(0,serieRangStop(s,q.entree));
+    // Un stop antérieur ajouté après coup où l'équipe a joué : ses points comptent.
+    (s.stops||[]).some(function(st,i){ var r=(s.resultats||{})[st.id]; if(i<entree&&r&&Object.prototype.hasOwnProperty.call(r.rangs||{},q.id)){ entree=i; return true; } return false; });
+    var o={id:q.id,nom:q.nom,club:q.club||"",total:0,places:[0,0,0,0],detail:[]};
     stops.forEach(function(st,i){
       var r=R[st.id]; if(!r||!r.rangs){ o.detail.push({stop:st.id,pts:null,place:null,etat:"avenir"}); return; }
       if(i<entree){ o.detail.push({stop:st.id,pts:null,place:null,etat:"avant"}); return; }
@@ -71,7 +88,8 @@ function serieCatDuStop(s,equipes){
 function serieProposer(s,stopId,equipes,podium,absentes,cat){
   var i=serieRangStop(s,stopId), rg={}, abs={}; (podium||[]).forEach(function(p){ rg[p.id]=p.rang; }); (absentes||[]).forEach(function(x){ abs[x]=1; });
   var venues=(equipes||[]).filter(function(q){ return (!cat||q.cat===cat)&&!abs[q.id]; }), pris={};
-  var lignes=(s.equipes||[]).filter(function(q){ return Math.max(0,serieRangStop(s,q.entree))<=i; }).map(function(q){
+  var noms={}; venues.forEach(function(x){ noms[serieNomCle(x.nom)]=1; });
+  var lignes=(s.equipes||[]).filter(function(q){ return Math.max(0,serieRangStop(s,q.entree))<=i||noms[serieNomCle(q.nom)]; }).map(function(q){
     var v=venues.filter(function(x){ return !pris[x.id]&&serieNomCle(x.nom)===serieNomCle(q.nom); })[0]; if(v) pris[v.id]=1;
     return {id:q.id,nom:q.nom,place:v?(rg[v.id]||0):null};
   });
@@ -84,7 +102,7 @@ function serieStopDate(st,events){ var e=st.eventId&&(events||[]).filter(functio
 
 // Résumé public (page du tournoi) : classement et stops seulement.
 function seriePublique(e){
-  var id=e&&e.f3&&e.f3.serie, s=id&&serieDe(id); if(!s) return null;
+  if(!e) return null; var id=e.f3&&e.f3.serie, s=id?serieDe(id):getSeries3().filter(function(x){ return (x.stops||[]).some(function(st){ return st.eventId===e.id; }); })[0]; if(!s) return null;
   var ev=getEvents();
   return {nom:String(s.nom||"3x3 Series").slice(0,60),niveau:String(s.niveau||""),recompense:String(s.recompense||"").slice(0,140),bareme:serieBareme(s.bareme),
     stops:(s.stops||[]).slice(0,20).map(function(x){ return {n:String(x.nom||"").slice(0,40),d:serieStopDate(x,ev),ici:x.eventId===e.id}; }),
