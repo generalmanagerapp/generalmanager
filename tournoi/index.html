@@ -8,6 +8,7 @@
 <script>window.GM_IC_PAGE=true;</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <script src="../js/03c-icones.js"></script>
+<script src="../js/14yf-tournoi-scenario.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1A2E5A">
 <link rel="manifest" href="manifest.json">
@@ -678,7 +679,7 @@ var TRN=(function(){
     var lignes=[];
     fins.forEach(function(m){
       [["aRef","bRef"],["bRef","aRef"]].forEach(function(p){
-        var r=m[p[0]]; if(!(r&&r.r==="rang"&&r.poule===po.nom)) return;
+        var r=m[p[0]]; if(!(r&&r.r==="rang"&&r.poule===po.nom)||m[p[0]==="aRef"?"a":"b"]) return; // équipe choisie à la main par l'organisateur : la place en poule n'y mène plus
         var t=r.rang+(r.rang===1?"er":"e")+' de ta poule → <b>'+esc(m.label)+'</b> à '+esc(m.debut)+' contre '+esc(refTxt(m[p[1]])), s=suite(m), n=0;
         while(s&&n<4){ t+=' → '+esc(s.label); s=suite(s); n++; }
         lignes.push(t);
@@ -686,9 +687,49 @@ var TRN=(function(){
     });
     return lignes.length?'<div class="fiche"><h3>Chemin vers la finale</h3>'+lignes.map(function(l){ return '<div class="ln">'+l+'</div>'; }).join("")+'<div style="font-size:12px;color:var(--mut);margin-top:4px">« Vainqueur » à chaque tour : le chemin continue vers la finale.</div></div>':"";
   }
+  // ── « Objectif » : ce que l'équipe doit faire pour aller le plus loin (calcul : js/14yf-tournoi-scenario.js) ──
+  var objMemo={cle:"",h:"",places:false};
+  function objectifHtml(id,q,ms){
+    if(typeof trnScenario!=="function"||(D.absentes&&D.absentes[id])) return "";
+    var po=((P.poules||{})[q.cat]||[]).filter(function(x){ return (x.equipes||[]).indexOf(id)>=0; })[0]; if(!po) return "";
+    var cle=[id,P.majLe,JSON.stringify(D.res),JSON.stringify(D.resolus)].join("|"); if(objMemo.cle===cle) return objMemo.h; var avecPlaces=false;
+    objMemo={cle:"",h:"",places:false}; var nom=function(i){ return D.eqs[i]?D.eqs[i].nom:"?"; }, T=function(t,v){ return trnScenarioTexte({t:t,v:v||{}},esc); }, h="";
+    try{
+      var plaf=/3\s*[x×]\s*3/i.test(String(P.titre||"")+" "+q.cat)?21:40;
+      var o={id:id,equipes:po.equipes,poule:po.nom,cat:q.cat,matchs:D.matchs,res:D.res,regle:P.points,classer:trnClassement,plafond:plaf}, s=trnScenario(o);
+      var ln=function(k,t){ return '<div class="ln"'+(k==="info"?' style="font-size:12.5px;color:var(--mut)"':'')+'>'+({ok:"✅",but:"🎯",aide:"🤝",non:"✖️",info:""}[k]||"")+' '+t+'</div>'; };
+      var prochain=ms.filter(function(m){ return statut(m)!=="fin"; })[0];
+      if(s.mode!=="fini"){
+        h+=trnScenarioPhrases(s,nom).map(function(p){ return ln(p.k,p.fort?'<b>'+trnScenarioTexte(p,esc)+'</b>':trnScenarioTexte(p,esc)); }).join("");
+        // Où mène chaque place utile, avec l'adversaire d'après le classement du moment.
+        var perdu=(s.cibles||[]).filter(function(c){ return c.etat==="impossible"; }).map(function(c){ return c.rang; }), limite=perdu.length?Math.max.apply(null,perdu):0;
+        var places=s.dest.filter(function(d){ return d.titre&&d.rang>limite; });
+        if(s.joues&&places.length) avecPlaces=true, h+=places.map(function(d){
+          var c=d.contre, adv="";
+          if(c&&c.r==="rang"){ var pc=((P.poules||{})[q.cat]||[]).filter(function(x){ return x.nom===c.poule; })[0], cl=pc?trnClassement(pc.equipes,D.matchs.filter(function(m){ return m.cat===q.cat&&m.phase==="poule"&&m.poule===pc.nom; }),D.res,P.points):[]; adv=cl[c.rang-1]&&cl[c.rang-1].id!==id&&cl[c.rang-1].j?nom(cl[c.rang-1].id):""; }
+          return '<div class="ln" style="font-size:12.5px;color:var(--mut)">'+(d.rang===s.rang?"<b>":"")+T(d.rang===1?"1er : {m} à {h}":"{r}e : {m} à {h}",{r:d.rang,m:d.label,h:d.debut})+(adv?' · '+T("pour l'instant contre {a}",{a:adv}):"")+(d.rang===s.rang?"</b>":"")+'</div>';
+        }).join("");
+      } else if(prochain&&prochain.phase==="finale"){
+        var suite=D.matchs.filter(function(x){ return [x.aRef,x.bRef].some(function(r){ return r&&r.r==="vainq"&&r.match===prochain.id; }); })[0];
+        if(prochain.label==="Finale") h+=ln("but",'<b>'+T("Gagnez ce match et vous remportez le tournoi.")+'</b>');
+        else if(suite){
+          var r2=[suite.aRef,suite.bRef].filter(function(r){ return !(r&&r.match===prochain.id); })[0], autre=r2&&r2.match&&D.matchs.filter(function(x){ return x.id===r2.match; })[0], dj=suite.aRef&&suite.aRef.match===prochain.id?nomEq(suite,"b"):nomEq(suite,"a");
+          var qui=dj?dj:autre&&nomEq(autre,"a")&&nomEq(autre,"b")?nomEq(autre,"a")+" / "+nomEq(autre,"b"):"";
+          h+=ln("but",'<b>'+T("Gagnez ce match : {m} à {h}.",{m:suite.label,h:suite.debut})+'</b>'+(qui?' '+T("Adversaire possible : {a}.",{a:qui}):""));
+          if(autre&&statut(autre)!=="fin") h+=ln("info",T("Match à observer : {m}, {h}, {t}.",{m:autre.label,h:autre.debut,t:terTxt(autre.terrain)}));
+        }
+      }
+      if(prochain){
+        var advId=idEq(prochain,"a")===id?idEq(prochain,"b"):idEq(prochain,"a"), pf=advId&&trnScenarioProfil(advId,D.matchs,D.res,idEq), n1=function(x){ return String(x).replace(".",","); };
+        if(pf) h+=ln("info",T("{a} marque {p} points et en encaisse {c} par match.",{a:nom(advId),p:n1(pf.pour),c:n1(pf.contre)}));
+      }
+    }catch(e){ h=""; }
+    h=h?'<div class="fiche"><h3>Objectif</h3>'+h+'</div>':"";
+    objMemo={cle:cle,h:h,places:avecPlaces}; return h;
+  }
   function ficheHtml(id,q,ms){
     var joues=ms.filter(function(m){ return statut(m)==="fin"; }), restes=ms.filter(function(m){ return statut(m)!=="fin"; });
-    var h="";
+    var h=objectifHtml(id,q,ms);
     if(joues.length){
       h+='<div class="fiche"><h3>Parcours</h3>'+joues.map(function(m){
         var r=D.res[m.id]||{}, moi=idEq(m,"a")===id, pour=moi?r.sa:r.sb, contre=moi?r.sb:r.sa, adv=nomEq(m,moi?"b":"a")||refTxt(moi?m.bRef:m.aRef);
@@ -702,7 +743,7 @@ var TRN=(function(){
         return '<div class="ln"><b>'+esc(m.debut)+'</b> · '+esc(adv)+' <span style="color:var(--mut)">· '+esc(m.label)+'</span></div>';
       }).join("")+'</div>';
     }
-    return h+cheminHtml(id,q);
+    return h+(objMemo.places&&objMemo.cle.indexOf(id+"|")===0?"":cheminHtml(id,q)); // « Objectif » donne déjà où mène chaque place
   }
   function vueMatchs(){
     var ms=D.matchs.filter(function(m){ return (!catF||m.cat===catF)&&(!terF||String(m.terrain)===terF); });

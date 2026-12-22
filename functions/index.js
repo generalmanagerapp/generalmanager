@@ -663,10 +663,45 @@ function parisMaintenant() {
   return { jour: o.year + "-" + o.month + "-" + o.day, min: parseInt(o.hour, 10) * 60 + parseInt(o.minute, 10) };
 }
 function hMin(h) { const m = String(h || "").match(/^(\d{1,2}):(\d{2})$/); return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null; }
+// Retard automatique : lit l'état réel des matchs (trn_matchs) et repousse la suite si besoin (functions/trn-retard.js).
+// Seul le serveur écrit ce décalage : un téléphone verrouillé ou hors ligne ne peut ni le bloquer ni le fausser.
+// Transaction sur l'événement : deux calculs au même moment donnent un seul décalage.
+const { trnRetardCalc } = require("./trn-retard");
+async function trnRetardAppliquer(clubId, eventId) {
+  if (!clubId || !eventId || String(clubId).includes("/") || String(eventId).includes("/")) return 0;
+  const evRef = db.collection("clubs").doc(String(clubId)).collection("events").doc(String(eventId));
+  const pageRef = db.collection("trn_pages").doc(clubId + "__" + eventId);
+  const qCodes = db.collection("trn_matchs").where("clubId", "==", String(clubId)).where("eventId", "==", String(eventId)).limit(600);
+  return db.runTransaction(async (tx) => {
+    const ev = await tx.get(evRef); if (!ev.exists) return 0;
+    const t = ev.get("trn"), now = parisMaintenant();
+    if (!t || t.retardAuto === false || String(ev.get("date") || "").slice(0, 10) !== now.jour) return 0;
+    const cs = await tx.get(qCodes), page = await tx.get(pageRef);
+    const codes = cs.docs.map((d) => d.data()), r = trnRetardCalc(t, codes, now.min, Date.now());
+    if (!r) return 0;
+    const parId = {}; r.matchs.forEach((m) => { parId[m.id] = m; });
+    tx.update(evRef, { "trn.matchs": r.matchs, "trn.concours": r.concours, "trn.retard": { le: Date.now(), min: r.max, nb: r.nb } });
+    cs.docs.forEach((d) => { const x = d.data(), m = parId[x.matchId]; if (m && x.statut === "prevu" && x.debut !== m.debut) tx.update(d.ref, { debut: m.debut }); });
+    if (page.exists) {
+      const p = page.data(), kk = {}; r.concours.forEach((k) => { kk[k.id] = k; });
+      tx.update(pageRef, {
+        matchs: (p.matchs || []).map((m) => (parId[m.id] ? Object.assign({}, m, { debut: parId[m.id].debut, fin: parId[m.id].fin }) : m)),
+        concours: (p.concours || []).map((k) => { const n = kk[k.id], d = n && hMin(n.debut); return d == null || !n ? k : Object.assign({}, k, { debut: n.debut, fin: ("0" + Math.floor((d + (Number(n.duree) || 20)) / 60)).slice(-2) + ":" + ("0" + ((d + (Number(n.duree) || 20)) % 60)).slice(-2) }); }),
+        majLe: Date.now()
+      });
+    }
+    return r.max;
+  });
+}
 exports.trnRappelsMatch = onSchedule({ schedule: "every 5 minutes", timeZone: "Europe/Paris", memory: "256MiB" }, async () => {
   const now = parisMaintenant();
   const vieux = await db.collection("trn_rappels").where("date", "<", now.jour).limit(300).get();
   await Promise.all(vieux.docs.map((d) => d.ref.delete().catch(() => {})));
+  // Tournois du jour : la suite se décale si un match déborde (avant les rappels, qui lisent la nouvelle heure).
+  const duJour = await db.collection("trn_pages").where("date", "==", now.jour).limit(50).get();
+  for (const d of duJour.docs) {
+    try { await trnRetardAppliquer(String(d.get("clubId") || ""), String(d.get("eventId") || "")); } catch (e) { console.error("trnRetard", d.id, e && e.message); }
+  }
   const subs = await db.collection("trn_rappels").where("date", "==", now.jour).limit(2000).get();
   if (subs.empty) return;
   const parPid = {};
@@ -2544,6 +2579,8 @@ exports.trnMarque = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
     if (sa === sb && !(m.phase === "poule" || /^Poule/.test(String(m.label || "")))) { res.status(400).json({ erreur: "egalite" }); return; }
     await mRef.update({ sa, sb, stats: st, statut: "termine", clotureLe: maintenant, majLe: maintenant });
     await db.collection("trn_live").doc(liveId).set(live);
+    // Match fini en retard : la suite se décale tout de suite (sans jamais faire échouer la clôture).
+    await trnRetardAppliquer(String(m.clubId), String(m.eventId)).catch((e) => console.error("trnRetard", e && e.message));
     res.json({ ok: true });
   } catch (e) {
     console.error("trnMarque", e);

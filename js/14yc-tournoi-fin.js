@@ -80,7 +80,10 @@ function trnSpeakerHtml(d){
   var titre=function(t){ return '<div style="font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--mut);margin:16px 0 2px">'+E(t)+'</div>'; };
   var h=titre("À suivre");
   var suite=c.matchs.filter(function(m){ var r=res[m.id]; return !(r&&r.statut==="termine"); }).slice().sort(function(a,b){ return String(a.debut).localeCompare(String(b.debut)); }).slice(0,6);
-  h+=suite.length?suite.map(function(m){
+  var plaf=/3\s*[x×]\s*3/i.test(String((d.e&&d.e.titre)||""))?21:40;
+  // Enjeu à annoncer (2 premiers matchs) : « Lyon : gagner de 5 points ou plus… » (js/14yf).
+  var enjeu=function(m,i){ if(i>1||typeof trnScenarioEnjeux!=="function") return ""; try{ return trnScenarioEnjeux(c,m,res,c.poules||{},null,plaf).map(function(x){ return '<div style="font-size:12.5px;color:var(--txt);margin-top:5px;line-height:1.4">🎯 <b>'+E(x.nom)+' :</b> '+trnScenarioTexte(x.p,E)+'</div>'; }).join(""); }catch(err){ return ""; } };
+  h+=suite.length?suite.map(function(m,i){
     var r=res[m.id], live=r&&r.statut==="encours";
     return carte('<div style="font-size:11px;font-weight:800;color:'+(live?"#d97706":"var(--mut)")+';text-transform:uppercase">'+E(m.debut+" · "+trnTerrainTxt(c.typesTerrains,m.terrain)+" · "+m.cat+" · "+m.label)+(live?" · en cours":"")+'</div>'+
       (live?
@@ -89,7 +92,7 @@ function trnSpeakerHtml(d){
         '<div style="flex-shrink:0;font-size:46px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;color:#d97706;letter-spacing:1px">'+(Number(r.sa)||0)+' – '+(Number(r.sb)||0)+'</div>'+
         '<div style="flex:1;min-width:0;font-size:19px;font-weight:900;color:var(--txt);text-align:center;line-height:1.15">'+E(nomM(m,"b"))+'</div></div>'
       :'<div style="font-size:18px;font-weight:900;color:var(--txt);margin-top:2px">'+E(nomM(m,"a"))+' <span style="color:var(--mut)">-</span> '+E(nomM(m,"b"))+'</div>')+
-      (joueurs(m,"a")||joueurs(m,"b")?'<div style="font-size:12px;color:var(--txt2);margin-top:4px;line-height:1.4"><b>'+E(nomM(m,"a"))+' :</b> '+E(joueurs(m,"a")||"-")+'<br><b>'+E(nomM(m,"b"))+' :</b> '+E(joueurs(m,"b")||"-")+'</div>':''));
+      (joueurs(m,"a")||joueurs(m,"b")?'<div style="font-size:12px;color:var(--txt2);margin-top:4px;line-height:1.4"><b>'+E(nomM(m,"a"))+' :</b> '+E(joueurs(m,"a")||"-")+'<br><b>'+E(nomM(m,"b"))+' :</b> '+E(joueurs(m,"b")||"-")+'</div>':'')+enjeu(m,i));
   }).join(""):carte('<div style="color:var(--mut);font-size:13px">Plus aucun match à venir.</div>');
   var faits=c.matchs.filter(function(m){ var r=res[m.id]; return r&&r.statut==="termine"; }).slice().sort(function(a,b){ return String(b.debut).localeCompare(String(a.debut)); }).slice(0,5);
   if(faits.length) h+=titre("Derniers résultats")+faits.map(function(m){ var r=res[m.id];

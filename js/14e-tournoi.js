@@ -14,6 +14,7 @@ var TRN_SUITES={aucune:"Rien : classement des poules",finale:"Finale",quarts:"Qu
 var TRN_LETTRES="ABCDEFGH";
 
 // ── Outils purs (testés dans tests/metier/tournoi.test.js) ────────────
+function gmJourIso(d){ d=d||new Date(); return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
 function trnMin(h){ var m=String(h||"").match(/^(\d{1,2}):(\d{2})$/); return m?parseInt(m[1],10)*60+parseInt(m[2],10):null; }
 function trnHeure(n){ n=Math.round(n); return ("0"+Math.floor(n/60)).slice(-2)+":"+("0"+(n%60)).slice(-2); }
 // Heures de l'événement (« 12h30 - 18h », « 12h30 ») → début / fin de la journée du tournoi.
@@ -45,7 +46,7 @@ function trnCfg(e){
     debut:(t.debut&&!(t.debut==="09:00"&&he.debut))?t.debut:(he.debut||"09:00"), fin:(t.fin&&!(t.fin==="18:00"&&he.fin))?t.fin:(he.fin||(he.debut&&trnMin(he.debut)>=trnMin("18:00")?"23:00":"18:00")), pause:t.pause||null,
     battement:t.battement!=null?Math.max(0,parseInt(t.battement,10)||0):5, repos:t.repos!==false,
     reposMin:(t.reposMin!=null&&t.reposMin!=="")?Math.max(0,Math.min(120,parseInt(t.reposMin,10)||0)):null,
-    premiers:(t.premiers||[]).slice(0,60), concours:trnConcoursNet(t.concours), points:trnPointsNet(t.points), synchro:t.synchro!==false,
+    premiers:(t.premiers||[]).slice(0,60), concours:trnConcoursNet(t.concours), points:trnPointsNet(t.points), synchro:t.synchro!==false, retardAuto:t.retardAuto!==false,
     plan:t.plan||null, topMarqueurs:!!t.topMarqueurs, typesTerrains:trnTypesTerrains(t.typesTerrains,Math.max(1,Math.min(12,parseInt(t.terrains,10)||2))),
     matchs:t.matchs||[], genereLe:t.genereLe||null, publieLe:t.publieLe||null, modifLe:t.modifLe||null,
     arrivee:trnArriveeNet(t.arrivee), sponsors:(typeof trnSponsorsNet==="function")?trnSponsorsNet(t.sponsors):{on:false,duree:8,clubs:false,items:[]}, inscr:trnInscrNet(t.inscr), reglement:String(t.reglement||"").slice(0,4000), reglementImgs:(typeof evtReglementImgsNet==="function")?evtReglementImgsNet(t.reglementImgs):[]
@@ -467,7 +468,7 @@ function trnOrdrePriorite(tous,cats){
 function trnReplanifier(cfg,figeIds,depuis){
   var ids={}; (figeIds||[]).forEach(function(i){ ids[i]=1; });
   var figes=cfg.matchs.filter(function(m){ return ids[m.id]; });
-  var libres=cfg.matchs.filter(function(m){ return !ids[m.id]; }).map(function(m){ var o=Object.assign({},m); delete o.terrain; delete o.debut; delete o.fin; delete o.hors;
+  var libres=cfg.matchs.filter(function(m){ return !ids[m.id]; }).map(function(m){ var o=Object.assign({},m); delete o.terrain; delete o.debut; delete o.fin; delete o.hors; delete o.debut0;
     // Durée = celle des réglages de la catégorie (une durée périmée gardée sur un match gonflait toute la rotation).
     var d=trnConfCat(cfg,o.cat||"Sans catégorie").duree; if(d>0) o.duree=d; return o; });
   var tous=figes.concat(libres);
@@ -613,6 +614,7 @@ function trnOuvrir(eid,onglet0){
     zone.appendChild(aide);
     var dem=document.createElement("div"); zone.appendChild(dem);
     if(typeof trnRendreDemandes==="function") trnRendreDemandes(dem,eid,rendre);
+    if(!c.matchs.length&&typeof trnPrevisionBloc==="function"&&trnPrevisionClos(c)) trnPrevisionBloc(zone,eid,rendre,true);
     var f=document.createElement("div"); f.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end";
     var nom=document.createElement("input"); nom.className="form-input"; nom.placeholder=""; nom.maxLength=40;
     var club=document.createElement("input"); club.className="form-input"; club.placeholder=""; club.maxLength=50;
@@ -709,6 +711,10 @@ function trnOuvrir(eid,onglet0){
     var nR=document.createElement("div"); nR.style.cssText="font-size:11.5px;color:var(--mut);margin:-4px 0 10px"; nR.textContent="Vide : une équipe qui vient de jouer passe après les autres, sans laisser de terrain vide. Un nombre : repos imposé (des terrains peuvent rester vides)."; zone.appendChild(nR);
     // Par défaut, tous les terrains démarrent ensemble (rotations). Case cochée = chaque terrain enchaîne seul.
     var cbS=coche("Chaque terrain enchaîne ses matchs sans attendre les autres (horaires décalés)",!c.synchro);
+    var cbR=coche("Décaler la suite toute seule quand un match déborde",c.retardAuto);
+    var aideR=document.createElement("div"); aideR.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin:-4px 0 10px";
+    aideR.textContent="Les terrains qui partent ensemble restent ensemble. Seuls les matchs pas commencés bougent, par pas de 5 minutes, et les équipes qui suivent leur match sont prévenues.";
+    zone.appendChild(aideR);
     var cbM=coche("Afficher le classement des meilleurs marqueurs (moyenne de points par match) sur la page du tournoi",!!c.topMarqueurs);
     var aideM=document.createElement("div"); aideM.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin:-4px 0 10px";
     aideM.textContent="Il apparaît dès qu'un match clôturé a des points attribués à des joueurs : chaque équipe doit avoir ses joueurs avec leur numéro, et la table de marque doit choisir le numéro à chaque panier (« Sans n° » ne compte pas).";
@@ -860,7 +866,7 @@ function trnOuvrir(eid,onglet0){
       var fraisV=Math.round((parseFloat(String(fraisI.value).replace(",","."))||0)*100)/100;
       if(fraisV<0||fraisV>1000) return askAlert("Les frais d'inscription doivent être entre 0 et 1000 €.");
       var inscrAvant=!!c.inscr.ouvert;
-      var heE=trnHeuresEvent((typeof getEvents==="function"?getEvents():[]).find(function(x){ return x.id===eid; })); trnSauver(eid,{debut:deb.value===heE.debut?"":deb.value,fin:fin.value===heE.fin?"":fin.value,pause:pause,terrains:Math.max(1,Math.min(12,parseInt(ter.value,10)||1)),typesTerrains:types.slice(),battement:Math.max(0,parseInt(bat.value,10)||0),repos:repN==null?true:repN>0,reposMin:repN,synchro:!cbS.checked,sponsors:spEd?spEd.lire():c.sponsors,arrivee:trnArriveeNet({on:cbA.checked,limite:arrL.value,armeLe:(cbA.checked&&c.arrivee.on&&c.arrivee.limite===arrL.value&&c.arrivee.armeLe)?c.arrivee.armeLe:Date.now()}),points:trnPointsNet({v:pV.value,n:pN.value,d:pD.value,f:pFo.value,dep:selDep.value}),topMarqueurs:cbM.checked,cats:cs,inscr:{ouvert:cbI.checked,cats:catsL,niveaux:selG.value?nivL:[],genres:selG.value,frais:fraisV,info:String(infoI.value||"").trim().slice(0,300),limite:/^\d{4}-\d{2}-\d{2}$/.test(limI.value)?limI.value:"",max:trnMaxNet(maxV,catsL),annees:cbAn.checked,image:cbIm.checked,verrouJours:Math.max(0,Math.min(30,parseInt(verI.value,10)||0))},reglement:regT?String(regT.value||"").trim().slice(0,4000):String(c.reglement||""),reglementImgs:regT?evtReglementImgsNet(regT.imgs()):(c.reglementImgs||[])});
+      var heE=trnHeuresEvent((typeof getEvents==="function"?getEvents():[]).find(function(x){ return x.id===eid; })); trnSauver(eid,{debut:deb.value===heE.debut?"":deb.value,fin:fin.value===heE.fin?"":fin.value,pause:pause,terrains:Math.max(1,Math.min(12,parseInt(ter.value,10)||1)),typesTerrains:types.slice(),battement:Math.max(0,parseInt(bat.value,10)||0),repos:repN==null?true:repN>0,reposMin:repN,synchro:!cbS.checked,retardAuto:cbR.checked,sponsors:spEd?spEd.lire():c.sponsors,arrivee:trnArriveeNet({on:cbA.checked,limite:arrL.value,armeLe:(cbA.checked&&c.arrivee.on&&c.arrivee.limite===arrL.value&&c.arrivee.armeLe)?c.arrivee.armeLe:Date.now()}),points:trnPointsNet({v:pV.value,n:pN.value,d:pD.value,f:pFo.value,dep:selDep.value}),topMarqueurs:cbM.checked,cats:cs,inscr:{ouvert:cbI.checked,cats:catsL,niveaux:selG.value?nivL:[],genres:selG.value,frais:fraisV,info:String(infoI.value||"").trim().slice(0,300),limite:/^\d{4}-\d{2}-\d{2}$/.test(limI.value)?limI.value:"",max:trnMaxNet(maxV,catsL),annees:cbAn.checked,image:cbIm.checked,verrouJours:Math.max(0,Math.min(30,parseInt(verI.value,10)||0))},reglement:regT?String(regT.value||"").trim().slice(0,4000):String(c.reglement||""),reglementImgs:regT?evtReglementImgsNet(regT.imgs()):(c.reglementImgs||[])});
       showToast("Réglages du tournoi enregistrés");
       // Inscriptions ouvertes (ou fermées) : la page publique est mise à jour tout de suite.
       // (aussi quand la page est déjà publiée : un réglage comme « meilleurs marqueurs » doit y arriver sans autre geste)
@@ -897,6 +903,14 @@ function trnOuvrir(eid,onglet0){
       {label:"Limiter les matchs par équipe",aide:"Réduire le nombre de matchs de chaque équipe",ok:c.matchs.length,fn:function(){ trnLimiter(eid,rendre); }},
       {label:"Recalculer la suite",aide:"Replacer les matchs pas encore commencés",ok:c.matchs.length,fn:function(){ askConfirm("Les matchs pas encore commencés sont replacés (concours compris). Les matchs joués ou en cours ne bougent pas, les codes restent les mêmes.",{title:"Recalculer la suite",confirmText:"Recalculer"}).then(function(ok){ if(ok) trnRecalculerSuite(eid,rendre); }); }}
     ]);
+    // Prévision chiffrée : ouverte avant le premier planning, repliée ensuite, retirée le jour du tournoi (scores en cours).
+    if(typeof trnPrevisionBloc==="function"){
+      if(!c.matchs.length) trnPrevisionBloc(zone,eid,rendre,trnPrevisionClos(c));
+      else if((trnEvenement(eid).date||"")>gmJourIso()){
+        var pvD=document.createElement("details"), pvS=document.createElement("summary"); pvD.style.cssText="margin:8px 0"; pvS.style.cssText="cursor:pointer;font-size:13px;font-weight:800;color:var(--txt);padding:6px 0"; pvS.textContent="Prévision de la journée";
+        pvD.appendChild(pvS); pvD.addEventListener("toggle",function(){ if(pvD.open&&!pvD.querySelector("[data-prevision]")) trnPrevisionBloc(pvD,eid,rendre); }); zone.appendChild(pvD);
+      }
+    }
     trnConcoursBloc(zone,eid,rendre);
     if(!c.matchs.length){
       var v=document.createElement("div"); v.style.cssText="font-size:12.5px;color:var(--mut);margin-top:12px;line-height:1.5";

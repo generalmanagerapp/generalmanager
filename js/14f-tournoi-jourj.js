@@ -394,6 +394,13 @@ function trnJourJ(zone,eid,refaire){
     var parM={}; codes.forEach(function(x){ parM[x.matchId]=x; });
     var nbT=codes.filter(function(x){ return x.statut==="termine"; }).length, nbE=codes.filter(function(x){ return x.statut==="encours"; }).length;
     etat.textContent=codes.length?(nbT+" match"+(nbT>1?"s":"")+" terminé"+(nbT>1?"s":"")+" · "+nbE+" en cours · "+(codes.length-nbT-nbE)+" à venir"):"Codes en préparation…";
+    // Dernier décalage automatique (posé par le serveur, functions/trn-retard.js).
+    var rt=e2.trn&&e2.trn.retard;
+    if(rt&&rt.min&&Date.now()-Number(rt.le)<3*3600*1000){
+      var rtD=document.createElement("div"); rtD.style.cssText="margin-top:4px;font-weight:800;color:#d97706";
+      rtD.textContent="⏱ Suite décalée automatiquement de "+rt.min+" min à "+new Date(Number(rt.le)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+      etat.appendChild(rtD);
+    }
     liste.innerHTML="";
     clasZ.innerHTML="";
     try{
@@ -423,6 +430,7 @@ function trnJourJ(zone,eid,refaire){
         '<div style="font-size:10.5px;font-weight:800;color:'+coul+'">'+(x.statut==="termine"?"Clôturé":x.statut==="encours"?"En cours":"À venir")+'</div></div></div>';
       var act=document.createElement("div"); act.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px";
       act.appendChild(gmBtn("Corriger le score","ghost",function(){ trnCorriger(x,nA,nB); }));
+      if(m.phase==="finale"&&x.statut==="prevu"&&typeof trnFinalesChoisir==="function") act.appendChild(gmBtn(trnFinalesManuel(m)?"✋ Équipes choisies à la main":"Changer les équipes","soft",function(){ trnFinalesChoisir(eid,m.id,donnees(),function(){ return codes; },function(){ if(document.body.contains(zone)) rendre(); }); }));
       if(x.statut==="termine") act.appendChild(gmBtn("Rouvrir","ghost",function(){ window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_matchs",x._code),{statut:"encours",forfait:null}).then(function(){ trnLiveRetirer(x); }).catch(erreur); }));
       act.appendChild(gmBtn("Forfait…","danger",function(){ trnForfait(x,nA,nB); }));
       d.appendChild(act); liste.appendChild(d);
