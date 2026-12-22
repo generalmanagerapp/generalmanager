@@ -113,13 +113,13 @@ var TRN_GENRE_COUL={F:"#D4537E",M:"#378ADD"};
 // Petit point de couleur devant un nom (rose = filles, bleu = garçons, rien pour mixte).
 function trnGenrePoint(cat){ var g=trnGenreCat(cat); return g?'<span aria-hidden="true" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:'+TRN_GENRE_COUL[g]+';margin-right:6px;vertical-align:1px"></span>':""; }
 // Catégories proposées à l'inscription : niveaux tapés par le staff (« U9, U11 ») + réglage genres
-// ("" = tel quel, "fm" = filles et garçons séparés, "fmx" = filles, garçons et mixte). Un niveau déjà
+// ("" = tel quel, "F" / "M" = filles ou garçons seulement, "x" = mixte, "fm" = filles et garçons séparés, "fmx" = filles, garçons et mixte). Un niveau déjà
 // suffixé (« U11 F ») reste tel quel.
 function trnCatsEtendre(niveaux,genres){
   var out=[];
   (niveaux||[]).forEach(function(n){
     n=String(n||"").trim().slice(0,17); if(!n) return;
-    var l=(!genres||trnGenreCat(n))?[n]:genres==="fmx"?[n+" F",n+" M",n]:[n+" F",n+" M"];
+    var l=(!genres||genres==="x"||trnGenreCat(n))?[n]:genres==="F"||genres==="M"?[n+" "+genres]:genres==="fmx"?[n+" F",n+" M",n]:[n+" F",n+" M"];
     l.forEach(function(x){ if(out.indexOf(x)<0) out.push(x); });
   });
   return out.slice(0,30);
@@ -647,14 +647,15 @@ function trnOuvrir(eid,onglet0){
     var dl=document.createElement("datalist"); dl.id="trn-cats";
     dl.innerHTML=trnCatsDe(c.equipes).concat(["U9","U11 M","U11 F","U13 M","U13 F","U15 M","U15 F","U17 M","U17 F","Seniors M","Seniors F"]).filter(function(x,i,a){ return a.indexOf(x)===i; }).map(function(x){ return '<option value="'+authEsc(x)+'">'; }).join("");
     var gen=document.createElement("select"); gen.className="form-input";
-    [["","Mixte"],["F","Filles"],["M","Garçons"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; gen.appendChild(op); });
+    [["","Choisir…"],["F","Filles"],["M","Garçons"],["x","Mixte"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; gen.appendChild(op); });
     cat.addEventListener("change",function(){ var g=trnGenreCat(cat.value); if(g){ gen.value=g; cat.value=trnCatBase(cat.value); } });
-    f.appendChild(champ("Équipe",nom)); f.appendChild(champ("Club",club)); f.appendChild(champ("Catégorie",cat)); f.appendChild(champ("Filles ou garçons",gen)); zone.appendChild(dl); zone.appendChild(f);
+    f.appendChild(champ("Équipe",nom)); f.appendChild(champ("Club",club)); f.appendChild(champ("Catégorie",cat)); f.appendChild(champ("Filles ou garçons *",gen)); zone.appendChild(dl); zone.appendChild(f);
     var row=gmRow(zone); row.style.marginTop="0";
     row.appendChild(gmBtn("+ Ajouter l'équipe","primary",function(){
       var n=nom.value.trim(), k=cat.value.trim();
       if(!n||!k) return askAlert("Nom de l'équipe et catégorie obligatoires.");
-      k=trnCatAvecGenre(k,gen.value||trnGenreCat(k)).slice(0,20);
+      var g=gen.value||trnGenreCat(k); if(!g) return askAlert("Précisez : filles, garçons ou mixte.");
+      k=trnCatAvecGenre(k,g).slice(0,20);
       var eq=cfg().equipes.slice(); eq.push({id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nom:n,club:club.value.trim(),cat:k,source:"club"});
       trnSauver(eid,{equipes:eq}); rendre();
       setTimeout(function(){ var x=zone.querySelector("input.form-input"); if(x) x.focus(); },0);
@@ -772,7 +773,7 @@ function trnOuvrir(eid,onglet0){
     var gI=champ("Catégories proposées (séparées par des virgules)",catsI); zone.appendChild(gI);
     // Filles / garçons : le club choisit à l'inscription, l'équipe arrive déjà rangée (« U11 F », « U11 M »).
     var selG=document.createElement("select"); selG.className="form-input";
-    [["","Je tape moi-même les catégories (ex. « U11 F, U11 M »)"],["fm","Filles et garçons séparés : le club choisit (U11 → U11 F et U11 M)"],["fmx","Filles, garçons et mixte : le club choisit"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; selG.appendChild(op); });
+    [["","Je tape moi-même les catégories (ex. « U11 F, U11 M »)"],["F","Filles seulement"],["M","Garçons seulement"],["x","Mixte seulement"],["fm","Filles et garçons séparés : le club choisit (U11 → U11 F et U11 M)"],["fmx","Filles, garçons et mixte : le club choisit"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; selG.appendChild(op); });
     selG.value=c.inscr.genres||"";
     var gG=champ("Filles et garçons",selG); gI.appendChild(gG);
     var apG=document.createElement("div"); apG.style.cssText="font-size:11.5px;color:var(--mut);margin:-4px 0 10px;line-height:1.45"; gI.appendChild(apG);
@@ -897,6 +898,7 @@ function trnOuvrir(eid,onglet0){
       var nivL=catsI.value.split(",").map(function(x){ return x.trim().slice(0,20); }).filter(function(x,i,a){ return x&&a.indexOf(x)===i; }).slice(0,20);
       var catsL=selG.value?trnCatsEtendre(nivL,selG.value):nivL;
       if(cbI.checked&&!catsL.length) return askAlert("Indiquez au moins une catégorie proposée à l'inscription.");
+      if(cbI.checked&&!selG.value&&catsL.some(function(k){ return !trnGenreCat(k); })) return askAlert("Précisez filles, garçons ou mixte dans « Filles et garçons ».");
       var fraisV=Math.round((parseFloat(String(fraisI.value).replace(",","."))||0)*100)/100;
       if(fraisV<0||fraisV>1000) return askAlert("Les frais d'inscription doivent être entre 0 et 1000 €.");
       var inscrAvant=!!c.inscr.ouvert;
@@ -1672,16 +1674,19 @@ function trnChoisirPremiers(eid,apres){
   }));
 }
 function trnChoisirEquipesClub(eid,teams,apres){
-  var s=gmSheet("Nos équipes"), coches=[];
+  var s=gmSheet("Nos équipes"), coches=[], genres=[];
   teams.forEach(function(t){
     var l=document.createElement("label"); l.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--bdr);font-size:13.5px;font-weight:700;color:var(--txt);cursor:pointer";
     var x=document.createElement("input"); x.type="checkbox"; x.style.cssText="width:18px;height:18px;accent-color:var(--dkg)";
-    l.appendChild(x); l.appendChild(document.createTextNode((t.name||"Équipe")+(t.cat?" · "+t.cat:""))); s.body.appendChild(l); coches.push({x:x,t:t});
+    l.appendChild(x); var nm=document.createElement("span"); nm.style.flex="1"; nm.textContent=(t.name||"Équipe")+(t.cat?" · "+t.cat:""); l.appendChild(nm); s.body.appendChild(l); coches.push({x:x,t:t});
+    // Catégorie sans F ni M : le staff précise à l'ajout.
+    var sg=null; if(!trnGenreCat(t.cat)){ sg=document.createElement("select"); sg.className="form-input"; sg.style.cssText="flex:0 0 112px"; sg.setAttribute("aria-label","Filles ou garçons"); [["","F ou M ?"],["F","Filles"],["M","Garçons"],["x","Mixte"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; sg.appendChild(op); }); sg.addEventListener("change",function(){ if(sg.value) x.checked=true; }); l.appendChild(sg); } genres.push(sg);
   });
   var row=gmRow(s.body);
   row.appendChild(gmBtn("Ajouter","primary",function(){
     var c=trnCfg(getEvents().find(function(z){ return z.id===eid; })), eq=c.equipes.slice();
-    coches.forEach(function(o,i){ if(o.x.checked) eq.push({id:"q"+Date.now().toString(36)+i,nom:String(o.t.name||"Équipe").slice(0,40),club:clubLabel(""),cat:String(o.t.cat||"").slice(0,20)||"Sans catégorie",source:"club",joueurs:(typeof trnJoueursClub==="function")?trnJoueursClub(o.t):[],joueursLe:Date.now()}); });
+    if(coches.some(function(o,i){ return o.x.checked&&genres[i]&&!genres[i].value; })) return askAlert("Précisez : filles, garçons ou mixte.");
+    coches.forEach(function(o,i){ if(o.x.checked) eq.push({id:"q"+Date.now().toString(36)+i,nom:String(o.t.name||"Équipe").slice(0,40),club:clubLabel(""),cat:(genres[i]?trnCatAvecGenre(String(o.t.cat||"").slice(0,18)||"Sans catégorie",genres[i].value):String(o.t.cat).slice(0,20)),source:"club",joueurs:(typeof trnJoueursClub==="function")?trnJoueursClub(o.t):[],joueursLe:Date.now()}); });
     trnSauver(eid,eq===c.equipes?{}:{equipes:eq}); s.modal.remove(); apres();
   }));
 }

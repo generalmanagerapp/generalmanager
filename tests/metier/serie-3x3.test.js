@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { charger } from "./contexte.js";
 const J = (x) => JSON.parse(JSON.stringify(x));
-const c = charger(["js/17f-serie-3x3.js"], { fsWriteCollection() {}, getEvents: () => c.evts || [], CURRENT_CLUB_ID: "asmb" });
+const c = charger(["js/18-auth.js", "js/14e-tournoi.js", "js/17f-serie-3x3.js"], { fsWriteCollection() {}, getEvents: () => c.evts || [], CURRENT_CLUB_ID: "asmb" });
 const serie = (o = {}) => Object.assign({ id: "s", nom: "3x3 Series", niveau: "U18", stops: [{ id: "s1", nom: "Stop 1" }, { id: "s2", nom: "Stop 2" }, { id: "s3", nom: "Stop 3" }],
   equipes: [{ id: "a", nom: "A", entree: "s1" }, { id: "b", nom: "B", entree: "s1" }, { id: "c", nom: "C", entree: "s1" }, { id: "d", nom: "D", entree: "s1" }], resultats: {} }, o);
 describe("3x3 Series", () => {
@@ -41,7 +41,7 @@ describe("3x3 Series", () => {
   it("résultats proposés depuis le tournoi : rapprochement par le nom, nouvelles équipes listées", () => {
     const eq = [{ id: "1", nom: " a ", cat: "U18 M" }, { id: "2", nom: "Zé", cat: "U18 M", club: "Z" }, { id: "3", nom: "B", cat: "U18 M" }, { id: "4", nom: "C", cat: "Senior" }];
     const p = J(c.serieProposer(serie(), "s1", eq, [{ rang: 1, id: "2" }, { rang: 2, id: "1" }], ["3"], "U18 M"));
-    assert.deepEqual(p.lignes.map((x) => [x.id, x.place]), [["a", 2], ["b", null], ["c", null], ["d", null]]); assert.deepEqual(p.nouvelles, [{ nom: "Zé", club: "Z", place: 1 }]);
+    assert.deepEqual(p.lignes.map((x) => [x.id, x.place]), [["a", 2], ["b", null], ["c", null], ["d", null]]); assert.deepEqual(p.nouvelles, [{ nom: "Zé", club: "Z", genre: "M", place: 1 }]);
     assert.equal(c.serieCatDuStop(serie(), eq), "U18 M"); assert.equal(c.serieCatDuStop(serie({ niveau: "" }), []), "");
   });
   it("un stop ajouté avec une date avant passe en tête, noms et équipes suivent", () => {
@@ -67,6 +67,20 @@ describe("3x3 Series", () => {
     const s = serie({ secret: "0600000000", resultats: { s1: { rangs: { a: 1 } } } }); s.stops[0].eventId = "e1"; s.stops[1].date = "2027-05-09"; s.equipes[0].tel = "0600000000";
     c.localStorage.setItem("asmb_series3x3", JSON.stringify([s])); c.evts = [{ id: "e1", date: "2027-03-28" }];
     const p = J(c.seriePublique({ id: "e1", f3: { serie: "s" } })); assert.deepEqual(p.stops.map((x) => [x.d, x.ici]), [["2027-03-28", true], ["2027-05-09", false], ["", false]]);
-    assert.ok(!JSON.stringify(p).includes("0600")); assert.deepEqual(p.l[0], { r: 1, n: "A", t: 11, p: ["11", "", ""] }); assert.equal(c.seriePublique({ id: "x" }), null);
+    assert.ok(!JSON.stringify(p).includes("0600")); assert.deepEqual(p.l[0], { g: "", r: 1, n: "A", t: 11, p: ["11", "", ""] }); assert.equal(c.seriePublique({ id: "x" }), null);
+  });
+  it("filles et garçons : deux classements séparés, chacun avec son 1er", () => {
+    const s = serie({ equipes: [{ id: "a", nom: "A", genre: "F", entree: "s1" }, { id: "b", nom: "B", genre: "M", entree: "s1" }, { id: "c", nom: "C", genre: "F", entree: "s1" }], resultats: { s1: { rangs: { a: 1, b: 1, c: 2 } } } });
+    assert.deepEqual(J(c.serieClassements(s)).map((g) => [g.titre, g.l.map((x) => [x.nom, x.rang, x.total])]), [["Filles", [["A", 1, 11], ["C", 2, 8]]], ["Garçons", [["B", 1, 11]]]]);
+  });
+  it("même nom en filles et en garçons : chacune reçoit la place de sa catégorie", () => {
+    const s = serie({ equipes: [{ id: "f", nom: "Faucons", genre: "F", entree: "s1" }, { id: "m", nom: "Faucons", genre: "M", entree: "s1" }] });
+    const eq = [{ id: "1", nom: "Faucons", cat: "U18 F" }, { id: "2", nom: "Faucons", cat: "U18 M" }];
+    assert.deepEqual(J(c.serieCatsDuStop(s, eq)).map((g) => [g.g, g.cat]), [["F", "U18 F"], ["M", "U18 M"]]);
+    const p = J(c.serieProposer(s, "s1", eq, [{ rang: 2, id: "1" }, { rang: 1, id: "2" }], [], ["U18 F", "U18 M"]));
+    assert.deepEqual(p.lignes.map((x) => [x.id, x.place]), [["f", 2], ["m", 1]]); assert.deepEqual(p.nouvelles, []);
+  });
+  it("catégories du tournoi : filles seules, garçons seuls, mixte, les deux", () => {
+    assert.deepEqual(["F", "M", "x", "fm", "fmx", ""].map((g) => J(c.trnCatsEtendre(["U18"], g))), [["U18 F"], ["U18 M"], ["U18"], ["U18 F", "U18 M"], ["U18 F", "U18 M", "U18"], ["U18"]]);
   });
 });

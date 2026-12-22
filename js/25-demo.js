@@ -302,7 +302,7 @@ function demoDonnees(){
   (function(){
     var u15=teams.filter(function(t){ return t.id==="demo-u15"; })[0], sen=teams[teams.length-1], club="Club Démo";
     var d1=iso(plus(new Date(),-24)), d2=iso(plus(new Date(),18)), dx=iso(plus(new Date(),9)), noms=["Démo Ballers","Les Faucons","Street Lions","Night Owls","Wild Dunk"];
-    var eqs=[{id:"demo-eq3a",nom:"Démo Ballers",niveau:"U18",joueurs:((u15&&u15.members)||[]).slice(0,6),saison:getCurrentSeason(),demo:true},{id:"demo-eq3b",nom:"Démo Seniors 3x3",niveau:"Senior",joueurs:((sen&&sen.members)||[]).slice(0,5),saison:getCurrentSeason(),demo:true}];
+    var eqs=[{id:"demo-eq3a",nom:"Démo Ballers",niveau:"U18",genre:"M",joueurs:((u15&&u15.members)||[]).slice(0,6),saison:getCurrentSeason(),demo:true},{id:"demo-eq3b",nom:"Démo Seniors 3x3",niveau:"Senior",genre:"F",joueurs:((sen&&sen.members)||[]).slice(0,5),saison:getCurrentSeason(),demo:true}];
     var eT=noms.map(function(n,i){ return {id:"demo-3q"+i,nom:n+(i?" (Démo)":""),club:i?"Club invité":club,cat:"U18",source:"club"}; });
     var sd=serieDispo(), ev3=function(id,titre,date,stop,n){ var e=f3Tournoi({id:id,titre:titre,date:date,heure:"10:00",lieu:"Gymnase Démo",niveaux:["U18"],terrains:2,serie:sd?"demo-serie":"",stop:sd?stop:"",inscription:true,ids:true,frais:20,info:"Sur place"}); e.demo=true; e.statut="validee"; e.trn.equipes=eT.slice(0,n); return e; };
     var e1=ev3("demo-3x3-1",sd?"Démo 3x3 Series · Stop 1":"Tournoi 3x3 d'automne (Démo)",d1,"st1",5), e2=ev3("demo-3x3-2",sd?"Démo 3x3 Series · Stop 2":"Tournoi 3x3 d'hiver (Démo)",d2,"st2",3);
@@ -310,8 +310,8 @@ function demoDonnees(){
     var eng=[{id:"demo-eq3a",convoq:eqs[0].joueurs.slice(0,4)}]; e2.f3.equipes=eng; e2.convocations=eng[0].convoq.slice(); e2.trn.equipes=f3EquipesTournoi(e2.trn.equipes.slice(1),eng,eqs,players,["U18"],club);
     events.push(e1,e2,{id:"demo-3x3-x",titre:"Open 3x3 du Parc (Démo)",type:"autre",date:dx,heure:"09:30",lieu:"Démoville",equipe:"",presences:{},demo:true,statut:"validee",f3:{role:"participe",lien:"",prix:40}});
     var se={id:"demo-serie",nom:"Démo 3x3 Series",niveau:"U18",saison:getCurrentSeason(),bareme:serieBareme({}),recompense:"Un jeu de maillots pour l'équipe",entreeMax:2,demo:true,
-      stops:[{id:"st1",nom:"Stop 1",date:d1,eventId:e1.id,cat:"U18"},{id:"st2",nom:"Stop 2",date:d2,eventId:e2.id},{id:"st3",nom:"Stop 3",date:"",eventId:""}],
-      equipes:eT.map(function(q,i){ return {id:"demo-sq"+i,nom:q.nom,club:q.club,entree:"st1"}; }),resultats:{st1:{le:Date.now(),rangs:{"demo-sq0":2,"demo-sq1":1,"demo-sq2":0,"demo-sq3":4,"demo-sq4":3}}}};
+      stops:[{id:"st1",nom:"Stop 1",date:d1,eventId:e1.id,cats:{x:"U18"}},{id:"st2",nom:"Stop 2",date:d2,eventId:e2.id},{id:"st3",nom:"Stop 3",date:"",eventId:""}],
+      equipes:eT.map(function(q,i){ return {id:"demo-sq"+i,nom:q.nom,club:q.club,genre:i<3?"M":"F",entree:"st1"}; }),resultats:{st1:{le:Date.now(),rangs:{"demo-sq0":2,"demo-sq1":1,"demo-sq2":3,"demo-sq3":2,"demo-sq4":1}}}};
     localStorage.setItem("asmb_series3x3",JSON.stringify(sd?[se]:[])); localStorage.setItem("asmb_equipes3x3",JSON.stringify(eqs));
   })();
   // Plateau baby : 4 clubs invités déjà inscrits (équipes + petits), 8 places sur 12 prises.

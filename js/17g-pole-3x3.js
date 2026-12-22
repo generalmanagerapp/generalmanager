@@ -76,7 +76,7 @@ function f3Organiser(stop){
   var titre=f3Champ(b,"Nom du tournoi *","text",ex?ex.titre:se?se.nom+" · "+st.nom:"",{maxlength:80});
   var date=f3Champ(b,"Date *","date",ex?ex.date:st?st.date||"":""), heure=f3Champ(b,"Heure de début","time",(ex&&/^\d\d:\d\d$/.test(ex.heure||""))?ex.heure:"10:00"), lieu=f3Champ(b,"Lieu","text",ex?ex.lieu:"",{maxlength:80}), adr=f3Champ(b,"Adresse","text",ex?ex.adresse:"",{maxlength:140});
   var niv=f3Puces(b,"Catégories *",["U13","U15","U18","U21","Senior"],se&&se.niveau?[se.niveau]:[]);
-  var gen=f3Champ(b,"Filles et garçons","select","",{},[["","Ensemble (mixte)"],["fm","Séparés"],["fmx","Séparés, avec une catégorie mixte"]]);
+  var gen=f3Champ(b,"Filles ou garçons *","select",(ex&&ex.trn&&ex.trn.inscr&&ex.trn.inscr.genres)||"",{},[["","Choisir…"],["F","Filles"],["M","Garçons"],["fm","Filles et garçons, séparés"],["fmx","Filles, garçons et mixte"],["x","Mixte seulement"]]);
   var ter=f3Champ(b,"Nombre de terrains","number",2,{min:1,max:12});
   var mode=f3Champ(b,"Juniors et seniors : partage des terrains","select","",{},[["","Mêlés sur tous les terrains"],["separe","Chacun ses terrains"],["junior","L'un après l'autre : juniors d'abord"],["senior","L'un après l'autre : seniors d'abord"]]);
   var regM=f3Champ(b,"Règlement","select","un",{},[["non","Pas de règlement"],["un","Le même pour tous"],["deux","Un pour les juniors, un pour les seniors"]]);
@@ -96,6 +96,7 @@ function f3Organiser(stop){
   gmRow(b).appendChild(gmBtn(ex?"Enregistrer":"Créer le tournoi","primary",function(btn){
     if(!String(titre.value).trim()||!date.value) return askAlert("Nom et date obligatoires.");
     if(!niv.lire().length) return askAlert("Choisissez au moins une catégorie.");
+    if(!gen.value) return askAlert("Précisez : filles, garçons ou mixte.");
     if(lim.value&&lim.value>date.value) return askAlert("La date limite d'inscription doit être avant le tournoi.");
     btn.disabled=true;
     var ev=f3Tournoi({titre:titre.value,date:date.value,heure:heure.value,lieu:lieu.value.trim(),adresse:adr.value.trim(),niveaux:niv.lire(),genres:gen.value,terrains:ter.value,f3ter:deux()?mode.value:"",
@@ -174,15 +175,17 @@ function f3EquipeEditer(id){
   if(f3Verrou()) return;
   var q=getEquipes3().filter(function(x){ return x.id===id; })[0], s=gmSheet(q?"Modifier l'équipe":"Nouvelle équipe 3x3"), b=s.body;
   var nom=f3Champ(b,"Nom de l'équipe *","text",q?q.nom:"",{maxlength:40}), niv=f3Champ(b,"Niveau","select",q?q.niveau||"":"",{},[["","Non précisé"],["U13","U13"],["U15","U15"],["U18","U18"],["U21","U21"],["Senior","Senior"]]);
+  var gen=f3Champ(b,"Filles ou garçons *","select",q?q.genre||"":"",{},[["","Choisir…"],["F","Filles"],["M","Garçons"]]);
   var t=document.createElement("div"); t.className="form-label"; b.appendChild(t); function maj(n){ t.textContent="Joueurs de la saison : "+n+" sur "+F3_ROSTER_MAX+" ("+F3_ROSTER_MIN+" au moins)"; } maj(q?q.joueurs.length:0);
   var ch=document.createElement("input"); ch.type="search"; ch.className="form-input"; ch.placeholder="Rechercher un joueur"; ch.setAttribute("aria-label","Rechercher un joueur"); ch.style.marginBottom="8px"; b.appendChild(ch);
   var c=f3Choix(b,f3Joueurs(),q?q.joueurs:[],F3_ROSTER_MAX,maj); ch.addEventListener("input",function(){ c.filtrer(ch.value); });
   var r=gmRow(b);
   r.appendChild(gmBtn("Enregistrer","primary",function(){
     var n=String(nom.value).trim(), js=c.lire(); if(!n) return askAlert("Donnez un nom à l'équipe.");
+    if(!gen.value) return askAlert("Précisez : filles ou garçons.");
     if(js.length<F3_ROSTER_MIN) return askAlert("Il faut au moins "+F3_ROSTER_MIN+" joueurs dans l'effectif de la saison.");
-    if(getEquipes3().some(function(x){ return x.id!==id&&serieNomCle(x.nom)===serieNomCle(n); })) return askAlert("Une équipe porte déjà ce nom.");
-    var l=getEquipes3().filter(function(x){ return x.id!==id; }); l.push({id:q?q.id:f3Id("eq"),nom:n,niveau:niv.value,joueurs:js,saison:getCurrentSeason()}); saveEquipes3(l); s.modal.remove(); f3Rendre();
+    if(getEquipes3().some(function(x){ return x.id!==id&&serieNomCle(x.nom)===serieNomCle(n)&&(!x.genre||x.genre===gen.value); })) return askAlert("Une équipe porte déjà ce nom.");
+    var l=getEquipes3().filter(function(x){ return x.id!==id; }); l.push({id:q?q.id:f3Id("eq"),nom:n,niveau:niv.value,genre:gen.value,joueurs:js,saison:getCurrentSeason()}); saveEquipes3(l); s.modal.remove(); f3Rendre();
   }));
   if(q) r.appendChild(gmBtn("Supprimer","danger",function(){ askConfirm("Supprimer l'équipe « "+q.nom+" » ? Ses joueurs et ses résultats passés restent.",{danger:true,confirmText:"Supprimer"}).then(function(ok){ if(!ok) return; saveEquipes3(getEquipes3().filter(function(x){ return x.id!==q.id; })); s.modal.remove(); f3Rendre(); }); }));
 }
@@ -218,7 +221,8 @@ function f3EquipesTournoi(equipes,eng,eqs,players,cats,club){
   eng.forEach(function(x){
     var q=eqs.filter(function(z){ return z.id===x.id; })[0]; if(!q) return;
     var js=x.convoq.map(function(id){ var p=players.filter(function(z){ return String(z.id)===String(id); })[0]||{}; return {n:String(p.maillot||"").replace(/[^0-9]/g,"").slice(0,3),p:String(p.prenom||"").trim().slice(0,20)}; }).filter(function(j){ return j.p||j.n; });
-    var cat=cats.filter(function(k){ return q.niveau&&trnCatBase(k)===q.niveau; })[0]||q.niveau||cats[0]||"Senior", i=out.findIndex(function(z){ return z.f3eq===x.id; });
+    var bons=cats.filter(function(k){ return !q.genre||!trnGenreCat(k)||trnGenreCat(k)===q.genre; }), memes=bons.filter(function(k){ return q.niveau&&trnCatBase(k)===q.niveau; });
+    var cat=memes.filter(function(k){ return trnGenreCat(k)===(q.genre||""); })[0]||memes[0]||(q.niveau?trnCatAvecGenre(q.niveau,q.genre):bons[0]||trnCatAvecGenre("Senior",q.genre)), i=out.findIndex(function(z){ return z.f3eq===x.id; });
     if(i>=0) out[i]=Object.assign({},out[i],{nom:q.nom,joueurs:js,joueursLe:Date.now()});
     else out.push({id:"q"+x.id,f3eq:x.id,nom:q.nom,club:club,cat:cat,source:"club",joueurs:js,joueursLe:Date.now()});
   });
@@ -230,41 +234,6 @@ function f3TitresStops(se){
   var l=getEvents(), ch=false; (se.stops||[]).forEach(function(x){ if(!/^Stop \d+$/.test(x.nom)) return; l.forEach(function(e){ if(e.id!==x.eventId||!e.f3) return; var t=String(e.titre||"").replace(/ · Stop \d+$/," · "+x.nom); if(t!==e.titre){ e.titre=t; ch=true; } }); });
   if(ch) saveEvents(l);
 }
-// Tournois du club qu'on peut rattacher à un stop : pas déjà pris, les plus proches de la date d'abord.
-function f3Rattachables(date){
-  var pris={}; getSeries3().forEach(function(s){ (s.stops||[]).forEach(function(x){ if(x.eventId) pris[x.eventId]=1; }); });
-  var ref=Date.parse(date||gmJourIso()), ecart=function(e){ return Math.abs(Date.parse(e.date)-ref)||0; };
-  return getEvents().filter(function(e){ return e.type==="tournoi"&&!pris[e.id]&&!(e.f3&&e.f3.serie); }).sort(function(a,b){ return ecart(a)-ecart(b); }).slice(0,30);
-}
-function f3Lier(serieId,stopId,eid){
-  var y=serieDe(serieId), e=getEvents().filter(function(x){ return x.id===eid; })[0]; if(!y||!e) return null;
-  y.stops.forEach(function(x){ if(x.id===stopId){ x.eventId=e.id; x.date=e.date||""; } });
-  var so=serieSauver(serieOrdonner(y,getEvents()));
-  if(e.f3) f3Maj(e.id,function(x){ x.f3=Object.assign({},x.f3,{serie:serieId,stop:stopId}); });
-  f3TitresStops(so); return so;
-}
-function f3Rattacher(serieId,stopId){
-  if(f3Verrou()) return;
-  var se=serieDe(serieId), st=se&&se.stops.filter(function(x){ return x.id===stopId; })[0]; if(!st) return;
-  var l=f3Rattachables(st.date), s=gmSheet("Rattacher un tournoi"), b=s.body;
-  if(!l.length) return f3Aide(b,"Aucun tournoi du club à rattacher.");
-  f3Aide(b,"Choisissez le tournoi déjà créé. Le stop prend sa date, et vous pourrez valider ses résultats.").style.marginTop="0";
-  l.forEach(function(e){
-    var k=document.createElement("button"); k.type="button"; k.style.cssText="display:block;width:100%;text-align:left;border:1px solid var(--bdr);background:var(--card);color:var(--txt);border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-family:inherit";
-    var t=document.createElement("div"); t.setAttribute("data-notr",""); t.style.cssText="font-size:14.5px;font-weight:800"; t.textContent=e.titre||"";
-    var d=document.createElement("div"); d.style.cssText="font-size:12px;color:var(--mut);margin-top:2px"; d.textContent=f3DateTxt(e.date);
-    k.appendChild(t); k.appendChild(d);
-    k.addEventListener("click",function(){ var so=f3Lier(serieId,stopId,e.id); s.modal.remove(); if(!so) return; showToast("Tournoi rattaché"); f3Rafraichir(); serieRepublier(so); });
-    b.appendChild(k);
-  });
-}
-function f3Detacher(serieId,stopId){
-  if(f3Verrou()) return;
-  askConfirm("Détacher ce tournoi du stop ? Le tournoi n'est pas supprimé.",{confirmText:"Détacher"}).then(function(ok){ if(!ok) return; var y=serieDe(serieId); if(!y) return; var eid="";
-    y.stops.forEach(function(x){ if(x.id===stopId){ eid=x.eventId; x.eventId=""; } }); serieSauver(y); f3Rafraichir(); serieRepublier(y);
-    if(eid&&typeof trnPublier==="function"&&!window.GM_DEMO){ var e=getEvents().filter(function(z){ return z.id===eid; })[0]; if(e&&e.trn&&e.trn.publieLe) trnPublier(eid).catch(function(){}); } });
-}
-
 // ── Série ─────────────────────────────────────────────────────────────
 // Chaque stop daté à venir a son événement (donc sa place dans le calendrier) ; il se prépare ensuite (« Préparer le tournoi »).
 function f3StopsCalendrier(se){
@@ -314,7 +283,7 @@ function f3SerieEditer(id){
     // Dates : celles des tournois déjà créés bougent aussi dans le planning.
     var bouge=[]; stops.forEach(function(x){ var e=x.eventId&&ev.filter(function(z){ return z.id===x.eventId; })[0]; if(e&&x.date&&e.date!==x.date) bouge.push({id:e.id,date:x.date}); });
     var frais=a?serieDe(a.id)||a:null;
-    var so=serieSauver(serieOrdonner({id:a?a.id:f3Id("se"),nom:n,niveau:niv.value,saison:a?a.saison||getCurrentSeason():getCurrentSeason(),bareme:serieBareme(v),recompense:String(rec.value).trim().slice(0,140),entreeMax:0,stops:stops.map(function(x){ return {id:x.id,nom:String(x.nom).trim().slice(0,40),date:x.date||"",eventId:x.eventId||""}; }),equipes:frais?frais.equipes||[]:[],resultats:frais?frais.resultats||{}:{}},[],{premier:premier||(stops[0]&&stops[0].id),entree:ent.value}));
+    var so=serieSauver(serieOrdonner({id:a?a.id:f3Id("se"),nom:n,niveau:niv.value,saison:a?a.saison||getCurrentSeason():getCurrentSeason(),bareme:serieBareme(v),recompense:String(rec.value).trim().slice(0,140),entreeMax:0,stops:stops.map(function(x){ return Object.assign({id:x.id,nom:String(x.nom).trim().slice(0,40),date:x.date||"",eventId:x.eventId||""},x.cats?{cats:x.cats}:{},x.cat?{cat:x.cat}:{}); }),equipes:frais?frais.equipes||[]:[],resultats:frais?frais.resultats||{}:{}},[],{premier:premier||(stops[0]&&stops[0].id),entree:ent.value}));
     bouge.forEach(function(x){ f3Maj(x.id,function(e){ e.date=x.date; }); });
     f3TitresStops(so);
     f3StopsCalendrier(so);
@@ -328,26 +297,29 @@ function f3SerieEquipes(id){
   if(f3Verrou()) return;
   var se=serieDe(id); if(!se) return; var s=gmSheet("Équipes 3x3 Series"), b=s.body, liste=document.createElement("div");
   var prochain=function(x){ var p=(x.stops||[]).filter(function(st){ return !(x.resultats||{})[st.id]; })[0]; return p||x.stops[x.stops.length-1]; };
-  function ajouter(nom,club){
+  function ajouter(nom,club,genre){
     var x=serieDe(id), st=prochain(x); nom=String(nom||"").trim().slice(0,40); if(!nom) return askAlert("Donnez un nom à l'équipe.");
-    if((x.equipes||[]).some(function(q){ return serieNomCle(q.nom)===serieNomCle(nom); })) return askAlert("Cette équipe est déjà inscrite.");
+    if(genre!=="F"&&genre!=="M") return askAlert("Précisez : filles ou garçons.");
+    if((x.equipes||[]).some(function(q){ return serieNomCle(q.nom)===serieNomCle(nom)&&(!serieGenre(q)||serieGenre(q)===genre); })) return askAlert("Cette équipe est déjà inscrite.");
     if(!serieEntreeOuverte(x,st.id)) return askAlert("Les nouvelles équipes ne sont plus acceptées à ce stade (réglable dans « Modifier 3x3 Series »).");
-    x.equipes=(x.equipes||[]).concat([{id:f3Id("sq"),nom:nom,club:String(club||"").trim().slice(0,50),entree:st.id}]); serieSauver(x); serieRepublier(x); peindre(); f3Rendre();
+    x.equipes=(x.equipes||[]).concat([{id:f3Id("sq"),nom:nom,club:String(club||"").trim().slice(0,50),genre:genre,entree:st.id}]); serieSauver(x); serieRepublier(x); peindre(); f3Rendre();
   }
   function peindre(){
     var x=serieDe(id); liste.innerHTML=""; if(!x.equipes.length){ f3Aide(liste,"Aucune équipe pour l'instant. Les équipes d'un tournoi pourront aussi entrer dans 3x3 Series quand vous validerez ses résultats.").style.marginTop="0"; }
     x.equipes.forEach(function(q){
-      var r=document.createElement("div"); r.style.cssText="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--bdr)"; var i=Math.max(0,serieRangStop(x,q.entree));
-      r.innerHTML='<div style="flex:1;min-width:0"><div data-notr style="font-size:13.5px;font-weight:800;color:var(--txt)">'+authEsc(q.nom)+'</div><div style="font-size:11.5px;color:var(--mut)" data-notr>'+authEsc([q.club,i>0?"→ "+x.stops[i].nom:""].filter(Boolean).join(" · "))+'</div></div>';
+      var r=document.createElement("div"); r.style.cssText="display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:9px 0;border-bottom:1px solid var(--bdr)"; var i=Math.max(0,serieRangStop(x,q.entree));
+      r.innerHTML='<div style="flex:1 1 100%;min-width:0"><div data-notr style="font-size:13.5px;font-weight:800;color:var(--txt)">'+authEsc(q.nom)+'</div><div style="font-size:11.5px;color:var(--mut)" data-notr>'+authEsc([q.club,i>0?"→ "+x.stops[i].nom:""].filter(Boolean).join(" · "))+'</div></div>';
+      var sg=f3GenreSelect(serieGenre(q)); sg.setAttribute("aria-label","Filles ou garçons"); r.appendChild(sg);
+      sg.addEventListener("change",function(){ var y=serieDe(id); y.equipes.forEach(function(z){ if(z.id===q.id) z.genre=sg.value; }); serieSauver(y); serieRepublier(y); f3Rendre(); });
       r.appendChild(gmBtn("Renommer","soft",function(){ askPrompt("Nom de l'équipe",{value:q.nom,defaultValue:q.nom,confirmText:"Enregistrer"}).then(function(n){ n=String(n||"").trim().slice(0,40); if(!n) return; var y=serieDe(id); y.equipes.forEach(function(z){ if(z.id===q.id) z.nom=n; }); serieSauver(y); serieRepublier(y); peindre(); f3Rendre(); }); }));
       r.appendChild(gmBtn("Retirer","danger",function(){ askConfirm("Retirer « "+q.nom+" » de 3x3 Series ? Ses points sont effacés du classement.",{danger:true,confirmText:"Retirer"}).then(function(ok){ if(!ok) return; var y=serieDe(id); y.equipes=y.equipes.filter(function(z){ return z.id!==q.id; }); Object.keys(y.resultats||{}).forEach(function(k){ delete y.resultats[k].rangs[q.id]; }); serieSauver(y); serieRepublier(y); peindre(); f3Rendre(); }); }));
       liste.appendChild(r);
     });
   }
   b.appendChild(liste); peindre();
-  gmSection(b,"Ajouter une équipe"); var n=f3Champ(b,"Nom de l'équipe","text","",{maxlength:40}), c=f3Champ(b,"Club","text","",{maxlength:50}), r=gmRow(b);
-  r.appendChild(gmBtn("Ajouter","primary",function(){ ajouter(n.value,c.value); n.value=""; }));
-  getEquipes3().filter(function(q){ return !se.equipes.some(function(z){ return serieNomCle(z.nom)===serieNomCle(q.nom); }); }).slice(0,8).forEach(function(q){ r.appendChild(gmBtn("+ "+q.nom,"soft",function(){ ajouter(q.nom,typeof clubLabel==="function"?clubLabel(""):""); })); });
+  gmSection(b,"Ajouter une équipe"); var n=f3Champ(b,"Nom de l'équipe","text","",{maxlength:40}), c=f3Champ(b,"Club","text","",{maxlength:50}), ge=f3Champ(b,"Filles ou garçons *","select","",{},[["","Choisir…"],["F","Filles"],["M","Garçons"]]), r=gmRow(b);
+  r.appendChild(gmBtn("Ajouter","primary",function(){ ajouter(n.value,c.value,ge.value); n.value=""; }));
+  getEquipes3().filter(function(q){ return !se.equipes.some(function(z){ return serieNomCle(z.nom)===serieNomCle(q.nom); }); }).slice(0,8).forEach(function(q){ r.appendChild(gmBtn("+ "+q.nom,"soft",function(){ ajouter(q.nom,typeof clubLabel==="function"?clubLabel(""):"",q.genre||ge.value); })); });
 }
 // Résultats d'un tournoi du club : podium calculé comme le Bilan (js/14yc). → {podium:{cat:[{rang,id}]}, absentes, equipes, fini:{cat}}
 function f3Resultats(eid){
@@ -368,6 +340,10 @@ function f3Resultats(eid){
     } finally { TRN_REGLE=av; }
   });
 }
+function f3GenreSelect(val){
+  var x=document.createElement("select"); x.className="form-input"; x.style.cssText="flex:0 0 112px";
+  [["","F ou M ?"],["F","Filles"],["M","Garçons"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; x.appendChild(op); }); x.value=val||""; return x;
+}
 function f3ValiderStop(serieId,stopId){
   if(f3Verrou()) return;
   var se=serieDe(serieId), st=se&&se.stops.filter(function(x){ return x.id===stopId; })[0]; if(!st) return;
@@ -375,37 +351,53 @@ function f3ValiderStop(serieId,stopId){
   var z=document.createElement("div"); z.style.cssText="font-size:13px;color:var(--mut)"; z.textContent="Chargement des résultats…"; b.appendChild(z);
   (st.eventId?f3Resultats(st.eventId):Promise.resolve(null)).then(function(r){
     if(!document.body.contains(s.modal)) return; z.remove();
-    var equipes=(r&&r.equipes)||[], cats=[]; equipes.forEach(function(q){ if(q.cat&&cats.indexOf(q.cat)<0) cats.push(q.cat); });
-    var cat=st.cat&&cats.indexOf(st.cat)>=0?st.cat:serieCatDuStop(se,equipes), host=document.createElement("div"), selC=null;
+    var equipes=(r&&r.equipes)||[], groupes=serieCatsDuStop(se,equipes,st.cats||(st.cat?{F:st.cat,M:st.cat,x:st.cat}:null)), host=document.createElement("div");
     f3Aide(b,"Vérifiez les places avant d'enregistrer. Le classement 3x3 Series et la page publique se mettent à jour.").style.marginTop="0";
-    if(cats.length>1){ selC=f3Champ(b,"Catégorie qui compte pour 3x3 Series","select",cat,{},cats.map(function(k){ return [k,k,1]; })); selC.addEventListener("change",function(){ cat=selC.value; peindre(true); }); }
+    groupes.forEach(function(g){
+      if(g.cats.length<2) return;
+      var sel=f3Champ(b,g.g==="F"?"Catégorie qui compte pour les filles":g.g==="M"?"Catégorie qui compte pour les garçons":"Catégorie qui compte pour 3x3 Series","select",g.cat,{},g.cats.map(function(k){ return [k,k,1]; }));
+      sel.addEventListener("change",function(){ g.cat=sel.value; peindre(true); });
+    });
     b.appendChild(host); var lignes=[], nouv=[];
     function choix(v){ var x=document.createElement("select"); x.className="form-input"; x.style.cssText="flex:0 0 128px"; [["1","1re place"],["2","2e place"],["3","3e place"],["4","4e place"],["0","Présente"],["x","Absente"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; x.appendChild(op); }); x.value=v==null?"x":v>=1&&v<=4?String(v):"0"; return x; }
+    function ligne(){ var d=document.createElement("div"); d.style.cssText="display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-bottom:8px"; host.appendChild(d); return d; }
     function peindre(neuf){
       host.innerHTML=""; lignes=[]; nouv=[];
-      var p=serieProposer(se,stopId,equipes,(r&&r.podium[cat])||[],(r&&r.absentes)||[],cat);
-      if(r&&cat&&!deja&&!r.fini[cat]) f3Aide(host,"Attention : cette catégorie n'a pas terminé tous ses matchs.").style.color="#b45309";
-      p.lignes.forEach(function(l){
-        var d=document.createElement("div"); d.style.cssText="display:flex;align-items:center;gap:8px;margin-bottom:8px"; var n=document.createElement("div"); n.setAttribute("data-notr",""); n.style.cssText="flex:1;min-width:0;font-size:13.5px;font-weight:800;color:var(--txt)"; n.textContent=l.nom;
-        var pl=l.place; if(deja&&!neuf) pl=Object.prototype.hasOwnProperty.call(deja.rangs,l.id)?deja.rangs[l.id]:null;
-        // Pas de tournoi suivi dans l'appli : tout le monde est présent par défaut.
-        else if(!equipes.length) pl=0;
-        var x=choix(pl); d.appendChild(n); d.appendChild(x); host.appendChild(d); lignes.push({id:l.id,x:x});
+      var cats=groupes.map(function(g){ return g.cat; }), podium=[].concat.apply([],cats.map(function(k){ return (r&&r.podium[k])||[]; }));
+      var p=serieProposer(se,stopId,equipes,podium,(r&&r.absentes)||[],cats);
+      if(r&&!deja&&cats.some(function(k){ return !r.fini[k]; })) f3Aide(host,"Attention : cette catégorie n'a pas terminé tous ses matchs.").style.color="#b45309";
+      SERIE_GENRES.forEach(function(g){
+        var l=p.lignes.filter(function(x){ return x.genre===g[0]; }); if(!l.length) return;
+        gmSection(host,g[1]);
+        l.forEach(function(l){
+          var d=ligne(), n=document.createElement("div"); n.setAttribute("data-notr",""); n.style.cssText="flex:1;min-width:120px;font-size:13.5px;font-weight:800;color:var(--txt)"; n.textContent=l.nom; d.appendChild(n);
+          var q=se.equipes.filter(function(x){ return x.id===l.id; })[0], sg=serieGenre(q)?null:f3GenreSelect(l.genre); if(sg) d.appendChild(sg);
+          var pl=l.place; if(deja&&!neuf) pl=Object.prototype.hasOwnProperty.call(deja.rangs,l.id)?deja.rangs[l.id]:null;
+          // Pas de tournoi suivi dans l'appli : tout le monde est présent par défaut.
+          else if(!equipes.length) pl=0;
+          var x=choix(pl); d.appendChild(x); lignes.push({id:l.id,nom:l.nom,x:x,sg:sg,genre:serieGenre(q)});
+        });
       });
       if(!p.lignes.length&&!p.nouvelles.length) f3Aide(host,"Aucune équipe inscrite : ajoutez-les d'abord (« Équipes »).");
       if(p.nouvelles.length){
         gmSection(host,"Équipes du tournoi pas encore dans 3x3 Series",serieEntreeOuverte(se,stopId)?"Cochées, elles entrent dans 3x3 Series à partir de ce stop.":"Les nouvelles équipes ne sont plus acceptées à ce stop.");
-        if(serieEntreeOuverte(se,stopId)) p.nouvelles.forEach(function(l){ var d=document.createElement("div"); d.style.cssText="display:flex;align-items:center;gap:8px"; var w=document.createElement("div"); w.style.cssText="flex:1;min-width:0"; d.appendChild(w); var k=f3Coche(w,l.nom,!deja), x=choix(l.place); d.appendChild(x); host.appendChild(d); nouv.push({l:l,k:k,x:x}); });
+        if(serieEntreeOuverte(se,stopId)) p.nouvelles.forEach(function(l){ var d=ligne(), w=document.createElement("div"); w.style.cssText="flex:1;min-width:120px"; d.appendChild(w); var k=f3Coche(w,l.nom+(l.genre?" ("+(l.genre==="F"?"F":"M")+")":""),!deja), sg=l.genre?null:f3GenreSelect(""); if(sg) d.appendChild(sg); var x=choix(l.place); d.appendChild(x); nouv.push({l:l,k:k,x:x,sg:sg}); });
       }
     }
     peindre(false);
     gmRow(b).appendChild(gmBtn("Enregistrer les résultats","primary",function(){
-      var y=serieDe(serieId), rangs={}, places=[]; function note(id,v){ if(v==="x") return; rangs[id]=Number(v); places.push(Number(v)); }
-      lignes.forEach(function(l){ note(l.id,l.x.value); });
-      nouv.forEach(function(n){ if(!n.k.checked) return; if((y.equipes||[]).some(function(q){ return serieNomCle(q.nom)===serieNomCle(n.l.nom); })) return; var q={id:f3Id("sq"),nom:n.l.nom,club:n.l.club,entree:stopId}; y.equipes=(y.equipes||[]).concat([q]); note(q.id,n.x.value); });
-      var db=serieDoublons(places); if(db.length) return askAlert("Deux équipes ont la même place ("+db.join(", ")+") : corrigez avant d'enregistrer.");
-      if(!places.length) return askAlert("Aucune équipe présente : rien à enregistrer.");
-      y.resultats=Object.assign({},y.resultats||{}); y.resultats[stopId]={le:Date.now(),rangs:rangs}; y.stops.forEach(function(x){ if(x.id===stopId&&cat) x.cat=cat; });
+      var y=serieDe(serieId), rangs={}, places={F:[],M:[]}, genres={}, manque="", neuves=[];
+      function note(id,v,g){ if(v==="x") return; rangs[id]=Number(v); places[g].push(Number(v)); }
+      lignes.forEach(function(l){ var g=l.sg?l.sg.value:l.genre; if(g) genres[l.id]=g; if(l.x.value!=="x"&&!g) manque=l.nom; if(g) note(l.id,l.x.value,g); });
+      nouv.forEach(function(n){ if(!n.k.checked) return; var g=n.sg?n.sg.value:n.l.genre; if(!g){ manque=n.l.nom; return; }
+        if((y.equipes||[]).concat(neuves).some(function(q){ return serieNomCle(q.nom)===serieNomCle(n.l.nom)&&(genres[q.id]||serieGenre(q)||g)===g; })) return;
+        var q={id:f3Id("sq")+neuves.length,nom:n.l.nom,club:n.l.club,genre:g,entree:stopId}; neuves.push(q); note(q.id,n.x.value,g); });
+      if(manque) return askAlert("Précisez fille ou garçon pour « "+manque+" ».");
+      var db=serieDoublons(places.F).concat(serieDoublons(places.M)); if(db.length) return askAlert("Deux équipes ont la même place ("+db.join(", ")+") : corrigez avant d'enregistrer.");
+      if(!places.F.length&&!places.M.length) return askAlert("Aucune équipe présente : rien à enregistrer.");
+      y.equipes=(y.equipes||[]).map(function(q){ return genres[q.id]?Object.assign({},q,{genre:genres[q.id]}):q; }).concat(neuves);
+      y.resultats=Object.assign({},y.resultats||{}); y.resultats[stopId]={le:Date.now(),rangs:rangs};
+      var cats={}; groupes.forEach(function(g){ if(g.cat) cats[g.g||"x"]=g.cat; }); y.stops.forEach(function(x){ if(x.id===stopId&&Object.keys(cats).length){ x.cats=cats; delete x.cat; } });
       serieSauver(y); if(r&&st.eventId) f3GarderPodium(st.eventId,r); s.modal.remove(); showToast("Classement 3x3 Series à jour"); f3Rendre(); serieRepublier(y);
     }));
     if(deja) gmRow(b).appendChild(gmBtn("Effacer les résultats de ce stop","danger",function(){ askConfirm("Effacer les résultats de « "+st.nom+" » ? Le classement est recalculé sans ce stop.",{danger:true,confirmText:"Effacer"}).then(function(ok){ if(!ok) return; var y=serieDe(serieId); y.resultats=Object.assign({},y.resultats); delete y.resultats[stopId]; serieSauver(y); s.modal.remove(); f3Rendre(); serieRepublier(y); }); }));
@@ -458,27 +450,27 @@ function f3HtmlAgenda(staff,avenir){
 function f3HtmlSerie(staff){
   var all=getSeries3().slice().sort(function(a,b){ return String(b.saison||"").localeCompare(String(a.saison||""))||String(a.nom).localeCompare(String(b.nom)); });
   if(!all.length) return gmVide({icone:"equipe",titre:"Pas encore de 3x3 Series",texte:"3x3 Series relie plusieurs tournois 3x3 : chaque stop rapporte des points, et le premier du classement gagne la récompense.",bouton:staff?{label:"Créer 3x3 Series",action:"f3SerieEditer('')"}:null});
-  var s=all.filter(function(x){ return x.id===F3_ETAT.serie; })[0]||all[0], ev=getEvents(), cl=serieClassement(s), R=s.resultats||{}, h="";
+  var s=all.filter(function(x){ return x.id===F3_ETAT.serie; })[0]||all[0], ev=getEvents(), cls=serieClassements(s), R=s.resultats||{}, h="";
   if(all.length>1) h+='<div style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px">'+all.map(function(x){ return '<button type="button" class="cat-filter'+(x.id===s.id?" on":"")+'" data-f3="serie" data-id="'+authEsc(x.id)+'" data-notr>'+authEsc(x.nom+(x.niveau?" "+x.niveau:"")+(x.saison&&x.saison!==getCurrentSeason()?" ("+x.saison+")":""))+'</button>'; }).join("")+'</div>';
   h+='<div id="f3-serie-tete" style="border-radius:18px;padding:18px 16px;margin-bottom:12px;background:linear-gradient(135deg,#1b1410,#7a2f05 60%,#E8670A);color:#fff"><div style="font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;opacity:.85" data-notr>'+authEsc([s.niveau,s.saison].filter(Boolean).join(" · "))+'</div><div style="font-size:26px;line-height:1.1;font-weight:900;margin-top:3px;overflow-wrap:anywhere" data-notr>'+authEsc(s.nom)+'</div>'+
     (s.recompense?'<div style="font-size:13px;margin-top:8px">🎁 <span>Pour le premier :</span> <b data-notr>'+authEsc(s.recompense)+'</b></div>':'')+
     '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">'+serieBaremeTxt(s.bareme).map(function(x){ return '<span style="font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.18)"><span>'+authEsc(x[0])+'</span> <b>'+x[1]+'</b></span>'; }).join("")+'</div></div>';
   if(staff) h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">'+f3Btn("equserie",s.id,"Équipes ("+(s.equipes||[]).length+")")+f3Btn("editserie",s.id,"Modifier 3x3 Series",1)+f3Btn("editserie","","+ Nouveau 3x3 Series",1)+'</div>';
   h+='<div class="comp-sec" style="margin:14px 0 8px">Classement général</div>';
-  h+=cl.length?'<div id="f3-classement" style="overflow-x:auto;background:var(--card);border:1px solid var(--bdr);border-radius:16px"><table style="width:100%;border-collapse:collapse;font-size:13px;color:var(--txt);font-variant-numeric:tabular-nums"><thead><tr style="font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)"><th style="padding:10px 6px 8px 12px;text-align:left">#</th><th style="padding:10px 6px 8px;text-align:left">Équipe</th>'+s.stops.map(function(x,i){ return '<th style="padding:10px 6px 8px" title="'+authEsc(x.nom)+'">S'+(i+1)+'</th>'; }).join("")+'<th style="padding:10px 12px 8px 6px;text-align:right">Pts</th></tr></thead><tbody>'+
-    cl.map(function(x){ var m={1:"#D9A21B",2:"#8A91A6",3:"#A0613A"}[x.rang]; return '<tr style="border-top:1px solid var(--bdr)"><td style="padding:10px 6px 10px 12px"><span style="display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:12px;'+(m&&x.total?'background:'+m+';color:#fff':'color:var(--mut)')+'">'+x.rang+'</span></td><td style="padding:10px 6px;font-weight:800" data-notr>'+authEsc(x.nom)+'</td>'+x.detail.map(function(d){ return '<td style="padding:10px 6px;text-align:center;color:'+(d.etat==="joue"?"var(--txt)":"var(--mut)")+'">'+(d.etat==="joue"?d.pts:d.etat==="manque"?(d.pts||'<span title="Absente">abs</span>'):d.etat==="avant"?"-":"")+'</td>'; }).join("")+'<td style="padding:10px 12px 10px 6px;text-align:right;font-size:17px;font-weight:900">'+x.total+'</td></tr>'; }).join("")+'</tbody></table></div>':'<div class="comp-vide" style="margin:0">Aucune équipe inscrite.</div>';
+  h+=cls.length?'<div id="f3-classement">'+cls.map(function(c){ return '<div style="font-size:14px;font-weight:900;color:var(--txt);margin:10px 0 6px"><span>'+c.titre+'</span></div>'+'<div style="overflow-x:auto;background:var(--card);border:1px solid var(--bdr);border-radius:16px"><table style="width:100%;border-collapse:collapse;font-size:13px;color:var(--txt);font-variant-numeric:tabular-nums"><thead><tr style="font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)"><th style="padding:10px 6px 8px 12px;text-align:left">#</th><th style="padding:10px 6px 8px;text-align:left">Équipe</th>'+s.stops.map(function(x,i){ return '<th style="padding:10px 6px 8px" title="'+authEsc(x.nom)+'">S'+(i+1)+'</th>'; }).join("")+'<th style="padding:10px 12px 8px 6px;text-align:right">Pts</th></tr></thead><tbody>'+
+    c.l.map(function(x){ var m={1:"#D9A21B",2:"#8A91A6",3:"#A0613A"}[x.rang]; return '<tr style="border-top:1px solid var(--bdr)"><td style="padding:10px 6px 10px 12px"><span style="display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:12px;'+(m&&x.total?'background:'+m+';color:#fff':'color:var(--mut)')+'">'+x.rang+'</span></td><td style="padding:10px 6px;font-weight:800" data-notr>'+authEsc(x.nom)+'</td>'+x.detail.map(function(d){ return '<td style="padding:10px 6px;text-align:center;color:'+(d.etat==="joue"?"var(--txt)":"var(--mut)")+'">'+(d.etat==="joue"?d.pts:d.etat==="manque"?(d.pts||'<span title="Absente">abs</span>'):d.etat==="avant"?"-":"")+'</td>'; }).join("")+'<td style="padding:10px 12px 10px 6px;text-align:right;font-size:17px;font-weight:900">'+x.total+'</td></tr>'; }).join("")+'</tbody></table></div>'; }).join("")+'</div>':'<div class="comp-vide" style="margin:0">Aucune équipe inscrite.</div>';
   h+='<div class="comp-sec" style="margin:18px 0 8px">Stops</div>'+s.stops.map(function(x){
     var e=ev.filter(function(z){ return z.id===x.eventId; })[0], d=serieStopDate(x,ev), fait=!!R[x.id], passe=d&&d<=gmJourIso();
-    var g=fait?cl.filter(function(q){ return q.detail.some(function(z){ return z.stop===x.id&&z.place===1; }); })[0]:null;
-    return f3Carte('<div style="display:flex;gap:12px;align-items:center">'+f3DateBloc(d)+'<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:900;color:var(--txt)" data-notr>'+authEsc(x.nom)+'</div><div style="font-size:12px;color:var(--mut);margin-top:2px"><span>'+(d?authEsc(f3DateTxt(d)):"Date à fixer")+'</span>'+(e&&e.lieu?' · <span data-notr>'+authEsc(e.lieu)+'</span>':'')+'</div>'+(g?'<div style="font-size:12.5px;font-weight:800;color:#b85407;margin-top:3px" data-notr>🏆 '+authEsc(g.nom)+'</div>':'')+'</div></div>'+
-      (staff?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(e?(e.f3&&e.f3.auto?f3Btn("creerstop",s.id,"Préparer le tournoi",0,x.id):f3Btn("ouvrir",e.id,"Ouvrir le tournoi",fait||passe)):((fait||passe?"":f3Btn("creerstop",s.id,"Créer le tournoi",0,x.id))+f3Btn("rattacher",s.id,"Rattacher un tournoi",!passe,x.id)))+(e&&!e.f3&&!fait?f3Btn("detacher",s.id,"Détacher",1,x.id):"")+(fait||passe||(e&&!(e.f3&&e.f3.auto))?f3Btn("valider",s.id,fait?"Corriger les résultats":"Valider les résultats",fait||!passe,x.id):"")+'</div>':''));
+    var g=fait?cls.map(function(c){ var w=c.l.filter(function(q){ return q.detail.some(function(z){ return z.stop===x.id&&z.place===1; }); })[0]; return w?w.nom+(c.g?" ("+c.g+")":""):""; }).filter(Boolean).join(" · "):"";
+    return f3Carte('<div style="display:flex;gap:12px;align-items:center">'+f3DateBloc(d)+'<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:900;color:var(--txt)" data-notr>'+authEsc(x.nom)+'</div><div style="font-size:12px;color:var(--mut);margin-top:2px"><span>'+(d?authEsc(f3DateTxt(d)):"Date à fixer")+'</span>'+(e&&e.lieu?' · <span data-notr>'+authEsc(e.lieu)+'</span>':'')+'</div>'+(g?'<div style="font-size:12.5px;font-weight:800;color:#b85407;margin-top:3px" data-notr>🏆 '+authEsc(g)+'</div>':'')+'</div></div>'+
+      (staff?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(e?(e.f3&&e.f3.auto?f3Btn("creerstop",s.id,"Préparer le tournoi",0,x.id):f3Btn("ouvrir",e.id,"Ouvrir le tournoi",fait||passe)):(fait?"":f3Btn("creerstop",s.id,"Créer le tournoi",0,x.id)))+(fait||passe||(e&&!(e.f3&&e.f3.auto))?f3Btn("valider",s.id,fait?"Corriger les résultats":"Valider les résultats",fait||!passe,x.id):"")+'</div>':''));
   }).join("");
   return h;
 }
 function f3HtmlEquipes(staff){
   var l=getEquipes3().slice().sort(function(a,b){ return String(a.nom).localeCompare(String(b.nom)); });
   var h=staff?'<div style="display:flex;gap:8px;margin-bottom:14px">'+f3Btn("equipe","","+ Équipe 3x3")+'</div>':"";
-  h+=l.length?l.map(function(q){ return f3Carte('<div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:900;color:var(--txt)" data-notr>'+authEsc(q.nom)+'</div><div style="font-size:12px;color:var(--mut)">'+(q.niveau?'<b data-notr>'+authEsc(q.niveau)+'</b> · ':'')+(q.joueurs||[]).length+' joueurs</div></div>'+(staff?f3Btn("equipe",q.id,"Modifier",1):"")+'</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px" data-notr>'+(q.joueurs||[]).map(function(id){ return '<span style="font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:20px;background:var(--bdr);color:var(--txt2)">'+authEsc(f3NomJoueur(id))+'</span>'; }).join("")+'</div>'); }).join("")
+  h+=l.length?l.map(function(q){ return f3Carte('<div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:900;color:var(--txt)" data-notr>'+authEsc(q.nom)+'</div><div style="font-size:12px;color:var(--mut)">'+(q.genre?'<span>'+(q.genre==="F"?"Filles":"Garçons")+'</span> · ':'')+(q.niveau?'<b data-notr>'+authEsc(q.niveau)+'</b> · ':'')+(q.joueurs||[]).length+' joueurs</div></div>'+(staff?f3Btn("equipe",q.id,"Modifier",1):"")+'</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px" data-notr>'+(q.joueurs||[]).map(function(id){ return '<span style="font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:20px;background:var(--bdr);color:var(--txt2)">'+authEsc(f3NomJoueur(id))+'</span>'; }).join("")+'</div>'); }).join("")
     :gmVide({icone:"equipe",titre:"Aucune équipe 3x3",texte:"Une équipe garde 4 à 7 joueurs pour la saison. À chaque tournoi, vous en convoquez 4.",bouton:staff?{label:"Créer une équipe",action:"f3EquipeEditer('')"}:null});
   var old=typeof getPoleData==="function"?getPoleData("3x3").filter(function(x){ return x.type==="equipe"; }):[];
   if(old.length&&staff) h+='<div class="comp-sec" style="margin:18px 0 8px">Anciennes équipes notées à la main</div>'+old.map(function(x){ return '<div style="font-size:13px;color:var(--txt2);padding:6px 0" data-notr>'+authEsc(x.nom||"")+'</div>'; }).join("");
@@ -516,8 +508,6 @@ function f3Clic(ev){
     case "convoquer": f3Convoquer(id); break;
     case "modifier": var e=getEvents().filter(function(x){ return x.id===id; })[0]; if(e&&e.f3&&e.f3.role==="participe") f3Participer(id); else editEventDateTime(id); break;
     case "supprimer": deleteEvent(id); break;
-    case "rattacher": f3Rattacher(id,v); break;
-    case "detacher": f3Detacher(id,v); break;
     case "equserie": f3SerieEquipes(id); break;
     case "editserie": f3SerieEditer(id); break;
     case "valider": f3ValiderStop(id,v); break;

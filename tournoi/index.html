@@ -809,8 +809,11 @@ var TRN=(function(){
     var st=(Array.isArray(s.stops)?s.stops:[]).slice(0,20), b=s.bareme||{}, n=function(x){ return Number(x)||0; };
     var dt=function(d){ return /^\d{4}-\d{2}-\d{2}$/.test(String(d||""))?new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"}):"date à fixer"; };
     return '<h2 class="sec">'+esc(s.nom||"3x3 Series")+(s.niveau?' <small>'+esc(s.niveau)+'</small>':'')+'</h2>'+
-      '<div class="cl" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Équipe</th>'+st.map(function(x,i){ return '<th>S'+(i+1)+'</th>'; }).join("")+'<th>Pts</th></tr></thead><tbody>'+
-      s.l.slice(0,60).map(function(x){ return '<tr><td><span class="rk'+(n(x.r)<=3&&n(x.t)?" q":"")+'">'+n(x.r)+'</span>'+esc(x.n)+'</td>'+st.map(function(_,i){ return '<td>'+esc((x.p||[])[i]||"")+'</td>'; }).join("")+'<td class="pts">'+n(x.t)+'</td></tr>'; }).join("")+'</tbody></table></div>'+
+      [["F","Filles"],["M","Garçons"],["","Autres équipes"]].map(function(c){
+        var l=s.l.filter(function(x){ return (x.g||"")===c[0]; }).slice(0,40); if(!l.length) return "";
+        var seul=l.length===s.l.length&&!c[0];
+        return (seul?'':'<h3 style="margin:14px 0 6px;font-size:15px">'+c[1]+'</h3>')+'<div class="cl" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Équipe</th>'+st.map(function(x,i){ return '<th>S'+(i+1)+'</th>'; }).join("")+'<th>Pts</th></tr></thead><tbody>'+
+      l.map(function(x){ return '<tr><td><span class="rk'+(n(x.r)<=3&&n(x.t)?" q":"")+'">'+n(x.r)+'</span>'+esc(x.n)+'</td>'+st.map(function(_,i){ return '<td>'+esc((x.p||[])[i]||"")+'</td>'; }).join("")+'<td class="pts">'+n(x.t)+'</td></tr>'; }).join("")+'</tbody></table></div>'; }).join("")+
       '<div style="font-size:12.5px;color:var(--mut);line-height:1.6;margin-top:8px">'+st.map(function(x,i){ return (x.ici?'<b>':'')+'S'+(i+1)+' : '+esc(x.n)+' ('+esc(dt(x.d))+')'+(x.ici?'</b>':''); }).join(" · ")+
       '<br><span>Participation</span> '+n(b.part)+' · 1er +'+n(b.p1)+' · 2e +'+n(b.p2)+' · 3e +'+n(b.p3)+(n(b.p4)?' · 4e +'+n(b.p4):'')+(s.recompense?'<br>🎁 <span>Pour le premier :</span> <b>'+esc(s.recompense)+'</b>':'')+'</div>';
   }
