@@ -989,9 +989,9 @@ function trnBuzzer(court){
 }
 
 // ── Inscription d'une équipe par le lien public ────────────────────────
-function trnInscrireEquipe(p,apres){
+function trnInscrireEquipe(p,apres,hote){
   var titF=String(p.titre||"")+(p.f3?" 3x3":""); // tournoi du pôle 3x3 : 3 à 4 joueurs, même si le titre ne dit pas « 3x3 »
-  var s=gmSheet("Inscrire une équipe");
+  var s=hote?{body:hote,modal:{remove:function(){ hote.innerHTML=""; }}}:gmSheet("Inscrire une équipe");
   var cats=(p.catsInscr||[]).filter(Boolean), maxC=p.maxCat||{};
   var catsLibres=cats.filter(function(c){ return !(typeof trnCatComplete==="function"&&trnCatComplete(p,c)); });
   if(!catsLibres.length){ var pl=document.createElement("div"); pl.style.cssText="text-align:center;padding:20px 6px;font-size:15px;font-weight:800;color:var(--txt)"; pl.textContent="Toutes les catégories sont complètes."; s.body.appendChild(pl); return; }
@@ -1053,25 +1053,40 @@ function trnInscrireEquipe(p,apres){
       if(p.ids){ var mL=trnIdsVerif(ed.lire()); if(mL) return askAlert(mL); }
       d.joueurs=ed.lire(); d.code=trnCodeMatch(); }
     if(typeof trnCatComplete==="function"&&trnCatComplete(p,d.cat)) return askAlert("Cette catégorie est complète.");
-    btn.disabled=true;
+    btn.disabled=true; btn.textContent="Envoi…";
     // Sans jeton App Check (certains iPhone), Firestore refuse ou ne répond pas : l'inscription passe
     // alors par la fonction trnPublic, qui fait les mêmes contrôles (et ne crée pas de doublon).
-    function parSecours(){ return trnSecours({action:"inscrire",d:d}).then(function(r){ if(r.code) d.code=r.code; return {id:r.id,secours:true}; }); }
-    // Places limitées dans cette catégorie : seule la fonction trnPublic compte les demandes en attente.
-    var envoi=(window.__trnSecours||maxC[d.cat]>0||p.annees||p.ids)?parSecours():trnAvecDelai(window.fbAddDoc(window.fbCollection(window.fbDb,"trn_inscriptions"),d),9000).catch(parSecours);
+    function parSecours(){ return trnSecours({action:"inscrire",d:d}).then(function(r){ if(r.code) d.code=r.code; return {id:r.id,secours:true,deja:!!r.deja}; }); }
+    // Toujours par la fonction trnPublic : elle seule voit les demandes en attente, donc refuse les doublons.
+    var envoi=window.GM_DEMO?window.fbAddDoc(window.fbCollection(window.fbDb,"trn_inscriptions"),d):parSecours();
     envoi.then(function(ref){
       var lien=d.code?TRN_EQUIPE_URL+d.code:"", lienPlan=d.code?TRN_URL_BASE+encodeURIComponent(p.clubId+"__"+p.eventId)+"&c="+d.code:"";
       if(d.code&&!ref.secours) window.fbSetDoc(window.fbDoc(window.fbDb,"trn_equipes",d.code),{clubId:d.clubId,eventId:d.eventId,inscId:(ref&&ref.id)||"",nom:d.nom,cat:d.cat,joueurs:d.joueurs,majLe:Date.now()}).catch(function(){});
       TRN_INSCR_MEMO[pidI]={"ti-club":d.club,"ti-prenom":v("ti-prenom"),"ti-contact":v("ti-contact"),"ti-tel":d.tel,"ti-email":d.email};
       var liste=trnInscritsAjouter(pidI,{nom:d.nom,club:d.club,cat:d.cat,code:d.code||"",nj:d.joueurs?trnJoueursCompte(d.joueurs):0,at:Date.now()});
       if(d.code){ try{ var mem=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}"); mem[pidI]=d.code; localStorage.setItem("gm_trn_codes",JSON.stringify(mem)); }catch(e){} }
-      trnInscritsResume(s,p,liste,frais,d.tel,function(){ s.modal.remove(); trnInscrireEquipe(p,apres); });
+      trnInscritsResume(s,p,liste,frais,d.tel,function(){ s.modal.remove(); trnInscrireEquipe(p,apres,hote); });
+      if(ref.deja){ var dj=document.createElement("div"); dj.style.cssText="margin:0 0 10px;padding:10px 12px;border-radius:12px;border:2px solid #d97706;font-size:13px;font-weight:700;color:var(--txt)"; dj.textContent="Cette équipe était déjà enregistrée : elle n'a pas été ajoutée une deuxième fois."; s.body.insertBefore(dj,s.body.firstChild); }
       if(apres) apres();
-    }).catch(function(e){ btn.disabled=false; askAlert(e&&e.code==="trop"?"Trop d'envois depuis cet appareil : réessayez plus tard.":e&&e.code==="complet"?"Cette catégorie est complète.":e&&e.code==="ids"?"Il manque un numéro de licence ou un profil FIBA : vérifiez chaque joueur.":e&&e.code==="annee"?"Une année de naissance ne correspond pas à la catégorie : vérifiez-les.":"Envoi impossible : les inscriptions sont peut-être fermées. Contactez le club."); });
+    }).catch(function(e){ btn.disabled=false; btn.textContent="Envoyer l'inscription"; askAlert(e&&e.code==="doublon"?"Une équipe « "+d.nom+" » est déjà inscrite en "+d.cat+". Contactez l'organisateur si ce n'est pas la vôtre.":e&&e.code==="trop"?"Trop d'envois depuis cet appareil : réessayez plus tard.":e&&e.code==="complet"?"Cette catégorie est complète.":e&&e.code==="ids"?"Il manque un numéro de licence ou un profil FIBA : vérifiez chaque joueur.":e&&e.code==="annee"?"Une année de naissance ne correspond pas à la catégorie : vérifiez-les.":"Envoi impossible : les inscriptions sont peut-être fermées. Contactez le club."); });
   }));
 }
 // Coordonnées du responsable gardées le temps de la visite : « Inscrire une autre équipe » les remet.
 var TRN_INSCR_MEMO={};
+// Lien envoyé aux joueurs pour un stop 3x3 Series : une vraie page, avec le logo du club et celui de 3x3 Series.
+function trnPageInscription(el,p){
+  var logo=function(h){ return '<div style="width:84px;height:84px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.25)">'+h+'</div>'; };
+  el.innerHTML='<div id="ti-tete" style="background:linear-gradient(135deg,#1b1410,#7a2f05 60%,#E8670A);color:#fff;text-align:center;padding:calc(22px + env(safe-area-inset-top,0px)) 18px 22px">'+
+      '<div style="display:flex;justify-content:center;gap:16px">'+logo(clubLogoHtml(72))+logo('<img src="img/series3x3.png" alt="3x3 Series" style="width:78px;height:78px;object-fit:contain">')+'</div>'+
+      '<div data-notr style="font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;opacity:.85;margin-top:14px">'+authEsc([p.nom,p.serie&&p.serie.nom].filter(Boolean).join(" · "))+'</div>'+
+      '<div data-notr style="font-size:24px;font-weight:900;line-height:1.15;margin-top:4px">'+authEsc(p.titre||"")+'</div>'+
+      '<div data-noic style="font-size:13.5px;margin-top:6px;opacity:.95">'+authEsc(evtDateTxt(p))+(p.lieu?'<br>'+authEsc(p.lieu):'')+(p.adresse?'<br>'+authEsc(p.adresse):'')+'</div>'+
+    '</div><div style="max-width:560px;margin:0 auto;padding:16px 16px 48px"><div id="ti-page"></div>'+
+    '<a href="'+authEsc(gmUrl(TRN_URL_BASE+encodeURIComponent(p.clubId+"__"+p.eventId)))+'" style="display:block;text-align:center;margin-top:18px;font-size:13px;font-weight:700;color:var(--txt2)">Voir les équipes, le planning et le classement</a></div>';
+  var z=el.querySelector("#ti-page");
+  if(trnInscrOuvertes(p)&&(p.catsInscr||[]).length) trnInscrireEquipe(p,null,z);
+  else z.innerHTML='<div style="text-align:center;padding:24px 6px;font-size:15px;font-weight:800;color:var(--txt)">Les inscriptions sont fermées.</div>';
+}
 // Catégorie en deux temps sur le formulaire public : le niveau (U11), puis Filles / Garçons / Mixte.
 // Le <select> d'origine (#ti-cat, toutes les catégories publiées) est caché et reçoit la valeur finale.
 function trnGenreUi(sel){
@@ -1193,8 +1208,13 @@ function trnRendreDemandes(box,eid,apres){
           w.textContent="⚠ "+dbl.map(function(z){ return z.p+" ("+z.a+") : "+z.equipes.filter(function(n){ return n!=="\u0001"; }).join(", "); }).join(" · "); card.appendChild(w); }
       }
       var r=gmRow(card); r.style.marginTop="8px";
-      r.appendChild(gmBtn("Accepter","primary",function(){
+      r.appendChild(gmBtn("Accepter","primary",function(btn){
         var c=trnCfg(getEvents().find(function(z){ return z.id===eid; })), eq=c.equipes.slice();
+        // Jamais deux fois la même équipe (double appui sur « Accepter », ou demande envoyée en double).
+        if(trnEquipeExiste(eq,x.nom,x.cat)) return askConfirm("« "+x.nom+" » est déjà dans le tournoi en "+x.cat+". Supprimer cette demande en double ?",{danger:true,confirmText:"Supprimer la demande"}).then(function(ok){
+          if(ok) window.fbDeleteDoc(window.fbDoc(window.fbDb,"trn_inscriptions",x._id)).catch(function(){}).then(apres);
+        });
+        btn.disabled=true;
         var nq={id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,4),nom:x.nom,club:x.club,cat:x.cat,source:"lien",contact:x.contact,tel:x.tel,email:x.email||""};
         if(typeof x.imageOk==="boolean") nq.imageOk=x.imageOk;
         if(x.joueurs&&typeof trnJoueursNet==="function"){ nq.joueurs=trnJoueursTri(trnJoueursNet(x.joueurs)); nq.joueursLe=x.at||Date.now(); }

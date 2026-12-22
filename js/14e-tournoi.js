@@ -656,6 +656,7 @@ function trnOuvrir(eid,onglet0){
       if(!n||!k) return askAlert("Nom de l'équipe et catégorie obligatoires.");
       var g=gen.value||trnGenreCat(k); if(!g) return askAlert("Précisez : filles, garçons ou mixte.");
       k=trnCatAvecGenre(k,g).slice(0,20);
+      if(trnEquipeExiste(cfg().equipes,n,k)) return askAlert("« "+n+" » est déjà dans le tournoi en "+k+".");
       var eq=cfg().equipes.slice(); eq.push({id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nom:n,club:club.value.trim(),cat:k,source:"club"});
       trnSauver(eid,{equipes:eq}); rendre();
       setTimeout(function(){ var x=zone.querySelector("input.form-input"); if(x) x.focus(); },0);
@@ -1638,6 +1639,7 @@ function trnRenommerEquipe(eid,qid,apres){
   askPrompt("Nom de l'équipe",{defaultValue:q.nom,confirmText:"Renommer"}).then(function(v){
     var nom=String(v==null?"":v).trim().slice(0,40), ancien=q.nom;
     if(!nom||nom===ancien) return;
+    if(trnEquipeExiste(c.equipes,nom,q.cat,qid)) return askAlert("« "+nom+" » est déjà dans le tournoi en "+q.cat+".");
     trnSauver(eid,{equipes:c.equipes.map(function(x){ return x.id===qid?Object.assign({},x,{nom:nom}):x; })});
     showToast("Équipe renommée");
     if(typeof apres==="function") apres();
@@ -1686,7 +1688,7 @@ function trnChoisirEquipesClub(eid,teams,apres){
   row.appendChild(gmBtn("Ajouter","primary",function(){
     var c=trnCfg(getEvents().find(function(z){ return z.id===eid; })), eq=c.equipes.slice();
     if(coches.some(function(o,i){ return o.x.checked&&genres[i]&&!genres[i].value; })) return askAlert("Précisez : filles, garçons ou mixte.");
-    coches.forEach(function(o,i){ if(o.x.checked) eq.push({id:"q"+Date.now().toString(36)+i,nom:String(o.t.name||"Équipe").slice(0,40),club:clubLabel(""),cat:(genres[i]?trnCatAvecGenre(String(o.t.cat||"").slice(0,18)||"Sans catégorie",genres[i].value):String(o.t.cat).slice(0,20)),source:"club",joueurs:(typeof trnJoueursClub==="function")?trnJoueursClub(o.t):[],joueursLe:Date.now()}); });
+    coches.forEach(function(o,i){ if(o.x.checked&&!trnEquipeExiste(eq,String(o.t.name||"Équipe").slice(0,40),genres[i]?trnCatAvecGenre(String(o.t.cat||"").slice(0,18)||"Sans catégorie",genres[i].value):String(o.t.cat||"").slice(0,20))) eq.push({id:"q"+Date.now().toString(36)+i,nom:String(o.t.name||"Équipe").slice(0,40),club:clubLabel(""),cat:(genres[i]?trnCatAvecGenre(String(o.t.cat||"").slice(0,18)||"Sans catégorie",genres[i].value):String(o.t.cat).slice(0,20)),source:"club",joueurs:(typeof trnJoueursClub==="function")?trnJoueursClub(o.t):[],joueursLe:Date.now()}); });
     trnSauver(eid,eq===c.equipes?{}:{equipes:eq}); s.modal.remove(); apres();
   }));
 }
@@ -1799,6 +1801,13 @@ function trnPdf(eid){
 }
 
 // ── Page publique (lien + QR, sans compte) ────────────────────────────
+// Doublon d'équipe : même nom (sans accents, majuscules, espaces ni ponctuation) dans la même catégorie.
+// Même clé que functions/trn-doublon.js.
+function trnCleEquipe(nom,cat){
+  var net=function(v){ return String(v==null?"":v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(); };
+  return (net(nom).replace(/[^\p{L}\p{N}]/gu,"")||net(nom).trim())+"|"+net(cat).replace(/\s+/g," ").trim();
+}
+function trnEquipeExiste(equipes,nom,cat,sauf){ var k=trnCleEquipe(nom,cat); return (equipes||[]).some(function(q){ return q.id!==sauf&&trnCleEquipe(q.nom,q.cat)===k; }); }
 function trnPageId(eid){ return (window.CURRENT_CLUB_ID||"")+"__"+eid; }
 function trnLien(eid){ var u=TRN_URL_BASE+encodeURIComponent(trnPageId(eid)); return typeof gmLienCourtSync==="function"?gmLienCourtSync(u):u; }
 // Lien personnel d'une équipe : la page du tournoi s'ouvre directement sur SON planning (?eq=).
@@ -1949,6 +1958,8 @@ function showTrnPublic(pid){
       window.CURRENT_CLUB={id:p.clubId,name:p.nom||"",logo:(typeof p.logo==="string"&&/^data:image\//.test(p.logo))?p.logo:null,couleur:p.couleur||null,couleur2:p.couleur2||null,liens:{}};
       if(typeof applyClubColor==="function") applyClubColor();
       try{ document.title=(p.titre||"Tournoi")+" · "+(p.nom||""); }catch(e){}
+      // Lien d'inscription d'un stop 3x3 Series : page dédiée avec les deux logos.
+      try{ if(p.serie&&new URLSearchParams(location.search).has("inscrire")&&typeof trnPageInscription==="function") return trnPageInscription(el,p); }catch(e){}
       trnRendrePublic(el,p,liveSecours);
       // Lien « Inscrire une équipe » de la page /tournoi : le formulaire s'ouvre directement.
       try{ if(new URLSearchParams(location.search).has("inscrire")&&trnInscrOuvertes(p)&&typeof trnInscrireEquipe==="function") trnInscrireEquipe(p); }catch(e){}

@@ -11,11 +11,11 @@ describe("3x3 Series", () => {
     assert.deepEqual([1, 2, 3, 4, 5, 0, null].map((r) => c.seriePoints({}, r)), [11, 8, 6, 4, 1, 1, 0]);
   });
   it("barème propre à chaque club, valeurs folles bornées", () => {
-    assert.equal(c.seriePoints({ part: 2, p1: 20 }, 1), 22); assert.deepEqual(J(c.serieBareme({ part: -5, p1: 9999, p2: "x" })), { part: 0, p1: 100, p2: 7, p3: 5, p4: 3, manque: 0 });
+    assert.equal(c.seriePoints({ part: 2, p1: 20 }, 1), 22); assert.deepEqual(J(c.serieBareme({ part: -5, p1: 9999, p2: "x" })), { part: 0, p1: 100, p2: 7, p3: 5, p4: 3, manque: 0, cv: 2, cf: 1 });
   });
   it("ancien barème sans 4e place : celui de base passe au nouveau, un barème choisi ne bouge pas", () => {
-    assert.deepEqual(J(c.serieBareme({ part: 1, p1: 10, p2: 5, p3: 3, manque: 0 })), { part: 1, p1: 10, p2: 7, p3: 5, p4: 3, manque: 0 });
-    assert.deepEqual(J(c.serieBareme({ part: 2, p1: 8, p2: 4, p3: 2, manque: 0 })), { part: 2, p1: 8, p2: 4, p3: 2, p4: 0, manque: 0 });
+    assert.deepEqual(J(c.serieBareme({ part: 1, p1: 10, p2: 5, p3: 3, manque: 0 })), { part: 1, p1: 10, p2: 7, p3: 5, p4: 3, manque: 0, cv: 2, cf: 1 });
+    assert.deepEqual(J(c.serieBareme({ part: 2, p1: 8, p2: 4, p3: 2, manque: 0 })), { part: 2, p1: 8, p2: 4, p3: 2, p4: 0, manque: 0, cv: 2, cf: 1 });
   });
   it("réservé à l'ASMB : un autre club ne lit, n'écrit et ne publie rien", () => {
     c.localStorage.setItem("asmb_series3x3", JSON.stringify([serie()])); c.CURRENT_CLUB_ID = "autre";
@@ -26,6 +26,16 @@ describe("3x3 Series", () => {
     const l = J(c.serieClassement(serie({ resultats: { s1: { rangs: { a: 1, b: 2, c: 3, d: 0 } }, s2: { rangs: { b: 1, a: 2, d: 3 } } } })));
     assert.deepEqual(l.map((x) => [x.nom, x.total, x.rang]), [["A", 19, 1], ["B", 19, 1], ["D", 7, 3], ["C", 6, 4]]);
     assert.deepEqual(l.find((x) => x.id === "c").detail.map((d) => d.etat), ["joue", "manque", "avenir"]);
+  });
+  it("concours : +2 à l'équipe du vainqueur, +1 à celle du finaliste", () => {
+    const l = J(c.serieClassement(serie({ resultats: { s1: { rangs: { a: 1, b: 2, c: 0 }, concours: { tir: { M: { v: "c", f: "a" } }, duel: { M: { v: "c" } } } } } })));
+    assert.deepEqual(l.map((x) => [x.nom, x.total]), [["A", 12], ["B", 8], ["C", 5], ["D", 0]]);
+  });
+  it("concours lus dans le tournoi : 3 points au score, 1 contre 1 à la finale", () => {
+    const e = { trn: { equipes: [{ id: "q1", nom: "Aigles" }, { id: "q2", nom: "Loups" }], concours: [{ nom: "Concours à 3 points", res: [{ n: "Lina", eq: "q2", s: 9 }, { n: "Ana", eq: "q1", s: 12 }] }],
+      duel: { tours: [{ bye: "", matchs: [{ a: "q1", b: "q2", sa: 2, sb: 5 }] }] } } };
+    assert.deepEqual(J(c.serieConcoursTournoi(e)), { tir: { v: "Aigles", f: "Loups" }, duel: { v: "Loups", f: "Aigles" } });
+    assert.deepEqual(J(c.serieConcoursTournoi({})), {});
   });
   it("entrée en cours de série : ni points ni pénalité avant son arrivée", () => {
     const s = serie({ bareme: { manque: 2 }, resultats: { s1: { rangs: { a: 1 } }, s2: { rangs: { e: 1 } } } }); s.equipes.push({ id: "e", nom: "E", entree: "s2" });

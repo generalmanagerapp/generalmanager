@@ -4,8 +4,9 @@ Version en ligne : **2.6.2** (22/12/2026). Vérifier avec `git log --oneline -5`
 
 ## En attente
 
-1. Logos 3x3 Series : principal sur la page publique et le grand écran, secondaire sur les PDF ? Attend sa réponse.
-2. Attend Ahmed : détails concours à 3 points et 1 contre 1 (ne pas coder avant), bilan 2023 à importer, sens de « CRM », photo de ticket, retour sur le Jour J au verrouillage du téléphone, test d'un vrai lien Play FIBA.
+1. **2.7.0 commitée en local, PAS poussée** (page d'inscription Series, anti-doublon, concours +2/+1, règles) : attend son « pousse ». Au push : vérifier les tests de règles en CI et le déploiement Firebase.
+2. Logos 3x3 Series : secondaire sur les PDF ? Attend sa réponse.
+3. Attend Ahmed : bilan 2023 à importer, sens de « CRM », photo de ticket, retour sur le Jour J au verrouillage du téléphone, test d'un vrai lien Play FIBA.
 
 ## Où est le code
 

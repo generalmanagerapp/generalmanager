@@ -5,6 +5,7 @@
    n'a besoin d'appeler cette fonction (voir js/22-push.js et sendMsg dans
    js/16-communaute.js). */
 
+const { trnDoublon } = require("./trn-doublon");
 const { onDocumentCreated, onDocumentUpdated, onDocumentDeleted, onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { onRequest } = require("firebase-functions/v2/https");
 const { setGlobalOptions } = require("firebase-functions/v2");
@@ -2702,29 +2703,35 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       const maintenant = Date.now(), ipSnap = await ipRef.get(), ipD = ipSnap.exists ? ipSnap.data() : null;
       const nIp = ipD && maintenant - (ipD.depuis || 0) < 3600000 ? (ipD.n || 0) : 0;
       if (nIp >= 20) { res.status(429).json({ erreur: "trop" }); return; }
-      // Même équipe déjà reçue (renvoi après un premier essai qui avait en fait abouti) : on la rend telle quelle.
-      const memes = await db.collection("trn_inscriptions").where("clubId", "==", f.clubId).where("eventId", "==", f.eventId).get();
-      let deja = null;
-      memes.forEach((x) => { const y = x.data(); if (!deja && String(y.nom).toLowerCase() === f.nom.toLowerCase() && String(y.tel).replace(/\D/g, "") === f.tel.replace(/\D/g, "")) deja = { id: x.id, code: y.code || "" }; });
-      if (deja) { res.json({ ok: true, id: deja.id, code: deja.code, deja: true }); return; }
       const maxC = Number((p.maxCat || {})[f.cat]) || 0;
       const ref = db.collection("trn_inscriptions").doc();
       // Transaction sur un verrou par tournoi (trn_places, serveur seul) : deux envois à la même seconde
       // passent l'un après l'autre, la dernière place ne peut être prise qu'une fois.
       const verrouRef = db.collection("trn_places").doc(f.clubId + "__" + f.eventId);
-      const complet = await db.runTransaction(async (tx) => {
+      // Dans la même transaction : doublon (demandes en attente + équipes acceptées), places, code d'équipe libre.
+      const sort = await db.runTransaction(async (tx) => {
         await tx.get(verrouRef);
-        if (maxC > 0) {
-          const pg = (await tx.get(pageRef)).data() || {};
-          const att = await tx.get(db.collection("trn_inscriptions").where("clubId", "==", f.clubId).where("eventId", "==", f.eventId).where("cat", "==", f.cat));
-          if ((pg.equipes || []).filter((q) => q && q.cat === f.cat).length + att.size >= maxC) return true;
+        const pg = (await tx.get(pageRef)).data() || {};
+        const attSnap = await tx.get(db.collection("trn_inscriptions").where("clubId", "==", f.clubId).where("eventId", "==", f.eventId));
+        const attente = [];
+        attSnap.forEach((x) => attente.push(Object.assign({ id: x.id }, x.data())));
+        const d2 = trnDoublon(f, attente, pg.equipes || []);
+        if (d2.deja) return { deja: d2.deja };
+        if (d2.doublon) return { erreur: "doublon" };
+        if (maxC > 0 && (pg.equipes || []).filter((q) => q && q.cat === f.cat).length + attente.filter((x) => x.cat === f.cat).length >= maxC) return { erreur: "complet" };
+        // Un code déjà pris (envoyé par le client) n'écrase jamais la liste d'une autre équipe.
+        while (code && (await tx.get(db.collection("trn_equipes").doc(code))).exists) {
+          code = "";
+          for (let i = 0; i < 6; i++) code += TRN_ALPHA_SRV[crypto.randomInt(0, TRN_ALPHA_SRV.length)];
+          f.code = code;
         }
         tx.set(verrouRef, { le: maintenant }, { merge: true });
         tx.set(ref, f);
         if (code) tx.set(db.collection("trn_equipes").doc(code), { clubId: f.clubId, eventId: f.eventId, inscId: ref.id, nom: f.nom, cat: f.cat, joueurs, majLe: maintenant });
-        return false;
+        return {};
       });
-      if (complet) { res.status(409).json({ erreur: "complet" }); return; }
+      if (sort.deja) { res.json({ ok: true, id: sort.deja.id, code: sort.deja.code, deja: true }); return; }
+      if (sort.erreur) { res.status(409).json({ erreur: sort.erreur }); return; }
       await ipRef.set(nIp === 0 ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 7200000) } : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {});
       res.json({ ok: true, id: ref.id, code }); return;
     }

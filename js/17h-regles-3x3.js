@@ -19,14 +19,17 @@ function serie3x3ReglesHtml(serie){
   if(!serie) return "";
   var b=serie.bareme||{}, n=function(k){ return parseInt(b[k],10)||0; }, part=n("part");
   var places=[["1re place",part+n("p1")],["2e place",part+n("p2")],["3e place",part+n("p3")],["4e place",part+n("p4")],["Participation (hors des 4 premiers)",part],["Stop manqué",n("manque")]];
-  var entree=parseInt(serie.entree,10)||0;
+  var entree=parseInt(serie.entree,10)||0, cv=b.cv==null?2:n("cv"), cf=b.cf==null?1:n("cf");
+  var concoursTxt=(cv||cf)?"Chaque équipe choisit un joueur pour le concours à 3 points et un joueur pour le 1 contre 1. Vainqueur : +"+cv+" points à son équipe. Finaliste : +"+cf+" point"+(cf>1?"s":"")+".":"";
   var bloc=function(titre, corps){ return '<details style="margin:0 0 8px;border:1px solid var(--bdr);border-radius:12px;padding:10px 14px"><summary style="font-weight:800;cursor:pointer">'+titre+'</summary><div style="font-size:13px;line-height:1.5;margin-top:8px">'+corps+'</div></details>'; };
   var rapide='<div style="font-weight:900;font-size:15px;margin:0 0 8px">Le match en 30 secondes</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">'+
-    REGLES_3X3_RAPIDE.map(function(t){ return '<div style="border:1px solid var(--bdr);border-radius:12px;padding:10px;text-align:center"><div style="font-size:19px;font-weight:900;line-height:1.15">'+regles3x3Esc(t[0])+'</div><div style="font-size:11.5px;line-height:1.35;color:var(--mut);margin-top:3px">'+regles3x3Esc(t[1])+'</div></div>'; }).join("")+'</div>';
+    REGLES_3X3_RAPIDE.map(function(t){ return '<div style="border:1px solid var(--bdr);border-radius:12px;padding:10px;text-align:center"><div style="font-size:19px;font-weight:900;line-height:1.15">'+regles3x3Esc(t[0])+'</div><div style="font-size:11.5px;line-height:1.35;color:var(--mut);margin-top:3px">'+regles3x3Esc(t[1])+'</div></div>'; }).join("")+'</div>'+
+    (concoursTxt?'<div style="border:2px solid #E8670A;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px;line-height:1.5"><div style="font-size:15px;font-weight:900">Les 2 concours</div>'+regles3x3Esc(concoursTxt)+'</div>':'');
   var series='<b>Les stops</b>'+regles3x3Liste(["Chaque tournoi est un stop. Les points se cumulent d'un stop à l'autre.","Un classement filles et un classement garçons.","3 joueurs au minimum et 4 au maximum par stop, 7 au maximum par équipe sur la saison.",
       entree?"Une nouvelle équipe peut entrer jusqu'au stop "+entree+", sans point ni pénalité pour les stops déjà joués.":"Une équipe peut arriver en cours de route, sans point ni pénalité pour les stops déjà joués."])+
     '<b>Les points d\'un stop</b><table style="width:100%;border-collapse:collapse;margin:4px 0 8px">'+places.map(function(p){ return '<tr><td style="padding:3px 0;border-bottom:1px solid var(--bdr)">'+p[0]+'</td><td style="padding:3px 0;border-bottom:1px solid var(--bdr);text-align:right;font-weight:900">'+p[1]+'</td></tr>'; }).join("")+'</table>'+
     '<div style="margin-bottom:8px">Exemple : 1re place, puis un stop manqué, puis 3e place = <b>'+(part+n("p1")+n("manque")+part+n("p3"))+' points</b>.</div>'+
+    (concoursTxt?'<b>Concours à 3 points et 1 contre 1</b><div style="margin-bottom:8px">'+regles3x3Esc(concoursTxt)+'</div>':'')+
     '<b>Prolongation</b><div>Panier en or : à égalité après 10 minutes, la première équipe qui marque (panier ou lancer franc) gagne. C\'est la différence avec le règlement officiel.</div>'+
     (serie.recompense?'<div style="margin-top:8px"><b>À gagner</b> : '+regles3x3Esc(serie.recompense)+'</div>':'');
   var fiba=REGLES_3X3_FIBA.map(function(s){ return '<b>'+regles3x3Esc(s[0])+'</b>'+regles3x3Liste(s[1]); }).join("")+

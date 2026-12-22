@@ -796,25 +796,8 @@ service cloud.firestore {
     // Possible seulement si le club a ouvert les inscriptions sur la page publique.
     // Le contact du responsable n'est lisible que par le staff du club.
     match /trn_inscriptions/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['clubId','eventId','nom','club','cat','contact','tel','email','at','joueurs','code','reglementOk','imageOk'])
-        && request.resource.data.get('imageOk', false) is bool
-        // Places limitées dans la catégorie : seule la fonction trnPublic (qui compte les demandes) inscrit.
-        && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('maxCat', {}).get(request.resource.data.cat, 0) == 0
-        && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('annees', false) == false
-        && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('ids', false) == false
-        && (!('joueurs' in request.resource.data) || (request.resource.data.joueurs is list && request.resource.data.joueurs.size() <= (request.resource.data.cat.matches('.*3 ?[xX×] ?3.*') ? 4 : 15)))
-        && (get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('reglement', '') == '' || request.resource.data.get('reglementOk', false) == true)
-        && request.resource.data.get('reglementOk', true) == true
-        && (!('code' in request.resource.data) || (request.resource.data.code is string && request.resource.data.code.matches('^[A-HJ-NP-Z2-9]{6}$')))
-        && request.resource.data.nom is string && request.resource.data.nom.size() > 0 && request.resource.data.nom.size() <= 40
-        && request.resource.data.club is string && request.resource.data.club.size() <= 50
-        && request.resource.data.cat is string && request.resource.data.cat.size() <= 20
-        && request.resource.data.contact is string && request.resource.data.contact.size() >= 3 && request.resource.data.contact.size() <= 60
-        && request.resource.data.tel is string && request.resource.data.tel.matches('^[0-9 +.]{8,20}$')
-        && request.resource.data.email is string && request.resource.data.email.size() <= 100 && request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
-        && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('inscrOuvertes', false) == true
-        && trnDansLesDelais(get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data)
-        && request.resource.data.cat in get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('catsInscr', []);
+      // Aucune écriture directe : seule la fonction trnPublic inscrit (elle contrôle tout et refuse les doublons).
+      allow create: if false;
       allow read, delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }
 

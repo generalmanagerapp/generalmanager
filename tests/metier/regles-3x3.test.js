@@ -17,6 +17,10 @@ describe("Règles 3x3 Series", () => {
     assert.match(h, /Panier en or/);
     assert.match(h, /la première équipe qui marque 2 points gagne/);
   });
+  it("les deux concours, avec leurs points", () => {
+    assert.match(c.serie3x3ReglesHtml(S), /Vainqueur : \+2 points à son équipe\. Finaliste : \+1 point\./);
+    assert.doesNotMatch(c.serie3x3ReglesHtml({ bareme: { ...S.bareme, cv: 0, cf: 0 } }), /Les 2 concours/);
+  });
   it("le texte saisi par le club est échappé", () => {
     assert.doesNotMatch(c.serie3x3ReglesHtml(S), /<img/);
   });

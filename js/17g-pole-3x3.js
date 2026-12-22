@@ -255,7 +255,7 @@ function f3SerieEditer(id){
   var nom=f3Champ(b,"Nom *","text",a?a.nom:"3x3 Series",{maxlength:60}), niv=f3Champ(b,"Niveau (facultatif)","select",a?a.niveau||"":"",{},[["","Non précisé"],["U13","U13"],["U15","U15"],["U18","U18 (junior)"],["U21","U21 (junior)"],["Senior","Senior"]]);
   gmSection(b,"Barème","Les points de la place s'ajoutent au point de participation.");
   var g=document.createElement("div"); g.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px"; b.appendChild(g);
-  var ch={}; [["part","Participation"],["p1","1er"],["p2","2e"],["p3","3e"],["p4","4e"],["manque","Stop manqué"]].forEach(function(k){ ch[k[0]]=f3Champ(g,k[1],"number",bar[k[0]],{min:0,max:100}); });
+  var ch={}; [["part","Participation"],["p1","1er"],["p2","2e"],["p3","3e"],["p4","4e"],["manque","Stop manqué"],["cv","Vainqueur concours"],["cf","Finaliste concours"]].forEach(function(k){ ch[k[0]]=f3Champ(g,k[1],"number",bar[k[0]],{min:0,max:100}); });
   var rec=f3Champ(b,"Récompense du premier (facultatif)","text",a?a.recompense||"":"",{maxlength:140});
   gmSection(b,"Stops","Un stop = un tournoi. La date est facultative ; dès qu'elle est fixée, le stop se met dans le calendrier du club.");
   var z=document.createElement("div"); b.appendChild(z); var ev=getEvents();
@@ -359,7 +359,7 @@ function f3ValiderStop(serieId,stopId){
     groupes.forEach(function(g){
       if(g.cats.length<2) return;
       var sel=f3Champ(b,g.g==="F"?"Catégorie qui compte pour les filles":g.g==="M"?"Catégorie qui compte pour les garçons":"Catégorie qui compte pour 3x3 Series","select",g.cat,{},g.cats.map(function(k){ return [k,k,1]; }));
-      sel.addEventListener("change",function(){ g.cat=sel.value; peindre(true); });
+      sel.addEventListener("change",function(){ g.cat=sel.value; peindre(true); peindreConcours(); });
     });
     b.appendChild(host); var lignes=[], nouv=[];
     function choix(v){ var x=document.createElement("select"); x.className="form-input"; x.style.cssText="flex:0 0 128px"; [["1","1re place"],["2","2e place"],["3","3e place"],["4","4e place"],["0","Présente"],["x","Absente"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; x.appendChild(op); }); x.value=v==null?"x":v>=1&&v<=4?String(v):"0"; return x; }
@@ -388,6 +388,28 @@ function f3ValiderStop(serieId,stopId){
       }
     }
     peindre(false);
+    // Les deux concours : vainqueur et finaliste par classement, repris du tournoi quand il les a.
+    var zc=document.createElement("div"); b.appendChild(zc); var conc=[];
+    function peindreConcours(){
+      var evSt=st.eventId&&getEvents().filter(function(x){ return x.id===st.eventId; })[0], lus=serieConcoursTournoi(evSt), pts=serieBareme(se.bareme);
+      zc.innerHTML=""; conc=[];
+      gmSection(zc,"Concours","Vainqueur : +"+pts.cv+" points à son équipe. Finaliste : +"+pts.cf+". Laissez vide si le concours n'a pas eu lieu.");
+    SERIE_GENRES.filter(function(g){ return g[0]; }).forEach(function(g){
+      var noms=[], vus={};
+      lignes.concat(nouv.map(function(n){ return n.l; })).forEach(function(l){ var gl=l.genre||(l.sg&&l.sg.value); if(gl&&gl!==g[0]) return; var k=serieNomCle(l.nom); if(!vus[k]){ vus[k]=1; noms.push([k,l.nom,1]); } });
+      if(!noms.length) return;
+      SERIE_CONCOURS.forEach(function(c){
+        var old=deja&&deja.concours&&deja.concours[c[0]]&&deja.concours[c[0]][g[0]], o={k:c[0],g:g[0],titre:c[1]+" · "+g[1]};
+        ["v","f"].forEach(function(r){
+          var q=old&&se.equipes.filter(function(x){ return x.id===old[r]; })[0], val=q?serieNomCle(q.nom):(!deja&&lus[c[0]]?serieNomCle(lus[c[0]][r]):"");
+          if(!vus[val]) val="";
+          o[r]=f3Champ(zc,o.titre+(r==="v"?" : vainqueur":" : finaliste"),"select",val,{},[["","Aucun"]].concat(noms));
+        });
+        conc.push(o);
+      });
+    });
+    }
+    peindreConcours();
     gmRow(b).appendChild(gmBtn("Enregistrer les résultats","primary",function(){
       var y=serieDe(serieId), rangs={}, places={F:[],M:[]}, genres={}, manque="", neuves=[];
       function note(id,v,g){ if(v==="x") return; rangs[id]=Number(v); places[g].push(Number(v)); }
@@ -399,7 +421,17 @@ function f3ValiderStop(serieId,stopId){
       var db=serieDoublons(places.F).concat(serieDoublons(places.M)); if(db.length) return askAlert("Deux équipes ont la même place ("+db.join(", ")+") : corrigez avant d'enregistrer.");
       if(!places.F.length&&!places.M.length) return askAlert("Aucune équipe présente : rien à enregistrer.");
       y.equipes=(y.equipes||[]).map(function(q){ return genres[q.id]?Object.assign({},q,{genre:genres[q.id]}):q; }).concat(neuves);
-      y.resultats=Object.assign({},y.resultats||{}); y.resultats[stopId]={le:Date.now(),rangs:rangs};
+      var concours={}, errC="";
+      conc.forEach(function(o){
+        var x={};
+        ["v","f"].forEach(function(r){ var k=o[r].value; if(!k) return;
+          var q=y.equipes.filter(function(z){ return serieNomCle(z.nom)===k&&serieGenre(z)===o.g&&Object.prototype.hasOwnProperty.call(rangs,z.id); })[0];
+          if(q) x[r]=q.id; else errC=o.titre+" : l'équipe choisie est notée absente."; });
+        if(x.v&&x.v===x.f) errC=o.titre+" : le vainqueur et le finaliste sont la même équipe.";
+        if(x.v||x.f){ concours[o.k]=concours[o.k]||{}; concours[o.k][o.g]=x; }
+      });
+      if(errC) return askAlert(errC);
+      y.resultats=Object.assign({},y.resultats||{}); y.resultats[stopId]={le:Date.now(),rangs:rangs,concours:concours};
       var cats={}; groupes.forEach(function(g){ if(g.cat) cats[g.g||"x"]=g.cat; }); y.stops.forEach(function(x){ if(x.id===stopId&&Object.keys(cats).length){ x.cats=cats; delete x.cat; } });
       serieSauver(y); if(r&&st.eventId) f3GarderPodium(st.eventId,r); s.modal.remove(); showToast("Classement 3x3 Series à jour"); f3Rendre(); serieRepublier(y);
     }));
@@ -466,7 +498,7 @@ function f3HtmlSerie(staff){
     var e=ev.filter(function(z){ return z.id===x.eventId; })[0], d=serieStopDate(x,ev), fait=!!R[x.id], passe=d&&d<=gmJourIso();
     var g=fait?cls.map(function(c){ var w=c.l.filter(function(q){ return q.detail.some(function(z){ return z.stop===x.id&&z.place===1; }); })[0]; return w?w.nom+(c.g?" ("+c.g+")":""):""; }).filter(Boolean).join(" · "):"";
     return f3Carte('<div style="display:flex;gap:12px;align-items:center">'+f3DateBloc(d)+'<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:900;color:var(--txt)" data-notr>'+authEsc(x.nom)+'</div><div style="font-size:12px;color:var(--mut);margin-top:2px"><span>'+(d?authEsc(f3DateTxt(d)):"Date à fixer")+'</span>'+(e&&e.lieu?' · <span data-notr>'+authEsc(e.lieu)+'</span>':'')+'</div>'+(g?'<div style="font-size:12.5px;font-weight:800;color:#b85407;margin-top:3px" data-notr>🏆 '+authEsc(g)+'</div>':'')+'</div></div>'+
-      (staff?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(e?(e.f3&&e.f3.auto?f3Btn("creerstop",s.id,"Préparer le tournoi",0,x.id):f3Btn("ouvrir",e.id,"Ouvrir le tournoi",fait||passe)):(fait?"":f3Btn("creerstop",s.id,"Créer le tournoi",0,x.id)))+(fait||passe||(e&&!(e.f3&&e.f3.auto))?f3Btn("valider",s.id,fait?"Corriger les résultats":"Valider les résultats",fait||!passe,x.id):"")+'</div>':''));
+      (staff?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+(e?(e.f3&&e.f3.auto?f3Btn("creerstop",s.id,"Préparer le tournoi",0,x.id):f3Btn("ouvrir",e.id,"Ouvrir le tournoi",fait||passe)):(fait?"":f3Btn("creerstop",s.id,"Créer le tournoi",0,x.id)))+(e&&!(e.f3&&e.f3.auto)&&!fait&&(!d||d>=gmJourIso())?f3Btn("lien",e.id,"Lien d'inscription"):"")+(fait||passe||(e&&!(e.f3&&e.f3.auto))?f3Btn("valider",s.id,fait?"Corriger les résultats":"Valider les résultats",fait||!passe,x.id):"")+'</div>':''));
   }).join("");
   return h;
 }
@@ -508,6 +540,7 @@ function f3Clic(ev){
     case "chercher": f3Chercher(); break;
     case "creerstop": f3Organiser({serie:id,id:v}); break;
     case "ouvrir": trnOuvrir(id); break;
+    case "lien": if(!f3Verrou()) trnLienInscription(id); break;
     case "convoquer": f3Convoquer(id); break;
     case "modifier": var e=getEvents().filter(function(x){ return x.id===id; })[0]; if(e&&e.f3&&e.f3.role==="participe") f3Participer(id); else editEventDateTime(id); break;
     case "supprimer": deleteEvent(id); break;

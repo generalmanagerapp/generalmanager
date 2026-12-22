@@ -7,7 +7,9 @@
  * clubs/{club}/equipes3x3/{id} = {id, nom, niveau, joueurs:[ids, 4 à 7]} : effectif de saison du club.
  * Le calcul est pur : testé dans tests/metier/serie-3x3.test.js. Écran : js/17g-pole-3x3.js. */
 var SERIE_CLE="asmb_series3x3", EQ3_CLE="asmb_equipes3x3";
-var SERIE_BAREME={part:1,p1:10,p2:7,p3:5,p4:3,manque:0};
+var SERIE_BAREME={part:1,p1:10,p2:7,p3:5,p4:3,manque:0,cv:2,cf:1};
+// Les deux concours d'un stop (spécialité de 3x3 Series) : un joueur par équipe, points à l'équipe du vainqueur (cv) et du finaliste (cf).
+var SERIE_CONCOURS=[["tir","Concours à 3 points"],["duel","1 contre 1"]];
 // 3x3 Series : club d'origine seulement (la démo ne le montre qu'avec ?serie=1).
 function serieDispo(){ return window.GM_DEMO?window.GM_DEMO_SERIE===true:window.CURRENT_CLUB_ID===(typeof BOOTSTRAP_CLUB_ID!=="undefined"?BOOTSTRAP_CLUB_ID:"asmb"); }
 var F3_ROSTER_MIN=4, F3_ROSTER_MAX=7, F3_CONVOQUES=4;
@@ -43,12 +45,29 @@ function serieBareme(b){
   Object.keys(SERIE_BAREME).forEach(function(k){ var v=parseInt(b[k],10); o[k]=isNaN(v)?SERIE_BAREME[k]:Math.max(0,Math.min(100,v)); });
   return o;
 }
-function serieBaremeTxt(b){ b=serieBareme(b); return [["Participation",b.part],["1er",b.p1],["2e",b.p2],["3e",b.p3],["4e",b.p4],["Stop manqué",b.manque]]; }
+function serieBaremeTxt(b){ b=serieBareme(b); return [["Participation",b.part],["1er",b.p1],["2e",b.p2],["3e",b.p3],["4e",b.p4],["Stop manqué",b.manque],["Vainqueur d'un concours",b.cv],["Finaliste",b.cf]]; }
 function serieRangStop(s,stopId){ return (s.stops||[]).findIndex(function(x){ return x.id===stopId; }); }
 // Une équipe peut-elle encore entrer à ce stop ? entreeMax = dernier stop d'entrée (1, 2…), 0 = toujours.
 function serieEntreeOuverte(s,stopId){ var i=serieRangStop(s,stopId), m=parseInt(s.entreeMax,10)||0; return i>=0&&(!m||i<m); }
 // Points d'une place : participation + place (cumulés). rang 0 = présente sans place ; null = absente.
 function seriePoints(b,rang){ b=serieBareme(b); if(rang==null) return b.manque; return b.part+(rang===1?b.p1:rang===2?b.p2:rang===3?b.p3:rang===4?b.p4:0); }
+// Points de concours d'une équipe à un stop. r.concours = {tir:{F:{v,f},M:{v,f}}, duel:{…}} (identifiants d'équipes).
+function serieBonus(b,r,id){
+  b=serieBareme(b); var n=0;
+  Object.keys((r&&r.concours)||{}).forEach(function(k){ Object.keys(r.concours[k]||{}).forEach(function(g){ var x=r.concours[k][g]||{}; if(x.v===id) n+=b.cv; else if(x.f===id) n+=b.cf; }); });
+  return n;
+}
+// Vainqueur et finaliste lus dans le tournoi (concours « 3 points » et 1 contre 1) : {tir:{v,f}, duel:{v,f}} en noms d'équipes.
+function serieConcoursTournoi(e){
+  var t=(e&&e.trn)||{}, noms={}, out={}; (t.equipes||[]).forEach(function(q){ noms[q.id]=q.nom; });
+  var tir=(t.concours||[]).filter(function(k){ return /3\s*(pts?|points)/i.test(k.nom||""); })[0];
+  if(tir){ var l=(tir.res||[]).filter(function(x){ return x.s!=null; }).slice().sort(function(a,b){ return b.s-a.s; });
+    if(l.length) out.tir={v:noms[l[0].eq]||l[0].eq||"",f:l[1]?noms[l[1].eq]||l[1].eq||"":""}; }
+  var tours=(t.duel&&t.duel.tours)||[], fin=tours[tours.length-1];
+  if(fin&&!fin.bye&&(fin.matchs||[]).length===1){ var m=fin.matchs[0];
+    if(m.sa!=null&&m.sb!=null&&m.sa!==m.sb) out.duel={v:noms[m.sa>m.sb?m.a:m.b]||"",f:noms[m.sa>m.sb?m.b:m.a]||""}; }
+  return out;
+}
 // Classement général : [{id, nom, club, total, rang, victoires, detail:[{stop, pts, place, etat:"joue"|"manque"|"avant"|"avenir"}]}].
 // Une équipe arrivée en cours de série n'a ni point ni pénalité pour les stops déjà passés.
 // genre = "F" | "M" : un classement pour les filles, un pour les garçons ; "" : les équipes pas encore précisées ; absent : toutes.
@@ -62,7 +81,7 @@ function serieClassement(s,genre){
     stops.forEach(function(st,i){
       var r=R[st.id]; if(!r||!r.rangs){ o.detail.push({stop:st.id,pts:null,place:null,etat:"avenir"}); return; }
       if(i<entree){ o.detail.push({stop:st.id,pts:null,place:null,etat:"avant"}); return; }
-      var pr=Object.prototype.hasOwnProperty.call(r.rangs,q.id), rg=pr?Number(r.rangs[q.id])||0:null, p=seriePoints(s.bareme,rg);
+      var pr=Object.prototype.hasOwnProperty.call(r.rangs,q.id), rg=pr?Number(r.rangs[q.id])||0:null, p=seriePoints(s.bareme,rg)+(pr?serieBonus(s.bareme,r,q.id):0);
       o.total+=p; if(rg>=1&&rg<=4) o.places[rg-1]++;
       o.detail.push({stop:st.id,pts:p,place:rg,etat:pr?"joue":"manque"});
     });
