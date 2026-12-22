@@ -2352,6 +2352,47 @@ exports.lireReglement = onRequest({ cors: IA_CORS, memory: "256MiB", timeoutSeco
 exports.lireFiche = onRequest({ cors: IA_CORS, memory: "256MiB", timeoutSeconds: 120, secrets: [OPENROUTER_KEY] }, (req, res) =>
   iaLireImage(req, res, { nom: "lireFiche", suffixe: "_fiche", quota: FICHE_QUOTA_JOUR, prompt: fichePrompt }));
 
+// Lien Play FIBA 3x3 collé par le staff (pôle 3x3 › « Je participe ») : la fonction lit la page publique du tournoi et
+// renvoie nom, date, lieu, adresse et prix. Une seule famille d'adresses possible (functions/fiba-tournoi.js), redirections
+// suivies à la main et re-vérifiées, 10 s et 1,5 Mo au plus, 40 lectures par jour et par compte.
+const { fibaAdresse, fibaLire } = require("./fiba-tournoi");
+exports.lireTournoi3x3 = onRequest({ cors: IA_CORS, memory: "256MiB", timeoutSeconds: 30 }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  let uid;
+  try { uid = (await getAuth().verifyIdToken(String(req.get("Authorization") || "").replace(/^Bearer\s+/i, ""))).uid; }
+  catch (e) { res.status(401).json({ erreur: "connexion" }); return; }
+  let url = fibaAdresse((req.body || {}).url);
+  if (!url) { res.status(400).json({ erreur: "lien" }); return; }
+  try {
+    const u = await db.collection("users").doc(uid).get();
+    if (!u.exists) { res.status(403).json({ erreur: "compte" }); return; }
+    const jour = new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" }), qRef = db.collection("ia_quota").doc(uid + "_f3");
+    const ok = await db.runTransaction(async (t) => {
+      const q = await t.get(qRef), d = q.exists ? q.data() : {}, n = d.jour === jour ? (d.n || 0) : 0;
+      if (n >= 40) return false;
+      t.set(qRef, { jour, n: n + 1, maj: FieldValue.serverTimestamp() }); return true;
+    });
+    if (!ok) { res.status(429).json({ erreur: "quota" }); return; }
+    const ctrl = new AbortController(), min = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      let r = null;
+      for (let i = 0; i < 4; i++) {
+        r = await fetch(url, { redirect: "manual", signal: ctrl.signal, headers: { "Accept": "text/html", "Accept-Language": "en", "User-Agent": "GeneralManager/2.0 (+https://generalmanagerapp.fr)" } });
+        if (r.status < 300 || r.status >= 400) break;
+        url = fibaAdresse(new URL(r.headers.get("location") || "", url).href);
+        if (!url) { res.status(502).json({ erreur: "page" }); return; }
+      }
+      if (!r || !r.ok || !r.body) { res.status(502).json({ erreur: "page" }); return; }
+      const morceaux = []; let taille = 0;
+      for await (const m of r.body) { taille += m.length; if (taille > 1500000) break; morceaux.push(Buffer.from(m)); }
+      const t = fibaLire(Buffer.concat(morceaux).toString("utf8"));
+      if (!t.titre && !t.date) { res.status(502).json({ erreur: "vide" }); return; }
+      res.json({ ok: true, tournoi: Object.assign(t, { lien: url }) });
+    } finally { clearTimeout(min); }
+  } catch (e) { console.error("lireTournoi3x3", e && e.message); res.status(502).json({ erreur: "page" }); }
+});
+
 /* ===== Liste de présence du Tournoi de l'amitié (page generalmanagerapp.fr/tournoi-amitie/) =====
    Un lien à part (envoyé dans les groupes WhatsApp, sans compte) mais relié à l'appli : chaque fiche
    (nom, prénom, naissance, fille/garçon) devient une inscription du tournoi dans GM
@@ -2465,10 +2506,18 @@ function trnAnneesOkSrv(joueurs, cat) {
     return na <= nc && nc - na <= 1;
   });
 }
-function trnJoueurSrv(j, str, annee) {
+// Licence FFBB ou profil FIBA (tournoi 3x3, trn_pages.ids) : mêmes contrôles que js/14i (trnIdsVerif).
+function trnIdsOkSrv(joueurs) {
+  return joueurs.filter((j) => j.p).every((j) => (j.l ? /^(?=.*[0-9])[A-Z0-9]{6,12}$/.test(j.l) : String(j.f || "").length >= 3));
+}
+function trnJoueurSrv(j, str, annee, ids) {
   const o = { n: str(j && j.n, 3).replace(/[^0-9]/g, ""), p: str(j && j.p, 20) };
   const a = String((j && j.a) || "").replace(/[^0-9]/g, "").slice(0, 4);
   if (annee && a) o.a = a;
+  if (ids) {
+    const l = String((j && j.l) || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12), f = String((j && j.f) || "").replace(/[<>"'\s]+/g, " ").trim().slice(0, 100);
+    if (l) o.l = l; if (f) o.f = f;
+  }
   return o;
 }
 function trnJoueursMinSrv(cat, titre) {
@@ -2635,10 +2684,13 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       if (String(p.reglement || "")) f.reglementOk = true;
       if (p.image === true) f.imageOk = d.imageOk === true;
       let joueurs = null, code = "";
+      const titre3 = String(p.titre || "") + (p.f3 === true ? " 3x3" : "");
+      if (p.ids === true && !Array.isArray(d.joueurs)) { res.status(400).json({ erreur: "ids" }); return; }
       if (Array.isArray(d.joueurs)) {
-        joueurs = d.joueurs.slice(0, /3\s*[x×]\s*3/i.test(String(p.titre || "") + " " + f.cat) ? 4 : 15).map((j) => trnJoueurSrv(j, str, p.annees === true)).filter((j) => j.n || j.p);
-        if (joueurs.filter((j) => j.p).length < trnJoueursMinSrv(f.cat, p.titre)) { res.status(400).json({ erreur: "joueurs" }); return; }
+        joueurs = d.joueurs.slice(0, /3\s*[x×]\s*3/i.test(titre3 + " " + f.cat) ? 4 : 15).map((j) => trnJoueurSrv(j, str, p.annees === true, p.ids === true)).filter((j) => j.n || j.p);
+        if (joueurs.filter((j) => j.p).length < trnJoueursMinSrv(f.cat, titre3)) { res.status(400).json({ erreur: "joueurs" }); return; }
         if (p.annees === true && !trnAnneesOkSrv(joueurs, f.cat)) { res.status(400).json({ erreur: "annee" }); return; }
+        if (p.ids === true && !trnIdsOkSrv(joueurs)) { res.status(400).json({ erreur: "ids" }); return; }
         f.joueurs = joueurs;
         code = /^[A-HJ-NP-Z2-9]{6}$/.test(String(d.code || "")) ? String(d.code) : "";
         if (!code) for (let i = 0; i < 6; i++) code += TRN_ALPHA_SRV[crypto.randomInt(0, TRN_ALPHA_SRV.length)];
@@ -2734,13 +2786,14 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       const e = s.data();
       let pg = {};
       try { const ps = await db.collection("trn_pages").doc(e.clubId + "__" + e.eventId).get(); if (ps.exists) pg = ps.data(); } catch (x) { /* page facultative */ }
-      const titre = pg.titre || "", annees = pg.annees === true, verrouMs = Number(pg.verrouMs) || 0;
-      if (action === "equipe") { res.json({ ok: true, equipe: { clubId: e.clubId, eventId: e.eventId, nom: e.nom, cat: e.cat, joueurs: e.joueurs || [], verrou: !!e.verrou, titre, annees, verrouMs, pageLue: true, presente: !!e.presente, arriveeOn: pg.arriveeOn === true, arriveeLimiteMs: Number(pg.arriveeLimiteMs) || 0 } }); return; }
+      const titre = String(pg.titre || "") + (pg.f3 === true ? " 3x3" : ""), annees = pg.annees === true, ids = pg.ids === true, verrouMs = Number(pg.verrouMs) || 0;
+      if (action === "equipe") { res.json({ ok: true, equipe: { clubId: e.clubId, eventId: e.eventId, nom: e.nom, cat: e.cat, joueurs: e.joueurs || [], verrou: !!e.verrou, titre, annees, ids, verrouMs, pageLue: true, presente: !!e.presente, arriveeOn: pg.arriveeOn === true, arriveeLimiteMs: Number(pg.arriveeLimiteMs) || 0 } }); return; }
       if (e.verrou || (verrouMs && Date.now() >= verrouMs)) { res.status(403).json({ erreur: "verrou" }); return; }
       const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
-      const joueurs = (Array.isArray(b.joueurs) ? b.joueurs : []).slice(0, 15).map((j) => trnJoueurSrv(j, str, annees)).filter((j) => j.n || j.p);
+      const joueurs = (Array.isArray(b.joueurs) ? b.joueurs : []).slice(0, /3\s*[x×]\s*3/i.test(titre) ? 4 : 15).map((j) => trnJoueurSrv(j, str, annees, ids)).filter((j) => j.n || j.p);
       if (joueurs.filter((j) => j.p).length < trnJoueursMinSrv(e.cat, titre)) { res.status(400).json({ erreur: "joueurs" }); return; }
       if (annees && !trnAnneesOkSrv(joueurs, e.cat)) { res.status(400).json({ erreur: "annee" }); return; }
+      if (ids && !trnIdsOkSrv(joueurs)) { res.status(400).json({ erreur: "ids" }); return; }
       await ref.update({ joueurs, majLe: Date.now() });
       res.json({ ok: true }); return;
     }

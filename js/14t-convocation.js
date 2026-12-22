@@ -198,15 +198,19 @@ function assidEcrire(pid,teamId){
 }
 
 // Accueil parent : la convocation du match (si ce n'est pas déjà le prochain rendez-vous affiché).
+// Une carte pour le prochain match, une autre pour le prochain tournoi 3x3 où l'enfant est convoqué.
 function convocCarteParent(enfants,dejaAffiche){
+  return convocCarteParentDe(enfants,dejaAffiche,function(e){ return e.type==="match"; })+convocCarteParentDe(enfants,dejaAffiche,function(e){ return !!e.f3; });
+}
+function convocCarteParentDe(enfants,dejaAffiche,garde){
   if(!enfants||!enfants.length||typeof repBoutonsHtml!=="function") return "";
   var auj=new Date().toISOString().slice(0,10), ids=enfants.map(function(c){ return String(c.id); });
-  var m=getEvents().filter(function(e){ return e.type==="match"&&!e.cancelled&&e.date>=auj&&e.id!==dejaAffiche&&(e.convocations||[]).map(String).some(function(id){ return ids.indexOf(id)>=0; }); })
+  var m=getEvents().filter(function(e){ return garde(e)&&!e.cancelled&&e.date>=auj&&e.id!==dejaAffiche&&(e.convocations||[]).map(String).some(function(id){ return ids.indexOf(id)>=0; }); })
     .sort(function(a,b){ return a.date<b.date?-1:1; })[0];
   if(!m) return "";
   var rdv=(typeof rdvTimeFor==="function")?rdvTimeFor(m):null;
   return '<div style="margin-top:12px;background:var(--card);border:1px solid var(--bdr);border-left:4px solid #E8670A;border-radius:var(--r);padding:16px;box-shadow:0 2px 12px var(--shadow)">'+
-    '<div style="font-size:10px;font-weight:800;color:#E8670A;text-transform:uppercase;letter-spacing:1px">Convocation · match</div>'+
+    '<div style="font-size:10px;font-weight:800;color:#E8670A;text-transform:uppercase;letter-spacing:1px">'+(m.f3?"Convocation · 3x3":"Convocation · match")+'</div>'+
     '<div style="font-size:16px;font-weight:900;color:var(--txt);margin-top:6px;line-height:1.25">'+authEsc(m.titre||"Match")+'</div>'+
     '<div style="font-size:13px;color:var(--mut);margin-top:4px">'+authEsc((typeof plJourCourt==="function"?plJourCourt(m.date):m.date)+(m.heure?" · "+m.heure:"")+(m.lieu?" · "+m.lieu:""))+(rdv?' · RDV '+authEsc(rdv.txt):'')+'</div>'+
     repBoutonsHtml(m,enfants)+'</div>';

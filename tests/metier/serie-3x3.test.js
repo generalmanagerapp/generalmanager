@@ -1,0 +1,45 @@
+// 3x3 Series (js/17f-serie-3x3.js) : barème, classement général, entrée en cours de série, propositions de résultats.
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { charger } from "./contexte.js";
+const J = (x) => JSON.parse(JSON.stringify(x));
+const c = charger(["js/17f-serie-3x3.js"], { fsWriteCollection() {}, getEvents: () => c.evts || [] });
+const serie = (o = {}) => Object.assign({ id: "s", nom: "3x3 Series", niveau: "U18", stops: [{ id: "s1", nom: "Stop 1" }, { id: "s2", nom: "Stop 2" }, { id: "s3", nom: "Stop 3" }],
+  equipes: [{ id: "a", nom: "A", entree: "s1" }, { id: "b", nom: "B", entree: "s1" }, { id: "c", nom: "C", entree: "s1" }, { id: "d", nom: "D", entree: "s1" }], resultats: {} }, o);
+describe("3x3 Series", () => {
+  it("barème d'Ahmed par défaut : 1 + 10 / 5 / 3, 0 si manqué", () => {
+    assert.deepEqual([1, 2, 3, 4, 0, null].map((r) => c.seriePoints({}, r)), [11, 6, 4, 1, 1, 0]);
+  });
+  it("barème propre à chaque club, valeurs folles bornées", () => {
+    assert.equal(c.seriePoints({ part: 2, p1: 20 }, 1), 22); assert.deepEqual(J(c.serieBareme({ part: -5, p1: 9999, p2: "x" })), { part: 0, p1: 100, p2: 5, p3: 3, manque: 0 });
+  });
+  it("classement général sur deux stops, équipe absente à 0", () => {
+    const l = J(c.serieClassement(serie({ resultats: { s1: { rangs: { a: 1, b: 2, c: 3, d: 0 } }, s2: { rangs: { b: 1, a: 2, d: 3 } } } })));
+    assert.deepEqual(l.map((x) => [x.nom, x.total, x.rang]), [["A", 17, 1], ["B", 17, 1], ["D", 5, 3], ["C", 4, 4]]);
+    assert.deepEqual(l.find((x) => x.id === "c").detail.map((d) => d.etat), ["joue", "manque", "avenir"]);
+  });
+  it("entrée en cours de série : ni points ni pénalité avant son arrivée", () => {
+    const s = serie({ bareme: { manque: 2 }, resultats: { s1: { rangs: { a: 1 } }, s2: { rangs: { e: 1 } } } }); s.equipes.push({ id: "e", nom: "E", entree: "s2" });
+    const e = J(c.serieClassement(s)).find((x) => x.id === "e"); assert.equal(e.total, 11); assert.equal(e.detail[0].etat, "avant");
+  });
+  it("départage : plus de victoires d'abord", () => {
+    const l = J(c.serieClassement(serie({ bareme: { part: 0, p1: 10, p2: 5, p3: 5 }, resultats: { s1: { rangs: { a: 1, b: 2, c: 3 } }, s2: { rangs: { c: 2, b: 3 } } } })));
+    assert.deepEqual(l.slice(0, 3).map((x) => [x.nom, x.total, x.rang]), [["A", 10, 1], ["B", 10, 2], ["C", 10, 2]]);
+  });
+  it("dernier stop d'entrée choisi par le club", () => {
+    const s = serie({ entreeMax: 2 }); assert.deepEqual(["s1", "s2", "s3", "zz"].map((x) => c.serieEntreeOuverte(s, x)), [true, true, false, false]); assert.equal(c.serieEntreeOuverte(serie(), "s3"), true);
+  });
+  it("résultats proposés depuis le tournoi : rapprochement par le nom, nouvelles équipes listées", () => {
+    const eq = [{ id: "1", nom: " a ", cat: "U18 M" }, { id: "2", nom: "Zé", cat: "U18 M", club: "Z" }, { id: "3", nom: "B", cat: "U18 M" }, { id: "4", nom: "C", cat: "Senior" }];
+    const p = J(c.serieProposer(serie(), "s1", eq, [{ rang: 1, id: "2" }, { rang: 2, id: "1" }], ["3"], "U18 M"));
+    assert.deepEqual(p.lignes.map((x) => [x.id, x.place]), [["a", 2], ["b", null], ["c", null], ["d", null]]); assert.deepEqual(p.nouvelles, [{ nom: "Zé", club: "Z", place: 1 }]);
+    assert.equal(c.serieCatDuStop(serie(), eq), "U18 M"); assert.equal(c.serieCatDuStop(serie({ niveau: "" }), []), "");
+  });
+  it("deux premiers : refusé", () => { assert.deepEqual(J(c.serieDoublons([1, 1, 2, 0, 0, null, 5, 5])), [1]); });
+  it("résumé public : aucune donnée en plus, date suivie dans le planning", () => {
+    const s = serie({ secret: "0600000000", resultats: { s1: { rangs: { a: 1 } } } }); s.stops[0].eventId = "e1"; s.stops[1].date = "2027-05-09"; s.equipes[0].tel = "0600000000";
+    c.localStorage.setItem("asmb_series3x3", JSON.stringify([s])); c.evts = [{ id: "e1", date: "2027-03-28" }];
+    const p = J(c.seriePublique({ id: "e1", f3: { serie: "s" } })); assert.deepEqual(p.stops.map((x) => [x.d, x.ici]), [["2027-03-28", true], ["2027-05-09", false], ["", false]]);
+    assert.ok(!JSON.stringify(p).includes("0600")); assert.deepEqual(p.l[0], { r: 1, n: "A", t: 11, p: ["11", "", ""] }); assert.equal(c.seriePublique({ id: "x" }), null);
+  });
+});

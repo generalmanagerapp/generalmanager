@@ -34,6 +34,7 @@ function openPoleScreen(poleId){
 function buildPoleScreen(poleId){
   if(poleId==="competition"&&typeof compRendre==="function"){ compRendre(); return; }
   if(poleId==="entrainement"&&typeof entRendre==="function"){ entRendre(); return; }   // js/17e-entrainements.js   // écran à part : js/14p-championnats.js
+  if(poleId==="3x3"&&typeof f3Rendre==="function"){ f3Rendre(); return; }   // js/17g-pole-3x3.js
   if(poleId==="evenement"){var rel=document.getElementById("real-events-list");if(rel)buildRealEventsList();}
   var data=getPoleData(poleId);
   var pole=POLES.find(function(p){return p.id===poleId;});

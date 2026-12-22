@@ -990,6 +990,7 @@ function trnBuzzer(court){
 
 // ── Inscription d'une équipe par le lien public ────────────────────────
 function trnInscrireEquipe(p,apres){
+  var titF=String(p.titre||"")+(p.f3?" 3x3":""); // tournoi du pôle 3x3 : 3 à 4 joueurs, même si le titre ne dit pas « 3x3 »
   var s=gmSheet("Inscrire une équipe");
   var cats=(p.catsInscr||[]).filter(Boolean), maxC=p.maxCat||{};
   var catsLibres=cats.filter(function(c){ return !(typeof trnCatComplete==="function"&&trnCatComplete(p,c)); });
@@ -1019,9 +1020,10 @@ function trnInscrireEquipe(p,apres){
   var ed=null;
   if(typeof trnEditeurJoueurs==="function"){
     gmSection(s.body,"Joueurs",(p.annees?"Numéro, prénom et année de naissance (pas de nom de famille).":"Numéro et prénom (pas de nom de famille).")+(p.verrouMs?" Modifiables jusqu'au "+new Date(p.verrouMs).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})+".":" Vous pourrez les modifier jusqu'au premier match."));
+    if(p.ids){ var iT=document.createElement("div"); iT.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin:-4px 0 8px"; iT.textContent="Pour chaque joueur : son numéro de licence FFBB ou son profil FIBA 3x3 (l'un des deux suffit). Seul le club organisateur les voit."; s.body.appendChild(iT); }
     var miTi=document.createElement("div"); miTi.style.cssText="font-size:12px;font-weight:800;color:var(--dkg);margin:-4px 0 8px"; s.body.appendChild(miTi);
-    ed=trnEditeurJoueurs(s.body,[],function(){ return trnJoueursMax(String((document.getElementById("ti-cat")||{}).value||""),p.titre); },!!p.annees);
-    var majMinTi=function(){ var c=String((document.getElementById("ti-cat")||{}).value||""); miTi.textContent="Au moins "+trnJoueursMin(c,p.titre)+" joueurs pour cette catégorie."; };
+    ed=trnEditeurJoueurs(s.body,[],function(){ return trnJoueursMax(String((document.getElementById("ti-cat")||{}).value||""),titF); },!!p.annees,!!p.ids);
+    var majMinTi=function(){ var c=String((document.getElementById("ti-cat")||{}).value||""); miTi.textContent="Au moins "+trnJoueursMin(c,titF)+" joueurs pour cette catégorie."; };
     var selTi=document.getElementById("ti-cat"); if(selTi) selTi.addEventListener("change",function(){ majMinTi(); if(ed&&ed.repeindre) ed.repeindre(); }); majMinTi();
   }
   var regE=(p.reglement&&typeof evtReglementPublic==="function")?evtReglementPublic(s.body,p.reglement,p.reglementImgs):null;
@@ -1044,8 +1046,9 @@ function trnInscrireEquipe(p,apres){
     if(regE) d.reglementOk=true;
     if(cbImg) d.imageOk=cbImg.checked;
     if(ed){ var dbl=ed.doublons(); if(dbl.length) return askAlert("Numéro en double : "+dbl.join(", ")+".");
-      var minTi=trnJoueursMin(d.cat,p.titre); if(trnJoueursCompte(ed.lire())<minTi) return askAlert("Il faut au moins "+minTi+" joueurs (numéro et prénom) pour inscrire une équipe en "+d.cat+".");
+      var minTi=trnJoueursMin(d.cat,titF); if(trnJoueursCompte(ed.lire())<minTi) return askAlert("Il faut au moins "+minTi+" joueurs (numéro et prénom) pour inscrire une équipe en "+d.cat+".");
       if(p.annees){ var mA=trnAnneesVerif(ed.lire(),d.cat); if(mA) return askAlert(mA); }
+      if(p.ids){ var mL=trnIdsVerif(ed.lire()); if(mL) return askAlert(mL); }
       d.joueurs=ed.lire(); d.code=trnCodeMatch(); }
     if(typeof trnCatComplete==="function"&&trnCatComplete(p,d.cat)) return askAlert("Cette catégorie est complète.");
     btn.disabled=true;
@@ -1053,7 +1056,7 @@ function trnInscrireEquipe(p,apres){
     // alors par la fonction trnPublic, qui fait les mêmes contrôles (et ne crée pas de doublon).
     function parSecours(){ return trnSecours({action:"inscrire",d:d}).then(function(r){ if(r.code) d.code=r.code; return {id:r.id,secours:true}; }); }
     // Places limitées dans cette catégorie : seule la fonction trnPublic compte les demandes en attente.
-    var envoi=(window.__trnSecours||maxC[d.cat]>0||p.annees)?parSecours():trnAvecDelai(window.fbAddDoc(window.fbCollection(window.fbDb,"trn_inscriptions"),d),9000).catch(parSecours);
+    var envoi=(window.__trnSecours||maxC[d.cat]>0||p.annees||p.ids)?parSecours():trnAvecDelai(window.fbAddDoc(window.fbCollection(window.fbDb,"trn_inscriptions"),d),9000).catch(parSecours);
     envoi.then(function(ref){
       var lien=d.code?TRN_EQUIPE_URL+d.code:"", lienPlan=d.code?TRN_URL_BASE+encodeURIComponent(p.clubId+"__"+p.eventId)+"&c="+d.code:"";
       if(d.code&&!ref.secours) window.fbSetDoc(window.fbDoc(window.fbDb,"trn_equipes",d.code),{clubId:d.clubId,eventId:d.eventId,inscId:(ref&&ref.id)||"",nom:d.nom,cat:d.cat,joueurs:d.joueurs,majLe:Date.now()}).catch(function(){});
@@ -1062,7 +1065,7 @@ function trnInscrireEquipe(p,apres){
       if(d.code){ try{ var mem=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}"); mem[pidI]=d.code; localStorage.setItem("gm_trn_codes",JSON.stringify(mem)); }catch(e){} }
       trnInscritsResume(s,p,liste,frais,d.tel,function(){ s.modal.remove(); trnInscrireEquipe(p,apres); });
       if(apres) apres();
-    }).catch(function(e){ btn.disabled=false; askAlert(e&&e.code==="trop"?"Trop d'envois depuis cet appareil : réessayez plus tard.":e&&e.code==="complet"?"Cette catégorie est complète.":e&&e.code==="annee"?"Une année de naissance ne correspond pas à la catégorie : vérifiez-les.":"Envoi impossible : les inscriptions sont peut-être fermées. Contactez le club."); });
+    }).catch(function(e){ btn.disabled=false; askAlert(e&&e.code==="trop"?"Trop d'envois depuis cet appareil : réessayez plus tard.":e&&e.code==="complet"?"Cette catégorie est complète.":e&&e.code==="ids"?"Il manque un numéro de licence ou un profil FIBA : vérifiez chaque joueur.":e&&e.code==="annee"?"Une année de naissance ne correspond pas à la catégorie : vérifiez-les.":"Envoi impossible : les inscriptions sont peut-être fermées. Contactez le club."); });
   }));
 }
 // Coordonnées du responsable gardées le temps de la visite : « Inscrire une autre équipe » les remet.
@@ -1176,6 +1179,9 @@ function trnRendreDemandes(box,eid,apres){
       var card=gmCard(); card.style.padding="10px 12px";
       card.innerHTML='<div style="font-size:13.5px;font-weight:800;color:var(--txt)">'+trnGenrePoint(x.cat)+authEsc(x.nom)+' <span style="font-weight:700;color:var(--mut);font-size:12px">· '+authEsc(x.cat)+'</span></div>'+
         '<div style="font-size:12px;color:var(--txt2);margin-top:2px">'+authEsc(x.club)+' · '+authEsc(x.contact)+' · '+authEsc(x.tel)+(x.email?' · '+authEsc(x.email):'')+(x.imageOk===false?' · <b style="color:var(--red)">pas de photos</b>':x.imageOk===true?' · photos OK':'')+(x.joueurs&&x.joueurs.length?' · 👕 '+x.joueurs.length+' joueur'+(x.joueurs.length>1?'s':''):'')+'</div>';
+      if(x.joueurs&&typeof trnIdsNet==="function"&&trnIdsNet(x.joueurs).some(function(j){ return j.l||j.f; })){
+        var dI=document.createElement("details"); dI.style.cssText="font-size:12.5px;color:var(--txt);margin-top:6px;line-height:1.6"; dI.innerHTML='<summary style="cursor:pointer;font-weight:700">Licences et profils FIBA</summary>'+trnIdsHtml(trnIdsNet(x.joueurs)); card.appendChild(dI);
+      }
       // Joueur (prénom + année) déjà dans une équipe acceptée ou une autre demande.
       if(typeof trnJoueursEnDouble==="function"&&x.joueurs){
         var ev=(typeof getEvents==="function"?getEvents():[]).find(function(z){ return z.id===eid; });

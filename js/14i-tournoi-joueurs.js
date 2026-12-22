@@ -15,6 +15,36 @@ function trnJoueursNet(l){
   return (l||[]).map(function(j){ var o={n:String((j&&j.n)||"").replace(/[^0-9]/g,"").slice(0,3), p:String((j&&j.p)||"").trim().slice(0,20)}, a=String((j&&j.a)||"").replace(/[^0-9]/g,"").slice(0,4); if(a) o.a=a; return o; })
     .filter(function(j){ return j.n||j.p; }).slice(0,TRN_JOUEURS_MAX);
 }
+// Numéro de licence FFBB (l) et/ou profil FIBA (f) d'un joueur, si le tournoi les demande (3x3). Donnée du staff : gardée
+// seulement dans la demande (trn_inscriptions) et dans trn_equipes, JAMAIS dans l'événement ni sur la page publique.
+function trnLicNet(v){ return String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12); }
+function trnFibaNet(v){ return String(v||"").replace(/[<>"'\s]+/g," ").trim().slice(0,100); }
+function trnLicOk(v){ return /^(?=.*[0-9])[A-Z0-9]{6,12}$/.test(trnLicNet(v)); }
+function trnFibaOk(v){ return trnFibaNet(v).length>=3; }
+function trnIdsNet(l){
+  return (l||[]).map(function(j){ j=j||{}; var o=trnJoueursNet([j])[0]; if(!o) return null; var a=trnLicNet(j.l), f=trnFibaNet(j.f); if(a) o.l=a; if(f) o.f=f; return o; }).filter(Boolean).slice(0,TRN_JOUEURS_MAX);
+}
+function trnIdsVerif(l){
+  var js=trnIdsNet(l).filter(function(j){ return j.p; });
+  for(var i=0;i<js.length;i++){
+    if(js[i].l&&!trnLicOk(js[i].l)) return "Numéro de licence de "+js[i].p+" à vérifier (6 à 12 lettres et chiffres).";
+    if(!js[i].l&&!trnFibaOk(js[i].f)) return "Indiquez le numéro de licence FFBB ou le profil FIBA de "+js[i].p+".";
+  }
+  return "";
+}
+function trnIdsHtml(l){
+  return '<div data-notr>'+l.map(function(j){ var lien=/^https?:\/\/([a-z0-9-]+\.)*fiba3x3\.(com|basketball)\//i.test(j.f||"");
+    return '<div><b>'+authEsc((j.n?j.n+" ":"")+j.p)+'</b> '+authEsc(j.l||"")+(j.f?(j.l?" · ":"")+(lien?'<a target="_blank" rel="noopener" style="color:var(--dkg);font-weight:700" href="'+authEsc(gmUrl(j.f))+'">FIBA 3x3</a>':authEsc(j.f)):"")+(j.l||j.f?"":'<span style="color:var(--red)">?</span>')+'</div>'; }).join("")+'</div>';
+}
+// Joueurs modifiés par le staff (numéro, prénom) : les licences et profils déjà reçus sont gardés (même prénom, sinon même numéro).
+function trnIdsGarder(nouveaux,anciens){
+  var a=trnIdsNet(anciens).filter(function(j){ return j.l||j.f; }), cle=function(p){ return String(p||"").trim().toLowerCase(); };
+  return trnIdsNet(nouveaux).map(function(j){
+    if(j.l||j.f) return j;
+    var i=a.findIndex(function(x){ return cle(x.p)===cle(j.p); }); if(i<0) i=a.findIndex(function(x){ return x.n&&x.n===j.n&&!x.p; }); if(i<0) return j;
+    var x=a.splice(i,1)[0], o=Object.assign({},j); if(x.l) o.l=x.l; if(x.f) o.f=x.f; return o;
+  });
+}
 // Niveau d'une catégorie d'équipe (« U11 F », « Baby », « Seniors M »), même échelle que EVT_CAT_NIV (js/14b) ; null = inconnu.
 function trnCatNiv(cat){
   var c=String(cat||""), m=c.match(/U\s?(\d{1,2})/i), N=(typeof EVT_CAT_NIV!=="undefined")?EVT_CAT_NIV:{};
@@ -83,8 +113,8 @@ function trnJoueursClub(team){
   return trnJoueursTri(trnJoueursNet(ps.map(function(p){ return {n:p.maillot||"", p:p.prenom||String(p.nom||"").split(" ")[0]}; })));
 }
 // Éditeur : une ligne par joueur (numéro + prénom). Renvoie {lire()}.
-function trnEditeurJoueurs(host,joueurs,maxFn,annees){
-  var l=trnJoueursNet(joueurs); if(!l.length) l=[{n:"",p:""}];
+function trnEditeurJoueurs(host,joueurs,maxFn,annees,ids){
+  var l=ids?trnIdsNet(joueurs):trnJoueursNet(joueurs); if(!l.length) l=[{n:"",p:""}];
   var box=document.createElement("div"); host.appendChild(box);
   function peindre(){
     box.innerHTML="";
@@ -101,18 +131,27 @@ function trnEditeurJoueurs(host,joueurs,maxFn,annees){
       x.style.cssText="border:none;background:none;color:var(--red);font-size:15px;cursor:pointer;padding:6px";
       x.addEventListener("click",function(){ l.splice(i,1); if(!l.length) l.push({n:"",p:""}); peindre(); });
       r.appendChild(n); r.appendChild(p); if(an) r.appendChild(an); r.appendChild(x); box.appendChild(r);
+      if(ids){
+        r.style.marginBottom="4px";
+        var r2=document.createElement("div"); r2.style.cssText="display:flex;gap:6px;margin-bottom:12px";
+        [["l","N° de licence FFBB",12],["f","Profil FIBA 3x3 (lien ou nom)",100]].forEach(function(k){
+          var z=document.createElement("input"); z.className="form-input"; z.maxLength=k[2]; z.value=j[k[0]]||""; z.placeholder=k[1]; z.setAttribute("aria-label",k[1]); z.style.cssText="flex:1;min-width:0;font-size:12.5px"; z.autocomplete="off";
+          z.addEventListener("input",function(){ j[k[0]]=z.value; }); r2.appendChild(z);
+        });
+        box.appendChild(r2);
+      }
     });
     var plafond=maxFn?maxFn():TRN_JOUEURS_MAX;
     if(l.length>plafond&&l.filter(function(j){ return j.n||j.p; }).length>plafond) l.length=plafond;
     if(l.length<plafond){
       var a=document.createElement("button"); a.type="button"; a.textContent="+ Ajouter un joueur";
       a.style.cssText="border:none;background:none;color:var(--dkg);font-size:13px;font-weight:800;cursor:pointer;padding:4px 0";
-      a.addEventListener("click",function(){ l.push({n:"",p:""}); peindre(); var ins=box.querySelectorAll("input"); if(ins.length>1) ins[ins.length-2].focus(); });
+      a.addEventListener("click",function(){ l.push({n:"",p:""}); peindre(); var ins=box.querySelectorAll('input[aria-label="Numéro"]'); if(ins.length) ins[ins.length-1].focus(); });
       box.appendChild(a);
     }
   }
   peindre();
-  return {repeindre:peindre, lire:function(){ var m=maxFn?maxFn():TRN_JOUEURS_MAX; return trnJoueursTri(trnJoueursNet(l)).slice(0,m); }, doublons:function(){ var v={}, d=[]; trnJoueursNet(l).forEach(function(j){ if(!j.n) return; if(v[j.n]) d.push(j.n); v[j.n]=1; }); return d; }};
+  return {repeindre:peindre, lire:function(){ var m=maxFn?maxFn():TRN_JOUEURS_MAX; return trnJoueursTri(ids?trnIdsNet(l):trnJoueursNet(l)).slice(0,m); }, doublons:function(){ var v={}, d=[]; trnJoueursNet(l).forEach(function(j){ if(!j.n) return; if(v[j.n]) d.push(j.n); v[j.n]=1; }); return d; }};
 }
 function trnCodeEquipe(){ return trnCodeMatch(); }
 
@@ -131,13 +170,21 @@ function trnEquipeJoueurs(eid,qid,apres){
     var j=ed.lire(), e2=getEvents().find(function(x){ return x.id===eid; });
     var eq=trnCfg(e2).equipes.map(function(x){ return x.id===qid?Object.assign({},x,{joueurs:j,joueursLe:Date.now()}):x; });
     trnSauver(eid,{equipes:eq},true);
-    if(q.code&&window.fbUpdateDoc) window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_equipes",q.code),{joueurs:j,majLe:Date.now()}).catch(function(){});
+    if(q.code&&window.fbUpdateDoc){
+      var refQ=window.fbDoc(window.fbDb,"trn_equipes",q.code);
+      ((trnCfg(e2).inscr||{}).ids&&window.fbGetDoc?window.fbGetDoc(refQ).then(function(sn){ return sn.exists()?trnIdsGarder(j,sn.data().joueurs):j; }):Promise.resolve(j)).then(function(jj){ return window.fbUpdateDoc(refQ,{joueurs:jj,majLe:Date.now()}); }).catch(function(){});
+    }
     trnPublier(eid).catch(function(){});
     s.modal.remove(); showToast(j.length+" joueur"+(j.length>1?"s":"")+" enregistré"+(j.length>1?"s":"")); if(apres) apres();
   }));
   if(q.source==="club"&&typeof getTeams==="function"){
     var t2=getTeams().find(function(x){ return x.name===q.nom; });
     if(t2) row.appendChild(gmBtn("Reprendre l'effectif du club","soft",function(){ s.modal.remove(); var eq=trnCfg(getEvents().find(function(x){ return x.id===eid; })).equipes.map(function(x){ return x.id===qid?Object.assign({},x,{joueurs:trnJoueursClub(t2),joueursLe:Date.now()}):x; }); trnSauver(eid,{equipes:eq},true); trnEquipeJoueurs(eid,qid,apres); }));
+  }
+  // Licences et profils FIBA : lus à la demande dans trn_equipes (staff seul), jamais recopiés dans l'événement.
+  if(q.code&&(trnCfg(e).inscr||{}).ids&&window.fbGetDoc){
+    var zi=document.createElement("div"); zi.style.cssText="margin-top:12px;font-size:12.5px;color:var(--txt);line-height:1.6"; s.body.appendChild(zi);
+    window.fbGetDoc(window.fbDoc(window.fbDb,"trn_equipes",q.code)).then(function(sn){ var l=sn.exists()?trnIdsNet(sn.data().joueurs):[]; if(l.length) zi.innerHTML='<div class="form-label">Licences et profils FIBA</div>'+trnIdsHtml(l); }).catch(function(){});
   }
   if(q.code){
     var c=document.createElement("div"); c.style.cssText="font-size:11.5px;color:var(--mut);margin-top:10px";
@@ -266,7 +313,7 @@ function showTrnEquipe(code){
   function page(k,d){
     if(d.pageLue||window.__trnSecours||!d.clubId||!d.eventId) return dessiner(k,d);
     trnAvecDelai(window.fbGetDoc(window.fbDoc(window.fbDb,"trn_pages",d.clubId+"__"+d.eventId)),5000).then(function(sp){
-      var pg=sp.exists()?sp.data():{}; dessiner(k,Object.assign({},d,{titre:pg.titre||"",annees:!!pg.annees,verrouMs:Number(pg.verrouMs)||0,arriveeOn:pg.arriveeOn===true,arriveeLimiteMs:Number(pg.arriveeLimiteMs)||0,pageLue:true}));
+      var pg=sp.exists()?sp.data():{}; dessiner(k,Object.assign({},d,{titre:pg.titre||"",annees:!!pg.annees,ids:!!pg.ids,f3:!!pg.f3,verrouMs:Number(pg.verrouMs)||0,arriveeOn:pg.arriveeOn===true,arriveeLimiteMs:Number(pg.arriveeLimiteMs)||0,pageLue:true}));
     }).catch(function(){ dessiner(k,d); });
   }
   function dessiner(k,d){
@@ -281,7 +328,7 @@ function showTrnEquipe(code){
       host.innerHTML=trnJoueursTri(trnJoueursNet(d.joueurs)).map(function(j){ return '<div style="display:flex;gap:10px;padding:9px 12px;margin-bottom:6px;border-radius:10px;background:var(--card);border:1px solid var(--bdr);font-size:15px;color:var(--txt)"><b style="width:36px">'+authEsc(j.n||"–")+'</b>'+authEsc(j.p)+'</div>'; }).join("")||'<div style="color:var(--mut)">Aucun joueur.</div>';
       return;
     }
-    var ed=trnEditeurJoueurs(host,d.joueurs,function(){ return trnJoueursMax(d.cat,d.titre||""); },d.annees), min=trnJoueursMin(d.cat,d.titre||"");
+    var tit=(d.titre||"")+(d.f3?" 3x3":""), ed=trnEditeurJoueurs(host,d.joueurs,function(){ return trnJoueursMax(d.cat,tit); },d.annees,d.ids), min=trnJoueursMin(d.cat,tit);
     var mi=document.createElement("div"); mi.style.cssText="font-size:12px;font-weight:700;color:var(--mut);margin-top:6px";
     function majMin(){ mi.textContent="Au moins "+min+" joueurs avec leur prénom."; }
     majMin(); host.appendChild(mi);
@@ -292,10 +339,11 @@ function showTrnEquipe(code){
       var dd=ed.doublons(); if(dd.length) return askAlert("Numéro en double : "+dd.join(", ")+".");
       if(trnJoueursCompte(ed.lire())<min) return askAlert("Il faut au moins "+min+" joueurs avec leur prénom.");
       if(d.annees){ var ma=trnAnneesVerif(ed.lire(),d.cat); if(ma) return askAlert(ma); }
+      if(d.ids){ var mi2=trnIdsVerif(ed.lire()); if(mi2) return askAlert(mi2); }
       b.disabled=true;
       var liste=ed.lire();
       function parSecours(){ return trnSecours({action:"equipe_maj",code:k,joueurs:liste}); }
-      (window.__trnSecours||d.annees?parSecours():trnAvecDelai(window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_equipes",k),{joueurs:liste,majLe:Date.now()}),9000).catch(parSecours)).then(function(){
+      (window.__trnSecours||d.annees||d.ids?parSecours():trnAvecDelai(window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_equipes",k),{joueurs:liste,majLe:Date.now()}),9000).catch(parSecours)).then(function(){
         b.disabled=false; showToast("Joueurs enregistrés");
       }).catch(function(e){ b.disabled=false; askAlert(e&&e.code==="annee"?"Une année de naissance ne correspond pas à la catégorie : vérifiez-les.":"Enregistrement impossible : la liste est peut-être fermée."); });
     });

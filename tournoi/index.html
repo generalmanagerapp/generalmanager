@@ -803,7 +803,19 @@ var TRN=(function(){
       l.map(function(x){ var q=D.eqs[x.id]||{}; return '<tr'+(x.id===moi?' class="me"':'')+'><td><span class="rk'+(qual&&fini&&x.rang<=2?" q":"")+'">'+x.rang+'</span>'+esc(q.nom||"?")+(x.egal?'<sup title="Départagée à égalité de points">*</sup>':'')+badgeAbs(x.id)+'</td><td>'+x.j+'</td><td>'+x.g+'</td><td>'+x.p+'</td><td>'+(x.diff>0?"+":"")+x.diff+'</td><td class="pts">'+x.pts+'</td></tr>'; }).join("")+
       '</tbody></table><p class="regle">'+esc(trnRegleTxt())+(l.some(function(x){ return x.egal; })?' * Départagée à égalité de points.':'')+'</p></div>';
   }
+  // 3x3 Series : classement général sur tous les stops (résumé publié par le club, js/17f seriePublique).
+  function serieHtml(){
+    var s=P.serie; if(!s||!Array.isArray(s.l)||!s.l.length) return "";
+    var st=(Array.isArray(s.stops)?s.stops:[]).slice(0,20), b=s.bareme||{}, n=function(x){ return Number(x)||0; };
+    var dt=function(d){ return /^\d{4}-\d{2}-\d{2}$/.test(String(d||""))?new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"}):"date à fixer"; };
+    return '<h2 class="sec">'+esc(s.nom||"3x3 Series")+(s.niveau?' <small>'+esc(s.niveau)+'</small>':'')+'</h2>'+
+      '<div class="cl" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Équipe</th>'+st.map(function(x,i){ return '<th>S'+(i+1)+'</th>'; }).join("")+'<th>Pts</th></tr></thead><tbody>'+
+      s.l.slice(0,60).map(function(x){ return '<tr><td><span class="rk'+(n(x.r)<=3&&n(x.t)?" q":"")+'">'+n(x.r)+'</span>'+esc(x.n)+'</td>'+st.map(function(_,i){ return '<td>'+esc((x.p||[])[i]||"")+'</td>'; }).join("")+'<td class="pts">'+n(x.t)+'</td></tr>'; }).join("")+'</tbody></table></div>'+
+      '<div style="font-size:12.5px;color:var(--mut);line-height:1.6;margin-top:8px">'+st.map(function(x,i){ return (x.ici?'<b>':'')+'S'+(i+1)+' : '+esc(x.n)+' ('+esc(dt(x.d))+')'+(x.ici?'</b>':''); }).join(" · ")+
+      '<br><span>Participation</span> '+n(b.part)+' · 1er +'+n(b.p1)+' · 2e +'+n(b.p2)+' · 3e +'+n(b.p3)+(s.recompense?'<br>🎁 <span>Pour le premier :</span> <b>'+esc(s.recompense)+'</b>':'')+'</div>';
+  }
   function vueClassements(){
+    if(!D.cats.length&&P.serie) return serieHtml();
     if(!D.cats.length) return '<p class="empty">Les poules seront publiées ici.</p>';
     if(D.cats.indexOf(catC)<0) catC=D.cats[0];
     var h=D.cats.length>1?'<div class="chips">'+D.cats.map(function(c){ return '<button class="chip'+(c===catC?" on":"")+'" data-catc="'+esc(c)+'">'+esc(c)+'</button>'; }).join("")+'</div>':"";
@@ -814,7 +826,7 @@ var TRN=(function(){
     if(poules.length) h+='<h2 class="sec">Poules</h2><div class="grid">'+poules.map(function(po){ return tablePoule(catC,po,favori()); }).join("")+'</div>';
     if(fin.length) h+='<h2 class="sec">Phase finale</h2><div class="grid">'+fin.map(function(m){ return carte(m,{sansCat:true}); }).join("")+'</div>';
     if(P.topMarqueurs) h+=topMarqueurs(catC);
-    return h;
+    return h+serieHtml();
   }
   // ── Rappel « ton match dans 10 min » (notification) : le jeton part à la fonction trnPublic, jamais à Firestore ──
   var RAPPEL_URL="https://europe-west1-asmb-app.cloudfunctions.net/trnPublic";

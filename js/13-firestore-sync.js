@@ -199,6 +199,7 @@ function initFirestoreSync(){
   // Stats de match : réservées au staff (chaque parent ne verra plus tard que celles de son enfant).
   if(typeof isStaffUser==="function" && isStaffUser()) fsStartSync("match_stats","asmb_match_stats");
   fsStartSync("events","asmb_events");
+  fsStartSync("series3x3","asmb_series3x3"); fsStartSync("equipes3x3","asmb_equipes3x3");   // pôle 3x3 (js/17f)
   fsStartSync("championnats","asmb_championnats");   // championnats suivis (classement visible de tous les membres)
   if(typeof docsClubSync==="function") docsClubSync();   // documents du club : tout pour le bureau, le publié seulement pour les autres
   fsStartSync("annuaire","asmb_annuaire");

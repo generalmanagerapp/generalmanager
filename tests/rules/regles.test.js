@@ -94,6 +94,14 @@ describe("Rôles à l'intérieur d'un club", () => {
     await assertSucceeds(setDoc(doc(db, "clubs/A/championnats/DFU18-2_2026-2027"), { division: "DFU18-2" }));
     await assertSucceeds(getDoc(doc(db, "clubs/A/championnats/DFU18-2_2026-2027")));
   });
+  it("3x3 : le staff écrit séries et équipes, un parent lit sans écrire, un autre club ne voit rien", async () => {
+    for (const col of ["series3x3", "equipes3x3"]) {
+      await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/" + col + "/x"), { nom: "S" }));
+      await assertSucceeds(getDoc(doc(await as("parentA"), "clubs/A/" + col + "/x")));
+      await assertFails(setDoc(doc(await as("parentA"), "clubs/A/" + col + "/x"), { nom: "pirate" }));
+      await assertFails(getDoc(doc(await as("dirB"), "clubs/A/" + col + "/x")));
+    }
+  });
   it("championnats : un coach écrit, un parent lit sans écrire", async () => {
     await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/championnats/c2"), { division: "DF4" }));
     await assertSucceeds(getDoc(doc(await as("parentA"), "clubs/A/championnats/c2")));
@@ -1526,6 +1534,12 @@ describe("Tournoi : inscription d'une équipe par le lien", () => {
     await assertSucceeds(setDoc(doc(await as(null), "trn_inscriptions/i8"), ins({ cat: "U11" })));
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ annees: true }));
     await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i9b"), ins({ cat: "U11" })));
+    // 3x3 : licence ou profil FIBA demandé, seule la fonction trnPublic (qui contrôle chaque joueur) écrit.
+    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ ids: true }));
+    await assertFails(setDoc(doc(await as(null), "trn_inscriptions/i9c"), ins({ cat: "U11" })));
+    await assertFails(setDoc(doc(await as(null), "trn_equipes/K7P2XR"), { clubId: "A", eventId: "t1", inscId: "i1", nom: "BC", cat: "U11", joueurs: [], majLe: 1 }));
+    await setDoc(doc(await as("dirA"), "trn_equipes/K7P2XR"), { clubId: "A", eventId: "t1", nom: "BC", cat: "U11", joueurs: [], majLe: 1 });
+    await assertFails(updateDoc(doc(await as(null), "trn_equipes/K7P2XR"), { joueurs: [{ n: "7", p: "Lina" }], majLe: 2 }));
   });
   it("responsable : nom, téléphone et e-mail obligatoires", async () => {
     await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page());

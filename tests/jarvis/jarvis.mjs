@@ -173,6 +173,7 @@ const VISITE_OUVRIR = {
   parametres: () => { window.stack = ["portal"]; window.openParametres(); }, "pole-evenement": () => { window.stack = ["portal"]; window.openPole("evenement"); },
   "pole-competition": () => { window.stack = ["portal"]; window.openPole("competition"); },
   "pole-entrainement": () => { window.stack = ["portal"]; window.openPole("entrainement"); },
+  "pole-3x3": () => { window.stack = ["portal"]; window.openPole("3x3"); },
   papiers: () => { window.stack = ["admin", "licences"]; window.papOuvrir(); },
   "admin-comm": () => { window.stack = ["admin"]; window.openAdminModule("communaute"); },
 };
@@ -244,10 +245,16 @@ async function profil(navigateur, base, nom, taille, libTaille) {
       } else {
         const mods = await page.evaluate(() => (window.ADMIN_MODULES || []).map((m) => m.id));
         for (const id of mods) await action(page, journal, ou + " › admin " + id, (i) => { window.stack = ["admin"]; window.openAdminModule(i); }, id);
-        for (const pole of ["formation", "competition", "entrainement", "evenement"])
+        for (const pole of ["formation", "competition", "3x3", "entrainement", "evenement"])
           await action(page, journal, ou + " › pôle " + pole, (p) => { window.stack = ["portal"]; window.openPole(p); }, pole);
         await action(page, journal, ou + " › paramètres", () => { window.stack = ["portal"]; window.openParametres(); });
       }
+      // Pôle 3x3 : chaque onglet et chaque fenêtre.
+      for (const t of ["agenda", "serie", "equipes", "resultats"])
+        await action(page, journal, ou + " › 3x3 " + t, (x) => { window.stack = ["portal"]; window.openPole("3x3"); document.querySelector("[data-f3=onglet][data-v=" + x + "]").click(); }, t);
+      for (const [nom3, fn, arg] of [["j'organise", "f3Organiser"], ["je participe", "f3Participer"], ["chercher", "f3Chercher"], ["convoquer", "f3Convoquer", ["demo-3x3-2"]], ["série", "f3SerieEditer", ["demo-serie"]],
+        ["équipes de la série", "f3SerieEquipes", ["demo-serie"]], ["résultats du stop", "f3ValiderStop", ["demo-serie", "st1"]], ["équipe", "f3EquipeEditer", ["demo-eq3a"]]])
+        await action(page, journal, ou + " › 3x3 " + nom3, ([f, a]) => window[f](...(a || [])), [fn, arg]);
       // La fête des 18 ans : le cadeau s'ouvre, « Merci » ferme.
       await action(page, journal, ou + " › fête des 18 ans", () => {
         window.gmFeteMajeur();

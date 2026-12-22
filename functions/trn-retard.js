@@ -47,8 +47,10 @@ function trnRetardCalc(t, codes, nowMin, nowMs) {
   });
   // Équipes déjà connues d'une phase finale + matchs dont elle dépend.
   const deps = (o) => {
-    if (o.type !== "m" || o.ref.phase !== "finale") return [];
+    if (o.type !== "m") return [];
     const l = [];
+    if (o.ref.apres) items.forEach((p) => { if (p.type === "m" && o.ref.apres.includes(p.ref.cat)) l.push(p); });
+    if (o.ref.phase !== "finale") return l;
     [o.ref.aRef, o.ref.bRef].forEach((r) => {
       if (!r) return;
       if (r.r === "rang") items.forEach((p) => { if (p.type === "m" && p.ref.cat === o.ref.cat && p.ref.phase === "poule" && p.ref.poule === r.poule) l.push(p); });

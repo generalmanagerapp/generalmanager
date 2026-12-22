@@ -18,9 +18,10 @@ function evHeureEcrire(txt){
 function buildRealEventsList(){
   var el=document.getElementById("real-events-list");if(!el)return;
   if(typeof entRendreSiVisible==="function") entRendreSiVisible();
+  if(typeof f3RafraichirSiVisible==="function") f3RafraichirSiVisible();
   var profile=localStorage.getItem("asmb_profile");
   // Matchs : pôle Compétition. Entraînements : pôle Entraînements (le coach, sans ce pôle, les garde ici).
-  var events=getVisibleEvents().filter(function(e){ return e.type!=="match"&&(e.type!=="entrainement"||profile==="coach"); });
+  var events=getVisibleEvents().filter(function(e){ return e.type!=="match"&&(e.type!=="entrainement"||profile==="coach")&&!(profile!=="coach"&&typeof f3Range==="function"&&f3Range(e)); });
   if(profile==="coach"){
     var teamId=getCoachTeam();
     var team=getTeams().find(function(t){return t.id===teamId;});

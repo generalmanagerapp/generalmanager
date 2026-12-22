@@ -196,6 +196,7 @@ function evtPeutCompta(){
 function evtBoutonCarte(e){
   if(typeof isStaffUser==="function"&&!isStaffUser()) return "";
   var h="";
+  if(e.f3&&e.f3.role==="participe") return h; // tournoi 3x3 d'un autre organisateur : rien à inscrire ni à afficher ici
   if(EVT_TYPES_INSCR.indexOf(e.type)>=0){
     var on=e.inscr&&e.inscr.actif;
     h+="<button onclick=\"evtTableau('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:"+(on?"var(--dkg)":"color-mix(in srgb, var(--dkg) 10%, transparent)")+";color:"+(on?"#fff":"var(--dkg)")+";font-size:10px;font-weight:700;border:none;cursor:pointer\">"+(e.type==="tournoi"?(on?"Joueurs inscrits":"Inscription des joueurs"):on?(evtResa(e)?"Réservations":"Inscriptions"):(evtResa(e)?"Ouvrir les réservations":"Ouvrir les inscriptions"))+"</button>";

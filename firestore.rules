@@ -776,12 +776,14 @@ service cloud.firestore {
             && trnDansLesDelais(get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data)
             && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('maxCat', {}).get(request.resource.data.cat, 0) == 0
             // Années de naissance demandées : seule la fonction trnPublic (qui contrôle chaque joueur) écrit.
-            && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('annees', false) == false));
+            && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('annees', false) == false
+            && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('ids', false) == false));
       allow update: if (staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId)
         || (resource.data.get('verrou', false) == false
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joueurs','majLe'])
             && equipeJoueursOk(request.resource.data)
             && get(/databases/$(database)/documents/trn_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('annees', false) == false
+            && get(/databases/$(database)/documents/trn_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('ids', false) == false
             // Liste fermée X jours avant le tournoi (verrouMs publié sur la page, 0 = pas de date).
             && (get(/databases/$(database)/documents/trn_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('verrouMs', 0) == 0
                 || request.time.toMillis() < get(/databases/$(database)/documents/trn_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('verrouMs', 0)));
@@ -797,6 +799,7 @@ service cloud.firestore {
         // Places limitées dans la catégorie : seule la fonction trnPublic (qui compte les demandes) inscrit.
         && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('maxCat', {}).get(request.resource.data.cat, 0) == 0
         && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('annees', false) == false
+        && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('ids', false) == false
         && (!('joueurs' in request.resource.data) || (request.resource.data.joueurs is list && request.resource.data.joueurs.size() <= (request.resource.data.cat.matches('.*3 ?[xX×] ?3.*') ? 4 : 15)))
         && (get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('reglement', '') == '' || request.resource.data.get('reglementOk', false) == true)
         && request.resource.data.get('reglementOk', true) == true
@@ -902,6 +905,9 @@ service cloud.firestore {
       match /events/{id}       { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
       // Championnats suivis (import FBI : rencontres, équipe du club, classement calculé) : tout le club lit, le staff écrit.
       match /championnats/{id} { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
+      // 3x3 : séries (classement, stops) et équipes de saison du club, sans donnée personnelle (js/17f) ; tout le club lit.
+      match /series3x3/{id}    { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
+      match /equipes3x3/{id}   { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
       match /benevoles/{id}    { allow read: if readStaff(clubId); allow write: if staff(clubId); }
       match /evaluations/{id}  { allow read: if readMember(clubId); allow write: if staff(clubId); }
       // Documents du club (règlement, charte…). Le dirigeant, ou un compte à qui il a donné
