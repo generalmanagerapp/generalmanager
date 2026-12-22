@@ -288,7 +288,7 @@ h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(30px,7vw,46px);line
 <main class="wrap" id="app"><div class="load">Chargement du tournoi…</div></main>
 
 <section class="tv" id="tv" hidden aria-label="Grand écran">
-  <div class="tv-top"><div class="logo" id="tv-logo"></div><div class="tv-t" id="tv-titre"></div><div class="tv-c num" id="tv-clock"></div><select class="tv-x" id="tv-ter" aria-label="Terrain affiché" hidden></select><button class="tv-x" id="tv-theme" type="button">Mode clair</button><button class="tv-x" id="tv-close" type="button">Quitter</button></div>
+  <div class="tv-top"><div class="logo" id="tv-logo"></div><img id="tv-serie" src="../img/series3x3.png" alt="3x3 Series" style="height:9vh;width:auto;flex:0 0 auto" hidden><div class="tv-t" id="tv-titre"></div><div class="tv-c num" id="tv-clock"></div><select class="tv-x" id="tv-ter" aria-label="Terrain affiché" hidden></select><button class="tv-x" id="tv-theme" type="button">Mode clair</button><button class="tv-x" id="tv-close" type="button">Quitter</button></div>
   <div class="tv-main">
     <div class="tv-col"><div class="tv-h">Sur les terrains</div><div class="tv-courts" id="tv-courts"></div></div>
     <div class="tv-col side"><div class="tv-h">À suivre</div><div class="tv-list" id="tv-next"></div><div class="tv-h" id="tv-std-h" style="margin-top:1vh"></div><div class="tv-std" id="tv-std"></div><div class="tv-qr" id="tv-qr"><div class="q" id="tv-qr-img"></div><div class="t"><b>Suis ton équipe en direct</b><span>Scanne pour choisir ton équipe</span></div></div></div>
@@ -549,6 +549,7 @@ var TRN=(function(){
     document.getElementById("club").textContent=P.nom||"";
     document.getElementById("titre").textContent=P.titre||"Tournoi";
     document.getElementById("tv-titre").textContent=(P.titre||"Tournoi");
+    document.getElementById("tv-serie").hidden=!P.serie;
     var d=""; try{ d=new Date(String(P.date).slice(0,10)+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}); }catch(e){}
     var tt=P.typesTerrains||[], ext=tt.length&&tt.every(function(x){ return x==="ext"; });
     document.getElementById("meta").textContent=[d,P.lieu,ext?"terrains extérieurs":""].filter(Boolean).join(" · ");
