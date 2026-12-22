@@ -1020,6 +1020,95 @@ function trnDecaler(eid,apres){
     }).catch(function(err){ askAlert("Décalage impossible ("+((err&&err.code)||"réseau")+")."); }).then(function(){ if(typeof apres==="function") apres(); });
   }));
 }
+// ── En direct sur le grand écran : qui tire et son score, ou qui affronte qui ─────────────────────
+// Un document trn_live à part (matchId « direct »), mis à jour à chaque appui ; la page du tournoi l'écoute déjà.
+function trnDirectEcrire(eid,info,sa,sb){
+  return trnLiveEcrire({clubId:window.CURRENT_CLUB_ID,eventId:String(eid),matchId:"direct"},sa,sb||0,{statut:"encours",stats:{direct:info}});
+}
+function trnDirectRetirer(eid){ return trnLiveRetirer({clubId:window.CURRENT_CLUB_ID,eventId:String(eid),matchId:"direct"}); }
+// Feuille « en direct » : quand elle se ferme (croix ou fond), l'affichage disparaît du grand écran.
+function trnDirectFeuille(eid,titre){
+  var s=gmSheet(titre);
+  var mo=new MutationObserver(function(){ if(!s.modal.isConnected){ mo.disconnect(); trnDirectRetirer(eid); } });
+  mo.observe(document.body,{childList:true});
+  var a=document.createElement("div"); a.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin-bottom:10px";
+  a.textContent="Chaque appui s'affiche aussitôt sur le grand écran. Fermez pour le retirer de l'écran.";
+  s.body.appendChild(a);
+  return s;
+}
+// Gros score avec +1, +2 et −1.
+function trnCompteur(zone,nom,change){
+  var box=document.createElement("div"); box.style.cssText="flex:1;min-width:0;text-align:center;border:1.5px solid var(--bdr);border-radius:14px;padding:10px 6px";
+  var n=document.createElement("div"); n.setAttribute("data-notr",""); n.style.cssText="font-size:14px;font-weight:800;color:var(--txt);min-height:36px"; n.textContent=nom;
+  var v=document.createElement("div"); v.setAttribute("data-notr",""); v.style.cssText="font-size:64px;font-weight:900;line-height:1.1;color:var(--txt);font-variant-numeric:tabular-nums"; v.textContent="0";
+  var r=document.createElement("div"); r.style.cssText="display:flex;gap:6px;justify-content:center;flex-wrap:wrap";
+  var score=0;
+  [[1,"+1","primary"],[2,"+2","primary"],[-1,"−1","ghost"]].forEach(function(o){
+    var b=gmBtn(o[1],o[2],function(){ score=Math.max(0,Math.min(99,score+o[0])); v.textContent=score; change(); });
+    b.style.cssText+=";font-size:18px;min-width:44px;min-height:48px;padding-left:8px;padding-right:8px"; r.appendChild(b);
+  });
+  box.appendChild(n); box.appendChild(v); box.appendChild(r); zone.appendChild(box);
+  return {score:function(){ return score; }};
+}
+function trnConcoursDirect(eid,id,apres){
+  var c=trnCfg(trnEvenement(eid)), k=c.concours.filter(function(x){ return x.id===id; })[0]; if(!k) return;
+  var s=trnDirectFeuille(eid,"En direct · "+k.nom);
+  var sel=document.createElement("select"); sel.className="form-input"; sel.setAttribute("data-notr",""); s.body.appendChild(sel);
+  var zone=document.createElement("div"); zone.style.cssText="display:flex;margin:6px 0 10px"; s.body.appendChild(zone);
+  var liste=[];
+  function options(){
+    var v=sel.value; sel.innerHTML=""; liste=[];
+    var o0=document.createElement("option"); o0.value=""; o0.textContent="Qui tire ?"; sel.appendChild(o0);
+    var passes={}; (trnCfg(trnEvenement(eid)).concours.filter(function(x){ return x.id===id; })[0]||k).res.forEach(function(r){ passes[r.eq+"|"+r.n]=r.s; });
+    c.equipes.forEach(function(q){
+      var gr=document.createElement("optgroup"); gr.label=q.nom+" · "+(q.cat||"");
+      (q.joueurs||[]).filter(function(j){ return j&&j.p; }).forEach(function(j){
+        var op=document.createElement("option"), deja=passes[q.nom+"|"+j.p]; op.value=String(liste.push({n:j.p,eq:q.nom,cat:q.cat||""})-1); op.textContent=j.p+(deja!=null?" ✓ "+deja:""); gr.appendChild(op);
+      });
+      var au=document.createElement("option"); au.value="a"+c.equipes.indexOf(q); au.textContent="Autre joueur…"; gr.appendChild(au); sel.appendChild(gr);
+    });
+    sel.value=v; if(sel.selectedIndex<0) sel.value="";
+  }
+  var tireur=null, compteur=null;
+  function info(){ return {t:"tir",k:id,titre:k.nom,a:tireur.n,ea:tireur.eq,cat:tireur.cat}; }
+  function demarrer(x){
+    tireur=x; zone.innerHTML=""; compteur=trnCompteur(zone,x.n+" · "+x.eq,function(){ trnDirectEcrire(eid,info(),compteur.score()); });
+    trnDirectEcrire(eid,info(),0);
+  }
+  sel.addEventListener("change",function(){
+    var v=sel.value;
+    if(v.charAt(0)==="a"){ var q=c.equipes[Number(v.slice(1))]; sel.value=""; askPrompt("Prénom du joueur",{confirmText:"Ajouter"}).then(function(p){ p=String(p==null?"":p).trim().slice(0,30); if(p) demarrer({n:p,eq:q.nom,cat:q.cat||""}); }); return; }
+    if(liste[Number(v)]&&v!=="") demarrer(liste[Number(v)]);
+  });
+  options();
+  gmRow(s.body).appendChild(gmBtn("Terminer ce tireur ✓","primary",function(){
+    if(!tireur) return askAlert("Choisissez qui tire.");
+    var c2=trnCfg(trnEvenement(eid)), cur=c2.concours.filter(function(x){ return x.id===id; })[0]; if(!cur) return;
+    var res=cur.res.filter(function(r){ return !(r.eq===tireur.eq&&r.n===tireur.n); }).concat([{n:tireur.n,eq:tireur.eq,s:compteur.score()}]);
+    trnSauver(eid,{concours:trnConcoursNet(c2.concours.map(function(x){ return x.id===id?Object.assign({},x,{res:trnConcoursResNet(res)}):x; }))});
+    if(!window.GM_DEMO) trnPublier(eid).catch(function(){ showToast("La page publique n'a pas pu être mise à jour"); });
+    showToast(tireur.n+" : "+compteur.score());
+    tireur=null; compteur=null; zone.innerHTML=""; sel.value=""; options();
+    if(typeof apres==="function") apres();
+  }));
+}
+function trnDuelDirect(eid,ti,mi,rendre){
+  var e=trnEvenement(eid); if(!e) return;
+  var c=trnCfg(e), d=trnDuelNet((e.trn||{}).duel); if(!d||!d.tours[ti]||!d.tours[ti].matchs[mi]) return;
+  var m=d.tours[ti].matchs[mi], s=trnDirectFeuille(eid,"En direct · "+d.nom);
+  function qui(id){ var q=c.equipes.filter(function(x){ return x.id===id; })[0]||{}; return {p:(d.reps[id]||{}).p||"?",eq:q.nom||""}; }
+  var A=qui(m.a), B=qui(m.b), ca, cb;
+  function envoyer(){ trnDirectEcrire(eid,{t:"duel",titre:d.nom,a:A.p,ea:A.eq,b:B.p,eb:B.eq},ca.score(),cb.score()); }
+  var zone=document.createElement("div"); zone.style.cssText="display:flex;gap:8px;margin-bottom:12px"; s.body.appendChild(zone);
+  ca=trnCompteur(zone,A.p+" · "+A.eq,envoyer); cb=trnCompteur(zone,B.p+" · "+B.eq,envoyer);
+  envoyer();
+  gmRow(s.body).appendChild(gmBtn("Terminer le duel ✓","primary",function(){
+    var a=ca.score(), b=cb.score();
+    if(a===b) return askAlert("Pas d'égalité : il faut un vainqueur.");
+    var d2=trnDuelNet((trnEvenement(eid).trn||{}).duel)||d; d2.tours[ti].matchs[mi].sa=a; d2.tours[ti].matchs[mi].sb=b;
+    s.modal.remove(); trnDuelSauver(eid,d2,rendre);
+  }));
+}
 // ── Concours : liste, formulaire, recalcul de la suite ────────────────
 function trnConcoursTerrainsTxt(k){ return k.terrains&&k.terrains.length?k.terrains.map(function(n){ return "T"+n; }).join(", "):"Tous les terrains"; }
 function trnEvenement(eid){ return getEvents().find(function(x){ return x.id===eid; }); }
@@ -1038,7 +1127,8 @@ function trnConcoursBloc(zone,eid,rendre){
     if(cl.length){ var pod=document.createElement("div"); pod.setAttribute("data-notr",""); pod.style.cssText="font-size:12.5px;font-weight:700;color:var(--txt);margin:-4px 0 8px";
       pod.textContent=cl.map(function(x){ return ["🥇","🥈","🥉"][x.rang-1]||(x.rang+"."); }).map(function(m,i){ return m+" "+cl[i].n+" ("+cl[i].s+")"; }).join("  "); card.appendChild(pod); }
     var r=gmRow(card); r.style.marginTop="0";
-    r.appendChild(gmBtn("🏅 Résultats"+(k.res.length?" ("+k.res.length+")":""),"primary",function(){ trnConcoursResultats(eid,k.id,rendre); }));
+    r.appendChild(gmBtn("📺 En direct","primary",function(){ trnConcoursDirect(eid,k.id,rendre); }));
+    r.appendChild(gmBtn("🏅 Résultats"+(k.res.length?" ("+k.res.length+")":""),"soft",function(){ trnConcoursResultats(eid,k.id,rendre); }));
     r.appendChild(gmBtn("Modifier","soft",function(){ trnConcoursForm(eid,k,rendre); }));
     r.appendChild(gmBtn("Terminé maintenant","soft",function(){ trnConcoursTermine(eid,k.id,rendre); }));
     r.appendChild(gmBtn("Retirer","danger",function(){ askConfirm("Retirer « "+k.nom+" » du planning ?",{danger:true,confirmText:"Retirer"}).then(function(ok){ if(ok) trnConcoursEcrire(eid,c.concours.filter(function(x){ return x.id!==k.id; }),rendre); }); }));
@@ -1424,14 +1514,17 @@ function trnDuelNet(d){
   var reps={}; Object.keys(d.reps||{}).slice(0,80).forEach(function(k){ var r=d.reps[k]||{}, p=String(r.p||"").trim().slice(0,30); if(p) reps[String(k).slice(0,40)]={p:p,n:String(r.n||"").trim().slice(0,4)}; });
   var sc=function(v){ v=parseInt(v,10); return isNaN(v)?null:Math.max(0,Math.min(99,v)); };
   var tours=(Array.isArray(d.tours)?d.tours:[]).slice(0,10).map(function(t){
-    t=t||{}; return {bye:String(t.bye||"").slice(0,40), matchs:(Array.isArray(t.matchs)?t.matchs:[]).slice(0,40).map(function(m){ m=m||{}; return {a:String(m.a||"").slice(0,40),b:String(m.b||"").slice(0,40),sa:sc(m.sa),sb:sc(m.sb)}; })};
+    t=t||{}; return {g:t.g==="F"||t.g==="M"?t.g:"", bye:String(t.bye||"").slice(0,40), matchs:(Array.isArray(t.matchs)?t.matchs:[]).slice(0,40).map(function(m){ m=m||{}; return {a:String(m.a||"").slice(0,40),b:String(m.b||"").slice(0,40),sa:sc(m.sa),sb:sc(m.sb)}; })};
   });
   return {nom:String(d.nom||"").trim().slice(0,40)||"1 contre 1", cid:String(d.cid||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,20), reps:reps, tours:tours};
 }
 function trnDuelGagnant(m){ if(!m||m.sa==null||m.sb==null||m.sa===m.sb) return ""; return m.sa>m.sb?m.a:m.b; }
-// État du dernier tour : fini ? qui reste ? champion ?
-function trnDuelEtat(d){
-  var tours=(d&&d.tours)||[]; if(!tours.length) return {tire:false,fini:false,restants:[],champion:""};
+// Tableaux du 1 contre 1 : un seul en tournoi classique, un filles et un garçons sur un 3x3 Series.
+function trnDuelGroupes(d){ return ((d&&d.tours)||[]).map(function(t){ return t.g||""; }).filter(function(g,i,a){ return a.indexOf(g)===i; }); }
+var TRN_DUEL_TITRE={F:"Filles",M:"Garçons","":"Autres"};
+// État du dernier tour (d'un tableau g) : fini ? qui reste ? champion ?
+function trnDuelEtat(d,g){
+  var tours=((d&&d.tours)||[]).filter(function(t){ return g===undefined||(t.g||"")===g; }); if(!tours.length) return {tire:false,fini:false,restants:[],champion:""};
   var t=tours[tours.length-1], fini=t.matchs.every(function(m){ return !!trnDuelGagnant(m); });
   var restants=t.matchs.map(trnDuelGagnant).filter(Boolean); if(t.bye) restants.push(t.bye);
   return {tire:true,fini:fini,restants:restants,champion:(fini&&restants.length===1)?restants[0]:""};
@@ -1477,31 +1570,41 @@ function trnDuelBloc(zone,eid,rendre){
   var c=trnCfg(e), d=trnDuelNet((e.trn||{}).duel);
   if(!d) return;
   var card=gmCard(); card.style.margin="0 0 8px"; card.style.padding="10px 12px";
-  var k=c.concours.filter(function(x){ return x.id===d.cid; })[0], nb=Object.keys(d.reps).length, et=trnDuelEtat(d);
+  var k=c.concours.filter(function(x){ return x.id===d.cid; })[0], nb=Object.keys(d.reps).length, groupes=trnDuelGroupes(d);
   var t=document.createElement("div"); t.style.cssText="font-size:14px;font-weight:800;color:var(--txt)"; t.textContent=d.nom; card.appendChild(t);
   var sub=document.createElement("div"); sub.style.cssText="font-size:12px;color:var(--txt2);margin:2px 0 8px";
   sub.textContent=(k?k.debut+" – "+trnConcoursFin(k)+" · "+trnConcoursTerrainsTxt(k)+" · ":"")+nb+" joueur"+(nb>1?"s":"")+" choisi"+(nb>1?"s":""); card.appendChild(sub);
   var hint=document.createElement("div"); hint.style.cssText="font-size:11.5px;color:var(--mut);margin:-4px 0 8px"; hint.textContent="Un joueur par équipe, élimination directe. Nombre impair : le joueur de l'équipe la mieux classée au tournoi passe directement."; card.appendChild(hint);
-  if(et.champion){ var ch=document.createElement("div"); ch.setAttribute("data-notr",""); ch.style.cssText="font-size:14px;font-weight:900;color:var(--grn);margin:0 0 8px"; ch.textContent="🏆 "+trnDuelLabel(c,d,et.champion); card.appendChild(ch); }
-  d.tours.forEach(function(tr,ti){
-    var nbM=tr.matchs.length, titre=nbM===1&&!tr.bye?"Finale":(nbM===2&&!tr.bye?"Demi-finales":"Tour "+(ti+1));
-    var h=document.createElement("div"); h.style.cssText="font-size:11px;font-weight:900;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;margin:8px 0 3px"; h.textContent=titre; card.appendChild(h);
-    tr.matchs.forEach(function(m,mi){
-      var l=document.createElement("div"); l.style.cssText="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bdr);font-size:13px;font-weight:700;color:var(--txt)";
-      var w=trnDuelGagnant(m), tx=document.createElement("span"); tx.setAttribute("data-notr",""); tx.style.flex="1";
-      tx.textContent=trnDuelLabel(c,d,m.a)+"  "+(m.sa==null?"vs":m.sa+" – "+m.sb)+"  "+trnDuelLabel(c,d,m.b)+(w?"  ✓ "+((d.reps[w]||{}).p||""):"");
-      l.appendChild(tx);
-      if(ti===d.tours.length-1) l.appendChild(gmBtn(m.sa==null?"Score":"Corriger","soft",function(){ trnDuelScore(eid,ti,mi,rendre); }));
-      card.appendChild(l);
+  groupes.forEach(function(g){
+    var et=trnDuelEtat(d,g), dernier=-1;
+    d.tours.forEach(function(tr,i){ if((tr.g||"")===g) dernier=i; });
+    if(groupes.length>1) gmSection(card,TRN_DUEL_TITRE[g]);
+    if(et.champion){ var ch=document.createElement("div"); ch.setAttribute("data-notr",""); ch.style.cssText="font-size:14px;font-weight:900;color:var(--grn);margin:0 0 8px"; ch.textContent="🏆 "+trnDuelLabel(c,d,et.champion); card.appendChild(ch); }
+    var num=0;
+    d.tours.forEach(function(tr,ti){
+      if((tr.g||"")!==g) return; num++;
+      var nbM=tr.matchs.length, titre=nbM===1&&!tr.bye?"Finale":(nbM===2&&!tr.bye?"Demi-finales":"Tour "+num);
+      var h=document.createElement("div"); h.style.cssText="font-size:11px;font-weight:900;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;margin:8px 0 3px"; h.textContent=titre; card.appendChild(h);
+      tr.matchs.forEach(function(m,mi){
+        var l=document.createElement("div"); l.style.cssText="display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 0;border-bottom:1px solid var(--bdr);font-size:13px;font-weight:700;color:var(--txt)";
+        var w=trnDuelGagnant(m), tx=document.createElement("span"); tx.setAttribute("data-notr",""); tx.style.cssText="flex:1;min-width:160px";
+        tx.textContent=trnDuelLabel(c,d,m.a)+"  "+(m.sa==null?"vs":m.sa+" – "+m.sb)+"  "+trnDuelLabel(c,d,m.b)+(w?"  ✓ "+((d.reps[w]||{}).p||""):"");
+        l.appendChild(tx);
+        if(ti===dernier){
+          if(m.sa==null) l.appendChild(gmBtn("📺 En direct","primary",function(){ trnDuelDirect(eid,ti,mi,rendre); }));
+          l.appendChild(gmBtn(m.sa==null?"Score":"Corriger","soft",function(){ trnDuelScore(eid,ti,mi,rendre); }));
+        }
+        card.appendChild(l);
+      });
+      if(tr.bye){ var b=document.createElement("div"); b.setAttribute("data-notr",""); b.style.cssText="font-size:12.5px;color:var(--txt2);padding:6px 0"; b.textContent="Qualifié d'office : "+trnDuelLabel(c,d,tr.bye); card.appendChild(b); }
     });
-    if(tr.bye){ var b=document.createElement("div"); b.setAttribute("data-notr",""); b.style.cssText="font-size:12.5px;color:var(--txt2);padding:6px 0"; b.textContent="Qualifié d'office : "+trnDuelLabel(c,d,tr.bye); card.appendChild(b); }
+    if(et.fini&&!et.champion) gmRow(card).appendChild(gmBtn("Tour suivant ▶","primary",function(){ trnDuelTour(eid,rendre,false,g); }));
   });
   var r=gmRow(card); r.style.marginTop="8px";
   var avecScore=d.tours.some(function(tr){ return tr.matchs.some(function(m){ return m.sa!=null; }); });
   if(!d.tours.length||!avecScore) r.appendChild(gmBtn("Choisir les joueurs","primary",function(){ trnDuelChoix(eid,rendre); }));
   if(!d.tours.length) r.appendChild(gmBtn("🎲 Tirer au sort","primary",function(){ trnDuelTour(eid,rendre,true); }));
   else if(!avecScore) r.appendChild(gmBtn("Refaire le tirage","soft",function(){ trnDuelTour(eid,rendre,true); }));
-  if(d.tours.length&&et.fini&&!et.champion) r.appendChild(gmBtn("Tour suivant ▶","primary",function(){ trnDuelTour(eid,rendre,false); }));
   if(k) r.appendChild(gmBtn("Créneau","soft",function(){ trnConcoursForm(eid,k,rendre); }));
   r.appendChild(gmBtn("Retirer","danger",function(){ askConfirm("Retirer le concours 1 contre 1 ?",{danger:true,confirmText:"Retirer"}).then(function(ok){
     if(!ok) return; var cc=trnCfg(trnEvenement(eid));
@@ -1565,15 +1668,26 @@ function trnDuelChoix(eid,rendre){
   }));
 }
 // Tirage du premier tour (refait si besoin) ou tour suivant avec les vainqueurs.
-function trnDuelTour(eid,rendre,premier){
+function trnDuelTour(eid,rendre,premier,g){
   var e=trnEvenement(eid); if(!e) return;
   var c=trnCfg(e), d=trnDuelNet((e.trn||{}).duel); if(!d) return;
   function faire(res){
-    var rang=trnDuelRangs(e,c,res), ids, dejaBye={};
+    var rang=trnDuelRangs(e,c,res), dejaBye={};
     d.tours.forEach(function(t){ if(t.bye) dejaBye[t.bye]=1; });
-    if(premier){ ids=Object.keys(d.reps).filter(function(id){ return c.equipes.some(function(q){ return q.id===id; }); }); dejaBye={}; if(ids.length<2) return askAlert("Choisissez au moins 2 joueurs."); d.tours=[]; }
-    else { var et=trnDuelEtat(d); if(!et.fini||et.champion) return; ids=et.restants; }
-    d.tours.push(trnDuelTirer(ids,rang,dejaBye,Math.random));
+    if(premier){
+      var ids=Object.keys(d.reps).filter(function(id){ return c.equipes.some(function(q){ return q.id===id; }); });
+      if(ids.length<2) return askAlert("Choisissez au moins 2 joueurs.");
+      // 3x3 Series : filles et garçons ne se rencontrent pas, chacun son vainqueur.
+      var par={}, serie=typeof seriePublique==="function"&&!!seriePublique(e);
+      ids.forEach(function(id){ var q=c.equipes.filter(function(x){ return x.id===id; })[0], k=serie?trnGenreCat(q.cat||""):""; k=k==="F"||k==="M"?k:""; (par[k]=par[k]||[]).push(id); });
+      var groupes=["F","M",""].filter(function(k){ return par[k]; });
+      if(!groupes.some(function(k){ return par[k].length>1; })) return askAlert("Choisissez au moins 2 filles ou 2 garçons.");
+      d.tours=[];
+      groupes.forEach(function(k){ if(par[k].length<2){ showToast("Un seul joueur dans le tableau « "+TRN_DUEL_TITRE[k]+" » : pas de duel"); return; } var t=trnDuelTirer(par[k],rang,{},Math.random); t.g=k; d.tours.push(t); });
+    } else {
+      var et=trnDuelEtat(d,g); if(!et.fini||et.champion) return;
+      var tn=trnDuelTirer(et.restants,rang,dejaBye,Math.random); tn.g=g||""; d.tours.push(tn);
+    }
     trnDuelSauver(eid,d,rendre);
   }
   var res={};

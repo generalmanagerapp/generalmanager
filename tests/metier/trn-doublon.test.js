@@ -18,11 +18,22 @@ describe("Doublon d'équipe", () => {
   it("appli et serveur calculent la même clé", () => {
     for (const n of ["Les Aiglés !", "BC 42", "نسور", "!!!"]) assert.equal(client(n, "U18 M"), trnCleEquipe(n, "U18 M"));
   });
-  it("même responsable : renvoi ; autre responsable ou équipe déjà acceptée : refus", () => {
-    const att = [{ id: "a", nom: "les aigles", cat: "U18 M", tel: "0611223344", code: "K7P2XR" }];
+  const att = [{ id: "a", nom: "les aigles", cat: "U18 M", tel: "0611223344", code: "K7P2XR", joueurs: [{ p: "Adam" }, { p: "Yanis" }, { p: "Ilyès" }] }];
+  const autre = { nom: "Les Loups", cat: "U18 M", tel: "0699999999", joueurs: [{ p: "Sami" }, { p: "Nael" }, { p: "Rayan" }] };
+  it("même responsable et même nom : renvoi ; même nom chez un autre : refus", () => {
     assert.deepEqual(trnDoublon(f, att, []), { deja: { id: "a", code: "K7P2XR" } });
-    assert.deepEqual(trnDoublon({ ...f, tel: "0699999999" }, att, []), { doublon: true });
-    assert.deepEqual(trnDoublon(f, [], [{ nom: "LES AIGLES", cat: "U18 M" }]), { doublon: true });
-    assert.deepEqual(trnDoublon({ ...f, cat: "U18 F" }, att, []), {});
+    assert.deepEqual(trnDoublon({ ...autre, nom: "Les Aigles" }, att, []), { motif: "nom" });
+    assert.deepEqual(trnDoublon(f, [], [{ nom: "LES AIGLES", cat: "U18 M" }]), { motif: "nom" });
+    assert.deepEqual(trnDoublon(autre, att, []), {});
+  });
+  it("même téléphone : tout le stop en 3x3 Series, la même catégorie sinon (+33 reconnu)", () => {
+    const d = { ...autre, tel: "+33 6 11 22 33 44" };
+    assert.deepEqual(trnDoublon(d, att, [], false), { motif: "tel" });
+    assert.deepEqual(trnDoublon({ ...d, cat: "U18 F" }, att, [], false), {});
+    assert.deepEqual(trnDoublon({ ...d, cat: "U18 F" }, att, [], true), { motif: "tel" });
+  });
+  it("trois mêmes prénoms dans la catégorie : la même équipe sous un autre nom", () => {
+    assert.deepEqual(trnDoublon({ ...autre, joueurs: [{ p: "ilyes" }, { p: "ADAM" }, { p: "Yanis" }] }, att, []), { motif: "joueurs" });
+    assert.deepEqual(trnDoublon({ ...autre, joueurs: [{ p: "Adam" }, { p: "Yanis" }, { p: "Rayan" }] }, att, []), {});
   });
 });

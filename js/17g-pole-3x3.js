@@ -359,7 +359,7 @@ function f3ValiderStop(serieId,stopId){
     groupes.forEach(function(g){
       if(g.cats.length<2) return;
       var sel=f3Champ(b,g.g==="F"?"Catégorie qui compte pour les filles":g.g==="M"?"Catégorie qui compte pour les garçons":"Catégorie qui compte pour 3x3 Series","select",g.cat,{},g.cats.map(function(k){ return [k,k,1]; }));
-      sel.addEventListener("change",function(){ g.cat=sel.value; peindre(true); peindreConcours(); });
+      sel.addEventListener("change",function(){ g.cat=sel.value; peindre(true); });
     });
     b.appendChild(host); var lignes=[], nouv=[];
     function choix(v){ var x=document.createElement("select"); x.className="form-input"; x.style.cssText="flex:0 0 128px"; [["1","1re place"],["2","2e place"],["3","3e place"],["4","4e place"],["0","Présente"],["x","Absente"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; x.appendChild(op); }); x.value=v==null?"x":v>=1&&v<=4?String(v):"0"; return x; }
@@ -388,26 +388,17 @@ function f3ValiderStop(serieId,stopId){
       }
     }
     peindre(false);
-    // Les deux concours : vainqueur et finaliste par classement, repris du tournoi quand il les a.
-    var zc=document.createElement("div"); b.appendChild(zc); var conc=[];
+    // Les deux concours se jouent dans le tournoi : mêmes cartes que le tournoi classique, les points suivent tout seuls.
+    var zc=document.createElement("div"); b.appendChild(zc);
+    var evStop=function(){ return st.eventId&&getEvents().filter(function(x){ return x.id===st.eventId; })[0]; };
     function peindreConcours(){
-      var evSt=st.eventId&&getEvents().filter(function(x){ return x.id===st.eventId; })[0], lus=serieConcoursTournoi(evSt), pts=serieBareme(se.bareme);
-      zc.innerHTML=""; conc=[];
-      gmSection(zc,"Concours","Vainqueur : +"+pts.cv+" points à son équipe. Finaliste : +"+pts.cf+". Laissez vide si le concours n'a pas eu lieu.");
-    SERIE_GENRES.filter(function(g){ return g[0]; }).forEach(function(g){
-      var noms=[], vus={};
-      lignes.concat(nouv.map(function(n){ return n.l; })).forEach(function(l){ var gl=l.genre||(l.sg&&l.sg.value); if(gl&&gl!==g[0]) return; var k=serieNomCle(l.nom); if(!vus[k]){ vus[k]=1; noms.push([k,l.nom,1]); } });
-      if(!noms.length) return;
-      SERIE_CONCOURS.forEach(function(c){
-        var old=deja&&deja.concours&&deja.concours[c[0]]&&deja.concours[c[0]][g[0]], o={k:c[0],g:g[0],titre:c[1]+" · "+g[1]};
-        ["v","f"].forEach(function(r){
-          var q=old&&se.equipes.filter(function(x){ return x.id===old[r]; })[0], val=q?serieNomCle(q.nom):(!deja&&lus[c[0]]?serieNomCle(lus[c[0]][r]):"");
-          if(!vus[val]) val="";
-          o[r]=f3Champ(zc,o.titre+(r==="v"?" : vainqueur":" : finaliste"),"select",val,{},[["","Aucun"]].concat(noms));
-        });
-        conc.push(o);
-      });
-    });
+      var e=evStop(), pts=serieBareme(se.bareme); zc.innerHTML="";
+      if(!e){ gmSection(zc,"Concours","Créez le tournoi du stop pour gérer les concours."); return; }
+      trnConcoursBloc(zc,st.eventId,peindreConcours);
+      var lus=serieConcoursTournoi(e), lignes2=[];
+      SERIE_CONCOURS.forEach(function(c){ Object.keys(lus[c[0]]||{}).forEach(function(g){ var x=lus[c[0]][g]; lignes2.push(c[1]+(g?" "+(g==="F"?"filles":"garçons"):"")+" : "+x.v+" +"+pts.cv+(x.f?", "+x.f+" +"+pts.cf:"")); }); });
+      if(lus.egalite) lignes2.push("Concours à 3 points : égalité, départagez avec un point de plus.");
+      if(lignes2.length){ var d=document.createElement("div"); d.setAttribute("data-notr",""); d.style.cssText="margin:8px 0 12px;padding:10px 12px;border-radius:12px;border:2px solid #E8670A;font-size:13px;font-weight:700;color:var(--txt);line-height:1.6;white-space:pre-line"; d.textContent="Points ajoutés au classement :\n"+lignes2.join("\n"); zc.appendChild(d); }
     }
     peindreConcours();
     gmRow(b).appendChild(gmBtn("Enregistrer les résultats","primary",function(){
@@ -421,16 +412,14 @@ function f3ValiderStop(serieId,stopId){
       var db=serieDoublons(places.F).concat(serieDoublons(places.M)); if(db.length) return askAlert("Deux équipes ont la même place ("+db.join(", ")+") : corrigez avant d'enregistrer.");
       if(!places.F.length&&!places.M.length) return askAlert("Aucune équipe présente : rien à enregistrer.");
       y.equipes=(y.equipes||[]).map(function(q){ return genres[q.id]?Object.assign({},q,{genre:genres[q.id]}):q; }).concat(neuves);
-      var concours={}, errC="";
-      conc.forEach(function(o){
-        var x={};
-        ["v","f"].forEach(function(r){ var k=o[r].value; if(!k) return;
-          var q=y.equipes.filter(function(z){ return serieNomCle(z.nom)===k&&serieGenre(z)===o.g&&Object.prototype.hasOwnProperty.call(rangs,z.id); })[0];
-          if(q) x[r]=q.id; else errC=o.titre+" : l'équipe choisie est notée absente."; });
-        if(x.v&&x.v===x.f) errC=o.titre+" : le vainqueur et le finaliste sont la même équipe.";
-        if(x.v||x.f){ concours[o.k]=concours[o.k]||{}; concours[o.k][o.g]=x; }
-      });
-      if(errC) return askAlert(errC);
+      // Points de concours : lus dans le tournoi ; sans concours saisi là-bas, ceux déjà enregistrés restent.
+      var lus=serieConcoursTournoi(evStop()), concours={}, aLu=!!(lus.tir||lus.duel);
+      SERIE_CONCOURS.forEach(function(c){ Object.keys(lus[c[0]]||{}).forEach(function(g){
+        var x={}; ["v","f"].forEach(function(r){ var k=serieNomCle(lus[c[0]][g][r]); if(!k) return;
+          var q=y.equipes.filter(function(z){ return serieNomCle(z.nom)===k&&(!g||serieGenre(z)===g)&&Object.prototype.hasOwnProperty.call(rangs,z.id); })[0]; if(q) x[r]=q.id; });
+        if(x.v||x.f){ concours[c[0]]=concours[c[0]]||{}; concours[c[0]][g||"x"]=x; }
+      }); });
+      if(!aLu&&deja&&deja.concours) concours=deja.concours;
       y.resultats=Object.assign({},y.resultats||{}); y.resultats[stopId]={le:Date.now(),rangs:rangs,concours:concours};
       var cats={}; groupes.forEach(function(g){ if(g.cat) cats[g.g||"x"]=g.cat; }); y.stops.forEach(function(x){ if(x.id===stopId&&Object.keys(cats).length){ x.cats=cats; delete x.cat; } });
       serieSauver(y); if(r&&st.eventId) f3GarderPodium(st.eventId,r); s.modal.remove(); showToast("Classement 3x3 Series à jour"); f3Rendre(); serieRepublier(y);

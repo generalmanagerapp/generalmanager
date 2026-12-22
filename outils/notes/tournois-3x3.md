@@ -15,3 +15,10 @@
 - 3x3 Series, lien envoyé aux joueurs (2.7.0, demande d'Ahmed) : `?trn=…&inscrire=1` d'un stop = page dédiée `trnPageInscription` (js/14f), logo du club + `img/series3x3.png`, lien court `/t/CODE` ; bouton « Lien d'inscription » sur le stop.
 - Doublons d'équipes interdits (tous les tournois) : même nom normalisé + même catégorie. L'inscription publique passe **toujours** par la fonction `trnPublic` (`functions/trn-doublon.js`, transaction) ; règles : `trn_inscriptions` create refusé. Côté staff : ajout, renommage et « Accepter » contrôlés.
 - Concours 3 points et 1 contre 1 (spécialité Series) : un joueur par équipe ; vainqueur +2, finaliste +1 à l'équipe (barème `cv`/`cf` modifiable), saisis avec les résultats du stop par classement F/M, préremplis depuis le concours « 3 points » et le 1 contre 1 du tournoi.
+
+## Décisions du 22/12/2026 (soir) — page d'inscription, doublons, concours en direct (2.7.0)
+
+- Page d'inscription : logo 3x3 Series en grand, logo du club petit en haut à gauche ; « Je m'inscris à » (action `ouverts` de trnPublic) pour changer de tournoi, et confirmation du tournoi avant l'envoi.
+- Doublons (`functions/trn-doublon.js`) : même nom + catégorie ; même téléphone (tout le stop en Series, même catégorie sinon) ; 3 mêmes prénoms dans la catégorie. Deux prénoms identiques dans une équipe : ajouter l'initiale.
+- Concours : mêmes cartes que le tournoi classique (les points Series sont lus dans le tournoi, plus de listes à remplir). 1 contre 1 : un tableau filles, un tableau garçons en Series.
+- En direct : document `trn_live` `matchId: "direct"` (`stats.direct`), affiché sur le grand écran, ignoré après 15 min.

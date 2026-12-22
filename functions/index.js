@@ -2671,6 +2671,20 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       }
       res.json({ ok: true, page: p, live }); return;
     }
+    // Tournois du club ouverts aux inscriptions : pour changer de tournoi depuis la page d'inscription.
+    if (action === "ouverts") {
+      const c = String(b.clubId || "");
+      if (!/^[A-Za-z0-9_-]{1,60}$/.test(c)) { res.status(400).json({ erreur: "club" }); return; }
+      const s = await db.collection("trn_pages").where("clubId", "==", c).where("inscrOuvertes", "==", true).limit(60).get();
+      const auj = new Date().toISOString().slice(0, 10), l = [];
+      s.forEach((x) => {
+        const p = x.data();
+        if ((p.inscrFinMs && Date.now() >= p.inscrFinMs) || !(p.catsInscr || []).length || (p.date && String(p.dateFin || p.date) < auj)) return;
+        l.push({ pid: x.id, titre: String(p.titre || ""), date: String(p.date || ""), serie: !!p.serie });
+      });
+      l.sort((a, z) => a.date.localeCompare(z.date));
+      res.json({ ok: true, l: l.slice(0, 20) }); return;
+    }
     if (action === "inscrire") {
       const d = (b.d && typeof b.d === "object") ? b.d : {};
       const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
@@ -2715,9 +2729,12 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
         const attSnap = await tx.get(db.collection("trn_inscriptions").where("clubId", "==", f.clubId).where("eventId", "==", f.eventId));
         const attente = [];
         attSnap.forEach((x) => attente.push(Object.assign({ id: x.id }, x.data())));
-        const d2 = trnDoublon(f, attente, pg.equipes || []);
+        // Équipes acceptées : la fiche de l'événement garde le téléphone et les prénoms (pas la page publique).
+        const ev = (await tx.get(db.collection("clubs").doc(f.clubId).collection("events").doc(f.eventId))).data() || {};
+        const acceptees = [].concat((ev.trn && ev.trn.equipes) || [], pg.equipes || []);
+        const d2 = trnDoublon(f, attente, acceptees, !!pg.serie);
         if (d2.deja) return { deja: d2.deja };
-        if (d2.doublon) return { erreur: "doublon" };
+        if (d2.motif) return { erreur: d2.motif === "nom" ? "doublon" : "doublon_" + d2.motif };
         if (maxC > 0 && (pg.equipes || []).filter((q) => q && q.cat === f.cat).length + attente.filter((x) => x.cat === f.cat).length >= maxC) return { erreur: "complet" };
         // Un code déjà pris (envoyé par le client) n'écrase jamais la liste d'une autre équipe.
         while (code && (await tx.get(db.collection("trn_equipes").doc(code))).exists) {

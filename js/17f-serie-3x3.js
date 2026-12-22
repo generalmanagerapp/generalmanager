@@ -57,15 +57,27 @@ function serieBonus(b,r,id){
   Object.keys((r&&r.concours)||{}).forEach(function(k){ Object.keys(r.concours[k]||{}).forEach(function(g){ var x=r.concours[k][g]||{}; if(x.v===id) n+=b.cv; else if(x.f===id) n+=b.cf; }); });
   return n;
 }
-// Vainqueur et finaliste lus dans le tournoi (concours « 3 points » et 1 contre 1) : {tir:{v,f}, duel:{v,f}} en noms d'équipes.
+// Vainqueur et finaliste de chaque concours, par catégorie fille / garçon, lus dans le tournoi (cartes « Concours ») :
+// {tir:{F:{v,f}, M:{v,f}}, duel:{…}, egalite:["F"…]} en noms d'équipes. g = "" quand la catégorie ne précise pas.
 function serieConcoursTournoi(e){
-  var t=(e&&e.trn)||{}, noms={}, out={}; (t.equipes||[]).forEach(function(q){ noms[q.id]=q.nom; });
+  var t=(e&&e.trn)||{}, noms={}, genre={}, out={};
+  (t.equipes||[]).forEach(function(q){ noms[q.id]=q.nom; var g=trnGenreCat(q.cat||""); g=g==="F"||g==="M"?g:""; genre[q.id]=g; genre[q.nom]=g; });
+  var poser=function(k,g,v,f){ if(!v) return; out[k]=out[k]||{}; out[k][g]={v:v,f:f||""}; };
   var tir=(t.concours||[]).filter(function(k){ return /3\s*(pts?|points)/i.test(k.nom||""); })[0];
-  if(tir){ var l=(tir.res||[]).filter(function(x){ return x.s!=null; }).slice().sort(function(a,b){ return b.s-a.s; });
-    if(l.length) out.tir={v:noms[l[0].eq]||l[0].eq||"",f:l[1]?noms[l[1].eq]||l[1].eq||"":""}; }
-  var tours=(t.duel&&t.duel.tours)||[], fin=tours[tours.length-1];
-  if(fin&&!fin.bye&&(fin.matchs||[]).length===1){ var m=fin.matchs[0];
-    if(m.sa!=null&&m.sb!=null&&m.sa!==m.sb) out.duel={v:noms[m.sa>m.sb?m.a:m.b]||"",f:noms[m.sa>m.sb?m.b:m.a]||""}; }
+  if(tir){ var par={};
+    (tir.res||[]).filter(function(x){ return x.s!=null&&x.s!==""; }).slice().sort(function(a,b){ return b.s-a.s; }).forEach(function(x){ var g=genre[x.eq]||""; (par[g]=par[g]||[]).push(x); });
+    Object.keys(par).forEach(function(g){ var l=par[g], nom=function(x){ return x?noms[x.eq]||x.eq||"":""; };
+      // Égalité en tête ou pour la 2e place : on ne devine pas, le club départage (un point de plus).
+      if((l[1]&&Number(l[0].s)===Number(l[1].s))||(l[2]&&Number(l[1].s)===Number(l[2].s))){ (out.egalite=out.egalite||[]).push(g); return; }
+      poser("tir",g,nom(l[0]),nom(l[1])); }); }
+  var tours=(t.duel&&t.duel.tours)||[];
+  tours.map(function(x){ return x.g||""; }).filter(function(g,i,a){ return a.indexOf(g)===i; }).forEach(function(g){
+    var l=tours.filter(function(x){ return (x.g||"")===g; }), fin=l[l.length-1];
+    if(!fin||fin.bye||(fin.matchs||[]).length!==1) return; var m=fin.matchs[0];
+    if(m.sa==null||m.sb==null||m.sa===m.sb) return;
+    var a=m.sa>m.sb?m.a:m.b, b=m.sa>m.sb?m.b:m.a;
+    poser("duel",g||genre[a]||"",noms[a],noms[b]);
+  });
   return out;
 }
 // Classement général : [{id, nom, club, total, rang, victoires, detail:[{stop, pts, place, etat:"joue"|"manque"|"avant"|"avenir"}]}].

@@ -34,8 +34,14 @@ describe("3x3 Series", () => {
   it("concours lus dans le tournoi : 3 points au score, 1 contre 1 à la finale", () => {
     const e = { trn: { equipes: [{ id: "q1", nom: "Aigles" }, { id: "q2", nom: "Loups" }], concours: [{ nom: "Concours à 3 points", res: [{ n: "Lina", eq: "q2", s: 9 }, { n: "Ana", eq: "q1", s: 12 }] }],
       duel: { tours: [{ bye: "", matchs: [{ a: "q1", b: "q2", sa: 2, sb: 5 }] }] } } };
-    assert.deepEqual(J(c.serieConcoursTournoi(e)), { tir: { v: "Aigles", f: "Loups" }, duel: { v: "Loups", f: "Aigles" } });
+    assert.deepEqual(J(c.serieConcoursTournoi(e)), { tir: { "": { v: "Aigles", f: "Loups" } }, duel: { "": { v: "Loups", f: "Aigles" } } });
     assert.deepEqual(J(c.serieConcoursTournoi({})), {});
+  });
+  it("concours : un vainqueur filles et un garçons, rien en cas d'égalité", () => {
+    const e = { trn: { equipes: [{ id: "f1", nom: "Aigles", cat: "U18 F" }, { id: "f2", nom: "Loups", cat: "U18 F" }, { id: "m1", nom: "Ours", cat: "U18 M" }, { id: "m2", nom: "Lynx", cat: "U18 M" }],
+      concours: [{ nom: "Concours à 3 points", res: [{ n: "Lina", eq: "Aigles", s: 7 }, { n: "Ana", eq: "Loups", s: 9 }, { n: "Sami", eq: "Ours", s: 11 }, { n: "Nael", eq: "Lynx", s: 11 }] }],
+      duel: { tours: [{ g: "F", bye: "", matchs: [{ a: "f1", b: "f2", sa: 5, sb: 2 }] }, { g: "M", bye: "", matchs: [{ a: "m1", b: "m2", sa: 1, sb: 3 }] }] } } };
+    assert.deepEqual(J(c.serieConcoursTournoi(e)), { tir: { F: { v: "Loups", f: "Aigles" } }, egalite: ["M"], duel: { F: { v: "Aigles", f: "Loups" }, M: { v: "Lynx", f: "Ours" } } });
   });
   it("entrée en cours de série : ni points ni pénalité avant son arrivée", () => {
     const s = serie({ bareme: { manque: 2 }, resultats: { s1: { rangs: { a: 1 } }, s2: { rangs: { e: 1 } } } }); s.equipes.push({ id: "e", nom: "E", entree: "s2" });

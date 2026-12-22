@@ -223,6 +223,14 @@ h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(30px,7vw,46px);line
 .tv-courts{display:grid;gap:1.4vh;grid-auto-rows:1fr;flex:1;min-height:0}
 .court{background:var(--tv-card);border-radius:1.6vh;padding:1.6vh 2vh;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;column-gap:2vh;min-height:0;border-left:.8vh solid var(--tv-edge)}
 .court.live{border-left-color:var(--live)}
+.court.tv-direct{display:flex;flex-direction:column;justify-content:center;text-align:center;grid-row:span 2}
+.tv-direct .dt,.tv-direct .dd{display:flex;align-items:center;justify-content:center;gap:2vw;flex:1;min-height:0}
+.tv-direct .dt{flex-direction:column;gap:0}
+.tv-direct .dn{font-family:var(--f-disp);font-weight:800;font-size:5vh;text-transform:uppercase;line-height:1.05;min-width:0;flex:0 1 auto;overflow-wrap:anywhere}
+.tv-direct .dn small{display:block;font-size:2.6vh;color:var(--tv-mut);text-transform:none}
+.tv-direct .ds{font-family:var(--f-disp);font-weight:800;font-size:20vh;line-height:1;color:var(--tv-acc);font-variant-numeric:tabular-nums}
+.tv-direct .dvs{font-size:6vh;color:var(--tv-mut)}
+.tv-direct .dc{display:flex;flex-wrap:wrap;justify-content:center;gap:.6vh 2vw;font-size:2.6vh;font-weight:700}
 .court .ct{grid-column:1/3;font-size:1.9vh;font-weight:700;color:var(--tv-mut);text-transform:uppercase;letter-spacing:.2vh;display:flex;gap:1vh;align-items:center}
 .court .tm{display:flex;flex-direction:column;justify-content:center;gap:.6vh;min-width:0}
 .court .tm div{font-family:var(--f-disp);font-weight:700;font-size:4.6vh;line-height:1.05;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -628,16 +636,23 @@ var TRN=(function(){
   function duelDonnees(){ var d=P.duel; return d&&Array.isArray(d.tours)&&d.tours.length?d:null; }
   function duelNom(d,id){ var r=(d.reps||{})[id]||{}, q=(D.eqs||{})[id]||{}; return esc((r.p||"?")+(r.n?" n°"+r.n:""))+' <small style="color:var(--mut);font-weight:600">'+esc(q.nom||"")+'</small>'; }
   function duelGagnant(m){ if(!m||m.sa==null||m.sb==null||m.sa===m.sb) return ""; return m.sa>m.sb?m.a:m.b; }
-  function duelChampion(d){
-    var t=d.tours[d.tours.length-1]; if(!t.matchs.every(function(m){ return duelGagnant(m); })) return "";
+  // Un tableau par groupe (3x3 Series : filles et garçons ; sinon un seul).
+  function duelTableaux(d){
+    var gs=d.tours.map(function(t){ return t.g||""; }).filter(function(g,i,a){ return a.indexOf(g)===i; });
+    return gs.map(function(g){ return {titre:gs.length>1?(g==="F"?"Filles":g==="M"?"Garçons":"Autres"):"",tours:d.tours.filter(function(t){ return (t.g||"")===g; })}; });
+  }
+  function duelChampion(tours){
+    var t=tours[tours.length-1]; if(!t.matchs.every(function(m){ return duelGagnant(m); })) return "";
     var r=t.matchs.map(duelGagnant); if(t.bye) r.push(t.bye); return r.length===1?r[0]:"";
   }
   function duelHtml(){
     var d=duelDonnees(); if(!d) return "";
-    var ch=duelChampion(d);
     var h='<div style="margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--club);border-radius:12px;padding:10px 14px"><div style="font-weight:900">'+esc(d.nom||"1 contre 1")+'</div>';
+    duelTableaux(d).forEach(function(tb){
+    var ch=duelChampion(tb.tours);
+    if(tb.titre) h+='<div style="margin-top:10px;font-weight:900">'+tb.titre+'</div>';
     if(ch) h+='<div style="margin-top:6px;font-weight:900;color:var(--ok,#1a7f45)">🏆 '+duelNom(d,ch)+'</div>';
-    d.tours.forEach(function(t,ti){
+    tb.tours.forEach(function(t,ti){
       var n=t.matchs.length, titre=n===1&&!t.bye?"Finale":(n===2&&!t.bye?"Demi-finales":"Tour "+(ti+1));
       h+='<div style="margin-top:8px;font-size:11px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:var(--mut)">'+titre+'</div>';
       t.matchs.forEach(function(m){
@@ -646,15 +661,35 @@ var TRN=(function(){
       });
       if(t.bye) h+='<div style="padding:4px 0;font-size:13px;color:var(--mut)">Qualifié d\'office : '+duelNom(d,t.bye)+'</div>';
     });
+    });
     return h+'</div>';
   }
   function duelTv(){
     var d=duelDonnees(); if(!d) return "";
-    var ch=duelChampion(d);
-    if(ch) return '<div class="tv-r"><div class="h">🏆</div><div class="v">'+esc(d.nom||"1 contre 1")+'<small>'+duelNom(d,ch)+'</small></div></div>';
-    var t=d.tours[d.tours.length-1], enCours=t.matchs.filter(function(m){ return !duelGagnant(m); });
-    if(!enCours.length) return "";
-    return '<div class="tv-r"><div class="h">1v1</div><div class="v">'+esc(d.nom||"1 contre 1")+'<small>'+enCours.slice(0,3).map(function(m){ return duelNom(d,m.a)+' – '+duelNom(d,m.b); }).join("<br>")+'</small></div></div>';
+    return duelTableaux(d).map(function(tb){
+      var nom=esc((d.nom||"1 contre 1")+(tb.titre?" · "+tb.titre:"")), ch=duelChampion(tb.tours);
+      if(ch) return '<div class="tv-r"><div class="h">🏆</div><div class="v">'+nom+'<small>'+duelNom(d,ch)+'</small></div></div>';
+      var enCours=tb.tours[tb.tours.length-1].matchs.filter(function(m){ return !duelGagnant(m); });
+      if(!enCours.length) return "";
+      return '<div class="tv-r"><div class="h">1v1</div><div class="v">'+nom+'<small>'+enCours.slice(0,3).map(function(m){ return duelNom(d,m.a)+' – '+duelNom(d,m.b); }).join("<br>")+'</small></div></div>';
+    }).join("");
+  }
+  // En direct (saisi par le club) : le tireur et son score qui monte, ou le duel. Oublié au bout de 15 minutes.
+  function direct(){
+    var l=LIVE.direct, i=l&&l.stats&&l.stats.direct;
+    return i&&i.a&&Date.now()-Number(l.le||0)<900000?{i:i,sa:Number(l.sa)||0,sb:Number(l.sb)||0}:null;
+  }
+  function directTv(x){
+    var i=x.i, qui=function(n,eq){ return '<div class="dn">'+esc(n)+'<small>'+esc(eq||"")+'</small></div>'; };
+    var h='<div class="court live tv-direct"><div class="ct">'+esc(i.titre||"Concours")+' <span class="pill live">EN DIRECT</span></div>';
+    if(i.t==="duel") return h+'<div class="dd">'+qui(i.a,i.ea)+'<div class="ds">'+x.sa+'</div><div class="dvs">–</div><div class="ds">'+x.sb+'</div>'+qui(i.b,i.eb)+'</div></div>';
+    var k=concoursListe().filter(function(c){ return c.id===i.k; })[0]||concoursListe().filter(function(c){ return c.nom===i.titre; })[0];
+    // 3x3 Series : le classement montré est celui de la catégorie du tireur.
+    var l=k?concoursRes(k):[];
+    if(P.serie&&i.cat){ var siens={}; (P.equipes||[]).forEach(function(q){ if((q.cat||"")===i.cat) siens[q.nom]=1; }); l=l.filter(function(r){ return siens[r.eq]; }).map(function(r,n,a){ return Object.assign({},r,{rang:a.findIndex(function(z){ return Number(z.s)===Number(r.s); })+1}); }); }
+    var top=l.filter(function(r){ return r.rang; }).slice(0,5);
+    return h+'<div class="dt">'+qui(i.a,i.ea)+'<div class="ds">'+x.sa+'</div></div>'+
+      (top.length?'<div class="dc">'+top.map(function(r){ return '<div>'+medaille(r)+' '+esc(r.n)+' <b>'+esc(r.s)+'</b></div>'; }).join("")+'</div>':'')+'</div>';
   }
   // ── Heure de fin estimée : fin prévue du dernier match + retard actuel (matchs dont l'heure de fin est passée sans être clôturés) ──
   function hhmm(n){ n=Math.max(0,Math.round(n)); return ("0"+Math.floor(n/60)%24).slice(-2)+":"+("0"+(n%60)).slice(-2); }
@@ -1118,7 +1153,14 @@ var TRN=(function(){
         '<div class="tm"><div>'+esc(nomEq(m,"a")||refTxt(m.aRef))+'</div><div>'+esc(nomEq(m,"b")||refTxt(m.bRef))+'</div></div>'+
         '<div class="sc">'+(sc?'<div>'+esc(r.sa)+'</div><div>'+esc(r.sb)+'</div>':(cur?'<div style="font-size:3vh;color:var(--tv-acc)">⏱</div>':''))+'</div></div>';
     }
-    document.getElementById("tv-courts").innerHTML=h;
+    // Concours en direct : il passe en premier, les terrains sans match en cours lui laissent la place.
+    var dx=direct();
+    var zc=document.getElementById("tv-courts");
+    if(dx){
+      var joue=D.matchs.some(function(m){ return statut(m)==="live"&&D.res[m.id]&&D.res[m.id].statut==="encours"; });
+      h=directTv(dx)+(joue?h:""); if(!joue) affiches={};
+    }
+    zc.innerHTML=h;
     var suite=D.matchs.filter(function(m){ return statut(m)==="avenir"&&!affiches[m.id]; }).slice(0,12);
     var derniers=D.matchs.filter(function(m){ return statut(m)==="fin"; }).slice(-5).reverse();
     document.getElementById("tv-next").innerHTML=concoursTv()+duelTv()+(suite.length?suite.map(function(m){

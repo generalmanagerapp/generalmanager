@@ -1048,11 +1048,14 @@ function trnInscrireEquipe(p,apres,hote){
     if(regE) d.reglementOk=true;
     if(cbImg) d.imageOk=cbImg.checked;
     if(ed){ var dbl=ed.doublons(); if(dbl.length) return askAlert("Numéro en double : "+dbl.join(", ")+".");
+      var vusP={}, memeP=ed.lire().filter(function(j){ if(!j.p) return false; var k=trnCleEquipe(j.p,""); if(vusP[k]) return true; vusP[k]=1; return false; })[0];
+      if(memeP) return askAlert("Deux joueurs s'appellent « "+memeP.p+" » : ajoutez l'initiale du nom.");
       var minTi=trnJoueursMin(d.cat,titF); if(trnJoueursCompte(ed.lire())<minTi) return askAlert("Il faut au moins "+minTi+" joueurs (numéro et prénom) pour inscrire une équipe en "+d.cat+".");
       if(p.annees){ var mA=trnAnneesVerif(ed.lire(),d.cat); if(mA) return askAlert(mA); }
       if(p.ids){ var mL=trnIdsVerif(ed.lire()); if(mL) return askAlert(mL); }
       d.joueurs=ed.lire(); d.code=trnCodeMatch(); }
     if(typeof trnCatComplete==="function"&&trnCatComplete(p,d.cat)) return askAlert("Cette catégorie est complète.");
+    var partir=function(){
     btn.disabled=true; btn.textContent="Envoi…";
     // Sans jeton App Check (certains iPhone), Firestore refuse ou ne répond pas : l'inscription passe
     // alors par la fonction trnPublic, qui fait les mêmes contrôles (et ne crée pas de doublon).
@@ -1065,28 +1068,58 @@ function trnInscrireEquipe(p,apres,hote){
       TRN_INSCR_MEMO[pidI]={"ti-club":d.club,"ti-prenom":v("ti-prenom"),"ti-contact":v("ti-contact"),"ti-tel":d.tel,"ti-email":d.email};
       var liste=trnInscritsAjouter(pidI,{nom:d.nom,club:d.club,cat:d.cat,code:d.code||"",nj:d.joueurs?trnJoueursCompte(d.joueurs):0,at:Date.now()});
       if(d.code){ try{ var mem=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}"); mem[pidI]=d.code; localStorage.setItem("gm_trn_codes",JSON.stringify(mem)); }catch(e){} }
-      trnInscritsResume(s,p,liste,frais,d.tel,function(){ s.modal.remove(); trnInscrireEquipe(p,apres,hote); });
+      trnInscritsResume(s,p,liste,frais,d.tel,(hote&&p.serie)?null:function(){ s.modal.remove(); trnInscrireEquipe(p,apres,hote); });
       if(ref.deja){ var dj=document.createElement("div"); dj.style.cssText="margin:0 0 10px;padding:10px 12px;border-radius:12px;border:2px solid #d97706;font-size:13px;font-weight:700;color:var(--txt)"; dj.textContent="Cette équipe était déjà enregistrée : elle n'a pas été ajoutée une deuxième fois."; s.body.insertBefore(dj,s.body.firstChild); }
       if(apres) apres();
-    }).catch(function(e){ btn.disabled=false; btn.textContent="Envoyer l'inscription"; askAlert(e&&e.code==="doublon"?"Une équipe « "+d.nom+" » est déjà inscrite en "+d.cat+". Contactez l'organisateur si ce n'est pas la vôtre.":e&&e.code==="trop"?"Trop d'envois depuis cet appareil : réessayez plus tard.":e&&e.code==="complet"?"Cette catégorie est complète.":e&&e.code==="ids"?"Il manque un numéro de licence ou un profil FIBA : vérifiez chaque joueur.":e&&e.code==="annee"?"Une année de naissance ne correspond pas à la catégorie : vérifiez-les.":"Envoi impossible : les inscriptions sont peut-être fermées. Contactez le club."); });
+    }).catch(function(e){ btn.disabled=false; btn.textContent="Envoyer l'inscription"; askAlert(e&&e.code==="doublon"?"Une équipe « "+d.nom+" » est déjà inscrite en "+d.cat+". Contactez l'organisateur si ce n'est pas la vôtre.":e&&e.code==="doublon_tel"?"Ce numéro de téléphone a déjà inscrit une équipe. Contactez l'organisateur pour la modifier.":e&&e.code==="doublon_joueurs"?"Une équipe avec ces joueurs est déjà inscrite en "+d.cat+".":e&&e.code==="trop"?"Trop d'envois depuis cet appareil : réessayez plus tard.":e&&e.code==="complet"?"Cette catégorie est complète.":e&&e.code==="ids"?"Il manque un numéro de licence ou un profil FIBA : vérifiez chaque joueur.":e&&e.code==="annee"?"Une année de naissance ne correspond pas à la catégorie : vérifiez-les.":"Envoi impossible : les inscriptions sont peut-être fermées. Contactez le club."); });
+    };
+    // Page envoyée aux joueurs : on fait confirmer le tournoi avant d'envoyer (plusieurs sont ouverts la même semaine).
+    if(!hote) return partir();
+    askConfirm("Vous inscrivez « "+d.nom+" » ("+d.cat+") à : "+String(p.titre||"")+", "+evtDateTxt(p)+". C'est le bon tournoi ?",{confirmText:"Oui, envoyer"}).then(function(ok){ if(ok) partir(); });
   }));
 }
 // Coordonnées du responsable gardées le temps de la visite : « Inscrire une autre équipe » les remet.
 var TRN_INSCR_MEMO={};
-// Lien envoyé aux joueurs pour un stop 3x3 Series : une vraie page, avec le logo du club et celui de 3x3 Series.
+// Lien envoyé aux joueurs pour un stop 3x3 Series : une vraie page. Logo 3x3 Series en grand, logo du club petit en
+// haut à gauche, et le tournoi choisi bien visible, avec les autres tournois ouverts pour en changer.
 function trnPageInscription(el,p){
-  var logo=function(h){ return '<div style="width:84px;height:84px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.25)">'+h+'</div>'; };
-  el.innerHTML='<div id="ti-tete" style="background:linear-gradient(135deg,#1b1410,#7a2f05 60%,#E8670A);color:#fff;text-align:center;padding:calc(22px + env(safe-area-inset-top,0px)) 18px 22px">'+
-      '<div style="display:flex;justify-content:center;gap:16px">'+logo(clubLogoHtml(72))+logo('<img src="img/series3x3.png" alt="3x3 Series" style="width:78px;height:78px;object-fit:contain">')+'</div>'+
-      '<div data-notr style="font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;opacity:.85;margin-top:14px">'+authEsc([p.nom,p.serie&&p.serie.nom].filter(Boolean).join(" · "))+'</div>'+
-      '<div data-notr style="font-size:24px;font-weight:900;line-height:1.15;margin-top:4px">'+authEsc(p.titre||"")+'</div>'+
-      '<div data-noic style="font-size:13.5px;margin-top:6px;opacity:.95">'+authEsc(evtDateTxt(p))+(p.lieu?'<br>'+authEsc(p.lieu):'')+(p.adresse?'<br>'+authEsc(p.adresse):'')+'</div>'+
-    '</div><div style="max-width:560px;margin:0 auto;padding:16px 16px 48px"><div id="ti-page"></div>'+
-    '<a href="'+authEsc(gmUrl(TRN_URL_BASE+encodeURIComponent(p.clubId+"__"+p.eventId)))+'" style="display:block;text-align:center;margin-top:18px;font-size:13px;font-weight:700;color:var(--txt2)">Voir les équipes, le planning et le classement</a></div>';
+  var pid=p.clubId+"__"+p.eventId;
+  var visuel=p.serie?'<img src="img/series3x3.png" alt="3x3 Series" style="width:124px;height:124px;object-fit:contain;display:block;margin:0 auto">':'';
+  el.innerHTML='<div id="ti-tete" style="position:relative;background:linear-gradient(135deg,#1b1410,#7a2f05 60%,#E8670A);color:#fff;text-align:center;padding:calc(18px + env(safe-area-inset-top,0px)) 18px 20px">'+
+      '<div style="position:absolute;left:14px;top:calc(12px + env(safe-area-inset-top,0px));background:#fff;border-radius:10px;padding:2px">'+clubLogoHtml(38)+'</div>'+visuel+
+      '<div style="display:inline-block;margin-top:12px;padding:5px 14px;border-radius:20px;background:#fff;color:#7a2f05;font-size:12px;font-weight:900;letter-spacing:1px;text-transform:uppercase">'+(p.serie?"3x3 Series":"Tournoi")+'</div>'+
+      '<div data-notr style="font-size:24px;font-weight:900;line-height:1.15;margin-top:8px">'+authEsc(p.titre||"")+'</div>'+
+      '<div data-noic style="font-size:14px;margin-top:6px">'+authEsc(evtDateTxt(p))+(p.lieu?'<br>'+authEsc(p.lieu):'')+(p.adresse?'<br>'+authEsc(p.adresse):'')+'</div>'+
+    '</div><div style="max-width:560px;margin:0 auto;padding:14px 16px 48px"><div id="ti-choix"></div><div id="ti-page"></div>'+
+    '<a href="'+authEsc(gmUrl(TRN_URL_BASE+encodeURIComponent(pid)))+'" style="display:block;text-align:center;margin-top:18px;font-size:13px;font-weight:700;color:var(--txt2)">Voir les équipes, le planning et le classement</a></div>';
   var z=el.querySelector("#ti-page");
+  trnChoixTournoi(el,p);
   if(trnInscrOuvertes(p)&&(p.catsInscr||[]).length) trnInscrireEquipe(p,null,z);
   else z.innerHTML='<div style="text-align:center;padding:24px 6px;font-size:15px;font-weight:800;color:var(--txt)">Les inscriptions sont fermées.</div>';
 }
+// Autres tournois du club ouverts aux inscriptions (fonction trnPublic) : un appui change de tournoi sur la même page.
+function trnChoixTournoi(el,p){
+  var pid=p.clubId+"__"+p.eventId, z=el.querySelector("#ti-choix"); if(!z) return;
+  (p.autres?Promise.resolve({l:p.autres}):window.GM_DEMO?Promise.resolve({l:[]}):trnSecours({action:"ouverts",clubId:p.clubId})).then(function(r){
+    var l=(r&&r.l)||[]; if(!l.some(function(x){ return x.pid!==pid; })) return;
+    z.innerHTML='<div class="form-label" style="margin-bottom:6px">Je m\'inscris à</div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px">'+l.map(function(x){
+      var on=x.pid===pid, d=x.date?new Date(x.date+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}):"";
+      return '<button type="button" data-pid="'+authEsc(x.pid)+'" aria-pressed="'+on+'" style="flex:0 0 auto;min-width:130px;text-align:left;padding:10px 12px;border-radius:12px;cursor:pointer;border:'+(on?"2.5px solid #E8670A":"1.5px solid var(--bdr)")+';background:'+(on?"color-mix(in srgb, #E8670A 14%, var(--card))":"var(--card)")+';color:var(--txt)">'+
+        '<div style="font-size:10.5px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:'+(x.serie?"#b85407":"var(--mut)")+'">'+(x.serie?"3x3 Series":"Tournoi")+(on?" ✓":"")+'</div>'+
+        '<div data-notr style="font-size:13px;font-weight:800;margin-top:2px">'+authEsc(x.titre)+'</div><div data-noic style="font-size:12px;color:var(--mut)">'+authEsc(d)+'</div></button>';
+    }).join("")+'</div>';
+    Array.prototype.forEach.call(z.querySelectorAll("button[data-pid]"),function(b){ b.addEventListener("click",function(){
+      var cible=b.getAttribute("data-pid"); if(cible===pid) return;
+      // Ce qui est déjà tapé suit sur l'autre tournoi (le nom d'équipe et les coordonnées).
+      var memo={}; ["ti-club","ti-prenom","ti-contact","ti-tel","ti-email"].forEach(function(id){ var x=document.getElementById(id); if(x) memo[id]=x.value; }); TRN_INSCR_MEMO[cible]=memo;
+      var aller=function(q){ if(!q) return; try{ history.replaceState(null,"","?trn="+encodeURIComponent(cible)+"&inscrire=1"); }catch(e){} q.autres=p.autres; window.__trnPageInscr(el,q); };
+      b.style.opacity=".5";
+      (window.__trnSecours?trnSecours({action:"page",pid:cible}).then(function(x){ return x.page; }):trnAvecDelai(window.fbGetDoc(window.fbDoc(window.fbDb,"trn_pages",cible)),6500).then(function(s){ return s.exists()?s.data():null; }).catch(function(){ return trnSecours({action:"page",pid:cible}).then(function(x){ return x.page; }); }))
+        .then(aller,function(){ b.style.opacity="1"; askAlert("Connexion impossible. Réessayez dans un instant."); });
+    }); });
+  }).catch(function(){});
+}
+window.__trnPageInscr=trnPageInscription;
 // Catégorie en deux temps sur le formulaire public : le niveau (U11), puis Filles / Garçons / Mixte.
 // Le <select> d'origine (#ti-cat, toutes les catégories publiées) est caché et reçoit la valeur finale.
 function trnGenreUi(sel){
@@ -1179,7 +1212,7 @@ function trnInscritsResume(s,p,liste,frais,tel,autre){
   });
   if(frais>0){ var fr=document.createElement("div"); fr.style.cssText="font-size:13px;color:var(--txt);line-height:1.5;margin:4px 0 10px";
     fr.innerHTML='Frais d\'inscription : <b>'+authEsc(String(Math.round(frais*100)/100).replace(".",","))+' € par équipe</b>'+(p.infoPaiement?'<div style="color:var(--txt2);font-size:12px;margin-top:3px" data-notr>'+authEsc(p.infoPaiement)+'</div>':''); s.body.appendChild(fr); }
-  gmRow(s.body).appendChild(gmBtn("+ Inscrire une autre équipe","soft",function(){ autre(); }));
+  if(autre) gmRow(s.body).appendChild(gmBtn("+ Inscrire une autre équipe","soft",function(){ autre(); }));
 }
 // Staff : demandes d'inscription reçues par le lien.
 function trnDemandesEquipes(eid){
