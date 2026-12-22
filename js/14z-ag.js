@@ -75,6 +75,8 @@ function agBoutonCarte(e){
   if(!e||e.type!=="ag") return "";
   var h="<button onclick=\"agEmarger('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:var(--dkg);color:#fff;font-size:10px;font-weight:700;border:none;cursor:pointer\">Je signe ma présence</button>";
   if(typeof isStaffUser==="function"&&isStaffUser()) h+="<button onclick=\"agOuvrir('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:#0B7285;color:#fff;font-size:10px;font-weight:700;border:none;cursor:pointer\">Émargement · votes</button>";
+  // Secrétaire qui n'est pas coach : le PV seulement (les réglages de l'AG restent au staff).
+  else if(typeof pvPeut==="function"&&pvPeut()) h+="<button onclick=\"pvOuvrir('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:#0B7285;color:#fff;font-size:10px;font-weight:700;border:none;cursor:pointer\">PV de l'AG</button>";
   return h;
 }
 // Émargement depuis l'appli (compte connecté) : même formulaire que la page publique, mais ouvert par-dessus l'écran, sans changer de lien.
@@ -115,10 +117,11 @@ function agOuvrir(eid){
   var x=s.modal.querySelector("button"); if(x) x.addEventListener("click",fermer);
   function peindreTabs(){
     tabs.innerHTML="";
-    [["emarg","Émargement ("+presences.length+")"],["votes","Votes"],["regl","Réglages"]].forEach(function(t){
+    [["emarg","Émargement ("+presences.length+")"],["votes","Votes"],["regl","Réglages"]].concat(typeof pvPeut==="function"&&pvPeut()?[["pv","PV"]]:[]).forEach(function(t){
       var on=onglet===t[0], bt=document.createElement("button"); bt.type="button"; bt.textContent=t[1];
       bt.style.cssText="padding:8px 14px;border-radius:20px;font-size:12.5px;font-weight:800;cursor:pointer;border:none;background:"+(on?"var(--dkg)":"var(--bdr)")+";color:"+(on?"#fff":"var(--txt)");
-      bt.addEventListener("click",function(){ onglet=t[0]; rendre(); }); tabs.appendChild(bt);
+      // Le PV s'ouvre en plein écran : les signatures qui arrivent ne redessinent pas pendant qu'on écrit.
+      bt.addEventListener("click",function(){ if(t[0]==="pv") return pvOuvrir(eid); onglet=t[0]; rendre(); }); tabs.appendChild(bt);
     });
   }
   function cfg(){ return agCfg(getEvents().find(function(x){ return x.id===eid; })||e); }

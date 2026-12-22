@@ -263,12 +263,13 @@ function demoDonnees(){
     {id:"demo-tournoi",titre:"Tournoi de Noël (Démo)",type:"tournoi",date:iso(plus(vac[1][0],-1)),heure:"8h30 - 18h00",nb:0,ben:true},
     {id:"demo-loto",titre:"Loto du club (Démo)",type:"soiree",date:iso(new Date(saisonDebut+1,0,24)),heure:"19h00 - 23h00",nb:34,places:120,resa:true,tarifs:[["Adulte",10,"tous"],["Enfant (moins de 12 ans)",5,"tous"]],ben:true},
     {id:"demo-stage-pq",titre:"Stage de Pâques (Démo)",type:"stage",date:iso(plus(vac[3][0],2)),dateFin:iso(plus(vac[3][0],4)),heure:"9h00 - 16h00",nb:15,places:24,tarifs:[["Licencié du club",60,"lic"],["Extérieur",80,"ext"]]},
-    {id:"demo-ag",titre:"Assemblée générale (Démo)",type:"autre",date:iso(new Date(saisonDebut+1,5,13)),heure:"10h00 - 12h00",nb:0}
+    {id:"demo-ag",titre:"Assemblée générale (Démo)",type:"ag",date:iso(new Date(saisonDebut+1,5,13)),heure:"10h00 - 12h00",nb:0}
   ];
   var db={evt_inscrits:{},evt_pages:{}}, prenoms=pf.concat(pm);
   evts.forEach(function(x,k){
     var e={id:x.id,titre:x.titre,type:x.type,date:x.date,heure:x.heure,lieu:"Gymnase Démo",equipe:"",presences:{},demo:true};
     if(x.dateFin) e.dateFin=x.dateFin;
+    if(x.type==="ag") e.ag={nature:"ordinaire",resolutions:[{id:"demo-r1",texte:"Approbation des comptes de la saison (Démo)",mainLevee:{pour:28,contre:0,abst:2}}]};
     if(x.ben) e.benevoles=[["Buvette","Camille Durand (Démo)"],["Accueil","Karim Petit (Démo)"],["Table de marque","Julie Martin (Démo)"],["Rangement","Paul Robin (Démo)"]].map(function(b,i){ return {id:"demo-b"+k+i,poste:b[0],heure:"",nom:b[1]}; });
     if(x.tarifs){
       e.inscr={actif:true,tarifs:x.tarifs.map(function(t){ return {nom:t[0],prix:String(t[1]),pour:t[2]}; }),modes:["especes","cheque","cb"],places:x.places,parJour:false};

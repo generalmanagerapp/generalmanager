@@ -2217,6 +2217,21 @@ describe("Assemblée générale (ag_pages / ag_presences / ag_votes)", () => {
     await assertFails(setDoc(doc(await as(null), "ag_presences/c4"), pres({ code: "482913" })));
     await assertSucceeds(setDoc(doc(await as(null), "ag_presences/c5"), pres({ code: "777777" })));
   });
+  it("PV d'AG : le dirigeant et la secrétaire seuls, qui lit aussi présents et votes", async () => {
+    const pv = { eventId: "ag1", type: "pv", blocs: [], retires: [], police: "times", taille: 11, inter: 1.5, le: 1, par: "x" };
+    await assertSucceeds(setDoc(doc(await as("dirA"), "clubs/A/ag_pv/ag1"), pv));
+    await assertSucceeds(setDoc(doc(await as("secretaireA"), "clubs/A/ag_pv/ag1__pj1_0"), { eventId: "ag1", type: "part", data: "data:image/jpeg;base64,AAAA", le: 1 }));
+    await assertSucceeds(getDoc(doc(await as("secretaireA"), "clubs/A/ag_pv/ag1")));
+    await assertFails(setDoc(doc(await as("dirA"), "clubs/A/ag_pv/ag1"), { ...pv, extra: 1 }));
+    for (const u of ["coachA", "parentA", "dirB", null]) {
+      await assertFails(getDoc(doc(await as(u), "clubs/A/ag_pv/ag1")));
+      await assertFails(setDoc(doc(await as(u), "clubs/A/ag_pv/ag1"), pv));
+    }
+    await assertSucceeds(getDocs(query(collection(await as("secretaireA"), "ag_presences"), where("clubId", "==", "A"), where("eventId", "==", "ag1"))));
+    await assertSucceeds(getDocs(query(collection(await as("secretaireA"), "ag_votes"), where("clubId", "==", "A"), where("eventId", "==", "ag1"))));
+    await assertFails(getDocs(query(collection(await as("parentA"), "ag_presences"), where("clubId", "==", "A"), where("eventId", "==", "ag1"))));
+    await assertSucceeds(deleteDoc(doc(await as("secretaireA"), "clubs/A/ag_pv/ag1__pj1_0")));
+  });
   it("heure de fin : plus de signature après finMs", async () => {
     await assertSucceeds(setDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { clubId: "A", eventId: "ag1", actif: true, maxPouvoirs: 2, finMs: Date.now() - 60000 }));
     await assertFails(setDoc(doc(await as(null), "ag_presences/f1"), pres()));

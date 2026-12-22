@@ -306,6 +306,40 @@ async function profil(navigateur, base, nom, taille, libTaille) {
         [...sh.querySelectorAll("button")].find((x) => x.textContent === "Enregistrer").click();
         sh.remove();
       });
+      // PV d'assemblée générale : texte type à valider, mise en forme, pièce jointe déplaçable.
+      await action(page, journal, ou + " › PV d'AG", async () => {
+        const attendre = async (cond, quoi) => { for (let i = 0; i < 60; i++) { if (cond()) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error(quoi); };
+        window.agOuvrir("jarvis-ag");
+        const onglet = [...document.querySelectorAll(".gm-sheet button")].find((b) => b.textContent === "PV");
+        if (!onglet) throw new Error("onglet « PV » absent");
+        onglet.click();
+        await attendre(() => document.querySelector("#pv-ecran .pv-carte"), "le PV ne s'ouvre pas");
+        const o = document.getElementById("pv-ecran"), bt = (t) => [...o.querySelectorAll("button")].find((b) => b.textContent === t);
+        if (!o.querySelector("textarea.jaune")) throw new Error("texte type non surligné");
+        for (const id of ["pres", "sec"]) { const t = o.querySelector("[data-id=" + id + "] textarea"); t.value = "Jarvis Durand"; t.dispatchEvent(new Event("input")); }
+        [...o.querySelectorAll(".pv-pied .pv-b")].filter((b) => b.style.display !== "none").forEach((b) => b.click());
+        if (!o.querySelector(".pv-alerte.fini")) throw new Error("il reste du jaune après validation : " + o.querySelector(".pv-alerte").textContent);
+        bt("+ Ajouter une rubrique").click();
+        o.querySelector("[data-id^=x] .pv-lien.rouge").click();
+        bt("Voir le PV").click();
+        if (!o.querySelector(".pv-feuille .pv-sec p[contenteditable]")) throw new Error("feuille du PV absente");
+        o.querySelectorAll(".pv-barre .pv-rang")[1].querySelectorAll("button").forEach((b) => b.click());
+        const sel = o.querySelectorAll(".pv-barre select");
+        sel[0].value = "garamond"; sel[0].dispatchEvent(new Event("change"));
+        sel[1].value = "14"; sel[1].dispatchEvent(new Event("change"));
+        if (!/garamond/.test(o.querySelector(".pv-feuille").style.fontFamily)) throw new Error("police non appliquée");
+        const c = document.createElement("canvas"); c.width = 40; c.height = 20;
+        const image = await new Promise((r) => c.toBlob(r, "image/png")), dt = new DataTransfer();
+        dt.items.add(new File([image], "photo.png", { type: "image/png" }));
+        const champ = o.querySelector(".pv-barre input[type=file]"); champ.files = dt.files; champ.dispatchEvent(new Event("change"));
+        await attendre(() => o.querySelector(".pv-pj img"), "pièce jointe absente");
+        o.querySelector(".pv-pj button").click();
+        if (o.querySelector(".pv-pj")) throw new Error("pièce jointe non retirée");
+        bt("‹ Corriger").click();
+        o.querySelector(".pv-retour").click();
+        if (document.getElementById("pv-ecran")) throw new Error("le PV ne se ferme pas");
+        document.querySelectorAll(".gm-sheet").forEach((x) => x.remove());
+      });
       // Compétition : recherche des poules du club à la FFBB (nom du club, poules à confirmer).
       await action(page, journal, ou + " › poules du club (FFBB)", async () => {
         window.ffbbDecouvrir();

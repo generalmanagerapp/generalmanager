@@ -737,7 +737,7 @@ service cloud.firestore {
           && d.at == request.time;
       }
       allow create: if agPresOk(request.resource.data);
-      allow read: if staff(resource.data.clubId);
+      allow read: if staff(resource.data.clubId) || secretaire(resource.data.clubId);
       // Une signature d'une AG clôturée ne se retire plus (sauf purge du club) ; il faut d'abord la rouvrir.
       allow delete: if (staff(resource.data.clubId)
           && (!exists(/databases/$(database)/documents/ag_pages/$(resource.data.clubId + '__' + resource.data.eventId))
@@ -759,7 +759,7 @@ service cloud.firestore {
           && d.at == request.time;
       }
       allow create: if agVoteOk(request.resource.data);
-      allow read: if staff(resource.data.clubId);
+      allow read: if staff(resource.data.clubId) || secretaire(resource.data.clubId);
       allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }
 
@@ -915,6 +915,13 @@ service cloud.firestore {
           && txtMax(request.resource.data, 'nom', 80);
         // Un ancien secrétaire peut encore effacer la sienne.
         allow delete: if signedIn() && request.auth.uid == uid && member(clubId);
+      }
+      // PV d'assemblée générale (js/14z-ag-pv) : brouillon et pièces jointes, réservé au dirigeant et au secrétaire.
+      match /ag_pv/{id} {
+        function pvMoi() { return dirigeant(clubId) || secretaire(clubId); }
+        allow read, delete: if pvMoi();
+        allow create, update: if pvMoi()
+          && request.resource.data.keys().hasOnly(['eventId', 'type', 'blocs', 'retires', 'police', 'taille', 'inter', 'le', 'par', 'data']);
       }
       match /teams/{id}        { allow read: if readMember(clubId); allow write: if staff(clubId); }
       match /events/{id}       { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
