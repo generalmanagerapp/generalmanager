@@ -1,13 +1,12 @@
 # État du projet (à tenir à jour après chaque livraison)
 
-Version en ligne : **2.4.0** (22/12/2026). Vérifier avec `git log --oneline -5`.
+Version en ligne : **2.5.0** (22/12/2026). Vérifier avec `git log --oneline -5`.
 
 ## En attente
 
-1. Signature : initiales tapées au moment de signer. Proposé : imprimées sous la signature et en paraphe sur chaque page. Peut-être déjà lancé dans une autre conversation : vérifier `git log`.
-2. PV d'AG (onglet dans l'écran AG, rempli par le secrétaire ou le dirigeant) : présenté, attend « go ».
-3. Logos 3x3 Series : principal sur la page publique et le grand écran, secondaire sur les PDF ? Attend sa réponse.
-4. Attend Ahmed : détails concours à 3 points et 1 contre 1 (ne pas coder avant), bilan 2023 à importer, sens de « CRM », photo de ticket, retour sur le Jour J au verrouillage du téléphone, test d'un vrai lien Play FIBA.
+1. PV d'AG (onglet dans l'écran AG, rempli par le secrétaire ou le dirigeant) : présenté, attend « go ».
+2. Logos 3x3 Series : principal sur la page publique et le grand écran, secondaire sur les PDF ? Attend sa réponse.
+3. Attend Ahmed : détails concours à 3 points et 1 contre 1 (ne pas coder avant), bilan 2023 à importer, sens de « CRM », photo de ticket, retour sur le Jour J au verrouillage du téléphone, test d'un vrai lien Play FIBA.
 
 ## Où est le code
 

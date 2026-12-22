@@ -33,8 +33,16 @@ function sigSupprimer(){
 }
 
 // ── Sur un document : case « Apposer ma signature », décochée par défaut ──
-// faire(bloc) : bloc = null (rien à apposer) ou {img, cachet, nom, qualite, role}.
+// faire(bloc) : bloc = null (rien à apposer) ou {img, cachet, nom, qualite, role, initiales}.
+// Les initiales sont tapées à chaque signature, jamais gardées.
 // o.president : reçus fiscaux, signature du président seulement.
+function sigInitialesNet(s){ return String(s||"").replace(/[^A-Za-zÀ-ÖØ-öø-ÿ.\- ]/g,"").trim().slice(0,6).toUpperCase(); }
+function sigChampInitiales(){
+  var i=document.createElement("input"); i.type="text"; i.className="form-input"; i.id="sig-initiales";
+  i.maxLength=6; i.autocomplete="off"; i.setAttribute("autocapitalize","characters");
+  i.placeholder="Vos initiales"; i.setAttribute("aria-label","Vos initiales");
+  return i;
+}
 function sigAvant(faire,o){
   o=o||{};
   var role=sigRole();
@@ -48,8 +56,12 @@ function sigAvant(faire,o){
   var c=document.createElement("input"); c.type="checkbox"; c.id="sig-apposer"; c.style.cssText="width:22px;height:22px;accent-color:var(--dkg);flex:none";
   var t=document.createElement("span"); t.textContent="Apposer ma signature";
   l.appendChild(c); l.appendChild(t); s.body.appendChild(l);
+  var ini=sigChampInitiales(); ini.style.cssText="display:none;margin-bottom:12px"; s.body.appendChild(ini);
+  c.addEventListener("change",function(){ ini.style.display=c.checked?"":"none"; });
   gmRow(s.body).appendChild(gmBtn("Télécharger le PDF","primary",function(){
-    var bloc=c.checked?{img:m.img,cachet:sigImgOk(m.cachet)?m.cachet:"",nom:String(m.nom||""),role:role,qualite:role==="dirigeant"?"Le président":"Le secrétaire"}:null;
+    var initiales=sigInitialesNet(ini.value);
+    if(c.checked&&!initiales) return askAlert("Tapez vos initiales pour signer.");
+    var bloc=c.checked?{initiales:initiales,img:m.img,cachet:sigImgOk(m.cachet)?m.cachet:"",nom:String(m.nom||""),role:role,qualite:role==="dirigeant"?"Le président":"Le secrétaire"}:null;
     s.modal.remove(); faire(bloc);
   }));
 }
@@ -58,13 +70,31 @@ function sigImage(doc,img,x,y,w,h){
   var p=doc.getImageProperties(img), k=Math.min(w/p.width,h/p.height);
   doc.addImage(img,/^data:image\/png/.test(img)?"PNG":"JPEG",x,y,p.width*k,p.height*k);
 }
-// Hauteur prise par le bloc : 30 mm.
+// Hauteur prise par le bloc : 34 mm.
 function sigDessiner(doc,sg,x,y){
   if(!sg) return;
   doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(60,60,60);
   doc.text(sg.qualite?sg.qualite+(sg.nom?" : "+sg.nom:""):sg.nom,x,y);
   doc.text("Signé le "+new Date().toLocaleDateString("fr-FR"),x,y+4);
   try{ sigImage(doc,sg.img,x,y+6,46,18); if(sg.cachet) sigImage(doc,sg.cachet,x+48,y+2,24,24); }catch(e){ console.warn(e); }
+  if(sg.initiales){
+    doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(60,60,60);
+    doc.text(sg.initiales,x,y+28); doc.setFont("helvetica","normal");
+    doc._gmParaphe=sg.initiales;   // posé sur chaque page à la sortie du PDF
+  }
+}
+// Paraphe : les initiales en bas à droite de CHAQUE page (appelé par save / output, js/01-config.js).
+function sigParapher(doc){
+  if(!doc||!doc._gmParaphe||doc._gmParaphePose) return;
+  doc._gmParaphePose=true;
+  var n=doc.getNumberOfPages(), cur=doc.internal.getCurrentPageInfo().pageNumber;
+  for(var i=1;i<=n;i++){
+    doc.setPage(i);
+    var W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight();
+    doc.setFont("helvetica","bold"); doc.setFontSize(9); doc.setTextColor(60,60,60);
+    doc.text(doc._gmParaphe,W-8,H-5,{align:"right"});
+  }
+  doc.setPage(cur);
 }
 // Bas des états financiers : « Le président » à gauche, « Le trésorier » à droite, déjà écrits à la hauteur y.
 function sigBilan(doc,sg,y){
