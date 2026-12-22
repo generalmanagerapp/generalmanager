@@ -12,10 +12,11 @@ function sponsorFormulesListe(){
     {id:"bronze",nom:"Bronze",montant:300,contreparties:"Logo sur le site et les réseaux du club\nRemerciements au micro lors des matchs"}
   ];
 }
-function sponsorConventionPdf(){
+function sponsorConventionPdf(sg){
   if(typeof window.jspdf==="undefined"){ askAlert("Chargement du générateur PDF, réessayez dans quelques secondes"); return; }
   var v=function(id){ return ((document.getElementById(id)||{}).value||"").trim(); };
   var nom=v("sp-nom"); if(!nom){ askAlert("Le nom du sponsor est obligatoire"); return; }
+  if(sg===undefined) return sigAvant(function(s){ sponsorConventionPdf(s); });
   var mec=v("sp-type")==="mecenat", montant=parseFloat(v("sp-montant"))||0;
   var contre=v("sp-contreparties").split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean);
   var deb=v("sp-date-debut"), fin=v("sp-date-fin"), formule=v("sp-formule");
@@ -72,6 +73,7 @@ function sponsorConventionPdf(){
   doc.text("Pour l'association",L+6,y); doc.text(mec?"Pour le mécène":"Pour le partenaire",L+110,y); y+=5;
   doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(110,110,110);
   doc.text("Nom, qualité, signature",L+6,y); doc.text("Nom, qualité, signature, cachet",L+110,y);
+  if(sg){ if(y>250){ doc.addPage(); y=20; } sigDessiner(doc,sg,L+6,y+6); }
   doc.setFontSize(7.5); doc.setTextColor(140,140,140);
   doc.text("Modèle indicatif généré par General Manager : à relire et adapter par le club avant signature.",L,290);
   var slug=String(nom).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").slice(0,40);

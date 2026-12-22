@@ -178,7 +178,8 @@ function openComptaBilan(ex){
   sd.addEventListener("change",function(){ localStorage.setItem("asmb_compta_reglages",JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("asmb_compta_reglages")||"{}"),{soldesInit:init}))); rendre(); });
 }
 
-function comptaBilanPdf(ex,sai){
+function comptaBilanPdf(ex,sai,sg){
+  if(sg===undefined) return sigAvant(function(s){ comptaBilanPdf(ex,sai,s); });
   if(typeof window.jspdf==="undefined"){ askAlert("Chargement du générateur PDF, réessayez dans quelques secondes"); return; }
   var all=(typeof comptaVueLegale==="function")?comptaVueLegale(getComptabilite()):getComptabilite(), c=comptaBilanCalcul(all,ex,sai), cr=comptaCompteResultat(comptaLignesPeriode(all,ex,true));
   var doc=new window.jspdf.jsPDF(), rgb=clubPdfRgb(), y=18;
@@ -239,5 +240,7 @@ function comptaBilanPdf(ex,sai){
   y+=6; doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(60,60,60);
   doc.text("Comptes approuvés par l'assemblée générale du ..................................",14,y); y+=14;
   doc.text("Le président",30,y); doc.text("Le trésorier",130,y);
+  if(sg&&y>250){ doc.addPage(); y=30; doc.text("Le président",30,y); doc.text("Le trésorier",130,y); }
+  sigBilan(doc,sg,y);
   doc.save(clubSlug()+"_bilan_annexe_"+ex.label+".pdf");
 }

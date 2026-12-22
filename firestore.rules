@@ -903,6 +903,19 @@ service cloud.firestore {
         allow read:  if member(clubId) && me().get('phone','') == tel;
         allow write: if staff(clubId);
       }
+      // Signature du président ou du secrétaire (js/08e) : une image que son propriétaire seul lit et écrit.
+      match /signatures/{uid} {
+        function sigMoi() { return signedIn() && request.auth.uid == uid && (dirigeant(clubId) || secretaire(clubId)); }
+        function sigImage(v) { return v is string && v.size() < 300000 && (v == '' || v.matches('^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$')); }
+        allow get: if sigMoi();
+        allow create, update: if sigMoi()
+          && request.resource.data.keys().hasOnly(['img', 'cachet', 'nom', 'le'])
+          && sigImage(request.resource.data.get('img', ''))
+          && sigImage(request.resource.data.get('cachet', ''))
+          && txtMax(request.resource.data, 'nom', 80);
+        // Un ancien secrétaire peut encore effacer la sienne.
+        allow delete: if signedIn() && request.auth.uid == uid && member(clubId);
+      }
       match /teams/{id}        { allow read: if readMember(clubId); allow write: if staff(clubId); }
       match /events/{id}       { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
       // Championnats suivis (import FBI : rencontres, équipe du club, classement calculé) : tout le club lit, le staff écrit.

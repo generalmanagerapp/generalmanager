@@ -18,7 +18,8 @@ function factStatut(f){
 }
 
 // PDF de la facture (même mise en page qu'avant, générée à partir de la facture gardée).
-function factTelechargerPdf(rec, factInfos){
+function factTelechargerPdf(rec, factInfos, sg){
+  if(sg===undefined) return sigAvant(function(s){ factTelechargerPdf(rec,factInfos,s); });
   if(typeof window.jspdf==="undefined"){ askAlert("Chargement du générateur PDF, réessayez dans quelques secondes."); return; }
   factInfos=factInfos||((typeof clubFacturationInfos==="function")?clubFacturationInfos():null);
   if(!factInfos){ askAlert("Informations de facturation manquantes (Paramètres)."); return; }
@@ -51,6 +52,7 @@ function factTelechargerPdf(rec, factInfos){
   }
   y+=8; doc.setFontSize(9); doc.setTextColor(80,80,80);
   doc.text("Paiement sous 30 jours"+(rec.echeance?", avant le "+factFr(rec.echeance):"")+".",14,y);
+  if(sg){ y+=12; if(y>250){ doc.addPage(); y=20; } sigDessiner(doc,sg,120,y); }
   doc.save(clubSlug()+"_"+String(numero).toLowerCase()+"_"+String(rec.client||"").replace(/[^a-z0-9]+/gi,"-").toLowerCase()+".pdf");
 }
 
@@ -60,7 +62,8 @@ function factMaj(id, champs){
 }
 
 // E-mail pré-rempli (rien ne part tout seul). Le PDF est téléchargé en même temps : à joindre.
-function factEnvoyer(id, relance){
+function factEnvoyer(id, relance, sg){
+  if(!relance&&sg===undefined) return sigAvant(function(s){ factEnvoyer(id,relance,s); });
   var f=getFactures().find(function(x){ return x.id===id; }); if(!f) return;
   var club=(typeof clubLabel==="function"?clubLabel(""):"")||"Notre club";
   var bonjour="Bonjour"+(f.contactNom?" "+f.contactNom:"")+",\n\n";
@@ -68,7 +71,7 @@ function factEnvoyer(id, relance){
     ? bonjour+"Sauf erreur de notre part, la facture n° "+f.numero+" du "+factFr(f.date)+" ("+factEur(f.montantTtc)+") n'a pas encore été réglée. Elle était à régler avant le "+factFr(f.echeance)+".\n\nMerci de nous indiquer si le paiement est en cours.\n\nCordialement,\n"+club
     : bonjour+"Veuillez trouver ci-joint la facture n° "+f.numero+" ("+factEur(f.montantTtc)+"), à régler avant le "+factFr(f.echeance)+".\n\nMerci pour votre soutien.\n\nCordialement,\n"+club;
   var sujet=(relance?"Relance facture ":"Facture ")+f.numero+" – "+club;
-  if(!relance) factTelechargerPdf(f);
+  if(!relance) factTelechargerPdf(f,null,sg);
   if(!f.contactEmail) askAlert("Pas d'adresse e-mail sur la fiche du sponsor : ajoute-la, ou envoie le PDF autrement.");
   if(f.statut==="brouillon") factMaj(id,{statut:"envoyee", envoyeeLe:factAujourdhui()});
   if(relance) factMaj(id,{relanceLe:factAujourdhui()});

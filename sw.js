@@ -80,6 +80,7 @@ const PRECACHE = [
   './js/06j-adherent.js',
   './js/08c-couleur-roue.js',
   './js/08d-corbeille.js',
+  './js/08e-signature.js',
   './js/12b-planning-alertes.js',
   './js/12c-indispos.js',
   './js/12d-planning-reglages.js',

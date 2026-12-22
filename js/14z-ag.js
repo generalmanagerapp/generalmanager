@@ -310,8 +310,9 @@ function agPartager(eid){
 }
 
 // ── PDF : feuille de présence signée + quorum + résultats des votes ───
-function agPdf(eid,presences,votes,pg){
+function agPdf(eid,presences,votes,pg,sg){
   if(typeof window.jspdf==="undefined") return askAlert("Chargement du générateur PDF, réessayez dans quelques secondes");
+  if(sg===undefined) return sigAvant(function(s){ agPdf(eid,presences,votes,pg,s); });
   var e=getEvents().find(function(x){ return x.id===eid; })||{}, c=agCfg(e), q=agQuorum(presences,c);
   var doc=new window.jspdf.jsPDF(), rgb=(typeof clubPdfRgb==="function")?clubPdfRgb():[27,92,40], y=18, club=(window.CURRENT_CLUB||{}).name||"";
   function ligne(){ doc.setDrawColor(220,220,220); doc.line(14,y,196,y); }
@@ -353,6 +354,7 @@ function agPdf(eid,presences,votes,pg){
     var cl="Émargement clôturé le "+agDateHeure(pg.clotureLe||Date.now())+"."+((pg.reouvertures||[]).length?" Rouvert "+pg.reouvertures.length+" fois : "+pg.reouvertures.map(agDateHeure).join(" ; ")+".":" Jamais rouvert.");
     doc.text(doc.splitTextToSize(cl,182),14,y+2);
   }
+  if(sg){ y+=14; if(y>250){ doc.addPage(); y=20; } sigDessiner(doc,sg,120,y); }
   doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(140,140,140); doc.text(c.heureMasquee?"Signatures recueillies sur General Manager.":"Signatures recueillies sur General Manager, horodatées à la signature.",14,290);
   doc.save((typeof clubSlug==="function"?clubSlug():"club")+"_AG_feuille_de_presence.pdf");
 }

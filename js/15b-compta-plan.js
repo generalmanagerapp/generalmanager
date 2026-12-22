@@ -374,11 +374,12 @@ function openComptaComptes(){
   sel.addEventListener("change",rendre); rendre();
 }
 
-function comptaCompteResultatPdf(ex){
+function comptaCompteResultatPdf(ex,sg){
   if(typeof window.jspdf==="undefined"){ askAlert("Chargement du générateur PDF, réessayez dans quelques secondes"); return; }
   var all=getComptabilite(), n1=comptaExercice(String(parseInt(ex.cle,10)-1)+ex.debut.slice(4));
   var cr=comptaCompteResultat(comptaLignesPeriode(all,ex)), crN1=comptaCompteResultat(comptaLignesPeriode(all,n1));
   if(!comptaLignesPeriode(all,ex).length){ askAlert("Aucune ligne sur l'exercice "+ex.label+"."); return; }
+  if(sg===undefined) return sigAvant(function(s){ comptaCompteResultatPdf(ex,s); });
   var doc=new window.jspdf.jsPDF(), rgb=clubPdfRgb(), y=18;
   function fr(d){ return d.split("-").reverse().join("/"); }
   function eur(n){ return comptaEur(n).replace("€","EUR"); }
@@ -422,10 +423,11 @@ function comptaCompteResultatPdf(ex){
   doc.setFont("helvetica","bold"); doc.setFontSize(12); doc.setTextColor(20,20,20);
   doc.text((cr.resultat>=0?"Excédent":"Déficit")+" de l'exercice",14,y+1); doc.text(eur(cr.resultat),xN,y+1,{align:"right"});
   doc.setFontSize(10); doc.setTextColor(120,120,120); doc.text(eur(crN1.resultat),xN1,y+1,{align:"right"}); y+=18;
-  if(y>250){ doc.addPage(); y=30; }
+  if(y>(sg?235:250)){ doc.addPage(); y=30; }
   doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(60,60,60);
   doc.text("Approuvé par l'assemblée générale du ..................................",14,y); y+=14;
   doc.text("Le président",30,y); doc.text("Le trésorier",130,y);
+  sigBilan(doc,sg,y);
   doc.setFontSize(7.5); doc.setTextColor(140,140,140);
   doc.text("Présenté selon le plan comptable des associations (règlement ANC n° 2018-06). Comptabilité de trésorerie : recettes et dépenses à la date de paiement.",14,290);
   doc.save(clubSlug()+"_compte_de_resultat_"+ex.label+".pdf");

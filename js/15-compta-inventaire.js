@@ -500,7 +500,7 @@ function budgetReprendreN1(){
   showToast(gmT("Prévu repris de l'exercice")+" "+n1.label+" ("+n+")");
 }
 // PDF du budget : prévu, réalisé, écart par catégorie + totaux (AG, dossier de subvention).
-function budgetPdf(){
+function budgetPdf(sg){
   if(typeof window.jspdf==="undefined"){ askAlert("Chargement du générateur PDF, réessayez dans quelques secondes"); return; }
   var ex=BUDGET_EX; if(!ex) return;
   var lignes={recette:[],depense:[]}, tot={recette:{p:0,r:0},depense:{p:0,r:0}};
@@ -510,6 +510,7 @@ function budgetPdf(){
     tot[ty].p+=p; tot[ty].r+=r; if(p||r) lignes[ty].push({cat:cat,p:p,r:r});
   });
   if(!lignes.recette.length&&!lignes.depense.length){ askAlert(gmT("Le budget est vide : saisis au moins un montant prévu.")); return; }
+  if(sg===undefined) return sigAvant(function(s){ budgetPdf(s); });
   var doc=new window.jspdf.jsPDF(), rgb=clubPdfRgb(), y=18;
   function eur(n){ return budgetEur(n).replace("€","EUR"); }
   doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.setTextColor.apply(doc,rgb);
@@ -552,10 +553,11 @@ function budgetPdf(){
     sv.forEach(function(x){ if(y>280){ doc.addPage(); y=20; } doc.text(String(x.nom||"-").slice(0,60),14,y); doc.text(st[x.statut]||"",xR,y,{align:"right"}); doc.text(eur(x.montant),xE,y,{align:"right"}); y+=5.5; });
     y+=6;
   }
-  if(y>255){ doc.addPage(); y=30; }
+  if(y>(sg?235:255)){ doc.addPage(); y=30; }
   doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(60,60,60);
   doc.text("Présenté à l'assemblée générale du ..................................",14,y); y+=14;
   doc.text("Le président",30,y); doc.text("Le trésorier",130,y);
+  sigBilan(doc,sg,y);
   doc.setFontSize(7.5); doc.setTextColor(140,140,140);
   doc.text("Réalisé = lignes de la comptabilité sur l'exercice (comptabilité de trésorerie). Écart = réalisé - prévu.",14,290);
   doc.save(clubSlug()+"_budget_"+ex.label+".pdf");
@@ -1423,7 +1425,7 @@ function cerfaDateFr(iso){
   return d.toLocaleDateString("fr-FR");
 }
 
-function genererCerfaPdf(){
+function genererCerfaPdf(sg){
   if(typeof window.jspdf==="undefined"){askAlert("Chargement du générateur PDF, réessayez dans quelques secondes");return;}
   var cerfaInfos=(typeof clubCerfaInfos==="function")?clubCerfaInfos():null;
   if(!cerfaInfos){askAlert("Informations du club manquantes.");return;}
@@ -1435,6 +1437,7 @@ function genererCerfaPdf(){
   var donNom=((document.getElementById("cerfa-donateur-nom")||{}).value||"").trim();
   var donAdresse=((document.getElementById("cerfa-donateur-adresse")||{}).value||"").trim();
   if(!donNom){askAlert("Le nom du donateur est obligatoire");return;}
+  if(sg===undefined) return sigAvant(function(s){ genererCerfaPdf(s); },{president:true});
 
   // Mémorise les infos donateur sur la ligne pour un futur réemploi/correction
   l.donateurType=donType;l.donateurNom=donNom;l.donateurAdresse=donAdresse;
@@ -1479,6 +1482,7 @@ function genererCerfaPdf(){
   doc.setFontSize(10);doc.setTextColor(30,30,30);
   doc.text("Fait le "+new Date().toLocaleDateString("fr-FR"),14,y);y+=20;
   doc.text("Signature et cachet de l'association :",14,y);
+  if(sg){ if(y>252){ doc.addPage(); y=14; } sigDessiner(doc,sg,14,y+6); }
 
   doc.save(clubSlug()+"_recu-don_"+(l.date||"")+"_"+donNom.replace(/[^a-z0-9]+/gi,"-").toLowerCase()+".pdf");
   closeModal("modal-cerfa");

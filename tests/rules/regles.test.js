@@ -149,6 +149,21 @@ describe("Rôles à l'intérieur d'un club", () => {
     await assertFails(setDoc(doc(await as("parentA"), "clubs/A/affiche_images/af3"), { id: "af3", data: "x" }));
     await assertFails(setDoc(doc(dirA, "clubs/A/affiche_images/af4"), { id: "af4", data: 12 }));
   });
+  it("signature : le président et la secrétaire gardent la leur, personne d'autre ne la lit ni ne l'écrit", async () => {
+    const img = "data:image/png;base64,AAAA", dirA = await as("dirA"), sec = await as("secretaireA");
+    await assertSucceeds(setDoc(doc(dirA, "clubs/A/signatures/dirA"), { img, cachet: "", nom: "P", le: 1 }));
+    await assertSucceeds(setDoc(doc(sec, "clubs/A/signatures/secretaireA"), { img, cachet: img, nom: "S", le: 1 }));
+    await assertSucceeds(getDoc(doc(dirA, "clubs/A/signatures/dirA")));
+    for (const u of ["secretaireA", "coachA", "parentA", "dirB", null]) await assertFails(getDoc(doc(await as(u), "clubs/A/signatures/dirA")));
+    await assertFails(getDoc(doc(dirA, "clubs/A/signatures/secretaireA")));
+    await assertFails(getDocs(collection(dirA, "clubs/A/signatures")));
+    for (const u of ["secretaireA", "coachA", "parentA"]) await assertFails(setDoc(doc(await as(u), "clubs/A/signatures/dirA"), { img, cachet: "", nom: "X", le: 1 }));
+    for (const u of ["coachA", "parentA"]) await assertFails(setDoc(doc(await as(u), "clubs/A/signatures/" + u), { img, cachet: "", nom: "X", le: 1 }));
+    await assertFails(setDoc(doc(dirA, "clubs/A/signatures/dirA"), { img: "https://pirate.example/x.png", cachet: "", nom: "P", le: 1 }));
+    await assertFails(setDoc(doc(dirA, "clubs/A/signatures/dirA"), { img, cachet: "", nom: "P", le: 1, autre: 1 }));
+    await assertFails(deleteDoc(doc(sec, "clubs/A/signatures/dirA")));
+    await assertSucceeds(deleteDoc(doc(dirA, "clubs/A/signatures/dirA")));
+  });
   it("reprise des papiers : la secrétaire saisit, seul le dirigeant valide, un parent ne voit rien", async () => {
     const sec = await as("secretaireA");
     await assertSucceeds(setDoc(doc(sec, "clubs/A/papiers_scans/p1_1"), { id: "p1_1", dossier: "p1", page: 1, data: "data:image/jpeg;base64,AAAA" }));

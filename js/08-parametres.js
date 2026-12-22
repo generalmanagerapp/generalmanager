@@ -498,7 +498,7 @@ function buildParametresLayout(){ buildParamsAccordeon(); }
 // Les sections existantes (param-block) sont rangées dans 5 blocs repliables,
 // tous fermés à l'ouverture. Rien n'est dupliqué : on déplace les vrais noeuds.
 var PARAMS_GROUPES=[
-  {id:"compte", ic:"👤", titre:"Mon compte", secs:["@compte","notifications","notesfrais","avis"]},
+  {id:"compte", ic:"👤", titre:"Mon compte", secs:["@compte","@signature","notifications","notesfrais","avis"]},
   {id:"apparence", ic:"🎨", titre:"Langue & apparence", secs:["langue","taille","apparence","themes"]},
   {id:"plus", ic:"➕", titre:"Bouton +", staff:true, secs:["@plus"]},
   {id:"indispos", ic:"🗓️", titre:"Mes indisponibilités", staff:true, secs:["indispos"]},
@@ -540,6 +540,7 @@ function paramsNoeuds(scr,key){
     var sec=cont.previousElementSibling;
     return (sec&&sec.classList.contains("sec"))?[sec,cont]:[cont];
   }
+  if(key==="@signature") return (typeof sigBlocParam==="function")?[sigBlocParam()]:[];
   if(key==="@plus") return (typeof plusBlocParam==="function")?[plusBlocParam()]:[];
   if(key==="@abonnement") return (typeof aboBlocParam==="function")?[aboBlocParam()]:[];
   if(key==="@danger"){
@@ -610,6 +611,7 @@ function buildParamsAccordeon(){
     var r=grp.querySelector(".pgrp-res"); if(r) r.textContent=paramsResume(g.id);
   });
   if(typeof aboPeindre==="function") aboPeindre();
+  if(typeof sigPeindreParams==="function") sigPeindreParams();
   if(typeof equipeProPeindreParams==="function") equipeProPeindreParams();
   if(typeof indispPeindreParams==="function") indispPeindreParams();
   if(isStaff&&typeof plusPeindreParam==="function") plusPeindreParam();

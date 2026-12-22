@@ -9,6 +9,7 @@
   "js/06j-dossier.js",
   "js/07-presences.js",
   "js/08-parametres.js",
+  "js/08e-signature.js",
   "js/09-ui-modales.js",
   "js/09b-saisie-dates.js",
   "js/09c-bouton-plus.js",

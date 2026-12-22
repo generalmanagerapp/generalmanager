@@ -191,6 +191,8 @@ function initFirestoreSync(){
   if(typeof isStaffUser==="function" && isStaffUser()) fsStartSync("players","asmb_players");
   else chargerMesRattachements();
   fsStartSync("teams","asmb_teams");
+  // Signature du président ou du secrétaire : lue d'avance pour que le partage du PDF reste immédiat.
+  if(typeof sigCharger==="function") sigCharger().catch(function(){});
   // Reserve au staff : ces fiches contiennent des donnees de sante et des
   // photos de mineurs, elles n'ont pas a descendre sur l'appareil d'un parent.
   if(typeof isStaffUser==="function" && isStaffUser()) fsStartSync("licences","asmb_licences");
