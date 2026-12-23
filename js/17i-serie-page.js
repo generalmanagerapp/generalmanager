@@ -24,7 +24,7 @@ function seriePageDonnees(series,events,auj){
     var joue=(s.stops||[]).some(function(x){ return x.id!==fin&&R[x.id]; });
     return {nom:String(s.nom||"3x3 Series").slice(0,60),niveau:String(s.niveau||""),saison:saison,recompense:String(s.recompense||"").slice(0,140),
       bareme:serieBareme(s.bareme),entree:parseInt(s.entreeMax,10)||0,finale:serieFinaleNb(s),stops:stops,
-      partenaires:(typeof serieEssai==="function"&&serieEssai())?serieSponsors(s,events):[],
+      partenaires:(typeof serieDispo==="function"&&serieDispo())?serieSponsors(s,events):[],
       cls:cls.map(function(c){
         var ok={}; if(joue) serieQualif(s,c.g).forEach(function(q){ if(q.q) ok[q.id]=1; });
         return {g:c.g,l:c.l.slice(0,40).map(function(x){ return {r:x.rang,n:String(x.nom||"").slice(0,40),t:x.total,q:!!ok[x.id]}; }),marq:serieMarqueurs(s,c.g).slice(0,10)};
@@ -149,7 +149,7 @@ function serieImage(serieId,stopId){
   var f=gmSheet("Image à partager"), cv=document.createElement("canvas"); cv.id="serie-image"; cv.style.cssText="width:100%;height:auto;border-radius:12px;display:block"; f.body.appendChild(cv);
   var nom="3x3-series-"+String(stop.n).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").toLowerCase()+".png";
   var img=new Image();
-  var sp=serieEssai()?serieSponsors(s,getEvents(),stopId):[];
+  var sp=serieDispo()?serieSponsors(s,getEvents(),stopId):[];
   var finir=function(){
     Promise.all(sp.map(function(p){ return new Promise(function(ok){ if(!p.logo) return ok(); var im=new Image(); im.onload=function(){ p.img=im; ok(); }; im.onerror=function(){ ok(); }; im.src=p.logo; }); })).then(peindre);
   };

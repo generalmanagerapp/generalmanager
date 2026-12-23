@@ -6,6 +6,9 @@ Version en ligne : **2.11.0** (23/12 : les deux concours, séparation par catég
 
 ## En attente
 
+- **Décision d'Ahmed (23/12) : plus d'étape Club Test.** On vérifie avant (tests métier, Jarvis, essai en démo), on corrige les bugs, puis on pousse directement pour tout le monde.
+- 3x3 Series : liste d'attente, meilleurs marqueurs (prénoms seuls, validé) et partenaires ouverts à l'ASMB (2.16.0, 23/12).
+
 - Lien WhatsApp des coachs et numéro de portable : ouverts à tous (2.15.0, 23/12). Essayés en réel sur le Club Test avec le seul compte d'Ahmed.
 
 
@@ -14,7 +17,6 @@ Version en ligne : **2.11.0** (23/12 : les deux concours, séparation par catég
 - Petites retouches : Ahmed veut les regrouper, ne rien pousser avant son « envoie ».
 - À corriger : page publique d'un tournoi sans résultat = « Résultats mis à jour le 01/01/1970 » (tournoi/index.html, ligne du `maj`).
 - 3x3 Series essayé en réel sur le Club Test le 23/12 : liste d'attente, marqueurs, partenaires, image à partager OK.
-0. **3x3 Series à l'essai (Club Test `club-test-lxxw`)** : liste d'attente, meilleurs marqueurs, partenaires. Pour l'envoyer à l'ASMB, sur son accord : `serieEssai()` renvoie `serieDispo()` (js/17f). Avant : lui confirmer les prénoms des marqueurs sur la page publique (mineurs).
 1. **2.7.0 poussée le 22/12** : attend ses retours (vrai téléphone et vraie télé non testés).
 2. **2.8.0 poussée le 23/12** sur son accord : journée type des stops, affiches, page en ligne 3x3 Series, image après stop, réinscription, finale à 8, 15 € + HelloAsso. Attend ses retours en vrai.
 2. Logos 3x3 Series : secondaire sur les PDF ? Attend sa réponse.

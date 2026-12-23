@@ -3,7 +3,7 @@
  * Réservé au club d'origine (serieDispo) : les autres clubs ont le tournoi 3x3 classique. Bloqué aussi dans firestore.rules.
  * clubs/{club}/series3x3/{id} = {id, nom, niveau ("" | "U18" | "U21" | "Senior"), saison, bareme, recompense, entreeMax,
  *   stops:[{id, nom, date (facultative), eventId}], equipes:[{id, nom, club, genre ("F" | "M"), entree: idStop}], resultats:{idStop:{le, rangs:{idEquipe: place (0 = présente sans place)}}}}
- *   resultats[stop].marq = [{eq, n, p (prénom seul), pts, m}] (à l'essai). Lu par tout le club, écrit par le staff. JAMAIS de téléphone, de nom de famille ni de licence ici.
+ *   resultats[stop].marq = [{eq, n, p (prénom seul), pts, m}]. Lu par tout le club, écrit par le staff. JAMAIS de téléphone, de nom de famille ni de licence ici.
  * clubs/{club}/equipes3x3/{id} = {id, nom, niveau, joueurs:[ids, 4 à 7]} : effectif de saison du club.
  * Le calcul est pur : testé dans tests/metier/serie-3x3.test.js. Écran : js/17g-pole-3x3.js. */
 var SERIE_CLE="asmb_series3x3", EQ3_CLE="asmb_equipes3x3";
@@ -13,12 +13,9 @@ var SERIE_CONCOURS=[["tir","Concours à 3 points"],["duel","1 contre 1"]];
 // 3x3 Series : club d'origine et Club Test seulement (la démo ne le montre qu'avec ?serie=1).
 var SERIE_CLUB_TEST="club-test-lxxw";
 function serieDispo(){ return window.GM_DEMO?window.GM_DEMO_SERIE===true:window.CURRENT_CLUB_ID===SERIE_CLUB_TEST||window.CURRENT_CLUB_ID===(typeof BOOTSTRAP_CLUB_ID!=="undefined"?BOOTSTRAP_CLUB_ID:"asmb"); }
-// Nouveautés à l'essai (places et liste d'attente, meilleurs marqueurs de la saison, partenaires) : Club Test
-// seulement tant qu'Ahmed ne les a pas validées. Pour les envoyer à l'ASMB : renvoyer serieDispo().
-function serieEssai(){ return window.GM_DEMO?window.GM_DEMO_SERIE===true:window.CURRENT_CLUB_ID===SERIE_CLUB_TEST; }
 var SERIE_PLACES=8; // équipes par catégorie à un stop, tant que le club n'a pas réglé un autre nombre
 // Ce tournoi est un stop avec places limitées et liste d'attente ?
-function serieStopListe(e){ return !!(serieEssai()&&e&&seriePublique(e)); }
+function serieStopListe(e){ return !!(serieDispo()&&e&&seriePublique(e)); }
 function serieMaxCats(e,max,cats){
   if(!serieStopListe(e)) return max||{};
   var o=Object.assign({},max||{}); (cats||[]).forEach(function(k){ if(!(parseInt(o[k],10)>=1)) o[k]=SERIE_PLACES; });

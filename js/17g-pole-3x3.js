@@ -435,7 +435,7 @@ function f3ValiderStop(serieId,stopId){
       if(!aLu&&deja&&deja.concours) concours=deja.concours;
       y.resultats=Object.assign({},y.resultats||{}); y.resultats[stopId]={le:Date.now(),rangs:rangs,concours:concours};
       // Points des joueurs (à l'essai) : sans feuille lisible, ceux déjà enregistrés restent.
-      var marq=serieEssai()&&r?serieMarqueursStop(y,rangs,r):[]; if(!marq.length&&deja&&deja.marq) marq=deja.marq; if(marq.length) y.resultats[stopId].marq=marq;
+      var marq=serieDispo()&&r?serieMarqueursStop(y,rangs,r):[]; if(!marq.length&&deja&&deja.marq) marq=deja.marq; if(marq.length) y.resultats[stopId].marq=marq;
       var cats={}; groupes.forEach(function(g){ if(g.cat) cats[g.g||"x"]=g.cat; }); y.stops.forEach(function(x){ if(x.id===stopId&&Object.keys(cats).length){ x.cats=cats; delete x.cat; } });
       serieSauver(y); if(r&&st.eventId) f3GarderPodium(st.eventId,r); s.modal.remove(); showToast("Classement 3x3 Series à jour"); f3Rendre(); serieRepublier(y);
     }));
