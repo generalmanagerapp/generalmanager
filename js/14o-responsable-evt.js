@@ -123,7 +123,7 @@ function coachJours(e){
 function coachMesDemandes(events, uid, auj){
   if(!uid) return [];
   return (events||[]).filter(function(e){
-    return e&&!e.cancelled&&e.statut!=="annule"&&e.statut!=="attente"&&e.date&&(e.dateFin&&e.dateFin>e.date?e.dateFin:e.date)>=auj
+    return e&&e.type==="stage"&&!e.cancelled&&e.statut!=="annule"&&e.statut!=="attente"&&e.date&&(e.dateFin&&e.dateFin>e.date?e.dateFin:e.date)>=auj
       &&(e.coachsDemandes||[]).some(function(c){ return c.uid===uid; });
   }).sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });
 }
@@ -134,11 +134,8 @@ function coachBilan(e, uid, reps){
   return b;
 }
 function coachMoi(){ return (window.ASMB_USER&&window.ASMB_USER.uid)||""; }
-// À l'essai sur le Club Test (23/12) : pour l'ouvrir à tous les clubs, `return true`.
-// En démo, seulement si window.GM_DEMO_COACHS (essais automatiques).
-function coachEssai(){ return window.GM_DEMO?window.GM_DEMO_COACHS===true:window.CURRENT_CLUB_ID==="club-test-lxxw"; }
 function coachPeutDemander(e){
-  if(!e||e.type!=="stage"||!coachEssai()) return false;
+  if(!e||e.type!=="stage") return false;
   var r=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
   return r.indexOf("dirigeant")>=0||(!!coachMoi()&&e.responsableUid===coachMoi());
 }

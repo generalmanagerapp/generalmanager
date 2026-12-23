@@ -16,6 +16,7 @@ test("seul le coach désigné voit la demande, et pas pour un stage passé ou an
   assert.equal(g.coachMesDemandes([stage], "c2", "2099-02-01").length, 0);
   assert.equal(g.coachMesDemandes([stage], "c1", "2099-03-02").length, 0);
   assert.equal(g.coachMesDemandes([{ ...stage, cancelled: true }], "c1", "2099-02-01").length, 0);
+  assert.equal(g.coachMesDemandes([{ ...stage, type: "autre" }], "c1", "2099-02-01").length, 0);
 });
 
 test("bilan jour par jour", () => {

@@ -6,7 +6,7 @@ Version en ligne : **2.11.0** (23/12 : les deux concours, séparation par catég
 
 ## En attente
 
-- **2.12.0, Club Test seulement** : « Demander les coachs » sur un stage (`coachEssai()` dans js/14o). L'ouvrir à tous quand Ahmed dit oui.
+- « Demander les coachs » sur un stage : ouvert à tous (2.13.0, 23/12). Vue d'un compte coach et SMS vus en démo seulement. Pas de réponse d'Ahmed sur : libellé « En partie » (aussi affiché quand il manque juste des jours), « 0 élément » sur la page Événements.
 
 - Petites retouches : Ahmed veut les regrouper, ne rien pousser avant son « envoie ».
 - À corriger : page publique d'un tournoi sans résultat = « Résultats mis à jour le 01/01/1970 » (tournoi/index.html, ligne du `maj`).
