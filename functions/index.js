@@ -278,18 +278,6 @@ exports.onCanalModifie = onDocumentWritten("clubs/{clubId}/channels/{channelId}"
   if (!apres || !apres.exists) return;
   await canalRanger(apres.ref, event.params.clubId, apres.data()).catch((e) => console.error("onCanalModifie", e && e.message));
 });
-// Canaux d'avant cette règle, et rattrapage d'un déclencheur manqué.
-exports.canauxNuit = onSchedule({ schedule: "every day 04:15", timeZone: "Europe/Paris", timeoutSeconds: 300 }, async () => {
-  const clubs = await db.collection("clubs").get();
-  for (const c of clubs.docs) {
-    const l = await c.ref.collection("channels").get();
-    for (const d of l.docs) await canalRanger(d.ref, c.id, d.data()).catch(() => {});
-    // Contacts d'équipes d'un tournoi supprimé depuis longtemps : effacés 30 jours après leur dernière modification.
-    const pr = await c.ref.collection("trn_prives").get();
-    for (const d of pr.docs) if (Date.now() - d.updateTime.toMillis() > 30 * 86400000 && !(await c.ref.collection("events").doc(d.id).get()).exists) await d.ref.delete().catch(() => {});
-  }
-});
-
 exports.onChannelMessage = onDocumentCreated(
   "clubs/{clubId}/channels/{channelId}/messages/{messageId}",
   async (event) => {
@@ -2984,5 +2972,17 @@ exports.onClubParrainage = onDocumentWritten("clubs/{clubId}", async (event) => 
     }
   } catch (e) {
     console.error("onClubParrainage:", id, e && e.message);
+  }
+});
+
+// Canaux d'avant cette règle, et rattrapage d'un déclencheur manqué.
+exports.canauxNuit = onSchedule({ schedule: "every day 04:15", timeZone: "Europe/Paris", timeoutSeconds: 300 }, async () => {
+  const clubs = await db.collection("clubs").get();
+  for (const c of clubs.docs) {
+    const l = await c.ref.collection("channels").get();
+    for (const d of l.docs) await canalRanger(d.ref, c.id, d.data()).catch(() => {});
+    // Contacts d'équipes d'un tournoi supprimé depuis longtemps : effacés 30 jours après leur dernière modification.
+    const pr = await c.ref.collection("trn_prives").get();
+    for (const d of pr.docs) if (Date.now() - d.updateTime.toMillis() > 30 * 86400000 && !(await c.ref.collection("events").doc(d.id).get()).exists) await d.ref.delete().catch(() => {});
   }
 });
