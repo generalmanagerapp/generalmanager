@@ -1642,15 +1642,6 @@ service cloud.firestore {
           let b = {'Micro': [0, 6], 'Baby basket': [0, 8], 'U7': [0, 8], 'U9': [4, 10], 'U11': [7, 12], 'U13': [9, 14], 'U15': [11, 17], 'U18': [13, 200], 'U21': [15, 200], 'Senior': [15, 200]};
           return d.get('cat', '') == '' || !(d.cat in b) || (age >= b[d.cat][0] && age <= b[d.cat][1]);
         }
-        // Le club ajoute lui-même un participant (le jour du stage, inscriptions fermées ou complètes) : js/14b-jours.js.
-        allow create: if staff(clubId) && request.resource.data.get('source', '') == 'club'
-          && code.matches('^(STG|TRN|SOI|EVT)-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$')
-          && request.resource.data.keys().hasOnly(['eventId','prenom','nom','naissance','tel','tarifIdx','tarifNom','montant','jours','cat','mode','statut','paye','present','source','at','genre','auteurUid'])
-          && request.resource.data.auteurUid == request.auth.uid
-          && request.resource.data.statut == 'inscrit' && request.resource.data.at == request.time
-          && request.resource.data.prenom is string && request.resource.data.prenom.size() >= 1 && request.resource.data.prenom.size() <= 40
-          && request.resource.data.nom is string && request.resource.data.nom.size() >= 1 && request.resource.data.nom.size() <= 60
-          && request.resource.data.montant is number && request.resource.data.montant >= 0;
         allow create: if clubStatus(clubId) == 'active'
           // Code complet obligatoire : une ancienne version de l'appli (code court, sans dossier) est refusée.
           && code.matches('^(STG|TRN|SOI|EVT)-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$')
@@ -1696,6 +1687,16 @@ service cloud.firestore {
               || (signedIn() && request.resource.data.auteurUid == request.auth.uid
                   && request.resource.data.playerId in
                        get(/databases/$(database)/documents/clubs/$(clubId)/rattachements/$(me().get('phone',''))).data.get('playerIds', [])));
+        // Le club ajoute lui-même un participant (le jour du stage, inscriptions fermées ou complètes) : js/14b-jours.js.
+        // APRÈS la règle publique : la réservation de soirée est au bord de la limite de 1000 expressions.
+        allow create: if request.resource.data.get('source', '') == 'club' && staff(clubId)
+          && code.matches('^(STG|TRN|SOI|EVT)-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$')
+          && request.resource.data.keys().hasOnly(['eventId','prenom','nom','naissance','tel','tarifIdx','tarifNom','montant','jours','cat','mode','statut','paye','present','source','at','genre','auteurUid'])
+          && request.resource.data.auteurUid == request.auth.uid
+          && request.resource.data.statut == 'inscrit' && request.resource.data.at == request.time
+          && request.resource.data.prenom is string && request.resource.data.prenom.size() >= 1 && request.resource.data.prenom.size() <= 40
+          && request.resource.data.nom is string && request.resource.data.nom.size() >= 1 && request.resource.data.nom.size() <= 60
+          && request.resource.data.montant is number && request.resource.data.montant >= 0;
         allow read: if readStaff(clubId) || (signedIn() && resource.data.get('auteurUid', '') == request.auth.uid);
         allow update, delete: if staff(clubId);
       }
