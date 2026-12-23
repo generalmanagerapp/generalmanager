@@ -665,6 +665,18 @@ describe("Caisse buvette (sans compte, avec code du jour)", () => {
     await assertFails(updateDoc(doc(db, "clubs/A/inventaire/buv1"), { qte: 8, viaCode: "BUVA" }));       // ancienne façon
     await assertFails(vendre(db, "v2", { maj: { qte: 8, vente: "v2", viaCode: "BUVA" } }));
   });
+  it("vente complète comme la page l'envoie : 15 articles, recette et trace en une fois ; article offert pareil", async () => {
+    await (await getEnv()).withSecurityRulesDisabled(async (ctx) => { for (let i = 0; i < 15; i++) await setDoc(doc(ctx.firestore(), "clubs/A/inventaire/art" + i), { categorie: "buvette", nom: "A" + i, prix: 1, qte: 20, viaCode: "BUVA" }); });
+    const db = await as(null), b = writeBatch(db), id = "1798060671000abcd";
+    for (let i = 0; i < 15; i++) b.update(doc(db, "clubs/A/inventaire/art" + i), { qte: 19, vente: id, viaCode: deleteField() });
+    b.set(doc(db, "clubs/A/comptabilite/" + id), { horsPremium: false, id, date: "2026-12-24", montant: 15, type: "recette", categorie: "Buvette/Événements", motif: "Vente caisse buvette en ligne : 1× A0", tiers: "Sam", moyen: "Espèces", compte: "Caisse buvette", reference: "Caisse buvette en ligne", pointe: false, justificatif: null, viaCode: "BUVA" });
+    b.set(doc(db, "clubs/A/buvette_ventes/" + id), { ...vente(id), service: "", total: 15, lignes: [{ name: "A0", qty: 1, price: 1 }] });
+    await assertSucceeds(b.commit());
+    const o = writeBatch(db);
+    o.update(doc(db, "clubs/A/inventaire/art0"), { qte: 18, offert: "o9", viaCode: deleteField() });
+    o.set(doc(db, "clubs/A/buvette_offerts/o9"), { id: "o9", viaCode: "BUVA", benevole: "Sam", service: "", date: "2026-12-24", t: 1, pour: "Léa M.", lignes: [], valeur: 1 });
+    await assertSucceeds(o.commit());
+  });
   it("ne peut pas changer un prix ni toucher au matériel", async () => {
     const db = await as(null);
     await assertFails(vendre(db, "v3", { maj: { prix: 0, vente: "v3" } }));
