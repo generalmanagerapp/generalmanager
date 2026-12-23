@@ -275,7 +275,10 @@ service cloud.firestore {
       allow update: if (signedIn() && request.auth.uid == uid && !changes(['roles','clubId','inviteCode','linkedPlayerIds','linkedTeamIds','permissions','titre','phone','copie','copieDe','canaux','majeur'])
             // Couleur personnelle de l'appli (1.81.0) : vide ou une couleur #rrggbb, rien d'autre.
             && (!changes(['maCouleur']) || request.resource.data.get('maCouleur', null) == null
-                || (request.resource.data.maCouleur is string && request.resource.data.maCouleur.matches('#[0-9a-fA-F]{6}'))))
+                || (request.resource.data.maCouleur is string && request.resource.data.maCouleur.matches('#[0-9a-fA-F]{6}')))
+            // Mobile de contact (SMS du club), saisi par la personne : vide ou un numéro. Il ne donne aucun accès.
+            && (!changes(['mobile'])
+                || (request.resource.data.mobile is string && request.resource.data.mobile.matches('([+]?[0-9]{9,15})?'))))
         // Un dirigeant ne quitte SON rôle que si un autre dirigeant du club est déjà en place (remplacePar).
         // Copie d'un compte (users/{uid}__{clubId}, personne qui a plusieurs clubs) : le dirigeant de ce
         // club y change les accès comme sur une fiche normale, jamais les marques de copie.

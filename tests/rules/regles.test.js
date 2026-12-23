@@ -354,6 +354,16 @@ describe("Comptes utilisateurs", () => {
     await assertFails(updateDoc(doc(db, "users/parentA"), { maCouleur: 12 }));
     await assertFails(updateDoc(doc(await as("parent2A"), "users/parentA"), { maCouleur: "#1d4ed8" }));
   });
+  it("mobile de contact : son propre numéro ou rien ; le numéro qui rattache les enfants reste verrouillé", async () => {
+    const db = await as("parentA");
+    await assertSucceeds(updateDoc(doc(db, "users/parentA"), { mobile: "0612345678" }));
+    await assertSucceeds(updateDoc(doc(db, "users/parentA"), { mobile: "+33612345678" }));
+    await assertSucceeds(updateDoc(doc(db, "users/parentA"), { mobile: "" }));
+    await assertFails(updateDoc(doc(db, "users/parentA"), { mobile: "0612345678?body=x" }));
+    await assertFails(updateDoc(doc(db, "users/parentA"), { mobile: 612345678 }));
+    await assertFails(updateDoc(doc(db, "users/parentA"), { phone: "0612345678" }));
+    await assertFails(updateDoc(doc(await as("parent2A"), "users/parentA"), { mobile: "0612345678" }));
+  });
   it("on peut changer son e-mail", async () => {
     await assertSucceeds(updateDoc(doc(await as("parentA"), "users/parentA"), { email: "nouveau@test.fr" }));
   });

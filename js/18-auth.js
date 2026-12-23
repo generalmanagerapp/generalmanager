@@ -529,7 +529,7 @@ function finishAuthedUser(user, u, isUpdate){
               : roles.indexOf("benevole")>=0 ? "benevole"
               : "parent";
   var previousProfile=localStorage.getItem("asmb_profile");
-  window.ASMB_USER = { uid:user.uid, email:u.email||user.email||"", prenom:u.prenom||"", nom:u.nom||"", phone:u.phone||"", roles:roles, clubId:u.clubId, linkedPlayerIds:u.linkedPlayerIds||[], linkedTeamIds:u.linkedTeamIds||[], canaux:u.canaux||[], majeur:u.majeur===true, majeurFete:u.majeurFete===true, titre:u.titre||null, permissions:u.permissions||{}, badge:u.badge||"", plusGestes:u.plusGestes||null, pseudo:String(u.pseudo||"").substring(0,20), maCouleur:(typeof u.maCouleur==="string"&&/^#[0-9a-fA-F]{6}$/.test(u.maCouleur))?u.maCouleur.toLowerCase():null };
+  window.ASMB_USER = { uid:user.uid, email:u.email||user.email||"", prenom:u.prenom||"", nom:u.nom||"", phone:u.phone||"", mobile:u.mobile||"", roles:roles, clubId:u.clubId, linkedPlayerIds:u.linkedPlayerIds||[], linkedTeamIds:u.linkedTeamIds||[], canaux:u.canaux||[], majeur:u.majeur===true, majeurFete:u.majeurFete===true, titre:u.titre||null, permissions:u.permissions||{}, badge:u.badge||"", plusGestes:u.plusGestes||null, pseudo:String(u.pseudo||"").substring(0,20), maCouleur:(typeof u.maCouleur==="string"&&/^#[0-9a-fA-F]{6}$/.test(u.maCouleur))?u.maCouleur.toLowerCase():null };
   try{ if(window.ASMB_USER.maCouleur) localStorage.setItem("gm_ma_couleur_"+user.uid,window.ASMB_USER.maCouleur); else localStorage.removeItem("gm_ma_couleur_"+user.uid); }catch(e){}
   if(typeof applyClubColor==="function") applyClubColor();
   if(typeof gmLangueCompte==="function") gmLangueCompte(u);
@@ -643,6 +643,11 @@ function monCompteSiIncomplet(u){
   if(sessionStorage.getItem("gm_compte_plus_tard")) return;
   ouvrirMonCompte(true);
 }
+// Mobile saisi → « 0612345678 » ou « +33612345678 » ; vide accepté ; null si ce n'est pas un numéro. Fonction pure.
+function gmMobile(v){
+  var t=String(v||"").replace(/[\s.()\/-]/g,"");
+  return (!t||/^\+?[0-9]{9,15}$/.test(t))?t:null;
+}
 function ouvrirMonCompte(obligatoire){
   var user=window.fbAuth&&window.fbAuth.currentUser;
   if(!user||!window.ASMB_USER){ askAlert("Vous devez être connecté."); return; }
@@ -657,8 +662,12 @@ function ouvrirMonCompte(obligatoire){
     (obligatoire?'<div style="font-size:12px;color:var(--txt2);line-height:1.45;margin-bottom:6px">Ton club a besoin de ton prénom et de ton nom pour te reconnaître.</div>':'')+
     '<label style="'+AUTH_LBL+'">Prénom</label><input id="mc-prenom" type="text" maxlength="40" style="'+AUTH_INP+'" value="'+authEsc(me.prenom||"")+'">'+
     '<label style="'+AUTH_LBL+'">Nom</label><input id="mc-nom" type="text" maxlength="40" style="'+AUTH_INP+'" value="'+authEsc(me.nom||"")+'">'+
-    '<label style="'+AUTH_LBL+'">Téléphone</label><input type="tel" readonly style="'+AUTH_INP+';opacity:.7" value="'+authEsc(me.phone||"Non renseigné")+'">'+
-    '<div style="font-size:11px;color:var(--mut);margin-top:4px;line-height:1.4">Pour changer ton numéro, demande au dirigeant.</div>'+
+    // Numéro posé par le club (il rattache les enfants) : lecture seule. Sans lui, un mobile de contact libre, qui ne donne aucun accès.
+    (me.phone||!(typeof coachEssai==="function"&&coachEssai())
+      ?'<label style="'+AUTH_LBL+'">Téléphone</label><input type="tel" readonly style="'+AUTH_INP+';opacity:.7" value="'+authEsc(me.phone||"Non renseigné")+'">'+
+       '<div style="font-size:11px;color:var(--mut);margin-top:4px;line-height:1.4">Pour changer ton numéro, demande au dirigeant.</div>'
+      :'<label style="'+AUTH_LBL+'">Numéro de portable</label><input id="mc-mobile" type="tel" maxlength="20" autocomplete="tel" style="'+AUTH_INP+'" value="'+authEsc(me.mobile||"")+'">'+
+       '<div style="font-size:11px;color:var(--mut);margin-top:4px;line-height:1.4">Pour que le club puisse t\'envoyer un SMS. Visible seulement par les dirigeants et les coachs.</div>')+
     '<div id="mc-err" style="display:none;color:var(--red);font-size:12px;font-weight:600;margin-top:10px;text-align:center"></div>'+
     '<button id="mc-ok" style="'+AUTH_BTN+'">Enregistrer</button>'+
     '<button id="mc-mail" type="button" style="width:100%;margin-top:8px;padding:11px;border-radius:var(--rx);background:var(--bdr);color:var(--mut);font-size:12px;font-weight:700;border:none;cursor:pointer">Changer mon e-mail de connexion</button>'+
@@ -673,8 +682,14 @@ function ouvrirMonCompte(obligatoire){
     if(!p||!n){ er.textContent="Prénom et nom obligatoires"; er.style.display="block"; return; }
     var change=(p!==(me.prenom||"")||n!==(me.nom||""));
     var avait=!!(me.prenom||me.nom);
-    window.fbSetDoc(window.fbDoc(window.fbDb,"users",user.uid),{prenom:p,nom:n},{merge:true}).then(function(){
-      me.prenom=p; me.nom=n; fin();
+    var maj={prenom:p,nom:n}, mob=document.getElementById("mc-mobile");
+    if(mob){
+      var m=gmMobile(mob.value);
+      if(m===null){ er.textContent="Numéro de téléphone invalide."; er.style.display="block"; return; }
+      if(m!==(me.mobile||"")) maj.mobile=m;
+    }
+    window.fbSetDoc(window.fbDoc(window.fbDb,"users",user.uid),maj,{merge:true}).then(function(){
+      me.prenom=p; me.nom=n; if(maj.mobile!==undefined){ me.mobile=maj.mobile; if(typeof BEN_COMPTES!=="undefined") BEN_COMPTES=null; } fin();
       if(change&&avait) askAlert("Pense à prévenir le dirigeant de ce changement. Il en est aussi averti dans l'appli par un message privé.");
       if(document.getElementById("scr-parametres")&&typeof buildParametres==="function") buildParametres();
     }).catch(function(e){ er.textContent="Erreur : "+((e&&e.code)||e); er.style.display="block"; });

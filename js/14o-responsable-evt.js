@@ -178,7 +178,9 @@ function coachBandeau(refId,marge){
   }
   box.style.cssText="margin:"+(marge||"0 0 14px")+";padding:14px 16px;border-radius:var(--rs);background:color-mix(in srgb, var(--dkg) 10%, var(--card));border:1.5px solid var(--dkg)";
   box.innerHTML='<div style="font-size:11px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:var(--dkg);margin-bottom:6px">Seras-tu présent au stage ?</div>'+
-    ms.map(function(e){
+    ms.map(function(e){ return coachBlocStage(e,uid,auj); }).join("");
+}
+function coachBlocStage(e,uid,auj){
       var jours=coachJours(e).filter(function(j){ return j>=auj; });
       return '<div style="margin-top:8px"><div style="font-size:15px;font-weight:900;color:var(--txt)"><span data-noic data-notr>'+authEsc(e.titre||"")+'</span></div>'+
         jours.map(function(j){
@@ -187,11 +189,10 @@ function coachBandeau(refId,marge){
         }).join("")+
         (jours.length>1?'<button type="button" onclick="coachTousLesJours(\''+gmJs(e.id)+'\',\'oui\')" style="margin-top:8px;padding:9px 14px;border-radius:20px;background:var(--dkg);color:#fff;font-size:12px;font-weight:800;border:none;cursor:pointer">✓ Présent tous les jours</button>':'')+
         '</div>';
-    }).join("");
 }
 function coachBandeaux(){
   var uid=coachMoi(), cle=(window.CURRENT_CLUB_ID||"")+"|"+uid;
-  function peindre(){ coachBandeau("dashboard-dirigeant","12px 12px 14px"); coachBandeau("coach-matchday-banner","12px 12px 0"); }
+  function peindre(){ coachBandeau("dashboard-dirigeant","12px 12px 14px"); coachBandeau("coach-matchday-banner","12px 12px 0"); coachFeuillePeindre(); }
   peindre();
   if(!uid||COACH_REP_MOI===cle||!window.fbGetDocs||!window.CURRENT_CLUB_ID) return;
   if(!coachMesDemandes(getEvents(),uid,respJourLocal()).length) return;
@@ -205,6 +206,56 @@ function coachBoutonCarte(e){
   var n=(e.coachsDemandes||[]).length;
   return '<button type="button" onclick="coachOuvrir(\''+gmJs(e.id)+'\')" style="margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:var(--dkg);color:#fff;font-size:11px;font-weight:800;border:none;cursor:pointer">'+(n?"👥 Présence des coachs ("+n+")":"👥 Demander les coachs")+'</button>';
 }
+
+// SMS pré-rempli au coach, avec le numéro de son compte : lui seul le saisit (« Mon compte »).
+function coachSms(ev,compte){
+  var texte="Bonjour, peux-tu me dire dans l'appli si tu es présent au stage « "+(ev.titre||"")+" » ("+(typeof evtDateTxt==="function"?evtDateTxt(ev):ev.date)+") ? La question est sur ton accueil. Merci !";
+  window.location.href="sms:"+String(compte.phone).replace(/[^+0-9]/g,"")+"?&body="+encodeURIComponent(texte);
+}
+
+// Lien à partager sur WhatsApp : ./?club=<id>&stage=<id>. À l'essai sur le Club Test.
+function coachEssai(){ return !!window.GM_DEMO||window.CURRENT_CLUB_ID===SERIE_CLUB_TEST; }
+function coachLien(ev){ return location.origin+location.pathname+"?club="+encodeURIComponent(window.CURRENT_CLUB_ID||"")+"&stage="+encodeURIComponent(ev.id); }
+function coachWhatsApp(ev){
+  gmWhatsApp("Coachs, qui vient au stage « "+(ev.titre||"")+" » ("+(typeof evtDateTxt==="function"?evtDateTxt(ev):ev.date)+") ? Réponds ici : "+coachLien(ev));
+}
+function coachFeuillePeindre(){
+  var box=document.getElementById("coach-lien-box"); if(!box) return;
+  var e=getEvents().find(function(x){ return String(x.id)===box.getAttribute("data-ev"); });
+  if(e) box.innerHTML=coachBlocStage(e,coachMoi(),respJourLocal());
+}
+function coachFeuille(e){
+  var s=gmSheet("Seras-tu présent au stage ?");
+  var box=document.createElement("div"); box.id="coach-lien-box"; box.setAttribute("data-ev",String(e.id)); s.body.appendChild(box);
+  coachFeuillePeindre();
+  coachCharger("coachUid",coachMoi()).then(coachFeuillePeindre);
+}
+// Arrivée par le lien : on attend la connexion et la synchro, puis on pose la question.
+function coachLienOuvrir(){
+  var id=""; try{ id=sessionStorage.getItem("gm_stage_lien")||""; }catch(x){}
+  if(!id) return;
+  var essais=0, iv=setInterval(function(){
+    var on=document.querySelector(".scr.on");
+    if(!coachMoi()||!on||/^scr-(auth|login|connexion|invite)/.test(on.id)) return;
+    essais++;
+    var e=getEvents().find(function(x){ return String(x.id)===id; });
+    var pret=e&&coachMesDemandes([e],coachMoi(),respJourLocal()).length;
+    if(!pret&&essais<15) return;
+    clearInterval(iv);
+    try{ sessionStorage.removeItem("gm_stage_lien"); }catch(x){}
+    if(pret) coachFeuille(e);
+    else askAlert("Aucune question pour toi sur ce stage. Demande au dirigeant de t'ajouter.");
+  },700);
+}
+(function(){
+  try{
+    var q=new URLSearchParams(location.search), id=q.get("stage");
+    if(id===null) return;
+    q.delete("stage"); var r=q.toString(); history.replaceState(null,"",location.pathname+(r?"?"+r:"")+location.hash);
+    if(/^[\w-]{1,40}$/.test(id)) sessionStorage.setItem("gm_stage_lien",id);
+  }catch(x){}
+  try{ coachLienOuvrir(); }catch(x){}
+})();
 
 // Écran du dirigeant : qui vient, et le choix des coachs à qui demander.
 function coachOuvrir(eid){
@@ -231,10 +282,7 @@ function coachOuvrir(eid){
       h.appendChild(n); h.appendChild(t);
       var compte=comptes.filter(function(x){ return x.uid===c.uid; })[0];
       if(b.sans.length&&compte&&compte.phone&&c.uid!==coachMoi()){
-        var sms=gmBtn("📱 SMS","soft",function(){
-          var texte="Bonjour, peux-tu me dire dans l'appli si tu es présent au stage « "+(ev.titre||"")+" » ("+(typeof evtDateTxt==="function"?evtDateTxt(ev):ev.date)+") ? La question est sur ton accueil. Merci !";
-          window.location.href="sms:"+String(compte.phone).replace(/[^+0-9]/g,"")+"?&body="+encodeURIComponent(texte);
-        }); sms.style.flex="0 0 auto"; h.appendChild(sms);
+        var sms=gmBtn("📱 SMS","soft",function(){ coachSms(ev,compte); }); sms.style.flex="0 0 auto"; h.appendChild(sms);
       }
       d.appendChild(h);
       if(jours.length>1&&b.sans.length<jours.length){
@@ -267,13 +315,21 @@ function coachOuvrir(eid){
       lab.appendChild(cb); lab.appendChild(sp); liste.appendChild(lab);
       return {cb:cb,c:c};
     });
-    gmRow(liste).appendChild(gmBtn("Demander","primary",function(){
+    function demander(){
       var choix=cases.filter(function(x){ return x.cb.checked; }).map(function(x){ return {uid:x.c.uid,nom:String(x.c.nom||"").slice(0,60)}; });
-      var evs=getEvents(), i=evs.findIndex(function(x){ return x.id===eid; }); if(i<0) return;
+      var evs=getEvents(), i=evs.findIndex(function(x){ return x.id===eid; }); if(i<0) return null;
       evs[i].coachsDemandes=choix; saveEvents(evs);
       showToast(choix.length?"Demande envoyée":"Demande retirée");
       rendre(comptes); coachBandeaux();
       if(typeof buildRealEventsList==="function") buildRealEventsList();
+      return evs[i];
+    }
+    var actions=gmRow(liste);
+    actions.appendChild(gmBtn("Demander","primary",demander));
+    if(coachEssai()) actions.appendChild(gmBtn("💬 WhatsApp","soft",function(){
+      // Personne de coché : le lien va au groupe, on demande à tous.
+      if(!cases.some(function(x){ return x.cb.checked; })) cases.forEach(function(x){ x.cb.checked=true; });
+      var ev2=demander(); if(ev2) coachWhatsApp(ev2);
     }));
   }
 }

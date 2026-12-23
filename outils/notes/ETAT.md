@@ -6,6 +6,7 @@ Version en ligne : **2.11.0** (23/12 : les deux concours, séparation par catég
 
 ## En attente
 
+
 - « Demander les coachs » sur un stage : ouvert à tous (2.13.0, 23/12). Vue d'un compte coach et SMS vus en démo seulement. Pas de réponse d'Ahmed sur : libellé « En partie » (aussi affiché quand il manque juste des jours), « 0 élément » sur la page Événements.
 
 - Petites retouches : Ahmed veut les regrouper, ne rien pousser avant son « envoie ».

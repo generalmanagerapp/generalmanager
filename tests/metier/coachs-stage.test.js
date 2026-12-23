@@ -19,6 +19,14 @@ test("seul le coach désigné voit la demande, et pas pour un stage passé ou an
   assert.equal(g.coachMesDemandes([{ ...stage, type: "autre" }], "c1", "2099-02-01").length, 0);
 });
 
+test("mobile saisi : numéro nettoyé, vide accepté, le reste refusé", () => {
+  const a = charger(["js/18-auth.js"], {});
+  assert.equal(a.gmMobile("06 12.34-56 78"), "0612345678");
+  assert.equal(a.gmMobile("+33 6 12 34 56 78"), "+33612345678");
+  assert.equal(a.gmMobile(""), "");
+  assert.equal(a.gmMobile("0612?body=x"), null);
+});
+
 test("bilan jour par jour", () => {
   const b = g.coachBilan(stage, "c1", { "s1|c1|2099-02-27": "oui", "s1|c1|2099-02-28": "non" });
   assert.deepEqual([liste(b.oui), liste(b.non), liste(b.sans)], [["2099-02-27"], ["2099-02-28"], ["2099-03-01"]]);
