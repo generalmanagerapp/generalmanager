@@ -1019,7 +1019,7 @@ function trnInscrireEquipe(p,apres,hote,reprise){
   var uiG=trnGenreUi(document.getElementById("ti-cat"));
   if(reprise&&reprise.cat){ if(uiG) uiG.choisir(reprise.cat); else { var sc=document.getElementById("ti-cat"); if(sc&&Array.prototype.some.call(sc.options,function(o){ return o.value===reprise.cat&&!o.disabled; })) sc.value=reprise.cat; } }
   // 3x3 Series : une équipe déjà inscrite depuis ce téléphone se reprend en un appui.
-  if(p.serie&&!reprise) trnRepriseProposer(f,p,function(x){ s.body.innerHTML=""; trnInscrireEquipe(p,apres,hote,x); });
+  if(p.serie&&!reprise) trnEquipeProposer(f,p,function(x){ s.body.innerHTML=""; trnInscrireEquipe(p,apres,hote,x); });
   if(Object.keys(maxC).length&&typeof trnSecours==="function") trnSecours({action:"places",pid:p.clubId+"__"+p.eventId}).then(function(r){
     var sel=document.getElementById("ti-cat"); if(!sel||!r||!r.restes) return;
     Array.prototype.forEach.call(sel.options,function(o){ var k=o.value; if(r.restes[k]===0){ o.disabled=true; o.textContent=k+" (complet)"; } else if(r.restes[k]>0) o.textContent=k+" ("+r.restes[k]+" place"+(r.restes[k]>1?"s":"")+")"; });
@@ -1076,7 +1076,7 @@ function trnInscrireEquipe(p,apres,hote,reprise){
       var lien=d.code?TRN_EQUIPE_URL+d.code:"", lienPlan=d.code?TRN_URL_BASE+encodeURIComponent(p.clubId+"__"+p.eventId)+"&c="+d.code:"";
       if(d.code&&!ref.secours) window.fbSetDoc(window.fbDoc(window.fbDb,"trn_equipes",d.code),{clubId:d.clubId,eventId:d.eventId,inscId:(ref&&ref.id)||"",nom:d.nom,cat:d.cat,joueurs:d.joueurs,majLe:Date.now()}).catch(function(){});
       TRN_INSCR_MEMO[pidI]={"ti-club":d.club,"ti-prenom":v("ti-prenom"),"ti-contact":v("ti-contact"),"ti-tel":d.tel,"ti-email":d.email};
-      if(p.serie) trnRepriseGarder(p.clubId,{nom:d.nom,club:d.club,cat:d.cat,prenom:v("ti-prenom"),contact:v("ti-contact"),tel:d.tel,email:d.email,joueurs:d.joueurs||[]});
+      if(p.serie) trnEquipeGarder(p.clubId,{nom:d.nom,club:d.club,cat:d.cat,prenom:v("ti-prenom"),contact:v("ti-contact"),tel:d.tel,email:d.email,joueurs:d.joueurs||[]});
       var liste=trnInscritsAjouter(pidI,{nom:d.nom,club:d.club,cat:d.cat,code:d.code||"",nj:d.joueurs?trnJoueursCompte(d.joueurs):0,at:Date.now()});
       if(d.code){ try{ var mem=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}"); mem[pidI]=d.code; localStorage.setItem("gm_trn_codes",JSON.stringify(mem)); }catch(e){} }
       trnInscritsResume(s,p,liste,frais,d.tel,(hote&&p.serie)?null:function(){ s.modal.remove(); trnInscrireEquipe(p,apres,hote); });
@@ -1091,18 +1091,18 @@ function trnInscrireEquipe(p,apres,hote,reprise){
 }
 // Équipes reprises d'un stop à l'autre : gardées sur le téléphone de la personne qui inscrit (jamais publiées).
 // Les numéros de licence et profils FIBA ne sont PAS gardés.
-function trnRepriseNet(x){
+function trnEquipeNet(x){
   var t=function(v,n){ return String(v==null?"":v).slice(0,n); };
   return {nom:t(x.nom,40),club:t(x.club,50),cat:t(x.cat,20),prenom:t(x.prenom,29),contact:t(x.contact,30),tel:t(x.tel,20),email:t(x.email,100),
     joueurs:(Array.isArray(x.joueurs)?x.joueurs:[]).slice(0,7).map(function(j){ var o={n:t(j&&j.n,3),p:t(j&&j.p,20)}; if(j&&j.a) o.a=t(j.a,4); return o; })};
 }
-function trnRepriseLire(clubId){ try{ var l=JSON.parse(localStorage.getItem("gm_serie_equipes_"+clubId)||"[]"); return Array.isArray(l)?l.filter(function(x){ return x&&x.nom; }).map(trnRepriseNet):[]; }catch(e){ return []; } }
-function trnRepriseGarder(clubId,x){
-  var n=trnRepriseNet(x), l=trnRepriseLire(clubId).filter(function(y){ return !(y.nom===n.nom&&y.cat===n.cat); }); l.unshift(n);
+function trnEquipesLire(clubId){ try{ var l=JSON.parse(localStorage.getItem("gm_serie_equipes_"+clubId)||"[]"); return Array.isArray(l)?l.filter(function(x){ return x&&x.nom; }).map(trnEquipeNet):[]; }catch(e){ return []; } }
+function trnEquipeGarder(clubId,x){
+  var n=trnEquipeNet(x), l=trnEquipesLire(clubId).filter(function(y){ return !(y.nom===n.nom&&y.cat===n.cat); }); l.unshift(n);
   try{ localStorage.setItem("gm_serie_equipes_"+clubId,JSON.stringify(l.slice(0,4))); }catch(e){}
 }
-function trnRepriseProposer(avant,p,reprendre){
-  var l=trnRepriseLire(p.clubId); if(!l.length) return;
+function trnEquipeProposer(avant,p,reprendre){
+  var l=trnEquipesLire(p.clubId); if(!l.length) return;
   var box=document.createElement("div"); box.id="ti-reprise"; box.style.cssText="border:2px solid #E8670A;border-radius:14px;padding:12px;margin-bottom:14px";
   var t=document.createElement("div"); t.style.cssText="font-size:14px;font-weight:900;color:var(--txt);margin-bottom:8px"; t.textContent="Déjà venu ? Reprenez votre équipe"; box.appendChild(t);
   l.forEach(function(x){ var b=gmBtn(x.nom+" · "+x.cat,"primary",function(){ reprendre(x); }); b.setAttribute("data-notr",""); b.style.width="100%"; b.style.marginBottom="6px"; box.appendChild(b); });

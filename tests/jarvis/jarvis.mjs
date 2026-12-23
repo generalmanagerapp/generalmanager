@@ -258,6 +258,18 @@ async function profil(navigateur, base, nom, taille, libTaille) {
       for (const [nom3, fn, arg] of [["j'organise", "f3Organiser"], ["je participe", "f3Participer"], ["chercher", "f3Chercher"], ["convoquer", "f3Convoquer", ["demo-3x3-2"]],
         ...(avecSerie ? [["Series", "f3SerieEditer", ["demo-serie"]], ["équipes Series", "f3SerieEquipes", ["demo-serie"]], ["résultats du stop", "f3ValiderStop", ["demo-serie", "st1"]]] : []), ["équipe", "f3EquipeEditer", ["demo-eq3a"]]])
         await action(page, journal, ou + " › 3x3 " + nom3, ([f, a]) => window[f](...(a || [])), [fn, arg]);
+      // Chaque tournoi s'ouvre vraiment (une fenêtre restée vide = erreur), et le Jour J est repris.
+      await action(page, journal, ou + " › ouvrir les tournois", () => {
+        const l = window.getEvents().filter((e) => e.type === "tournoi");
+        if (!l.length) throw new Error("aucun tournoi dans la démo");
+        for (const e of l) {
+          document.querySelectorAll(".gm-sheet").forEach((x) => (x.closest(".modal-overlay") || x).remove());
+          window.trnOuvrir(e.id);
+          const sh = [...document.querySelectorAll(".gm-sheet")].pop();
+          if (!sh || !/Équipes|Jour J|Planning/.test(sh.textContent)) throw new Error("le tournoi « " + e.titre + " » s'ouvre vide");
+        }
+        document.querySelectorAll(".gm-sheet").forEach((x) => (x.closest(".modal-overlay") || x).remove());
+      });
       // La fête des 18 ans : le cadeau s'ouvre, « Merci » ferme.
       await action(page, journal, ou + " › fête des 18 ans", () => {
         window.gmFeteMajeur();

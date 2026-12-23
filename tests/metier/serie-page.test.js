@@ -41,6 +41,6 @@ test("page permanente : classements et podiums, aucune donnée personnelle", () 
 });
 
 test("réinscription : ni licence ni profil FIBA gardés sur le téléphone", () => {
-  const n = g.trnRepriseNet({ nom: "A", tel: "0600000000", joueurs: [{ n: "4", p: "Lina", l: "BC123456", f: "https://play.fiba3x3.com/x" }] });
+  const n = g.trnEquipeNet({ nom: "A", tel: "0600000000", joueurs: [{ n: "4", p: "Lina", l: "BC123456", f: "https://play.fiba3x3.com/x" }] });
   assert.equal(JSON.stringify(n.joueurs), JSON.stringify([{ n: "4", p: "Lina" }]));
 });
