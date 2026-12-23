@@ -1513,6 +1513,7 @@ function buildCoachEquipe(){
       });
     }
   }
+  if(typeof coachBandeaux==="function") coachBandeaux();
   if(!team){document.getElementById("coach-eq-name").textContent="Aucune équipe";return;}
   var logoEl=document.getElementById("coach-eq-logo");
   if(logoEl)logoEl.innerHTML=clubLogoHtml(80);

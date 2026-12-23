@@ -85,6 +85,7 @@ function evtMenuOuvrir(eid){
     row.appendChild(gmBtn("🎟️ Entrées","primary",function(){ s.modal.remove(); evtEntree(eid); }));
     row.appendChild(gmBtn("📋 Liste des inscrits","soft",function(){ s.modal.remove(); evtTableau(eid); }));
   }
+  if(coachPeutDemander(e)) row.appendChild(gmBtn("👥 Demander les coachs","soft",function(){ s.modal.remove(); coachOuvrir(eid); }));
   if(e.type==="stage"&&e.evaluationEnabled) row.appendChild(gmBtn("⭐ Évaluation","soft",function(){ s.modal.remove(); openLiveEval(eid); }));
   if(typeof benOuvrir==="function") row.appendChild(gmBtn("🙋 Bénévoles","soft",function(){ s.modal.remove(); evtBenOuvrir(eid); }));
 }
@@ -98,4 +99,184 @@ function evtBenJour(e){
 function evtBenOuvrir(eid){
   var e=getEvents().find(function(x){return x.id===eid;}); if(!e) return;
   var j=evtBenJour(e); if(j) benOuvrir(eid,j); else benOuvrir(eid);
+}
+
+// ── Présence des coachs sur un stage ─────────────────────────────────
+// Le dirigeant (ou le responsable du stage) coche les coachs : `ev.coachsDemandes=[{uid,nom}]`.
+// Chacun répond sur son accueil, jour par jour, dans une fiche de pointage
+// checkins/{eventId}_coach_{uid}_{jour}. Les statuts « oui » / « non » sont propres à ces fiches :
+// les compteurs de présence des joueurs (present / absent) ne les voient pas.
+var COACH_REP={}, COACH_REP_MOI="";   // « eventId|uid|jour » → « oui » | « non »
+
+// Jours du stage, du premier au dernier (31 au plus). Fonction pure.
+function coachJours(e){
+  if(!e||!e.date) return [];
+  var fin=(e.dateFin&&e.dateFin>e.date)?e.dateFin:e.date, l=[], d=new Date(e.date+"T12:00:00");
+  for(var i=0;i<31;i++){
+    var j=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    if(j>fin) break;
+    l.push(j); d.setDate(d.getDate()+1);
+  }
+  return l;
+}
+// Stages à venir ou en cours où l'on m'attend une réponse. Fonction pure.
+function coachMesDemandes(events, uid, auj){
+  if(!uid) return [];
+  return (events||[]).filter(function(e){
+    return e&&!e.cancelled&&e.statut!=="annule"&&e.statut!=="attente"&&e.date&&(e.dateFin&&e.dateFin>e.date?e.dateFin:e.date)>=auj
+      &&(e.coachsDemandes||[]).some(function(c){ return c.uid===uid; });
+  }).sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });
+}
+// Réponse d'un coach sur l'ensemble des jours. Fonction pure : { oui:[jours], non:[jours], sans:[jours] }.
+function coachBilan(e, uid, reps){
+  var b={oui:[],non:[],sans:[]};
+  coachJours(e).forEach(function(j){ var r=reps[e.id+"|"+uid+"|"+j]; b[r==="oui"||r==="non"?r:"sans"].push(j); });
+  return b;
+}
+function coachMoi(){ return (window.ASMB_USER&&window.ASMB_USER.uid)||""; }
+// À l'essai sur le Club Test (23/12) : pour l'ouvrir à tous les clubs, `return true`.
+// En démo, seulement si window.GM_DEMO_COACHS (essais automatiques).
+function coachEssai(){ return window.GM_DEMO?window.GM_DEMO_COACHS===true:window.CURRENT_CLUB_ID==="club-test-lxxw"; }
+function coachPeutDemander(e){
+  if(!e||e.type!=="stage"||!coachEssai()) return false;
+  var r=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
+  return r.indexOf("dirigeant")>=0||(!!coachMoi()&&e.responsableUid===coachMoi());
+}
+function coachJourTxt(j){
+  try{ var t=new Date(j+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}); return t.charAt(0).toUpperCase()+t.slice(1); }catch(x){ return j; }
+}
+function coachCharger(champ,valeur){
+  if(!window.fbGetDocs||!window.fbDb||!window.CURRENT_CLUB_ID) return Promise.resolve();
+  return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"checkins"),window.fbWhere(champ,"==",valeur))).then(function(snap){
+    snap.forEach(function(d){ var c=d.data()||{}; if(c.source==="coach") COACH_REP[c.eventId+"|"+c.coachUid+"|"+c.jour]=c.status; });
+  }).catch(function(){});
+}
+function coachRepondre(eid,jours,statut){
+  var uid=coachMoi(); if(!uid||!window.fbSetDoc) return;
+  Promise.all(jours.map(function(j){
+    return window.fbSetDoc(window.fbDoc(window.fbDb,"checkins",eid+"_coach_"+uid+"_"+j),
+      {eventId:eid,coachUid:uid,jour:j,status:statut,source:"coach",ts:window.fbServerTimestamp()}).then(function(){ COACH_REP[eid+"|"+uid+"|"+j]=statut; });
+  })).then(function(){ coachBandeaux(); showToast("Réponse envoyée"); })
+    .catch(function(e){ coachBandeaux(); askAlert("Erreur : "+((e&&e.code)||e)); });
+}
+function coachTousLesJours(eid,statut){
+  var e=getEvents().find(function(x){ return x.id===eid; }); if(!e) return;
+  var auj=respJourLocal(); coachRepondre(eid,coachJours(e).filter(function(j){ return j>=auj; }),statut);
+}
+function coachBoutonRep(eid,jour,statut,actif){
+  var oui=statut==="oui", c=oui?"#1F8A4C":"#C0392B";
+  return '<button type="button" aria-pressed="'+(actif?"true":"false")+'" onclick="coachRepondre(\''+gmJs(eid)+'\',[\''+gmJs(jour)+'\'],\''+statut+'\')" style="min-width:52px;min-height:40px;border-radius:var(--rx);font:inherit;font-size:13px;font-weight:800;cursor:pointer;border:1.5px solid '+(actif?c:"var(--bdr)")+';background:'+(actif?c:"var(--card)")+';color:'+(actif?"#fff":c)+'">'+(oui?"✓":"✗")+'</button>';
+}
+// Bandeau d'accueil « Le club te demande » (même principe que respBandeau).
+function coachBandeau(refId,marge){
+  var ref=document.getElementById(refId); if(!ref||!ref.parentNode) return;
+  var id="coach-dem-"+refId, box=document.getElementById(id), uid=coachMoi(), auj=respJourLocal();
+  var ms=(typeof getEvents==="function")?coachMesDemandes(getEvents(),uid,auj):[];
+  if(!ms.length){ if(box) box.remove(); return; }
+  if(!box){
+    box=document.createElement("div"); box.id=id;
+    // Au-dessus du titre de section qui précède, pas entre ce titre et son contenu.
+    var avant=ref.previousElementSibling; if(!(avant&&avant.classList&&avant.classList.contains("sec"))) avant=ref;
+    ref.parentNode.insertBefore(box,avant);
+  }
+  box.style.cssText="margin:"+(marge||"0 0 14px")+";padding:14px 16px;border-radius:var(--rs);background:color-mix(in srgb, var(--dkg) 10%, var(--card));border:1.5px solid var(--dkg)";
+  box.innerHTML='<div style="font-size:11px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:var(--dkg);margin-bottom:6px">Seras-tu présent au stage ?</div>'+
+    ms.map(function(e){
+      var jours=coachJours(e).filter(function(j){ return j>=auj; });
+      return '<div style="margin-top:8px"><div style="font-size:15px;font-weight:900;color:var(--txt)"><span data-noic data-notr>'+authEsc(e.titre||"")+'</span></div>'+
+        jours.map(function(j){
+          var r=COACH_REP[e.id+"|"+uid+"|"+j];
+          return '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="flex:1;font-size:13px;font-weight:700;color:var(--txt2)">'+authEsc(coachJourTxt(j))+'</div>'+coachBoutonRep(e.id,j,"oui",r==="oui")+coachBoutonRep(e.id,j,"non",r==="non")+'</div>';
+        }).join("")+
+        (jours.length>1?'<button type="button" onclick="coachTousLesJours(\''+gmJs(e.id)+'\',\'oui\')" style="margin-top:8px;padding:9px 14px;border-radius:20px;background:var(--dkg);color:#fff;font-size:12px;font-weight:800;border:none;cursor:pointer">✓ Présent tous les jours</button>':'')+
+        '</div>';
+    }).join("");
+}
+function coachBandeaux(){
+  var uid=coachMoi(), cle=(window.CURRENT_CLUB_ID||"")+"|"+uid;
+  function peindre(){ coachBandeau("dashboard-dirigeant","12px 12px 14px"); coachBandeau("coach-matchday-banner","12px 12px 0"); }
+  peindre();
+  if(!uid||COACH_REP_MOI===cle||!window.fbGetDocs||!window.CURRENT_CLUB_ID) return;
+  if(!coachMesDemandes(getEvents(),uid,respJourLocal()).length) return;
+  COACH_REP_MOI=cle;
+  coachCharger("coachUid",uid).then(peindre);
+}
+
+// Bouton de la carte du stage, dans la liste des événements.
+function coachBoutonCarte(e){
+  if(!coachPeutDemander(e)) return "";
+  var n=(e.coachsDemandes||[]).length;
+  return '<button type="button" onclick="coachOuvrir(\''+gmJs(e.id)+'\')" style="margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:var(--dkg);color:#fff;font-size:11px;font-weight:800;border:none;cursor:pointer">'+(n?"👥 Présence des coachs ("+n+")":"👥 Demander les coachs")+'</button>';
+}
+
+// Écran du dirigeant : qui vient, et le choix des coachs à qui demander.
+function coachOuvrir(eid){
+  var e=getEvents().find(function(x){ return x.id===eid; }); if(!e||!coachPeutDemander(e)) return;
+  var s=gmSheet("Présence des coachs");
+  var info=document.createElement("div"); info.style.cssText="font-size:12px;color:var(--mut);margin:-6px 0 10px";
+  info.textContent=(e.titre||"")+" · "+(typeof evtDateTxt==="function"?evtDateTxt(e):e.date); s.body.appendChild(info);
+  var liste=document.createElement("div"); s.body.appendChild(liste);
+  liste.textContent="Chargement…";
+  Promise.all([benChargerComptes(),coachCharger("eventId",eid)]).then(function(r){ rendre(r[0]); });
+  function rendre(comptes){
+    var ev=getEvents().find(function(x){ return x.id===eid; })||e, dem=ev.coachsDemandes||[];
+    liste.innerHTML="";
+    var jours=coachJours(ev);
+    dem.forEach(function(c){
+      var b=coachBilan(ev,c.uid,COACH_REP);
+      var etat=b.sans.length===jours.length?["Pas de réponse","var(--mut)"]
+        :b.oui.length===jours.length?["✓ Présent","#1F8A4C"]
+        :b.non.length===jours.length?["✗ Absent","#C0392B"]:["En partie","#B45309"];
+      var d=gmCard(); d.style.padding="10px 12px"; d.style.marginBottom="6px";
+      var h=document.createElement("div"); h.style.cssText="display:flex;align-items:center;gap:8px";
+      var n=document.createElement("div"); n.style.cssText="flex:1;min-width:0;font-size:13.5px;font-weight:800;color:var(--txt)"; n.textContent=c.nom; n.setAttribute("data-notr","");
+      var t=document.createElement("div"); t.style.cssText="font-size:11.5px;font-weight:800;color:"+etat[1]; t.textContent=etat[0];
+      h.appendChild(n); h.appendChild(t);
+      var compte=comptes.filter(function(x){ return x.uid===c.uid; })[0];
+      if(b.sans.length&&compte&&compte.phone&&c.uid!==coachMoi()){
+        var sms=gmBtn("📱 SMS","soft",function(){
+          var texte="Bonjour, peux-tu me dire dans l'appli si tu es présent au stage « "+(ev.titre||"")+" » ("+(typeof evtDateTxt==="function"?evtDateTxt(ev):ev.date)+") ? La question est sur ton accueil. Merci !";
+          window.location.href="sms:"+String(compte.phone).replace(/[^+0-9]/g,"")+"?&body="+encodeURIComponent(texte);
+        }); sms.style.flex="0 0 auto"; h.appendChild(sms);
+      }
+      d.appendChild(h);
+      if(jours.length>1&&b.sans.length<jours.length){
+        var det=document.createElement("div"); det.style.cssText="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px";
+        jours.forEach(function(j){
+          var st=COACH_REP[ev.id+"|"+c.uid+"|"+j], p=document.createElement("span");
+          p.style.cssText="font-size:10.5px;font-weight:800;border-radius:8px;padding:3px 7px;"+(st==="oui"?"background:rgba(31,138,76,.14);color:#1F8A4C":st==="non"?"background:rgba(192,57,43,.12);color:#C0392B":"background:var(--bdr);color:var(--mut)");
+          p.textContent=(st==="oui"?"✓ ":st==="non"?"✗ ":"? ")+coachJourTxt(j); det.appendChild(p);
+        });
+        d.appendChild(det);
+      }
+      liste.appendChild(d);
+    });
+    if(dem.length){
+      var tot=document.createElement("div"); tot.style.cssText="font-size:12px;color:var(--txt2);font-weight:700;margin:6px 0 2px;line-height:1.6";
+      jours.forEach(function(j){
+        var n=dem.filter(function(c){ return COACH_REP[ev.id+"|"+c.uid+"|"+j]==="oui"; }).length;
+        var l=document.createElement("div"); l.textContent=coachJourTxt(j)+" : "+n+" / "+dem.length+" présent(s)"; tot.appendChild(l);
+      });
+      liste.appendChild(tot);
+    }
+    gmSection(liste,"À qui demander ?");
+    var staff=comptes.filter(function(c){ return (c.roles||[]).some(function(r){ return r==="coach"||r==="dirigeant"; }); });
+    if(!staff.length){ var v=document.createElement("div"); v.style.cssText="font-size:12.5px;color:var(--mut)"; v.textContent="Aucun compte coach dans le club."; liste.appendChild(v); return; }
+    var cases=staff.map(function(c){
+      var lab=document.createElement("label"); lab.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 2px;font-size:13.5px;font-weight:700;color:var(--txt);cursor:pointer";
+      var cb=document.createElement("input"); cb.type="checkbox"; cb.value=c.uid; cb.style.cssText="width:19px;height:19px;accent-color:var(--dkg)";
+      cb.checked=dem.some(function(d){ return d.uid===c.uid; });
+      var sp=document.createElement("span"); sp.textContent=c.nom; sp.setAttribute("data-notr","");
+      lab.appendChild(cb); lab.appendChild(sp); liste.appendChild(lab);
+      return {cb:cb,c:c};
+    });
+    gmRow(liste).appendChild(gmBtn("Demander","primary",function(){
+      var choix=cases.filter(function(x){ return x.cb.checked; }).map(function(x){ return {uid:x.c.uid,nom:String(x.c.nom||"").slice(0,60)}; });
+      var evs=getEvents(), i=evs.findIndex(function(x){ return x.id===eid; }); if(i<0) return;
+      evs[i].coachsDemandes=choix; saveEvents(evs);
+      showToast(choix.length?"Demande envoyée":"Demande retirée");
+      rendre(comptes); coachBandeaux();
+      if(typeof buildRealEventsList==="function") buildRealEventsList();
+    }));
+  }
 }

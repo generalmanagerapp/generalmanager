@@ -1,0 +1,24 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { charger } from "./contexte.js";
+
+const g = charger(["js/14o-responsable-evt.js"], {});
+const stage = { id: "s1", type: "stage", titre: "Stage", date: "2099-02-27", dateFin: "2099-03-01", coachsDemandes: [{ uid: "c1", nom: "A" }] };
+const liste = x => Array.from(x);
+
+test("jours d'un stage : du premier au dernier, changement de mois compris", () => {
+  assert.deepEqual(liste(g.coachJours(stage)), ["2099-02-27", "2099-02-28", "2099-03-01"]);
+  assert.deepEqual(liste(g.coachJours({ date: "2099-03-05" })), ["2099-03-05"]);
+});
+
+test("seul le coach désigné voit la demande, et pas pour un stage passé ou annulé", () => {
+  assert.equal(g.coachMesDemandes([stage], "c1", "2099-03-01").length, 1);
+  assert.equal(g.coachMesDemandes([stage], "c2", "2099-02-01").length, 0);
+  assert.equal(g.coachMesDemandes([stage], "c1", "2099-03-02").length, 0);
+  assert.equal(g.coachMesDemandes([{ ...stage, cancelled: true }], "c1", "2099-02-01").length, 0);
+});
+
+test("bilan jour par jour", () => {
+  const b = g.coachBilan(stage, "c1", { "s1|c1|2099-02-27": "oui", "s1|c1|2099-02-28": "non" });
+  assert.deepEqual([liste(b.oui), liste(b.non), liste(b.sans)], [["2099-02-27"], ["2099-02-28"], ["2099-03-01"]]);
+});

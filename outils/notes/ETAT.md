@@ -6,6 +6,8 @@ Version en ligne : **2.11.0** (23/12 : les deux concours, séparation par catég
 
 ## En attente
 
+- **2.12.0, Club Test seulement** : « Demander les coachs » sur un stage (`coachEssai()` dans js/14o). L'ouvrir à tous quand Ahmed dit oui.
+
 - Petites retouches : Ahmed veut les regrouper, ne rien pousser avant son « envoie ».
 - À corriger : page publique d'un tournoi sans résultat = « Résultats mis à jour le 01/01/1970 » (tournoi/index.html, ligne du `maj`).
 - 3x3 Series essayé en réel sur le Club Test le 23/12 : liste d'attente, marqueurs, partenaires, image à partager OK.
