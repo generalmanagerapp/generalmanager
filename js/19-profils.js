@@ -974,6 +974,11 @@ function setActiveTeamId(id){localStorage.setItem("asmb_parent_active_team",id);
 
 var teamPickerContext="parent";
 
+// Une carte d'équipe du sélecteur. Au clic on ne redessine qu'elle : l'écran ne remonte pas.
+function teamPickerCarte(div,t,isSel){
+      div.innerHTML='<div class="cy-bar" style="background:'+(isSel?"var(--ltg)":"var(--bdr)")+'"></div><div class="cy-em" style="background:'+(isSel?"var(--ltg)":"var(--dkg)")+'">'+(isSel?"✓":"")+'</div><div class="cy-inf"><div class="cy-nm">'+authEsc(t.name)+'</div><div class="cy-pr">'+authEsc(t.cat)+'</div></div>';
+}
+
 function openTeamPicker(fromHome){
   teamPickerContext="parent";
   document.getElementById("tp-icon").textContent="";
@@ -993,7 +998,7 @@ function openTeamPicker(fromHome){
       div.dataset.teamid=t.id;
       div.style.cursor="pointer";
       div.onclick=function(){toggleTeamPick(div,t.id);};
-      div.innerHTML='<div class="cy-bar" style="background:'+(isSel?"var(--ltg)":"var(--bdr)")+'"></div><div class="cy-em" style="background:'+(isSel?"var(--ltg)":"var(--dkg)")+'">'+(isSel?"✓":"")+'</div><div class="cy-inf"><div class="cy-nm">'+authEsc(t.name)+'</div><div class="cy-pr">'+authEsc(t.cat)+'</div></div>';
+      teamPickerCarte(div,t,isSel);
       el.appendChild(div);
     });
   }
@@ -1007,7 +1012,8 @@ function toggleTeamPick(div,teamId){
   if(idx>=0)selected.splice(idx,1);
   else selected.push(teamId);
   saveParentTeamsList(selected);
-  openTeamPicker(true);
+  var t=getTeams().find(function(x){return x.id===teamId;});
+  if(t) teamPickerCarte(div,t,selected.indexOf(teamId)>=0);
 }
 
 var pendingJoinRequestPhone=null;
@@ -1142,8 +1148,8 @@ function openCoachTeamPicker(){
       var div=document.createElement("div");
       div.className="cy-card";
       div.style.cursor="pointer";
-      div.onclick=function(){toggleCoachTeam(t.id);openCoachTeamPicker();};
-      div.innerHTML='<div class="cy-bar" style="background:'+(isSel?"var(--ltg)":"var(--bdr)")+'"></div><div class="cy-em" style="background:'+(isSel?"var(--ltg)":"var(--dkg)")+'">'+(isSel?"✓":"")+'</div><div class="cy-inf"><div class="cy-nm">'+authEsc(t.name)+'</div><div class="cy-pr">'+authEsc(t.cat)+'</div></div>';
+      div.onclick=function(){toggleCoachTeam(t.id);teamPickerCarte(div,t,getCoachTeams().indexOf(t.id)>=0);};
+      teamPickerCarte(div,t,isSel);
       el.appendChild(div);
     });
   }

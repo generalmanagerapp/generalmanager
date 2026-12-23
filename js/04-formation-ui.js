@@ -33,7 +33,10 @@ function sortLicenciesList(mode){
   el.innerHTML="";
   players.forEach(function(p){
     var div=document.createElement("div");
-    div.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--bdr)";
+    div.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--bdr);cursor:pointer";
+    div.setAttribute("role","button"); div.tabIndex=0;
+    div.onclick=function(){ ficheRapideOuvrir(p.id); };
+    div.onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); ficheRapideOuvrir(p.id); } };
     div.innerHTML='<div><div style="font-size:13px;font-weight:700;color:var(--txt)">'+authEsc(p.prenom)+' '+authEsc(p.nom)+'</div><div style="font-size:11px;color:var(--mut);margin-top:2px">'+(authEsc(p.naissance||"?"))+' · '+(authEsc(p.cat||"?"))+(p.genre==="F"||p.genre==="M"?' · '+genreLabelSing(p.genre):'')+'</div></div>'+
       '<span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:'+(p.licence==="ok"?"var(--ltg)":"#E8670A")+'">'+(p.licence==="ok"?"OK":"En attente")+'</span>';
     el.appendChild(div);

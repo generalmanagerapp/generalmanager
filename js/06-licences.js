@@ -656,6 +656,7 @@ function renderLicenceDetail(lic){
  ["Genre",f.genre==="F"?"Féminin":"Masculin"],
  ["Prénom",f.prenom],["Nom",f.nom],
  ["Date de naissance",f.naissance],
+ ["Numéro de licence",f.numLicenceFFBB],
  ["Né(e) à l'étranger",f.neEtranger?"Oui - "+(f.villeNaiss||"?")+", "+(f.paysNaiss||"?"):"Non"],["Adresse",f.adresse],
  ["Téléphone",f.telephone],["Email",f.emailLic],
  ["Responsable légal 1",f.respNom+(f.respLien?" ("+f.respLien+")":"")],
@@ -1181,6 +1182,55 @@ function resendLicMail(){
 }
 
 // ── EDITION FICHE PAR DIRIGEANT ─────────────────────────────────────
+// ── Fiche licence en fenêtre, depuis « Tous les licenciés » (chiffres clés) ──
+// La fiche la plus récente de cette personne (même prénom et nom ; la naissance départage les homonymes).
+function licenceDuJoueur(p){
+  var memes=getLicences().filter(function(l){
+    var f=l.fiche; return !!f&&normNomPrenom(f.prenom)===normNomPrenom(p.prenom)&&normNomPrenom(f.nom)===normNomPrenom(p.nom)&&(!f.naissance||!p.naissance||f.naissance===p.naissance);
+  });
+  return memes.sort(function(a,b){ return String(b.saison||"").localeCompare(String(a.saison||""))||(b.createdAt||0)-(a.createdAt||0); })[0]||null;
+}
+function numLicenceDe(p,lic){
+  var n=String((p&&p.numLicence)||"").trim();
+  if(n&&n!=="0C") return n;
+  return String((lic&&lic.fiche&&lic.fiche.numLicenceFFBB)||"").trim();
+}
+// Le numéro est gardé sur la fiche licence (recopiée à chaque renouvellement) et sur la fiche joueur.
+function numLicenceEnregistrer(playerId,code,valeur){
+  var v=String(valeur||"").trim().slice(0,20);
+  if(code){ var lics=getLicences(); var l=lics.find(function(x){return x.code===code;}); if(l&&l.fiche){ l.fiche.numLicenceFFBB=v; saveLicences(lics); } }
+  var players=getPlayers(); var p=players.find(function(x){return String(x.id)===String(playerId);});
+  if(p){ p.numLicence=v||"0C"; savePlayers(players); }
+}
+function ficheRapideOuvrir(playerId){
+  var p=getPlayers().find(function(x){return String(x.id)===String(playerId);}); if(!p) return;
+  var peut=hasModulePermission("licences"), lic=licenceDuJoueur(p), f=(lic&&lic.fiche)||{};
+  var st=lic?(STATUTS.find(function(s){return s.id===lic.statut;})||STATUTS[0]):null;
+  var jour=function(d){ return d?String(d).split("-").reverse().join("/"):""; };
+  var avec=function(nom,tel){ return [nom,tel].filter(Boolean).join(" · "); };
+  var ligne=function(t,v){ return v?'<div style="padding:8px 0;border-bottom:1px solid var(--bdr)"><div style="font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px">'+t+'</div><div style="font-size:13px;color:var(--txt);margin-top:2px;overflow-wrap:anywhere">'+authEsc(String(v))+'</div></div>':''; };
+  var num=numLicenceDe(p,lic);
+  var h='<div style="font-size:18px;font-weight:900;color:var(--txt);margin-bottom:8px" data-notr>'+authEsc(p.prenom)+' '+authEsc(p.nom)+'</div>';
+  // Le numéro d'abord : c'est lui qu'on vient chercher ou remplir.
+  if(peut){
+    h+='<label for="fr-num" style="display:block;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px">Numéro de licence</label>'+
+      '<div style="display:flex;gap:8px;margin:4px 0 8px"><input class="form-input" id="fr-num" maxlength="20" autocomplete="off" style="flex:1;min-width:0" value="'+authEsc(num)+'"><button type="button" id="fr-ok" style="padding:0 14px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer">Enregistrer</button></div>';
+  } else h+=ligne("Numéro de licence",num);
+  h+=ligne("Date de naissance",jour(f.naissance||p.naissance))+ligne("Catégorie",(lic&&lic.categorie)||p.cat);
+  if(lic){
+    h+=ligne("Saison",lic.saison)+ligne("Statut",st.label)+ligne("Téléphone",f.telephone)+ligne("Email",f.emailLic)+
+      ligne("Responsable légal 1",avec(f.respNom,f.respTel))+ligne("Responsable légal 2",avec(f.resp2Nom,f.resp2Tel))+
+      ligne("Contact urgence",avec(f.urgenceNom,f.urgenceTel))+ligne("Adresse",f.adresse);
+  } else h+='<div style="font-size:12px;color:var(--mut);padding:10px 0">Aucune fiche licence pour cette personne.</div>';
+  if(peut&&lic) h+='<button type="button" id="fr-ouvrir" style="width:100%;padding:12px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12px;font-weight:700;border:none;cursor:pointer;margin-top:10px">Ouvrir la fiche complète</button>';
+  var box=document.getElementById("fiche-view-content"); box.innerHTML=h;
+  var m=document.getElementById("modal-fiche-view"); m.style.zIndex=210; m.style.display="flex"; // au-dessus de la liste
+  var ok=box.querySelector("#fr-ok");
+  if(ok) ok.addEventListener("click",function(){ numLicenceEnregistrer(p.id,lic&&lic.code,box.querySelector("#fr-num").value); showToast("Numéro de licence enregistré"); });
+  var tout=box.querySelector("#fr-ouvrir");
+  if(tout) tout.addEventListener("click",function(){ closeModal("modal-fiche-view"); closeModal("modal-licencies-list"); openLicenceDetail(lic.code); });
+}
+
 function showEditFiche(){
   var lics=getLicences();
   var lic=lics.find(function(l){return l.code===currentLicCode;});
@@ -1191,6 +1241,7 @@ function showEditFiche(){
     '<div class="form-group"><label class="form-label">Prénom</label><input class="form-input" id="ef-prenom" value="'+(authEsc(f.prenom||""))+'"></div>'+
     '<div class="form-group"><label class="form-label">Nom</label><input class="form-input" id="ef-nom" value="'+(authEsc(f.nom||""))+'"></div>'+
     '<div class="form-group"><label class="form-label">Date de naissance</label><input class="form-input" id="ef-naissance" type="date" value="'+(authEsc(f.naissance||""))+'"></div>'+
+    '<div class="form-group"><label class="form-label">Numéro de licence</label><input class="form-input" id="ef-numLicence" maxlength="20" autocomplete="off" value="'+(authEsc(f.numLicenceFFBB||""))+'"></div>'+
     '<div class="form-group"><label class="form-label">Adresse</label><textarea class="form-input" id="ef-adresse" rows="2" autocomplete="off" oninput="adrChercher(this)">'+(authEsc(f.adresse||""))+'</textarea></div>'+
     '<div class="form-group"><label class="form-label">Téléphone</label><input class="form-input" id="ef-telephone" value="'+(authEsc(f.telephone||""))+'"></div>'+
     '<div class="form-group"><label class="form-label">Email</label><input class="form-input" id="ef-emailLic" value="'+(authEsc(f.emailLic||""))+'"></div>'+
@@ -1219,6 +1270,8 @@ function saveEditedFiche(){
   f.prenom=document.getElementById("ef-prenom").value.trim();
   f.nom=document.getElementById("ef-nom").value.trim();
   f.naissance=document.getElementById("ef-naissance").value;
+  var numAvant=f.numLicenceFFBB||"";
+  f.numLicenceFFBB=document.getElementById("ef-numLicence").value.trim();
   f.adresse=document.getElementById("ef-adresse").value.trim();
   f.telephone=document.getElementById("ef-telephone").value.trim();
   f.emailLic=document.getElementById("ef-emailLic").value.trim();
@@ -1239,6 +1292,7 @@ function saveEditedFiche(){
   if(p){
     p.photo=f.photo||null;
     p.photoAutorisee=f.photoAutorisee===true;
+    if(f.numLicenceFFBB!==numAvant) p.numLicence=f.numLicenceFFBB||"0C";
     savePlayers(players);
   }
   closeModal("modal-edit-fiche");
