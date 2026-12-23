@@ -14,3 +14,5 @@
 - Présence des coachs sur un stage (demande d'Ahmed, 23/12, `js/14o`) : bouton « Demander les coachs » (dirigeant ou responsable, stages seulement), réponse jour par jour sur l'accueil du coach, SMS pré-rempli pour ceux qui n'ont pas tout répondu. Pas de notification automatique.
 
 - Présence des coachs (ouvert à tous en 2.15.0) : bouton WhatsApp → lien `./?club=<id>&stage=<id>` qui ouvre la question (le paramètre est gardé en sessionStorage le temps de la connexion). Numéro de portable : saisi par chacun dans « Mon compte » seulement (champ `mobile`, contact, aucun accès) ; personne ne saisit celui d'un autre.
+
+- Jours d'un stage (2.17.0, `js/14b-jours.js`, fonction `evtJours`, demande d'Ahmed du 23/12) : la famille change ses jours UNE seule fois par billet, même après la clôture et jusqu'à la fin du stage (jours passés figés, places respectées) ; prévenue à la fin de l'inscription. Dirigeant et responsable de l'événement (pas les autres coachs) : modification libre et ajout d'un enfant, inscriptions fermées ou complètes comprises. Billet payé puis prix changé : `regle` garde la somme encaissée, « Différence réglée » solde.

@@ -153,6 +153,7 @@ const PRECACHE = [
   './js/13-firestore-sync.js',
   './js/14-evenements.js',
   './js/14b-billetterie.js',
+  './js/14b-jours.js',
   './js/14c-entree.js',
   './js/14d-affiche.js',
   './js/14u-affiche-match.js',
