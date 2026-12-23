@@ -1,13 +1,13 @@
 # État du projet (à tenir à jour après chaque livraison)
 
-Version en ligne : **2.7.0** (22/12/2026). Vérifier avec `git log --oneline -5`.
+Version en ligne : **2.8.0** (23/12/2026). Vérifier avec `git log --oneline -5`.
 
 > 22/12 soir : 2.7.0 poussée sur son accord (inscription 3x3 Series, anti-doublon, concours en direct, nouveau logo, règlement). Les fonctions et règles se déploient avec.
 
 ## En attente
 
 1. **2.7.0 poussée le 22/12** : attend ses retours (vrai téléphone et vraie télé non testés).
-2. **2.8.0 codée, commits locaux, PAS poussée** (il a dit « pousse pas tout de suite » le 23/12) : journée type des stops 3x3 Series + affiches (lieu/horaires saisissables, case Catégories, 3 images à placer). Attend son « pousse ».
+2. **2.8.0 poussée le 23/12** sur son accord : journée type des stops, affiches, page en ligne 3x3 Series, image après stop, réinscription, finale à 8, 15 € + HelloAsso. Attend ses retours en vrai.
 2. Logos 3x3 Series : secondaire sur les PDF ? Attend sa réponse.
 3. Attend Ahmed : bilan 2023 à importer, sens de « CRM », photo de ticket, retour sur le Jour J au verrouillage du téléphone, test d'un vrai lien Play FIBA.
 
@@ -29,5 +29,5 @@ Version en ligne : **2.7.0** (22/12/2026). Vérifier avec `git log --oneline -5`
 | Serveur | `functions/index.js` |
 
 ## 3x3 Series (23/12)
-- Page permanente, image, réinscription, finale à 8, prix 15 € et bouton HelloAsso codés, commités en local avec la 2.8.0, PAS poussés.
+- Page permanente, image, réinscription, finale à 8, prix 15 € et bouton HelloAsso : en ligne avec la 2.8.0.
 - A vérifier en vrai après la mise en ligne : le lien de la page (Firestore), le partage d'image sur téléphone.
