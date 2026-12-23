@@ -200,6 +200,8 @@ function trnEquipeJoueurs(eid,qid,apres){
 function trnEquipeLien(eid,qid,apres){
   var e=getEvents().find(function(x){ return x.id===eid; }); if(!e) return;
   var q=trnCfg(e).equipes.find(function(x){ return x.id===qid; }); if(!q) return;
+  // Codes pas encore arrivés sur cet appareil : en créer un second couperait l'accès du responsable.
+  if(!q.code&&typeof trnpPeut==="function"&&trnpPeut()&&!TRNP_CHARGE) return askAlert("Les codes des équipes se chargent. Réessayez dans un instant.");
   var pret=q.code?Promise.resolve(q.code):(function(){
     if(!window.fbSetDoc||window.GM_DEMO) return Promise.resolve("DEMO42");
     var code=trnCodeMatch();

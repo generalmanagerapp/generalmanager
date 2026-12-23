@@ -4,7 +4,7 @@ import { describe, it, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
 import {
-  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, writeBatch, Timestamp, serverTimestamp, deleteField,
+  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, writeBatch, Timestamp, serverTimestamp, deleteField,
 } from "firebase/firestore";
 import { getEnv, seed, as, SUPER_ADMIN, futur, SG_EXP } from "./helpers.js";
 
@@ -793,6 +793,28 @@ describe("Communauté", () => {
     await assertFails(addDoc(collection(await as("parentA"), "clubs/A/channels/ch1/messages"), { pseudo: "Le dirigeant", text: "Match annulé" }));
     await assertFails(addDoc(collection(await as("parentA"), "clubs/A/channels/ch1/messages"), { senderUid: null, pseudo: "Coach", text: "Match annulé" }));
     await assertSucceeds(addDoc(collection(await as("coachA"), "clubs/A/channels/ch1/messages"), { pseudo: "Coach", text: "Rappel" }));
+  });
+  it("canal du staff, canal réservé, bénévole : chacun ne lit et n'écrit que ses canaux", async () => {
+    await (await getEnv()).withSecurityRulesDisabled(async (ctx) => { const d = ctx.firestore(), p = (x, v) => setDoc(doc(d, "clubs/A/" + x), v);
+      await p("channels/coaches", { name: "Coachs" }); await p("channels/coaches/messages/m", { senderUid: "coachA", text: "Interne", ts: Timestamp.now() });
+      await p("channels/res", { name: "Réservé", members: [{ phone: "06 11 11 11 11" }], tels: ["0611111111"] }); await p("channels/res/messages/m", { senderUid: "dirA", text: "Privé", ts: Timestamp.now() });
+      await p("channels/tU15/messages/m", { senderUid: "coachA", text: "U15", ts: Timestamp.now() });
+      await setDoc(doc(d, "users/benA"), { clubId: "A", roles: ["benevole"], phone: "0644444444", canaux: ["general"] }); });
+    const lire = async (u, c) => getDocs(query(collection(await as(u), `clubs/A/channels/${c}/messages`), orderBy("ts")));
+    const ecrire = async (u, c) => addDoc(collection(await as(u), `clubs/A/channels/${c}/messages`), { senderUid: u, text: "x", ts: serverTimestamp() });
+    for (const u of ["dirA", "coachA"]) { await assertSucceeds(lire(u, "coaches")); await assertSucceeds(ecrire(u, "coaches")); }
+    for (const u of ["parentA", "joueurA", "benA"]) { await assertFails(lire(u, "coaches")); await assertFails(ecrire(u, "coaches")); }
+    await assertFails(updateDoc(doc(await as("parentA"), "clubs/A/channels/coaches/messages/m"), { reactions: { "👍": ["parentA"] } }));
+    await assertSucceeds(lire("dirA", "res")); await assertSucceeds(lire("parentA", "res")); await assertSucceeds(ecrire("parentA", "res"));
+    for (const u of ["parent2A", "coachA", "benA"]) { await assertFails(lire(u, "res")); await assertFails(ecrire(u, "res")); }
+    await assertSucceeds(lire("parentA", "tU15")); await assertSucceeds(lire("parentA", "general"));
+    await assertSucceeds(lire("benA", "general")); await assertFails(lire("benA", "tU15"));
+    await assertFails(lire("dirB", "general"));
+  });
+  it("contacts des équipes de tournoi : staff seul", async () => {
+    await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/trn_prives/e1"), { q: { q1: { tel: "0612345678" } } }, { merge: true }));
+    await assertSucceeds(getDocs(collection(await as("dirA"), "clubs/A/trn_prives")));
+    for (const u of ["parentA", "joueurA", "dirB", null]) { await assertFails(getDoc(doc(await as(u), "clubs/A/trn_prives/e1"))); await assertFails(setDoc(doc(await as(u), "clubs/A/trn_prives/e2"), { q: {} })); }
   });
   it("les notes des coachs sur les enfants : staff seul", async () => {
     await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/evaluations/ev1"), { scores: { p1: { tir: 3 } } }));

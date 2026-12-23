@@ -620,7 +620,7 @@ function joueurSelfCheckin(playerId,eventId,status){
         (player.prenom+" "+player.nom+" s'est déclaré(e) en retard à \""+ev.titre+"\"");
       window.fbAddDoc(window.fbCollection(window.fbDb,"channels",channelId,"messages"),{
         text:msgTxt,pseudo:clubPseudo("Systeme"),senderUid:(window.ASMB_USER&&window.ASMB_USER.uid)||null,ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
-      });
+      }).catch(function(){}); // canal fermé à cette famille : la réponse, elle, est enregistrée
     }
   }).catch(function(){askAlert("Erreur, réessayez");});
 }
@@ -1357,7 +1357,7 @@ async function signalerAbsence(eventId){
  window.fbAddDoc(window.fbCollection(window.fbDb,"channels",channelId,"messages"),{
  text:" Absence signalée\n"+nom+" sera absent(e) pour \""+ev.titre+"\" le "+ev.date+(motif?"\nMotif : "+motif:""),
  pseudo:" "+(nom||"Parent"),senderUid:(window.ASMB_USER&&window.ASMB_USER.uid)||null,ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
- });
+ }).catch(function(){});
  if(playerId){
  window.fbSetDoc(window.fbDoc(window.fbDb,"checkins",eventId+"_"+playerId),{
  eventId:eventId,playerId:playerId,playerName:nom,

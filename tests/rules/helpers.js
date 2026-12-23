@@ -92,7 +92,7 @@ export async function seed() {
     await set("clubs/A/inventaire/mat1", { categorie: "materiel", nom: "Ballons", qte: 20 });
     await set("clubs/A/rattachements/0611111111", { playerIds: ["p1"] });
     await set("clubs/A/rattachements/0622222222", { playerIds: ["p2"] });
-    await set("clubs/A/channels/ch1", { nom: "U13" });
+    await set("clubs/A/channels/ch1", { nom: "U13", clubWide: true });
     // Compte enfant (joueurA, fiche p1) : équipe tU13 ; canal lié par teamId, canal nommé comme l'équipe, Général.
     await set("clubs/A/teams/tU13", { name: "U13 F", members: ["p1"] });
     await set("clubs/A/teams/tU15", { name: "U15 G", members: ["p2"] });
