@@ -422,9 +422,15 @@ function trnJourJ(zone,eid,refaire){
       d.style.cssText="background:var(--card);border:1px solid var(--bdr);border-left:4px solid "+coul+";border-radius:10px;padding:8px 10px;margin-top:6px";
       var nA=trnNomMatch(cc,m,"a",resolus), nB=trnNomMatch(cc,m,"b",resolus);
       d.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div style="min-width:0"><div style="font-size:10.5px;font-weight:800;color:var(--mut);text-transform:uppercase">'+authEsc(m.debut+" · "+trnTerrainTxt(cc.typesTerrains,m.terrain,true)+" · "+m.cat+" · "+m.label)+'</div>'+
-        '<div style="font-size:14px;font-weight:800;color:var(--txt);display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px">'+trnGenrePoint(m.cat)+'<span>'+authEsc(nA)+'</span>'+
-          // Score bien gros : on le lit de loin, sur le bord du terrain (demande d'Ahmed).
-          '<span style="font-size:'+(x.statut==="prevu"?"14":"30")+'px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:1px;color:'+(x.statut==="encours"?"#d97706":x.statut==="prevu"?"var(--mut)":"var(--txt)")+'">'+(x.statut==="prevu"?"vs":((Number(x.sa)||0)+" – "+(Number(x.sb)||0)))+'</span><span>'+authEsc(nB)+'</span>'+
+        // Même style qu'avant : une ligne par équipe, son score en face (demande d'Ahmed).
+        (x.statut==="prevu"
+          ?'<div style="font-size:14px;font-weight:800;color:var(--txt);display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px">'+trnGenrePoint(m.cat)+'<span>'+authEsc(nA)+'</span><span style="font-size:14px;line-height:1;font-weight:900;color:var(--mut)">vs</span><span>'+authEsc(nB)+'</span>'
+          :'<div class="jj-sc" style="font-size:14px;font-weight:800;color:var(--txt);display:grid;grid-template-columns:minmax(0,max-content) max-content;column-gap:12px;row-gap:4px;align-items:center;margin-top:2px">'+
+            [[nA,x.sa,trnGenrePoint(m.cat)],[nB,x.sb,""]].map(function(l){
+              // Score gros : on le lit de loin, sur le bord du terrain.
+              return '<div style="display:flex;align-items:center;gap:8px;min-width:0">'+l[2]+'<span style="min-width:0;overflow-wrap:anywhere">'+authEsc(l[0])+'</span></div>'+
+                '<span style="font-size:24px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:1px;text-align:right;color:'+(x.statut==="encours"?"#d97706":"var(--txt)")+'">'+(Number(l[1])||0)+'</span>';
+            }).join(""))+
           (x.forfait?' <span style="color:var(--red);font-size:11px">(forfait '+authEsc(x.forfait==="a"?nA:nB)+')</span>':'')+'</div></div>'+
         '<div style="text-align:right;flex-shrink:0"><div style="font-family:monospace;font-size:15px;font-weight:900;letter-spacing:1.5px;color:var(--dkg)">'+authEsc(x._code)+'</div>'+
         '<div style="font-size:10.5px;font-weight:800;color:'+coul+'">'+(x.statut==="termine"?"Clôturé":x.statut==="encours"?"En cours":"À venir")+'</div></div></div>';
