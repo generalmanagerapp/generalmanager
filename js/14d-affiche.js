@@ -13,7 +13,7 @@ var AF_FORMATS={
   story:{nom:"Story",bw:338,bh:600,W:1080,H:1917},
   a4:{nom:"A4 à imprimer",bw:424,bh:600,W:1240,H:1754}
 };
-var AF_INFOS=[["accroche","Accroche"],["dates","Dates"],["horaires","Horaires"],["lieu","Lieu"],["prix","Tarifs"],["places","Places restantes"],["texte","Texte libre"],["programme","Programme"],["intervenants","Intervenants"],["qr","QR code d'inscription"],["sponsors","Logos des sponsors"]];
+var AF_INFOS=[["accroche","Accroche"],["dates","Dates"],["horaires","Horaires"],["lieu","Lieu"],["prix","Tarifs"],["places","Places restantes"],["categories","Catégories"],["texte","Texte libre"],["programme","Programme"],["intervenants","Intervenants"],["qr","QR code d'inscription"],["sponsors","Logos des sponsors"],["fichiers","Mes images"]];
 var AF_TAGS={serie3x3:"Tournoi 3x3",stage:"Stage",tournoi:"Tournoi",soiree:"Soirée",formation:"Formation",autre:"Événement",plateau:"Plateau baby"};
 var AF_F={sans:"'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",anton:"Anton, Impact, 'Arial Narrow', sans-serif",serif:"Fraunces, Georgia, serif",mono:"'JetBrains Mono', ui-monospace, monospace"};
 var AF_JOURS=["DIM","LUN","MAR","MER","JEU","VEN","SAM"];
@@ -469,6 +469,7 @@ function afModeleSerie(D,C,L,k){
   var gw=w-(qrS?qrS+22:0), al=qrS?"left":"center", tx0=qrS?x:cx;
   function infos(D3,y0){
     var h=0;
+    if(S.horaires&&C.horaires) h+=4*k+afTexte(D3,C.horaires,tx0,y0+h+4*k,{size:13*k,weight:800,color:"#fff",align:al,maxW:gw,maxLines:2});
     if(S.lieu&&C.lieu) h+=4*k+afTexte(D3,C.lieu,tx0,y0+h+4*k,{size:13*k,weight:700,color:"#fff",align:al,maxW:gw,maxLines:3});
     if(S.texte&&C.texte) h+=4*k+afTexte(D3,C.texte,tx0,y0+h+4*k,{size:13*k,weight:600,color:"#fff",align:al,maxW:gw,pre:true,maxLines:8});
     if(S.intervenants&&C.interv.length) h+=10*k+afIntervenants(D3,C,x,y0+h+10*k,gw,"#fff",al,k);
@@ -513,6 +514,10 @@ function afRendre(canvas, C){
     afTexte(D,C.qrLabel||"S'INSCRIRE",qx+qs/2,qy+qs+lab*0.15,{size:lab,weight:800,color:"#111827",align:"center",lh:1});
     C.qrRect={x:qx/F.bw,y:qy/F.bh,w:qs/F.bw,h:(qs+lab*1.6)/F.bh};
   }
+  (C.fichiers||[]).forEach(function(f){
+    var fw=f.s*F.bw, fh=fw*f.img.height/f.img.width;
+    c.drawImage(f.img,f.x*F.bw,f.y*F.bh,fw,fh);
+  });
   if(C.complet){
     c.fillStyle="rgba(17,24,39,.55)"; c.fillRect(L.x,L.y,L.w,L.h);
     c.save(); c.translate(L.x+L.w/2,L.y+L.h/2); c.rotate(-12*Math.PI/180);
@@ -544,7 +549,7 @@ function afContenu(e, st, page, imgs){
   // Tournoi : les catégories (celles ouvertes à l'inscription, sinon celles des équipes).
   var trn=e.type==="tournoi"&&e.trn?e.trn:null, trnCats="";
   if(trn&&typeof trnCatsDe==="function"){ var lc=(trn.inscr&&trn.inscr.ouvert&&trn.inscr.cats&&trn.inscr.cats.length)?trn.inscr.cats:trnCatsDe(trn.equipes||[]); if(lc.length) trnCats="Catégories : "+lc.join(" · "); }
-  var txt=[trnCats,(st.show.texte?(st.texte||""):"").replace(/^\n+|\s+$/g,""),prog].filter(Boolean).join("\n");
+  var txt=[st.show.categories===false?"":trnCats,(st.show.texte?(st.texte||""):"").replace(/^\n+|\s+$/g,""),prog].filter(Boolean).join("\n");
   var qrLibre=!!(st.qrPos&&st.show.qr&&imgs.qr);
   var fondLibre=st.libre&&st.libre.fond&&st.libre.fond.mode==="img"&&st.libre.fond.img&&typeof AF_LIBRE_IMG!=="undefined"?AF_LIBRE_IMG[st.libre.fond.img]:null;
   // 3x3 Series : le QR code mène au prochain stop ouvert aux inscriptions.
@@ -559,7 +564,7 @@ function afContenu(e, st, page, imgs){
     c1:c1, c2:c2, club:club.name||"", initiales:afInitiales(club.name), logo:imgs.logo, logoPlein:!!afLogoSerie(e),
     stops:e.stops||null, titrePerso:(st.titre||"").trim(),
     tag:tag, accrocheEpure:!tag?"":(st.accroche?st.accroche.trim():(e.type==="soiree"?"la ":"le ")+tag.toLowerCase()),
-    titre:(st.titre||e.titre||"").trim(), dates:afDates(e), horaires:e.heure||"", lieu:[e.lieu||"",e.adresse||""].filter(Boolean).join("\n"), texte:txt,
+    titre:(st.titre||e.titre||"").trim(), dates:afDates(e), horaires:(st.horaires||"").trim()||e.heure||"", lieu:(st.lieu||"").trim()||afLieuEvt(e), texte:txt,
     prix:((e.inscr&&e.inscr.tarifs)||[]).reduce(function(l,t){
       l.push({nom:t.nom+(parJ&&Number(t.prix)>0?" (par jour)":""),prix:Number(t.prix)||0});
       if(parJ&&Number(t.forfait)>0) l.push({nom:"Forfait tous les jours"+((e.inscr.tarifs.length>1)?" · "+t.nom:""),prix:Number(t.forfait)});
@@ -568,17 +573,51 @@ function afContenu(e, st, page, imgs){
     qr:qrLibre?null:imgs.qr, qrLibre:qrLibre?{img:imgs.qr,x:st.qrPos.x,y:st.qrPos.y,s:st.qrPos.s}:null, photo:imgs.photo,
     interv:(st.intervenants||[]).filter(function(x){return x.nom;}).map(function(x,i){ return {nom:x.nom,role:x.role||"",img:imgs.interv[i]||null}; }),
     sponsors:imgs.sponsors||[],
+    fichiers:st.show.fichiers===false?[]:(st.fichiers||[]).map(function(f,i){ return {img:(imgs.fichiers||[])[i],x:f.x,y:f.y,s:f.s}; }).filter(function(f){ return f.img; }),
     restant:restant, placesBandeau:!!(st.show.places&&places&&restant>0), complet:!!(places&&restant===0),
     qrLabel:trn?((trn.inscr&&trn.inscr.ouvert)?"S'INSCRIRE":"RÉSULTATS"):null
   };
 }
 // Logo des 3x3 Series à la place de celui du club : affiche de la Series et de ses stops.
 function afLogoSerie(e){ return e&&(e.serieId||(e.f3&&e.f3.serie))&&typeof serieDispo==="function"&&serieDispo()?"img/series3x3.png":""; }
+function afLieuEvt(e){ return [e.lieu||"",e.adresse||""].filter(Boolean).join("\n"); }
+// Images ajoutées à la main (3 au maximum), enregistrées avec l'affiche : réduites pour rester légères.
+var AF_FICHIERS_MAX=3, AF_FICHIER_POIDS=150000;
+function afFichiersNet(l){
+  return (Array.isArray(l)?l:[]).filter(function(f){ return f&&/^data:image\/(png|jpeg);/.test(f.src||""); }).slice(0,AF_FICHIERS_MAX).map(function(f){
+    var borne=function(v,d,a,b){ v=Number(v); return isFinite(v)?Math.max(a,Math.min(b,v)):d; };
+    var s=borne(f.s,0.3,0.08,1);
+    return {src:f.src,x:borne(f.x,0.1,0,1-s),y:borne(f.y,0.1,0,0.97),s:s};
+  });
+}
+// Un PNG (logo détouré) garde sa transparence ; une photo passe en JPEG.
+function afRedimLeger(file){
+  return new Promise(function(ok,ko){
+    var r=new FileReader();
+    r.onload=function(){
+      var i=new Image();
+      i.onload=function(){
+        var png=!/jpe?g/i.test(file.type||""), max=800, src="";
+        do{
+          var k=Math.min(1,max/Math.max(i.width,i.height)), cv=document.createElement("canvas");
+          cv.width=Math.max(1,Math.round(i.width*k)); cv.height=Math.max(1,Math.round(i.height*k));
+          cv.getContext("2d").drawImage(i,0,0,cv.width,cv.height);
+          src=png?cv.toDataURL("image/png"):cv.toDataURL("image/jpeg",0.82);
+          max=Math.round(max*0.8);
+        }while(src.length>AF_FICHIER_POIDS&&max>120);
+        ok(src);
+      };
+      i.onerror=ko; i.src=r.result;
+    };
+    r.onerror=ko; r.readAsDataURL(file);
+  });
+}
 function afReglagesDefaut(e){
   var a=e.affiche||{};
   return {
     modele:a.modele||(e.serieId?"serie":"degrade"), format:a.format||"carre",
-    show:Object.assign({accroche:true,dates:true,horaires:true,lieu:true,prix:true,places:true,texte:true,programme:true,intervenants:true,qr:true,sponsors:false},a.show||{}),
+    show:Object.assign({accroche:true,dates:true,horaires:true,lieu:true,prix:true,places:true,texte:true,programme:true,intervenants:true,qr:true,sponsors:false,categories:true,fichiers:true},a.show||{}),
+    lieu:a.lieu||"", horaires:a.horaires||"", fichiers:afFichiersNet(a.fichiers),
     titre:a.titre||"", accroche:a.accroche||"", texte:a.texte||"", qrPos:a.qrPos||null,
     libre:a.libre?JSON.parse(JSON.stringify(a.libre)):null,
     intervenants:(a.intervenants||[]).map(function(x){return Object.assign({},x);})
@@ -614,7 +653,7 @@ function evtAffiche(eid){
   var st=afReglagesDefaut(e), page=null, unsub=null;
   var cleePhoto="gm_af_photo_"+(window.CURRENT_CLUB_ID||"")+"_"+eid, photoSrc=null;
   try{ photoSrc=localStorage.getItem(cleePhoto); }catch(err){}
-  var imgs={logo:null,qr:null,photo:null,interv:[],sponsors:[]};
+  var imgs={logo:null,qr:null,photo:null,interv:[],sponsors:[],fichiers:[]};
   var old=document.getElementById("af-ecran"); if(old) old.remove();
   var o=document.createElement("div"); o.id="af-ecran";
   o.style.cssText="position:fixed;inset:0;z-index:350;background:var(--bg);display:flex;flex-direction:column;overflow:hidden";
@@ -748,7 +787,8 @@ function evtAffiche(eid){
   function garder(){
     var a={modele:st.modele,format:st.format,show:st.show,titre:st.titre,accroche:st.accroche,texte:st.texte,qrPos:st.qrPos||null,
       libre:st.libre?JSON.parse(JSON.stringify(st.libre)):null,
-      intervenants:st.intervenants.filter(function(x){return x.nom;}).slice(0,4)};
+      intervenants:st.intervenants.filter(function(x){return x.nom;}).slice(0,4),
+      lieu:st.lieu, horaires:st.horaires, fichiers:st.fichiers};
     if(serieId){ e.affiche=a; serieAfficheSauver(serieId,a); return; }
     var evs=getEvents(), i=evs.findIndex(function(x){return x.id===eid;}); if(i<0) return;
     if(JSON.stringify(evs[i].affiche||null)===JSON.stringify(a)) return;
@@ -810,22 +850,92 @@ function evtAffiche(eid){
       X.sponsors=(imgs.sponsors||[]).filter(function(x){return x.nom;});
       afLibrePanneau(libreBox,X);
       cv.style.touchAction="none"; cv.style.cursor="grab";
-    } else { libreSel=null; cv.style.touchAction=st.qrPos?"none":"auto"; cv.style.cursor=st.qrPos?"grab":"default"; }
+    } else { libreSel=null; cv.style.touchAction=(st.qrPos||st.fichiers.length)?"none":"auto"; cv.style.cursor=st.qrPos?"grab":"default"; }
     peindreFormat();
   }
-  var infos=bloc("Ce qui s'affiche");
+  var infos=bloc("Ce qui s'affiche"), aideImages=null;
   AF_INFOS.forEach(function(it){
     if(it[0]==="qr"&&!lien()) return;
+    if(it[0]==="categories"&&!(e.type==="tournoi"&&e.trn&&typeof trnCatsDe==="function"&&((e.trn.inscr&&e.trn.inscr.ouvert&&(e.trn.inscr.cats||[]).length)||trnCatsDe(e.trn.equipes||[]).length))) return;
     if(it[0]==="programme"&&!(e.inscr&&e.inscr.programme)) return;
     if(it[0]==="places"&&(!(e.inscr&&e.inscr.places)||e.inscr.parJour)) return;
     if(it[0]==="prix"&&!(e.inscr&&e.inscr.tarifs&&e.inscr.tarifs.length)) return;
     var l=document.createElement("label"); l.style.cssText="display:flex;align-items:center;gap:10px;min-height:38px;font-size:14px;font-weight:600;color:var(--txt);cursor:pointer";
     var c=document.createElement("input"); c.type="checkbox"; c.checked=!!st.show[it[0]]; c.style.cssText="width:20px;height:20px;accent-color:var(--dkg)";
-    c.addEventListener("change",function(){ st.show[it[0]]=c.checked; redessiner(); });
+    var saisie=null;
+    c.addEventListener("change",function(){ st.show[it[0]]=c.checked; if(saisie) saisie.style.display=c.checked?"":"none"; redessiner(); });
     l.appendChild(c); l.appendChild(document.createTextNode(it[1]));
     if(it[0]==="sponsors"&&!(typeof getSponsors==="function"&&getSponsors().length)){ var h=document.createElement("span"); h.style.cssText="font-size:11px;color:var(--mut);font-weight:500"; h.textContent="(aucun sponsor enregistré)"; l.appendChild(h); }
+    if(it[0]==="fichiers"&&!st.fichiers.length){ var h2=document.createElement("span"); aideImages=h2; h2.style.cssText="font-size:11px;color:var(--mut);font-weight:500"; h2.textContent="(à ajouter ci-dessous)"; l.appendChild(h2); }
     infos.appendChild(l);
+    // Lieu et horaires : saisis (ou corrigés) ici, sinon la case cochée n'affichait rien.
+    if(it[0]==="lieu"||it[0]==="horaires"){
+      var cle=it[0], deBase=cle==="lieu"?afLieuEvt(e):(e.heure||"");
+      saisie=document.createElement(cle==="lieu"?"textarea":"input"); saisie.className="form-input"; saisie.maxLength=cle==="lieu"?160:60;
+      if(cle==="lieu") saisie.rows=2;
+      saisie.placeholder=cle==="lieu"?"Lieu à écrire sur l'affiche":"Ex. : 9h00 - 19h00";
+      saisie.setAttribute("aria-label",it[1]); saisie.style.cssText="margin:0 0 6px;"+(c.checked?"":"display:none");
+      saisie.value=st[cle]||deBase;
+      (function(champ){ champ.addEventListener("input",function(){ st[cle]=champ.value===deBase?"":champ.value; redessiner(); }); })(saisie);
+      infos.appendChild(saisie);
+    }
   });
+  // Images ajoutées : posées sur l'affiche, glissées au doigt, taille au curseur.
+  var fiBox=bloc("Mes images"), fiL=document.createElement("div"); fiBox.appendChild(fiL);
+  function peindreFichiers(){
+    fiL.innerHTML=""; if(aideImages) aideImages.style.display=st.fichiers.length?"none":"";
+    st.fichiers.forEach(function(f,i){
+      var r=document.createElement("div"); r.style.cssText="display:flex;gap:10px;align-items:center;margin-bottom:8px";
+      var v=document.createElement("img"); v.src=f.src; v.alt=""; v.style.cssText="width:46px;height:46px;object-fit:contain;border-radius:8px;border:1px solid var(--bdr);background:var(--card);flex-shrink:0";
+      var t=document.createElement("input"); t.type="range"; t.min="8"; t.max="100"; t.value=Math.round(f.s*100); t.setAttribute("aria-label","Taille de l'image"); t.style.cssText="flex:1;min-width:0;accent-color:var(--dkg)";
+      t.addEventListener("input",function(){ f.s=Number(t.value)/100; f.x=Math.max(0,Math.min(f.x,1-f.s)); redessiner(); });
+      var del=document.createElement("button"); del.type="button"; del.textContent="✕"; del.setAttribute("aria-label","Retirer");
+      del.style.cssText="border:none;background:none;color:var(--red);font-size:15px;cursor:pointer;padding:6px";
+      del.addEventListener("click",function(){ st.fichiers.splice(i,1); imgs.fichiers.splice(i,1); peindreFichiers(); redessiner(); });
+      r.appendChild(v); r.appendChild(t); r.appendChild(del); fiL.appendChild(r);
+    });
+    if(st.fichiers.length<AF_FICHIERS_MAX){
+      var add=document.createElement("button"); add.type="button"; add.textContent="+ Ajouter une image";
+      add.style.cssText="border:1.5px dashed var(--bdr);background:var(--card);color:var(--txt);border-radius:var(--rx);padding:10px 14px;font-size:13px;font-weight:700;cursor:pointer";
+      add.addEventListener("click",function(){
+        var inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
+        inp.addEventListener("change",function(){
+          var fic=inp.files&&inp.files[0]; if(!fic) return;
+          afRedimLeger(fic).then(function(src){ return afImage(src).then(function(im){
+            if(!im) throw new Error("image");
+            st.fichiers.push({src:src,x:0.35,y:0.72,s:0.3}); imgs.fichiers.push(im); st.show.fichiers=true; peindreFichiers(); redessiner(); }); })
+          .catch(function(){ askAlert("Image illisible."); });
+        });
+        inp.click();
+      });
+      fiL.appendChild(add);
+    }
+    var aide=document.createElement("div"); aide.style.cssText="font-size:11px;color:var(--mut);margin-top:6px;line-height:1.4";
+    aide.textContent="3 images au maximum (PNG ou JPG). Faites-les glisser sur l'affiche, le curseur change leur taille.";
+    fiL.appendChild(aide);
+    cv.style.touchAction=(st.qrPos||st.fichiers.length)?"none":"auto";
+  }
+  peindreFichiers();
+  // Glisser une image sur l'aperçu (la dernière ajoutée est au-dessus).
+  var tire=null;
+  var ou=function(ev){ var r=cv.getBoundingClientRect(); return {x:(ev.clientX-r.left)/r.width, y:(ev.clientY-r.top)/r.height}; };
+  cv.addEventListener("pointerdown",function(ev){
+    if(st.modele==="libre"||st.show.fichiers===false||ev.defaultPrevented) return;
+    var F=typeof afFormatDe==="function"?afFormatDe(st.format):(AF_FORMATS[st.format]||AF_FORMATS.carre), p0=ou(ev);
+    for(var i=st.fichiers.length-1;i>=0;i--){
+      var f=st.fichiers[i], im=imgs.fichiers[i]; if(!im) continue;
+      var h=f.s*F.bw*im.height/im.width/F.bh;
+      if(p0.x<f.x||p0.x>f.x+f.s||p0.y<f.y||p0.y>f.y+h) continue;
+      tire={f:f,dx:p0.x-f.x,dy:p0.y-f.y,h:h}; cv.setPointerCapture(ev.pointerId); ev.preventDefault(); return;
+    }
+  });
+  cv.addEventListener("pointermove",function(ev){
+    if(!tire) return; var p1=ou(ev), f=tire.f;
+    f.x=Math.max(0,Math.min(1-f.s,p1.x-tire.dx)); f.y=Math.max(0,Math.min(Math.max(0,1-tire.h),p1.y-tire.dy));
+    afRendre(cv,afContenu(e,st,page,imgs));
+  });
+  var lacher=function(){ if(!tire) return; tire=null; redessiner(); };
+  cv.addEventListener("pointerup",lacher); cv.addEventListener("pointercancel",lacher);
   if(lien()){
     var qb=bloc("Position du QR code");
     var qh=document.createElement("div"); qh.style.cssText="font-size:12px;color:var(--mut);line-height:1.45;margin-bottom:8px"; qb.appendChild(qh);
@@ -843,14 +953,14 @@ function evtAffiche(eid){
       b1.addEventListener("click",function(){ st.qrPos=libre?null:{x:0.66,y:0.62,s:0.26}; st.show.qr=true; peindreQr(); redessiner(); });
       qrow.appendChild(b1);
       qTaille.style.display=libre?"block":"none"; if(libre) qTaille.value=Math.round(st.qrPos.s*100);
-      cv.style.touchAction=libre?"none":"auto"; cv.style.cursor=libre?"grab":"default";
+      cv.style.touchAction=(libre||st.fichiers.length)?"none":"auto"; cv.style.cursor=libre?"grab":"default";
     };
     peindreQr();
     // Glisser le QR code sur l'aperçu
     var drag=null;
     var pt=function(ev){ var r=cv.getBoundingClientRect(); return {x:(ev.clientX-r.left)/r.width, y:(ev.clientY-r.top)/r.height}; };
     cv.addEventListener("pointerdown",function(ev){
-      if(!st.qrPos||st.modele==="libre") return;
+      if(!st.qrPos||st.modele==="libre"||ev.defaultPrevented) return;
       var F=AF_FORMATS[st.format]||AF_FORMATS.carre, p0=pt(ev), q=st.qrPos, hq=q.s*F.bw/F.bh*1.2;
       if(p0.x<q.x||p0.x>q.x+q.s||p0.y<q.y||p0.y>q.y+hq) return;
       drag={dx:p0.x-q.x, dy:p0.y-q.y, hq:hq}; cv.setPointerCapture(ev.pointerId); cv.style.cursor="grabbing"; ev.preventDefault();
@@ -920,6 +1030,7 @@ function evtAffiche(eid){
     afImage(afLogoSerie(e)||(typeof club.logo==="string"&&/^data:image\//.test(club.logo)?club.logo:null)).then(function(i){ imgs.logo=i; }),
     afImage(photoSrc).then(function(i){ imgs.photo=i; }),
     Promise.all(st.intervenants.map(function(x){ return afImage(x.photo); })).then(function(l){ imgs.interv=l; }),
+    Promise.all(st.fichiers.map(function(f){ return afImage(f.src); })).then(function(l){ imgs.fichiers=l; }),
     Promise.all(sponsors.map(function(s){ return afImage(s.logo).then(function(i){ return {img:i,nom:s.nom||s.name||""}; }); })).then(function(l){ imgs.sponsors=l; }),
     afLibreCharger(st.libre)
   ]).then(function(){ if(!document.body.contains(o)) return; if(st.modele==="libre"){ majModele(); } redessiner(); });
