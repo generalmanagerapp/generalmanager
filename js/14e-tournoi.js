@@ -753,7 +753,7 @@ function trnOuvrir(eid,onglet0){
     if(typeof trnDoublonsBloc==="function") trnDoublonsBloc(zone,c.equipes);
     trnCatsDe(c.equipes).forEach(function(k){
       var eq=c.equipes.filter(function(q){ return (q.cat||"Sans catégorie")===k; });
-      var mx=((c.inscr&&c.inscr.max)||{})[k];
+      var evMx=getEvents().find(function(x){ return x.id===eid; }), mx=((typeof serieMaxCats==="function"?serieMaxCats(evMx,c.inscr&&c.inscr.max,[k]):(c.inscr&&c.inscr.max))||{})[k];
       gmSection(zone,k+" · "+eq.length+(mx?" / "+mx:"")+" équipe"+(eq.length>1?"s":""));
       var card=gmCard(); card.style.padding="4px 12px";
       eq.forEach(function(q){
@@ -887,7 +887,8 @@ function trnOuvrir(eid,onglet0){
     function peindreMax(){
       gMax.innerHTML=""; maxIns={};
       catsSaisies().forEach(function(k){
-        var i=inp("number",maxV[k]||"",{min:1,max:200}); i.addEventListener("input",function(){ maxV[k]=parseInt(i.value,10)||""; });
+        var i=inp("number",maxV[k]||"",{min:1,max:200}); if(typeof serieStopListe==="function"&&serieStopListe(getEvents().find(function(x){ return x.id===eid; }))) i.placeholder=String(SERIE_PLACES);
+        i.addEventListener("input",function(){ maxV[k]=parseInt(i.value,10)||""; });
         maxIns[k]=i; var g=champ(k,i); g.setAttribute("data-notr",""); gMax.appendChild(g);
       });
     }
@@ -2063,7 +2064,7 @@ function trnPublier(eid){
     nom:club.name||"", logo:club.logo||null, couleur:club.couleur||null, couleur2:club.couleur2||null,
     terrains:c.terrains, typesTerrains:c.typesTerrains, plan:c.plan||null, pause:c.pause, equipes:c.equipes.map(function(q){ var lg=(typeof trnEquipeLogosPub==="function")?(logosEq||(logosEq=trnEquipeLogosPub(c.equipes))):{}; var o={id:q.id,nom:q.nom,club:q.club||"",cat:q.cat||"",joueurs:(q.joueurs||[]).map(function(j){ return {n:j.n||"",p:j.p||""}; })}; if(lg[q.id]) o.logo=lg[q.id]; return o; }),
     poules:trnPoulesVivantes(e,c), formats:(e.trn&&e.trn.formats)||{},
-    jourJ:(typeof hasPremium!=='function'||hasPremium()), points:c.points, topMarqueurs:!!c.topMarqueurs, reglement:(function(t){ return typeof serieReglementPublie==="function"?serieReglementPublie(t,typeof seriePublique==="function"?seriePublique(e):null):t; })((typeof evtReglementTexte==="function")?evtReglementTexte(c.reglement,c.reglementImgs):String(c.reglement||"").slice(0,4000)), reglementImgs:(typeof evtReglementImgsNet==="function")?evtReglementImgsNet(c.reglementImgs):[], inscrOuvertes:!!c.inscr.ouvert, inscrLimite:(c.inscr.limite||""), inscrFinMs:(c.inscr.limite?new Date(c.inscr.limite+"T23:59:59").getTime()+1000:0), catsInscr:(c.inscr.cats||[]).slice(0,30), maxCat:trnMaxNet(c.inscr.max,c.inscr.cats||[]), annees:!!c.inscr.annees, ids:!!c.inscr.ids, f3:!!c.f3, serie:(typeof seriePublique==="function")?seriePublique(e):null, image:!!c.inscr.image, verrouMs:trnVerrouMs(e,c.inscr.verrouJours), fraisEquipe:trnFrais(c), infoPaiement:String(c.inscr.info||"").slice(0,300), lienPaiement:trnLienPaie(c.inscr.lien), absentes:((e.trn&&e.trn.absentes)||[]).slice(0,60), sponsors:(typeof trnSponsorsPub==="function")?trnSponsorsPub(c.sponsors):null, arriveeOn:!!(trnArriveeLimiteMs(e,c)&&(typeof hasPremium!=='function'||hasPremium())), arriveeLimiteMs:(typeof hasPremium!=='function'||hasPremium())?trnArriveeLimiteMs(e,c):0,
+    jourJ:(typeof hasPremium!=='function'||hasPremium()), points:c.points, topMarqueurs:!!c.topMarqueurs, reglement:(function(t){ return typeof serieReglementPublie==="function"?serieReglementPublie(t,typeof seriePublique==="function"?seriePublique(e):null):t; })((typeof evtReglementTexte==="function")?evtReglementTexte(c.reglement,c.reglementImgs):String(c.reglement||"").slice(0,4000)), reglementImgs:(typeof evtReglementImgsNet==="function")?evtReglementImgsNet(c.reglementImgs):[], inscrOuvertes:!!c.inscr.ouvert, inscrLimite:(c.inscr.limite||""), inscrFinMs:(c.inscr.limite?new Date(c.inscr.limite+"T23:59:59").getTime()+1000:0), catsInscr:(c.inscr.cats||[]).slice(0,30), maxCat:trnMaxNet(typeof serieMaxCats==="function"?serieMaxCats(e,c.inscr.max,c.inscr.cats):c.inscr.max,c.inscr.cats||[]), liste:!!(typeof serieStopListe==="function"&&serieStopListe(e)), annees:!!c.inscr.annees, ids:!!c.inscr.ids, f3:!!c.f3, serie:(typeof seriePublique==="function")?seriePublique(e):null, image:!!c.inscr.image, verrouMs:trnVerrouMs(e,c.inscr.verrouJours), fraisEquipe:trnFrais(c), infoPaiement:String(c.inscr.info||"").slice(0,300), lienPaiement:trnLienPaie(c.inscr.lien), absentes:((e.trn&&e.trn.absentes)||[]).slice(0,60), sponsors:(typeof trnSponsorsPub==="function")?trnSponsorsPub(c.sponsors):null, arriveeOn:!!(trnArriveeLimiteMs(e,c)&&(typeof hasPremium!=='function'||hasPremium())), arriveeLimiteMs:(typeof hasPremium!=='function'||hasPremium())?trnArriveeLimiteMs(e,c):0,
     concours:c.concours.map(function(k){ return {id:k.id,nom:k.nom,debut:k.debut,fin:trnConcoursFin(k),terrains:k.terrains,res:trnConcoursClassement(k.res)}; }),
     duel:trnDuelPublic(e),
     matchs:c.matchs.map(function(m){ var o={id:m.id,cat:m.cat,phase:m.phase,label:m.label,terrain:m.terrain,debut:m.debut,fin:m.fin,a:m.a||null,b:m.b||null}; if(m.poule) o.poule=m.poule; if(m.aRef) o.aRef=m.aRef; if(m.bRef) o.bRef=m.bRef; return o; }),

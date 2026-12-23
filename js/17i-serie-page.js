@@ -24,9 +24,10 @@ function seriePageDonnees(series,events,auj){
     var joue=(s.stops||[]).some(function(x){ return x.id!==fin&&R[x.id]; });
     return {nom:String(s.nom||"3x3 Series").slice(0,60),niveau:String(s.niveau||""),saison:saison,recompense:String(s.recompense||"").slice(0,140),
       bareme:serieBareme(s.bareme),entree:parseInt(s.entreeMax,10)||0,finale:serieFinaleNb(s),stops:stops,
+      partenaires:(typeof serieEssai==="function"&&serieEssai())?serieSponsors(s,events):[],
       cls:cls.map(function(c){
         var ok={}; if(joue) serieQualif(s,c.g).forEach(function(q){ if(q.q) ok[q.id]=1; });
-        return {g:c.g,l:c.l.slice(0,40).map(function(x){ return {r:x.rang,n:String(x.nom||"").slice(0,40),t:x.total,q:!!ok[x.id]}; })};
+        return {g:c.g,l:c.l.slice(0,40).map(function(x){ return {r:x.rang,n:String(x.nom||"").slice(0,40),t:x.total,q:!!ok[x.id]}; }),marq:serieMarqueurs(s,c.g).slice(0,10)};
       })};
   });
 }
@@ -59,6 +60,7 @@ function seriePageHtml(p,choix){
       return (coupure?'<div style="border-top:2px dashed #E8670A;font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.6px;color:#b85407;padding-top:2px">Qualification pour la finale</div>':'')+
         '<div style="display:flex;gap:10px;align-items:center;padding:8px 0;'+(i&&!coupure?"border-top:1px solid var(--bdr)":"")+'"><b style="flex:0 0 24px;text-align:center">'+(parseInt(x.r,10)||0)+'</b><span style="flex:1;min-width:0;font-weight:800;overflow-wrap:anywhere" data-notr>'+authEsc(x.n)+'</span><b data-notr>'+(parseInt(x.t,10)||0)+' pts</b></div>';
     }).join("")+'</div>';
+    if(c.marq&&c.marq.length) h+='<div style="font-size:15px;font-weight:900;color:var(--txt);margin:6px 0"><span>Meilleurs marqueurs</span> <span>'+(noms[c.g]!==undefined?noms[c.g]:"")+'</span></div>'+serieMarqueursHtml(c.marq);
   });
   if(!s.cls.length) h+='<div style="'+carte+';font-size:13.5px">Le classement commence après le premier stop.</div>';
   var faits=s.stops.filter(function(x){ return x.fait; }).reverse();
@@ -69,6 +71,12 @@ function seriePageHtml(p,choix){
   }).join("");
   h+='<div style="font-size:15px;font-weight:900;color:var(--txt);margin:6px 0">Tous les stops</div><div style="'+carte+';padding:4px 12px">'+s.stops.map(function(x,i){ return '<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 0;'+(i?"border-top:1px solid var(--bdr)":"")+';font-size:13.5px"><b data-notr>'+authEsc(x.n)+(x.fin?" 🏆":"")+'</b><span data-noic>'+authEsc(x.d?f3DateTxt(x.d):"Date à venir")+'</span></div>'; }).join("")+'</div>';
   if(typeof serie3x3ReglesHtml==="function") h+=serie3x3ReglesHtml(s);
+  // Aucun partenaire : rien. Un seul : en grand. Plusieurs : côte à côte.
+  var sp=(s.partenaires||[]).filter(function(x){ return x&&(x.nom||x.logo); });
+  if(sp.length) h+='<div style="font-size:15px;font-weight:900;color:var(--txt);margin:14px 0 6px;text-align:center">Merci à nos partenaires</div><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">'+sp.map(function(x){
+    var logo=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(x.logo||"")?x.logo:"";
+    return '<div style="background:#fff;color:#14181f;border:1px solid var(--bdr);border-radius:14px;padding:10px;text-align:center;'+(sp.length===1?"width:100%":"flex:1 1 130px;max-width:48%")+'">'+(logo?'<img src="'+logo+'" alt="" style="max-width:100%;height:'+(sp.length===1?90:54)+'px;object-fit:contain;display:block;margin:0 auto">':'')+(x.nom?'<div style="font-size:13px;font-weight:800;margin-top:4px;overflow-wrap:anywhere" data-notr>'+authEsc(x.nom)+'</div>':'')+'</div>';
+  }).join("")+'</div>';
   return h;
 }
 function seriePageRendre(el,p){
@@ -102,7 +110,7 @@ function seriePagePartager(){
 }
 
 // ── Image après un stop (podium et classement), à partager ────────────
-function serieImageDessiner(cv,serie,stop,logo){
+function serieImageDessiner(cv,serie,stop,logo,partenaires){
   var W=1080, H=1350; cv.width=W; cv.height=H; var C=cv.getContext("2d");
   var g=C.createLinearGradient(0,0,W,H); g.addColorStop(0,"#1b1410"); g.addColorStop(.55,"#7a2f05"); g.addColorStop(1,"#E8670A"); C.fillStyle=g; C.fillRect(0,0,W,H);
   var police='"Barlow Condensed","Arial Narrow",Arial,sans-serif';
@@ -124,6 +132,15 @@ function serieImageDessiner(cv,serie,stop,logo){
     var x0=30+lc*i, yy=y+40; if(m>1){ txt(noms[c.g]||"",x0+lc/2,yy,30,"rgba(255,255,255,.75)"); yy+=10; }
     c.l.slice(0,8).forEach(function(q){ yy+=44; txt(q.r+".",x0+50,yy,32,"#fff","right"); txt(q.n,x0+62,yy,32,"#fff","left",lc-180); txt(q.t+" pts",x0+lc-18,yy,32,"#FFD7B0","right"); });
   });
+  // Bande des partenaires en bas : un seul au centre, plusieurs côte à côte.
+  var sp=(partenaires||[]).slice(0,6); if(!sp.length) return;
+  C.fillStyle="#fff"; C.fillRect(0,H-124,W,124); txt("Merci à nos partenaires",W/2,H-94,28,"#7a2f05");
+  var pas=sp.length===1?420:(W-40)/sp.length, x=(W-pas*sp.length)/2;
+  sp.forEach(function(p){
+    var cx=x+pas/2; x+=pas;
+    if(p.img&&p.img.width){ var k=Math.min((pas-20)/p.img.width,70/p.img.height), w=p.img.width*k, h2=p.img.height*k; C.drawImage(p.img,cx-w/2,H-80+(70-h2)/2,w,h2); }
+    else txt(p.nom,cx,H-34,34,"#14181f","center",pas-20);
+  });
 }
 function serieImage(serieId,stopId){
   var s=serieDe(serieId); if(!s) return;
@@ -132,8 +149,12 @@ function serieImage(serieId,stopId){
   var f=gmSheet("Image à partager"), cv=document.createElement("canvas"); cv.id="serie-image"; cv.style.cssText="width:100%;height:auto;border-radius:12px;display:block"; f.body.appendChild(cv);
   var nom="3x3-series-"+String(stop.n).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").toLowerCase()+".png";
   var img=new Image();
+  var sp=serieEssai()?serieSponsors(s,getEvents(),stopId):[];
   var finir=function(){
-    serieImageDessiner(cv,d,stop,img.width?img:null);
+    Promise.all(sp.map(function(p){ return new Promise(function(ok){ if(!p.logo) return ok(); var im=new Image(); im.onload=function(){ p.img=im; ok(); }; im.onerror=function(){ ok(); }; im.src=p.logo; }); })).then(peindre);
+  };
+  var peindre=function(){
+    serieImageDessiner(cv,d,stop,img.width?img:null,sp);
     var r=gmRow(f.body);
     cv.toBlob(function(b){ if(!b) return; var fic; try{ fic=new File([b],nom,{type:"image/png"}); }catch(e){}
       if(fic&&navigator.share&&navigator.canShare&&navigator.canShare({files:[fic]})) r.appendChild(gmBtn("Partager","primary",function(){ navigator.share({files:[fic]}).catch(function(){}); }));

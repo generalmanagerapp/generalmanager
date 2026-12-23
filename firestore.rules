@@ -624,14 +624,17 @@ service cloud.firestore {
     // Date limite d'inscription des équipes (inscrFinMs = fin du jour choisi, en millisecondes ; 0 ou absent = pas de limite).
     function trnDansLesDelais(page) { return page.get('inscrFinMs', 0) == 0 || request.time.toMillis() < page.get('inscrFinMs', 0); }
 
+    // 3x3 Series : club d'origine, et le Club Test où les nouveautés sont essayées.
+    function serieClub(id) { return id == "asmb" || id == "club-test-lxxw"; }
+
     match /trn_pages/{pid} {
       allow get: if true;
       allow list: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
       allow create: if staff(request.resource.data.clubId)
-        && (request.resource.data.get('serie', null) == null || request.resource.data.clubId == "asmb")
+        && (request.resource.data.get('serie', null) == null || serieClub(request.resource.data.clubId))
         && pid == request.resource.data.clubId + '__' + request.resource.data.eventId;
       allow update: if staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId
-        && (request.resource.data.get('serie', null) == null || request.resource.data.clubId == "asmb")
+        && (request.resource.data.get('serie', null) == null || serieClub(request.resource.data.clubId))
         && request.resource.data.eventId == resource.data.eventId;
       allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }
@@ -914,7 +917,7 @@ service cloud.firestore {
       // 3x3 Series : réservé au club d'origine (demande d'Ahmed, 22/12/2026).
       match /series3x3/{id}    {
         allow read: if readMember(clubId);
-        allow create, update: if clubId == "asmb" && (staff(clubId) || secretaire(clubId));
+        allow create, update: if serieClub(clubId) && (staff(clubId) || secretaire(clubId));
         allow delete: if staff(clubId) || secretaire(clubId);
       }
       match /equipes3x3/{id}   { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }

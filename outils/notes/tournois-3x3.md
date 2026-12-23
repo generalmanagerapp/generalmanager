@@ -36,3 +36,8 @@
 - Page permanente `trn_pages/{club__series}` (js/17i) : noms d'équipes seulement. Le QR de l'affiche 3x3 Series y mène.
 - Finale = dernier stop, 8 premiers de chaque classement (le dirigeant accepte les demandes, le rang est affiché).
 - Réinscription : gardée sur le téléphone, sans licence ni profil FIBA.
+
+## 23/12 — nouveautés à l'essai sur le Club Test (`serieEssai()`, js/17f)
+- 8 places par catégorie et par stop par défaut, puis liste d'attente (serveur : `trnPlace`, functions/trn-doublon.js). Une place libérée n'est pas reprise tant que quelqu'un attend.
+- Meilleurs marqueurs de la saison : prénom et points, cumulés depuis les feuilles de marque à la validation du stop. Sur la page publique aussi : à confirmer avec Ahmed avant l'ASMB.
+- Partenaires : ceux saisis sur les tournois des stops (page Series : tous ; image d'un stop : les siens). Aucun = rien.

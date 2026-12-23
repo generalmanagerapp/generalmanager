@@ -1,11 +1,12 @@
 # État du projet (à tenir à jour après chaque livraison)
 
-Version en ligne : **2.8.2** (23/12/2026 : scores face à face au Jour J, horaires U18/U21 des stops). Vérifier avec `git log --oneline -5`.
+Version en ligne : **2.9.0** (23/12/2026 : clic sur Recettes / Dépenses en comptabilité ; 3x3 Series : places, marqueurs, partenaires à l'essai sur le Club Test). Vérifier avec `git log --oneline -5`.
 
 > 22/12 soir : 2.7.0 poussée sur son accord (inscription 3x3 Series, anti-doublon, concours en direct, nouveau logo, règlement). Les fonctions et règles se déploient avec.
 
 ## En attente
 
+0. **3x3 Series à l'essai (Club Test `club-test-lxxw`)** : liste d'attente, meilleurs marqueurs, partenaires. Pour l'envoyer à l'ASMB, sur son accord : `serieEssai()` renvoie `serieDispo()` (js/17f). Avant : lui confirmer les prénoms des marqueurs sur la page publique (mineurs).
 1. **2.7.0 poussée le 22/12** : attend ses retours (vrai téléphone et vraie télé non testés).
 2. **2.8.0 poussée le 23/12** sur son accord : journée type des stops, affiches, page en ligne 3x3 Series, image après stop, réinscription, finale à 8, 15 € + HelloAsso. Attend ses retours en vrai.
 2. Logos 3x3 Series : secondaire sur les PDF ? Attend sa réponse.

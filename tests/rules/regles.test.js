@@ -116,6 +116,13 @@ describe("Rôles à l'intérieur d'un club", () => {
     await assertSucceeds(setDoc(doc(await as("coachO"), "trn_pages/asmb__z"), page("asmb", { nom: "3x3 Series" })));
     await assertSucceeds(setDoc(doc(await as("coachA"), "trn_pages/A__z"), page("A", null)));
     await assertFails(setDoc(doc(await as("coachA"), "trn_pages/A__z"), page("A", { nom: "S" })));
+    // Le Club Test (nouveautés à l'essai) a aussi les 3x3 Series ; les autres clubs restent sans.
+    await e.withSecurityRulesDisabled(async (ctx) => { const db = ctx.firestore();
+      await setDoc(doc(db, "clubs/club-test-lxxw"), { name: "Club Test", status: "active", plan: "premium" });
+      await setDoc(doc(db, "users/coachT"), { clubId: "club-test-lxxw", roles: ["coach"], phone: "0600000079" }); });
+    await assertSucceeds(setDoc(doc(await as("coachT"), "clubs/club-test-lxxw/series3x3/x"), { nom: "3x3 Series" }));
+    await assertSucceeds(setDoc(doc(await as("coachT"), "trn_pages/club-test-lxxw__z"), page("club-test-lxxw", { nom: "3x3 Series" })));
+    await assertFails(setDoc(doc(await as("coachT"), "clubs/asmb/series3x3/y"), { nom: "pirate" }));
   });
   it("championnats : un coach écrit, un parent lit sans écrire", async () => {
     await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/championnats/c2"), { division: "DF4" }));

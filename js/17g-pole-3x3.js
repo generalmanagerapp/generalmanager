@@ -338,7 +338,8 @@ function f3Resultats(eid){
     var c=trnCfg(e), r0={}; codes.forEach(function(x){ r0[x.matchId]={sa:x.sa||0,sb:x.sb||0,statut:x.statut,forfait:x.forfait||""}; });
     var poules=(e.trn&&e.trn.poules)||{}, abs=trnAbsentes(e), av=TRN_REGLE; TRN_REGLE=c.points||null;
     try{
-      var ap=trnAppliquerAbsentes(c.matchs,poules,r0,abs), eq=function(m,k){ return (ap.resolus[m.id]&&ap.resolus[m.id][k])||m[k]||null; }, o={equipes:c.equipes,absentes:abs,podium:{},fini:{}};
+      var ap=trnAppliquerAbsentes(c.matchs,poules,r0,abs), eq=function(m,k){ return (ap.resolus[m.id]&&ap.resolus[m.id][k])||m[k]||null; }, o={equipes:c.equipes,absentes:abs,podium:{},fini:{},matchs:c.matchs,cote:eq,feuilles:{}};
+      codes.forEach(function(x){ if(x.stats&&x.statut==="termine") o.feuilles[x.matchId]=x.stats; });
       trnCatsDe(c.equipes).forEach(function(cat){
         var ms=c.matchs.filter(function(m){ return m.cat===cat; }), p=trnPodium(c.matchs,ap.res,cat,eq), po=poules[cat]||[];
         // Sans phase finale et une seule poule : le classement de la poule donne les places.
@@ -428,6 +429,8 @@ function f3ValiderStop(serieId,stopId){
       }); });
       if(!aLu&&deja&&deja.concours) concours=deja.concours;
       y.resultats=Object.assign({},y.resultats||{}); y.resultats[stopId]={le:Date.now(),rangs:rangs,concours:concours};
+      // Points des joueurs (à l'essai) : sans feuille lisible, ceux déjà enregistrés restent.
+      var marq=serieEssai()&&r?serieMarqueursStop(y,rangs,r):[]; if(!marq.length&&deja&&deja.marq) marq=deja.marq; if(marq.length) y.resultats[stopId].marq=marq;
       var cats={}; groupes.forEach(function(g){ if(g.cat) cats[g.g||"x"]=g.cat; }); y.stops.forEach(function(x){ if(x.id===stopId&&Object.keys(cats).length){ x.cats=cats; delete x.cat; } });
       serieSauver(y); if(r&&st.eventId) f3GarderPodium(st.eventId,r); s.modal.remove(); showToast("Classement 3x3 Series à jour"); f3Rendre(); serieRepublier(y);
     }));
@@ -490,6 +493,7 @@ function f3HtmlSerie(staff){
   h+='<div class="comp-sec" style="margin:14px 0 8px">Classement général</div>';
   h+=cls.length?'<div id="f3-classement">'+cls.map(function(c){ return '<div style="font-size:14px;font-weight:900;color:var(--txt);margin:10px 0 6px"><span>'+c.titre+'</span></div>'+'<div style="overflow-x:auto;background:var(--card);border:1px solid var(--bdr);border-radius:16px"><table style="width:100%;border-collapse:collapse;font-size:13px;color:var(--txt);font-variant-numeric:tabular-nums"><thead><tr style="font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)"><th style="padding:10px 6px 8px 12px;text-align:left">#</th><th style="padding:10px 6px 8px;text-align:left">Équipe</th>'+s.stops.map(function(x,i){ return '<th style="padding:10px 6px 8px" title="'+authEsc(x.nom)+'">S'+(i+1)+'</th>'; }).join("")+'<th style="padding:10px 12px 8px 6px;text-align:right">Pts</th></tr></thead><tbody>'+
     c.l.map(function(x){ var m={1:"#D9A21B",2:"#8A91A6",3:"#A0613A"}[x.rang]; return '<tr style="border-top:1px solid var(--bdr)"><td style="padding:10px 6px 10px 12px"><span style="display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;font-weight:900;font-size:12px;'+(m&&x.total?'background:'+m+';color:#fff':'color:var(--mut)')+'">'+x.rang+'</span></td><td style="padding:10px 6px;font-weight:800" data-notr>'+authEsc(x.nom)+'</td>'+x.detail.map(function(d){ return '<td style="padding:10px 6px;text-align:center;color:'+(d.etat==="joue"?"var(--txt)":"var(--mut)")+'">'+(d.etat==="joue"?d.pts:d.etat==="manque"?(d.pts||'<span title="Absente">abs</span>'):d.etat==="avant"?"-":"")+'</td>'; }).join("")+'<td style="padding:10px 12px 10px 6px;text-align:right;font-size:17px;font-weight:900">'+x.total+'</td></tr>'; }).join("")+'</tbody></table></div>'; }).join("")+'</div>':'<div class="comp-vide" style="margin:0">Aucune équipe inscrite.</div>';
+  cls.forEach(function(c){ var m=serieMarqueurs(s,c.g); if(m.length) h+='<div class="comp-sec" style="margin:14px 0 8px"><span>Meilleurs marqueurs</span> · <span>'+c.titre+'</span></div>'+serieMarqueursHtml(m); });
   h+='<div class="comp-sec" style="margin:18px 0 8px">Stops</div>'+s.stops.map(function(x){
     var e=ev.filter(function(z){ return z.id===x.eventId; })[0], d=serieStopDate(x,ev), fait=!!R[x.id], passe=d&&d<=gmJourIso();
     var g=fait?cls.map(function(c){ var w=c.l.filter(function(q){ return q.detail.some(function(z){ return z.stop===x.id&&z.place===1; }); })[0]; return w?w.nom+(c.g?" ("+c.g+")":""):""; }).filter(Boolean).join(" · "):"";

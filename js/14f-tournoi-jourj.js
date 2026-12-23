@@ -1005,12 +1005,13 @@ function trnInscrireEquipe(p,apres,hote,reprise){
   var titF=String(p.titre||"")+(p.f3?" 3x3":""); // tournoi du pôle 3x3 : 3 à 4 joueurs, même si le titre ne dit pas « 3x3 »
   var s=hote?{body:hote,modal:{remove:function(){ hote.innerHTML=""; }}}:gmSheet("Inscrire une équipe");
   var cats=(p.catsInscr||[]).filter(Boolean), maxC=p.maxCat||{};
-  var catsLibres=cats.filter(function(c){ return !(typeof trnCatComplete==="function"&&trnCatComplete(p,c)); });
+  // Liste d'attente : aucune catégorie n'est fermée, la complète le dit.
+  var catsLibres=cats.filter(function(c){ return p.liste||!(typeof trnCatComplete==="function"&&trnCatComplete(p,c)); });
   if(!catsLibres.length){ var pl=document.createElement("div"); pl.style.cssText="text-align:center;padding:20px 6px;font-size:15px;font-weight:800;color:var(--txt)"; pl.textContent="Toutes les catégories sont complètes."; s.body.appendChild(pl); return; }
   var f=document.createElement("div");
   function champ(id,lab,attrs){ return '<div class="form-group"><label class="form-label" for="'+id+'">'+lab+'</label><input class="form-input" id="'+id+'" '+(attrs||"")+'></div>'; }
   f.innerHTML=champ("ti-nom","Nom de l'équipe *",'maxlength="40" placeholder=""')+champ("ti-club","Club *",'maxlength="50"')+
-    '<div class="form-group"><label class="form-label" for="ti-cat">Catégorie *</label><select class="form-select" id="ti-cat">'+cats.map(function(c){ var pleine=catsLibres.indexOf(c)<0; return '<option value="'+authEsc(c)+'"'+(pleine?' disabled':'')+(c===catsLibres[0]?' selected':'')+'>'+authEsc(c)+(pleine?' (complet)':maxC[c]?' ('+maxC[c]+' équipes max)':'')+'</option>'; }).join("")+'</select></div>'+
+    '<div class="form-group"><label class="form-label" for="ti-cat">Catégorie *</label><select class="form-select" id="ti-cat">'+cats.map(function(c){ var pleine=catsLibres.indexOf(c)<0, liste=p.liste&&typeof trnCatComplete==="function"&&trnCatComplete(p,c); return '<option value="'+authEsc(c)+'"'+(pleine?' disabled':'')+(c===catsLibres[0]?' selected':'')+'>'+authEsc(c)+(pleine?' (complet)':liste?' (complet : liste d\'attente)':maxC[c]?' ('+maxC[c]+' équipes max)':'')+'</option>'; }).join("")+'</select></div>'+
     champ("ti-prenom","Prénom du responsable *",'maxlength="29" autocomplete="given-name"')+champ("ti-contact","Nom du responsable *",'maxlength="30" autocomplete="family-name"')+champ("ti-tel","Téléphone *",'type="tel" maxlength="20" autocomplete="tel"')+champ("ti-email","E-mail *",'type="email" maxlength="100" autocomplete="email"');
   var frais=Number(p.fraisEquipe)||0;
   if(frais>0){
@@ -1028,7 +1029,7 @@ function trnInscrireEquipe(p,apres,hote,reprise){
   if(p.serie&&!reprise) trnEquipeProposer(f,p,function(x){ s.body.innerHTML=""; trnInscrireEquipe(p,apres,hote,x); });
   if(Object.keys(maxC).length&&typeof trnSecours==="function") trnSecours({action:"places",pid:p.clubId+"__"+p.eventId}).then(function(r){
     var sel=document.getElementById("ti-cat"); if(!sel||!r||!r.restes) return;
-    Array.prototype.forEach.call(sel.options,function(o){ var k=o.value; if(r.restes[k]===0){ o.disabled=true; o.textContent=k+" (complet)"; } else if(r.restes[k]>0) o.textContent=k+" ("+r.restes[k]+" place"+(r.restes[k]>1?"s":"")+")"; });
+    Array.prototype.forEach.call(sel.options,function(o){ var k=o.value; if(r.restes[k]===0){ o.disabled=!p.liste; o.textContent=k+(p.liste?" (complet : liste d'attente)":" (complet)"); } else if(r.restes[k]>0) o.textContent=k+" ("+r.restes[k]+" place"+(r.restes[k]>1?"s":"")+")"; });
     if(uiG) uiG.repeindre();
     if(sel.selectedOptions[0]&&sel.selectedOptions[0].disabled){ var lib=Array.prototype.find.call(sel.options,function(o){ return !o.disabled; }); if(lib){ sel.value=lib.value; sel.dispatchEvent(new Event("change")); } else { s.body.innerHTML='<div style="text-align:center;padding:20px 6px;font-size:15px;font-weight:800;color:var(--txt)">Toutes les catégories sont complètes.</div>'; } }
   }).catch(function(){});
@@ -1070,20 +1071,22 @@ function trnInscrireEquipe(p,apres,hote,reprise){
       if(p.annees){ var mA=trnAnneesVerif(ed.lire(),d.cat); if(mA) return askAlert(mA); }
       if(p.ids){ var mL=trnIdsVerif(ed.lire()); if(mL) return askAlert(mL); }
       d.joueurs=ed.lire(); d.code=trnCodeMatch(); }
-    if(typeof trnCatComplete==="function"&&trnCatComplete(p,d.cat)) return askAlert("Cette catégorie est complète.");
+    if(!p.liste&&typeof trnCatComplete==="function"&&trnCatComplete(p,d.cat)) return askAlert("Cette catégorie est complète.");
     var partir=function(){
     btn.disabled=true; btn.textContent="Envoi…";
     // Sans jeton App Check (certains iPhone), Firestore refuse ou ne répond pas : l'inscription passe
     // alors par la fonction trnPublic, qui fait les mêmes contrôles (et ne crée pas de doublon).
-    function parSecours(){ return trnSecours({action:"inscrire",d:d}).then(function(r){ if(r.code) d.code=r.code; return {id:r.id,secours:true,deja:!!r.deja}; }); }
+    function parSecours(){ return trnSecours({action:"inscrire",d:d}).then(function(r){ if(r.code) d.code=r.code; return {id:r.id,secours:true,deja:!!r.deja,attente:r.attente||0}; }); }
     // Toujours par la fonction trnPublic : elle seule voit les demandes en attente, donc refuse les doublons.
+    // Démo (sans serveur) : même règle que la fonction pour la liste d'attente.
+    if(window.GM_DEMO&&p.liste&&typeof trnCatComplete==="function"&&trnCatComplete(p,d.cat)) d.attente=true;
     var envoi=window.GM_DEMO?window.fbAddDoc(window.fbCollection(window.fbDb,"trn_inscriptions"),d):parSecours();
     envoi.then(function(ref){
       var lien=d.code?TRN_EQUIPE_URL+d.code:"", lienPlan=d.code?TRN_URL_BASE+encodeURIComponent(p.clubId+"__"+p.eventId)+"&c="+d.code:"";
       if(d.code&&!ref.secours) window.fbSetDoc(window.fbDoc(window.fbDb,"trn_equipes",d.code),{clubId:d.clubId,eventId:d.eventId,inscId:(ref&&ref.id)||"",nom:d.nom,cat:d.cat,joueurs:d.joueurs,majLe:Date.now()}).catch(function(){});
       TRN_INSCR_MEMO[pidI]={"ti-club":d.club,"ti-prenom":v("ti-prenom"),"ti-contact":v("ti-contact"),"ti-tel":d.tel,"ti-email":d.email};
       if(p.serie) trnEquipeGarder(p.clubId,{nom:d.nom,club:d.club,cat:d.cat,prenom:v("ti-prenom"),contact:v("ti-contact"),tel:d.tel,email:d.email,joueurs:d.joueurs||[]});
-      var liste=trnInscritsAjouter(pidI,{nom:d.nom,club:d.club,cat:d.cat,code:d.code||"",nj:d.joueurs?trnJoueursCompte(d.joueurs):0,at:Date.now()});
+      var liste=trnInscritsAjouter(pidI,{nom:d.nom,club:d.club,cat:d.cat,code:d.code||"",nj:d.joueurs?trnJoueursCompte(d.joueurs):0,attente:d.attente?1:(ref&&ref.attente)||0,at:Date.now()});
       if(d.code){ try{ var mem=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}"); mem[pidI]=d.code; localStorage.setItem("gm_trn_codes",JSON.stringify(mem)); }catch(e){} }
       trnInscritsResume(s,p,liste,frais,d.tel,(hote&&p.serie)?null:function(){ s.modal.remove(); trnInscrireEquipe(p,apres,hote); });
       if(ref.deja){ var dj=document.createElement("div"); dj.style.cssText="margin:0 0 10px;padding:10px 12px;border-radius:12px;border:2px solid #d97706;font-size:13px;font-weight:700;color:var(--txt)"; dj.textContent="Cette équipe était déjà enregistrée : elle n'a pas été ajoutée une deuxième fois."; s.body.insertBefore(dj,s.body.firstChild); }
@@ -1212,7 +1215,9 @@ function trnLienPlanEquipe(pid,code){ return TRN_URL_BASE+encodeURIComponent(pid
 // avec son lien et son QR code à transmettre à son coach (un lien différent par équipe).
 function trnInscritsResume(s,p,liste,frais,tel,autre){
   var pid=p.clubId+"__"+p.eventId, tons={F:["#FBEAF0","#ED93B1","#72243E"],M:["#E6F1FB","#85B7EB","#0C447C"],"":["#F1F1EF","#D1D1D1","#2C2C2C"]};
-  s.body.innerHTML='<div style="text-align:center;padding:14px 6px 6px"><div style="font-size:18px;font-weight:900;color:var(--txt)">✅ Demande envoyée</div><div style="font-size:13px;color:var(--txt2);margin-top:8px;line-height:1.5">Le club valide les équipes et publie les poules et le planning. Vous serez contacté au <span data-notr>'+authEsc(tel)+'</span> si besoin.</div></div>';
+  var att=(liste[0]&&parseInt(liste[0].attente,10))||0;
+  if(att) s.body.innerHTML='<div style="text-align:center;padding:14px 6px 6px"><div style="font-size:18px;font-weight:900;color:#b45309">⏳ Sur liste d\'attente</div><div style="font-size:13px;color:var(--txt2);margin-top:8px;line-height:1.5">La catégorie est complète. Le club vous contacte au <span data-notr>'+authEsc(tel)+'</span> si une place se libère. Ne payez rien pour l\'instant.</div></div>';
+  else s.body.innerHTML='<div style="text-align:center;padding:14px 6px 6px"><div style="font-size:18px;font-weight:900;color:var(--txt)">✅ Demande envoyée</div><div style="font-size:13px;color:var(--txt2);margin-top:8px;line-height:1.5">Le club valide les équipes et publie les poules et le planning. Vous serez contacté au <span data-notr>'+authEsc(tel)+'</span> si besoin.</div></div>';
   var t=document.createElement("div"); t.style.cssText="font-size:12.5px;color:var(--txt2);line-height:1.45;margin:10px 0 8px";
   t.textContent=liste.length>1?"Vos équipes : chacune a son lien. Envoyez à chaque coach le lien de son équipe.":"Envoyez ce lien au coach de l'équipe : le jour du tournoi, il voit son planning.";
   s.body.appendChild(t);
@@ -1234,6 +1239,7 @@ function trnInscritsResume(s,p,liste,frais,tel,autre){
       '<div style="font-size:12.5px;font-weight:700;margin-top:2px" data-notr>'+authEsc([x.cat,x.club].filter(Boolean).join(" · "))+'</div>'+
       (x.nj?'<div style="font-size:12px;margin-top:2px">👕 '+x.nj+' joueur'+(x.nj>1?'s':'')+'</div>':'')+
       (x.code?'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;margin-top:8px;opacity:.8">Code « Mon équipe »</div><div style="font-family:monospace;font-size:22px;font-weight:900;letter-spacing:4px">'+authEsc(x.code)+'</div>':'')+
+      (x.attente?'<div style="font-size:12px;font-weight:900;margin-top:6px">⏳ Liste d\'attente</div>':'')+
       (i===0&&liste.length>1?'<div style="font-size:11px;font-weight:800;margin-top:6px">Nouvelle</div>':'')+'</div>'+
       (x.code?'<div class="ti-qr" style="flex:0 0 auto;background:#fff;padding:6px;border-radius:10px"></div>':'')+'</div>';
     s.body.appendChild(card);
@@ -1249,7 +1255,7 @@ function trnInscritsResume(s,p,liste,frais,tel,autre){
       card.appendChild(a);
     }
   });
-  if(frais>0){ var fr=document.createElement("div"); fr.style.cssText="font-size:13px;color:var(--txt);line-height:1.5;margin:4px 0 10px";
+  if(frais>0&&!att){ var fr=document.createElement("div"); fr.style.cssText="font-size:13px;color:var(--txt);line-height:1.5;margin:4px 0 10px";
     fr.innerHTML='Frais d\'inscription : <b>'+authEsc(String(Math.round(frais*100)/100).replace(".",","))+' € par équipe</b>'+(p.infoPaiement?'<div style="color:var(--txt2);font-size:12px;margin-top:3px" data-notr>'+authEsc(p.infoPaiement)+'</div>':''); s.body.appendChild(fr); trnBoutonPayer(fr,p); }
   if(autre) gmRow(s.body).appendChild(gmBtn("+ Inscrire une autre équipe","soft",function(){ autre(); }));
 }
@@ -1264,6 +1270,8 @@ function trnRendreDemandes(box,eid,apres){
     if(!l.length){ box.innerHTML=""; return; }
     box.innerHTML="";
     gmSection(box,"Demandes reçues par le lien · "+l.length);
+    // La liste d'attente passe après les autres demandes, dans l'ordre d'arrivée.
+    var rangs={}; l=l.filter(function(x){ return x.attente!==true; }).concat(l.filter(function(x){ return x.attente===true; }));
     l.forEach(function(x){
       var card=gmCard(); card.style.padding="10px 12px";
       card.innerHTML='<div style="font-size:13.5px;font-weight:800;color:var(--txt)">'+trnGenrePoint(x.cat)+authEsc(x.nom)+' <span style="font-weight:700;color:var(--mut);font-size:12px">· '+authEsc(x.cat)+'</span></div>'+
@@ -1279,16 +1287,19 @@ function trnRendreDemandes(box,eid,apres){
         if(dbl.length){ var w=document.createElement("div"); w.setAttribute("data-notr",""); w.style.cssText="font-size:12px;font-weight:700;color:var(--red);margin-top:4px";
           w.textContent="⚠ "+dbl.map(function(z){ return z.p+" ("+z.a+") : "+z.equipes.filter(function(n){ return n!=="\u0001"; }).join(", "); }).join(" · "); card.appendChild(w); }
       }
+      if(x.attente===true){ rangs[x.cat]=(rangs[x.cat]||0)+1; var da=document.createElement("div"); da.style.cssText="font-size:12px;font-weight:900;margin-top:4px;color:#b45309"; da.textContent="⏳ Liste d'attente n°"+rangs[x.cat]; card.appendChild(da); }
       var qf=typeof serieQualifEquipe==="function"?serieQualifEquipe(eid,x.nom,x.cat):null;
       if(qf){ var dq=document.createElement("div"); dq.style.cssText="font-size:12px;font-weight:800;margin-top:4px;color:"+(qf.q?"var(--dkg)":"var(--red)");
         dq.textContent=qf.q?"Qualifiée pour la finale ("+qf.rang+"e)":qf.rang?"Non qualifiée pour la finale ("+qf.rang+"e)":"Non qualifiée : pas au classement"; card.appendChild(dq); }
       var r=gmRow(card); r.style.marginTop="8px";
       r.appendChild(gmBtn("Accepter","primary",function(btn){
-        var c=trnCfg(getEvents().find(function(z){ return z.id===eid; })), eq=c.equipes.slice();
+        var ev2=getEvents().find(function(z){ return z.id===eid; }), c=trnCfg(ev2), eq=c.equipes.slice();
+        var mx=((typeof serieMaxCats==="function"?serieMaxCats(ev2,c.inscr&&c.inscr.max,[x.cat]):(c.inscr&&c.inscr.max))||{})[x.cat];
         // Jamais deux fois la même équipe (double appui sur « Accepter », ou demande envoyée en double).
         if(trnEquipeExiste(eq,x.nom,x.cat)) return askConfirm("« "+x.nom+" » est déjà dans le tournoi en "+x.cat+". Supprimer cette demande en double ?",{danger:true,confirmText:"Supprimer la demande"}).then(function(ok){
           if(ok) window.fbDeleteDoc(window.fbDoc(window.fbDb,"trn_inscriptions",x._id)).catch(function(){}).then(apres);
         });
+        var accepter=function(){
         btn.disabled=true;
         var nq={id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,4),nom:x.nom,club:x.club,cat:x.cat,source:"lien",contact:x.contact,tel:x.tel,email:x.email||""};
         if(typeof x.imageOk==="boolean") nq.imageOk=x.imageOk;
@@ -1301,6 +1312,11 @@ function trnRendreDemandes(box,eid,apres){
         (typeof trnPublier==="function"?trnPublier(eid).catch(function(){}):Promise.resolve())
           .then(function(){ return window.fbDeleteDoc(window.fbDoc(window.fbDb,"trn_inscriptions",x._id)).catch(function(){}); })
           .then(function(){ return typeof trnSyncJoueurs==="function"?trnSyncJoueurs(eid):null; }).then(apres,apres);
+        };
+        // Catégorie déjà pleine : on peut accepter, mais en le sachant.
+        if(typeof serieStopListe==="function"&&serieStopListe(ev2)&&mx>0&&eq.filter(function(q){ return q.cat===x.cat; }).length>=mx)
+          return askConfirm("La catégorie est complète. Accepter cette équipe quand même ?",{confirmText:"Accepter"}).then(function(ok){ if(ok) accepter(); });
+        accepter();
       }));
       r.appendChild(gmBtn("Refuser","danger",function(){
         askConfirm("Refuser l'équipe « "+x.nom+" » ? Pensez à prévenir "+x.contact+" ("+x.tel+").",{danger:true,confirmText:"Refuser"}).then(function(ok){

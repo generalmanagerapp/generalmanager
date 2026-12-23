@@ -22,4 +22,15 @@ function trnDoublon(f, attente, equipes, serie) {
   if (l.some((q) => memeCat(q) && prenoms(q.joueurs).filter((p) => mes.includes(p)).length >= 3)) return { motif: "joueurs" };
   return {};
 }
-module.exports = { trnCleEquipe, trnDoublon };
+// Place d'une nouvelle demande dans sa catégorie. max = nombre d'équipes (0 = pas de limite), acceptees et attente =
+// équipes acceptées et demandes pas encore traitées, liste = liste d'attente activée (stop d'un 3x3 Series).
+// → {} (il reste une place), { complet: true } ou { attente: n } (n-ième sur la liste d'attente).
+// Tant que quelqu'un attend, personne ne passe devant, même si une place vient de se libérer.
+function trnPlace(cat, acceptees, attente, max, liste) {
+  if (!(max > 0)) return {};
+  const demandes = (attente || []).filter((x) => x && x.cat === cat), enListe = demandes.filter((x) => x.attente === true).length;
+  const pris = (acceptees || []).filter((q) => q && q.cat === cat).length + demandes.length - enListe;
+  if (liste) return pris >= max || enListe ? { attente: enListe + 1 } : {};
+  return pris + enListe >= max ? { complet: true } : {};
+}
+module.exports = { trnCleEquipe, trnDoublon, trnPlace };

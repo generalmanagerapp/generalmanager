@@ -3,15 +3,27 @@
  * Réservé au club d'origine (serieDispo) : les autres clubs ont le tournoi 3x3 classique. Bloqué aussi dans firestore.rules.
  * clubs/{club}/series3x3/{id} = {id, nom, niveau ("" | "U18" | "U21" | "Senior"), saison, bareme, recompense, entreeMax,
  *   stops:[{id, nom, date (facultative), eventId}], equipes:[{id, nom, club, genre ("F" | "M"), entree: idStop}], resultats:{idStop:{le, rangs:{idEquipe: place (0 = présente sans place)}}}}
- *   Lu par tout le club, écrit par le staff. JAMAIS de donnée personnelle ici (ni téléphone, ni licence).
+ *   resultats[stop].marq = [{eq, n, p (prénom seul), pts, m}] (à l'essai). Lu par tout le club, écrit par le staff. JAMAIS de téléphone, de nom de famille ni de licence ici.
  * clubs/{club}/equipes3x3/{id} = {id, nom, niveau, joueurs:[ids, 4 à 7]} : effectif de saison du club.
  * Le calcul est pur : testé dans tests/metier/serie-3x3.test.js. Écran : js/17g-pole-3x3.js. */
 var SERIE_CLE="asmb_series3x3", EQ3_CLE="asmb_equipes3x3";
 var SERIE_BAREME={part:1,p1:10,p2:7,p3:5,p4:3,manque:0,cv:2,cf:1};
 // Les deux concours d'un stop (spécialité de 3x3 Series) : un joueur par équipe, points à l'équipe du vainqueur (cv) et du finaliste (cf).
 var SERIE_CONCOURS=[["tir","Concours à 3 points"],["duel","1 contre 1"]];
-// 3x3 Series : club d'origine seulement (la démo ne le montre qu'avec ?serie=1).
-function serieDispo(){ return window.GM_DEMO?window.GM_DEMO_SERIE===true:window.CURRENT_CLUB_ID===(typeof BOOTSTRAP_CLUB_ID!=="undefined"?BOOTSTRAP_CLUB_ID:"asmb"); }
+// 3x3 Series : club d'origine et Club Test seulement (la démo ne le montre qu'avec ?serie=1).
+var SERIE_CLUB_TEST="club-test-lxxw";
+function serieDispo(){ return window.GM_DEMO?window.GM_DEMO_SERIE===true:window.CURRENT_CLUB_ID===SERIE_CLUB_TEST||window.CURRENT_CLUB_ID===(typeof BOOTSTRAP_CLUB_ID!=="undefined"?BOOTSTRAP_CLUB_ID:"asmb"); }
+// Nouveautés à l'essai (places et liste d'attente, meilleurs marqueurs de la saison, partenaires) : Club Test
+// seulement tant qu'Ahmed ne les a pas validées. Pour les envoyer à l'ASMB : renvoyer serieDispo().
+function serieEssai(){ return window.GM_DEMO?window.GM_DEMO_SERIE===true:window.CURRENT_CLUB_ID===SERIE_CLUB_TEST; }
+var SERIE_PLACES=8; // équipes par catégorie à un stop, tant que le club n'a pas réglé un autre nombre
+// Ce tournoi est un stop avec places limitées et liste d'attente ?
+function serieStopListe(e){ return !!(serieEssai()&&e&&seriePublique(e)); }
+function serieMaxCats(e,max,cats){
+  if(!serieStopListe(e)) return max||{};
+  var o=Object.assign({},max||{}); (cats||[]).forEach(function(k){ if(!(parseInt(o[k],10)>=1)) o[k]=SERIE_PLACES; });
+  return o;
+}
 var F3_ROSTER_MIN=4, F3_ROSTER_MAX=7, F3_CONVOQUES=4;
 
 function serieLire(cle){ try{ var a=JSON.parse(localStorage.getItem(cle)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
@@ -54,6 +66,66 @@ function serieQualifEquipe(eid,nom,cat){
   if(!Object.keys(s.resultats||{}).some(function(k){ return k!==serieFinaleId(s); })) return null;
   var g=trnGenreCat(cat||""), k=serieNomCle(nom), l=serieQualif(s,g==="F"||g==="M"?g:undefined), x=l.filter(function(q){ return serieNomCle(q.nom)===k; })[0];
   return x?{q:x.q,rang:x.rang}:{q:false,rang:0};
+}
+// ── Meilleurs marqueurs de la saison ──
+// Points des joueurs à un stop, d'après les feuilles de la table de marque. trn = {equipes:[{id, nom, cat, joueurs:[{n, p}]}],
+// matchs:[{id}], cote:(match,"a"|"b") → id d'équipe, feuilles:{idMatch:{a:{numéro:{p}}, b:{…}}}}.
+// Seules les équipes présentes au classement du stop (rangs) comptent. → [{eq, n, p (prénom seul), pts, m}]
+function serieMarqueursStop(s,rangs,trn){
+  var out=[];
+  ((trn&&trn.equipes)||[]).forEach(function(t){
+    var g=trnGenreCat(t.cat||""), q=(s.equipes||[]).filter(function(z){ return Object.prototype.hasOwnProperty.call(rangs||{},z.id)&&serieNomCle(z.nom)===serieNomCle(t.nom)&&(!g||!serieGenre(z)||serieGenre(z)===g); })[0];
+    if(!q) return;
+    var tot={};
+    (trn.matchs||[]).forEach(function(m){
+      var f=(trn.feuilles||{})[m.id]; if(!f) return;
+      var c=trn.cote(m,"a")===t.id?"a":trn.cote(m,"b")===t.id?"b":""; if(!c) return;
+      Object.keys(f[c]||{}).forEach(function(n){ if(n==="?") return; var x=tot[n]||(tot[n]={pts:0,m:0}); x.pts+=Math.max(0,Number(f[c][n].p)||0); x.m++; });
+    });
+    Object.keys(tot).forEach(function(n){
+      if(!tot[n].pts) return;
+      var j=(t.joueurs||[]).filter(function(y){ return String(y.n)===n; })[0];
+      out.push({eq:q.id,n:String(n).slice(0,3),p:String((j&&j.p)||"").slice(0,20),pts:tot[n].pts,m:tot[n].m});
+    });
+  });
+  return out.slice(0,200);
+}
+// Cumul sur tous les stops validés : [{p, n, eq (nom d'équipe), pts, m}], le meilleur total d'abord.
+function serieMarqueurs(s,genre){
+  var eqs={}; (s.equipes||[]).forEach(function(q){ eqs[q.id]=q; });
+  var t={};
+  (s.stops||[]).forEach(function(st){
+    var r=(s.resultats||{})[st.id];
+    ((r&&r.marq)||[]).forEach(function(x){
+      var q=eqs[x.eq]; if(!q||(genre!==undefined&&serieGenre(q)!==genre)) return;
+      // Même joueur d'un stop à l'autre : même équipe et même prénom (le numéro peut changer).
+      var k=x.eq+"|"+(serieNomCle(x.p)||"n"+x.n), o=t[k]||(t[k]={p:x.p||"",n:x.n||"",eq:q.nom,pts:0,m:0});
+      o.pts+=Number(x.pts)||0; o.m+=Number(x.m)||0; o.n=x.n||o.n;
+    });
+  });
+  return Object.keys(t).map(function(k){ return t[k]; }).sort(function(a,b){ return b.pts-a.pts||a.m-b.m||String(a.p).localeCompare(String(b.p)); });
+}
+function serieMarqueursHtml(l){
+  if(!l||!l.length) return "";
+  return '<div style="background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:4px 12px;margin-bottom:12px;color:var(--txt)">'+l.slice(0,10).map(function(x,i){
+    return '<div style="display:flex;gap:10px;align-items:center;padding:8px 0;'+(i?"border-top:1px solid var(--bdr)":"")+'"><b style="flex:0 0 24px;text-align:center">'+(i+1)+'</b><span style="flex:1;min-width:0;overflow-wrap:anywhere" data-notr><b>'+authEsc(x.p||"n°"+x.n)+'</b> <span style="color:var(--mut)">· '+authEsc(x.eq)+'</span></span><span style="text-align:right;white-space:nowrap" data-notr><b>'+(parseInt(x.pts,10)||0)+' pts</b><div style="font-size:11px;color:var(--mut)">'+(parseInt(x.m,10)||0)+' match'+(x.m>1?"s":"")+'</div></span></div>';
+  }).join("")+'</div>';
+}
+// ── Partenaires : ceux saisis sur les tournois des stops (« Journée et format »), sans doublon ──
+function serieSponsors(s,events,stopId){
+  var l=[], vus={};
+  var stops=(s.stops||[]).slice().sort(function(a,b){ return (b.id===stopId?1:0)-(a.id===stopId?1:0); });
+  for(var i=0;i<stops.length;i++){
+    var e=(events||[]).filter(function(z){ return z.id===stops[i].eventId; })[0], sp=e&&e.trn&&e.trn.sponsors;
+    if(sp&&sp.on===true&&Array.isArray(sp.items)) sp.items.forEach(function(x){
+      var nom=String((x&&x.nom)||"").trim().slice(0,40), logo=String((x&&x.logo)||""), k=serieNomCle(nom)||logo.slice(-60);
+      if(!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(logo)||logo.length>60000) logo="";
+      if((!nom&&!logo)||vus[k]) return; vus[k]=1; l.push({nom:nom,logo:logo});
+    });
+    // Image d'un stop : ses partenaires à lui, s'il en a.
+    if(stopId&&i===0&&stops[0].id===stopId&&l.length) break;
+  }
+  return l.slice(0,8);
 }
 // Barème choisi par le club : entiers de 0 à 100.
 function serieBareme(b){

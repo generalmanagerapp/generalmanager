@@ -65,6 +65,11 @@ function comptaFilteredList(sansVirements){
   });
 }
 
+// Clic sur « Recettes » ou « Dépenses » : la liste ne montre que ce type ; second clic = tout.
+// Affichage seulement : totaux, soldes et exports ne changent pas.
+var comptaTypeVue="";
+function comptaBasculerType(t){ comptaTypeVue=comptaTypeVue===t?"":t; buildComptabilite(); }
+
 function buildComptabilite(){
   if(hasModulePermission("comptabilite") && !hasPremium()){
     var listElLock=document.getElementById("compta-list");
@@ -120,11 +125,11 @@ function buildComptabilite(){
     var avecPeriode=all.filter(function(l){ return !(COMPTA_FILTERS.du&&(l.date||"")<COMPTA_FILTERS.du)&&!(COMPTA_FILTERS.au&&(l.date||"")>COMPTA_FILTERS.au); });
     comptaVueBarre(fEl,avecPeriode);
   }
-  if(COMPTA_FILTERS.du||COMPTA_FILTERS.au||COMPTA_FILTERS.categorie||COMPTA_FILTERS.moyen||COMPTA_FILTERS.pointe||COMPTA_FILTERS.compte){
+  if(COMPTA_FILTERS.du||COMPTA_FILTERS.au||COMPTA_FILTERS.categorie||COMPTA_FILTERS.moyen||COMPTA_FILTERS.pointe||COMPTA_FILTERS.compte||comptaTypeVue){
     var clearBtn=document.createElement("button");
     clearBtn.textContent="Réinitialiser";
     clearBtn.style.cssText="padding:8px 12px;border-radius:8px;background:var(--bdr);color:var(--mut);font-size:12px;font-weight:700;border:none;cursor:pointer";
-    clearBtn.addEventListener("click",function(){COMPTA_FILTERS={du:"",au:"",categorie:"",moyen:"",pointe:"",compte:""};buildComptabilite();});
+    clearBtn.addEventListener("click",function(){comptaTypeVue="";COMPTA_FILTERS={du:"",au:"",categorie:"",moyen:"",pointe:"",compte:""};buildComptabilite();});
     fEl.appendChild(clearBtn);
   }
 
@@ -156,8 +161,10 @@ function buildComptabilite(){
   });
   var totEl=document.getElementById("compta-totals");
   totEl.innerHTML='<div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px;display:flex;justify-content:space-between;font-size:12px">'+
-    '<div><div style="color:var(--mut);font-size:10px;font-weight:700;text-transform:uppercase">Recettes</div><div style="color:var(--grn);font-weight:800;font-size:15px">'+totalRecette.toFixed(2)+' €</div></div>'+
-    '<div><div style="color:var(--mut);font-size:10px;font-weight:700;text-transform:uppercase">Dépenses</div><div style="color:var(--red);font-weight:800;font-size:15px">'+totalDepense.toFixed(2)+' €</div></div>'+
+    [["recette","Recettes","var(--grn)",totalRecette],["depense","Dépenses","var(--red)",totalDepense]].map(function(t){
+      var on=comptaTypeVue===t[0];
+      return '<button type="button" onclick="comptaBasculerType(\''+t[0]+'\')" aria-pressed="'+on+'" style="text-align:left;font:inherit;cursor:pointer;border-radius:8px;padding:4px 10px;margin:-4px -10px;border:1.5px solid '+(on?t[2]:"transparent")+';background:'+(on?"var(--bg)":"none")+'"><div style="color:var(--mut);font-size:10px;font-weight:700;text-transform:uppercase">'+t[1]+'</div><div style="color:'+t[2]+';font-weight:800;font-size:15px">'+t[3].toFixed(2)+' €</div></button>';
+    }).join("")+
     '<div><div style="color:var(--mut);font-size:10px;font-weight:700;text-transform:uppercase">Solde</div><div style="color:var(--dkg);font-weight:800;font-size:15px">'+(totalRecette-totalDepense).toFixed(2)+' €</div></div>'+
   '</div>'+
   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+
@@ -182,6 +189,7 @@ function buildComptabilite(){
 
   var listEl=document.getElementById("compta-list");
   listEl.innerHTML="";
+  if(comptaTypeVue) filtered=filtered.filter(function(l){ return !l.virement&&(l.type==="depense")===(comptaTypeVue==="depense"); });
   if(!filtered.length){listEl.innerHTML=gmVide({icone:"euro",titre:"Aucune ligne",texte:"Recettes et dépenses du club. Les licences, la buvette et les notes de frais s'écrivent ici toutes seules.",bouton:{label:"+ Ajouter une ligne",action:"showAddComptaLine()"}});return;}
   if(typeof gmDeskOn==="function"&&gmDeskOn()){ comptaTableau(listEl,filtered); return; }
   filtered.forEach(function(l){

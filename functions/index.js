@@ -5,7 +5,7 @@
    n'a besoin d'appeler cette fonction (voir js/22-push.js et sendMsg dans
    js/16-communaute.js). */
 
-const { trnDoublon } = require("./trn-doublon");
+const { trnDoublon, trnPlace } = require("./trn-doublon");
 const { onDocumentCreated, onDocumentUpdated, onDocumentDeleted, onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { onRequest } = require("firebase-functions/v2/https");
 const { setGlobalOptions } = require("firebase-functions/v2");
@@ -2733,9 +2733,13 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
         const ev = (await tx.get(db.collection("clubs").doc(f.clubId).collection("events").doc(f.eventId))).data() || {};
         const acceptees = [].concat((ev.trn && ev.trn.equipes) || [], pg.equipes || []);
         const d2 = trnDoublon(f, attente, acceptees, !!pg.serie);
-        if (d2.deja) return { deja: d2.deja };
+        if (d2.deja) return { deja: d2.deja, attente: attente.some((x) => x.id === d2.deja.id && x.attente === true) };
         if (d2.motif) return { erreur: d2.motif === "nom" ? "doublon" : "doublon_" + d2.motif };
-        if (maxC > 0 && (pg.equipes || []).filter((q) => q && q.cat === f.cat).length + attente.filter((x) => x.cat === f.cat).length >= maxC) return { erreur: "complet" };
+        // Stop d'un 3x3 Series avec liste d'attente : une catégorie complète n'est pas refusée.
+        const place = trnPlace(f.cat, pg.equipes, attente, maxC, pg.liste === true && !!pg.serie);
+        if (place.complet) return { erreur: "complet" };
+        delete f.attente; // la transaction peut être rejouée
+        if (place.attente) f.attente = true;
         // Un code déjà pris (envoyé par le client) n'écrase jamais la liste d'une autre équipe.
         while (code && (await tx.get(db.collection("trn_equipes").doc(code))).exists) {
           code = "";
@@ -2745,12 +2749,12 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
         tx.set(verrouRef, { le: maintenant }, { merge: true });
         tx.set(ref, f);
         if (code) tx.set(db.collection("trn_equipes").doc(code), { clubId: f.clubId, eventId: f.eventId, inscId: ref.id, nom: f.nom, cat: f.cat, joueurs, majLe: maintenant });
-        return {};
+        return { rang: place.attente || 0 };
       });
-      if (sort.deja) { res.json({ ok: true, id: sort.deja.id, code: sort.deja.code, deja: true }); return; }
+      if (sort.deja) { res.json({ ok: true, id: sort.deja.id, code: sort.deja.code, deja: true, attente: sort.attente ? 1 : 0 }); return; }
       if (sort.erreur) { res.status(409).json({ erreur: sort.erreur }); return; }
       await ipRef.set(nIp === 0 ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 7200000) } : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {});
-      res.json({ ok: true, id: ref.id, code }); return;
+      res.json({ ok: true, id: ref.id, code, attente: sort.rang }); return;
     }
     // Places restantes par catégorie limitée (équipes acceptées + demandes en attente), pour le formulaire.
     // Rappel « ton match dans 10 min » : l'appareil suit une équipe du tournoi. Le jeton (FCM) n'est
@@ -2777,8 +2781,9 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       const att = await db.collection("trn_inscriptions").where("clubId", "==", p.clubId).where("eventId", "==", p.eventId).get();
       Object.keys(max).forEach((c) => {
         let nb = (p.equipes || []).filter((q) => q && q.cat === c).length;
-        att.forEach((x) => { if (x.data().cat === c) nb++; });
-        restes[c] = Math.max(0, (Number(max[c]) || 0) - nb);
+        let enListe = 0;
+        att.forEach((x) => { if (x.data().cat === c) { nb++; if (x.data().attente === true) enListe++; } });
+        restes[c] = enListe ? 0 : Math.max(0, (Number(max[c]) || 0) - nb);
       });
       res.json({ ok: true, restes }); return;
     }
