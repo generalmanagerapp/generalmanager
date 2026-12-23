@@ -332,7 +332,7 @@ function listenMessages(channelId, prevLastRead){
       }
       // Un message abîmé (champ d'une forme inattendue) ne doit pas bloquer toute la discussion.
       try{ msgsEl.appendChild(chatRenderMessage(channelId,d.id,msg,d.metadata&&d.metadata.hasPendingWrites,pinnedIds)); }
-      catch(e){ console.log("message illisible",d.id,e&&e.message); return; }
+      catch(e){ console.log("message_illisible",d.id,e&&e.message); return; }
       if(msg.type==="convocation"&&msg.eventId) chatWatchConvocation(msg.eventId);
     });
     if(hiddenArchivedCount>0){

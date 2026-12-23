@@ -46,7 +46,7 @@ describe("Saison ciblée (saisonReinscriptionCible)", () => {
 
 describe("Import des demandes (importerReinscriptions)", () => {
   it("nouvel enfant : licence créée, demande marquée importée", async () => {
-    const c = app({ demandes: [{ _id: "d1", statut: "nouvelle", playerId: "p1", saison: "2026-2027", fiche: { prenom: "Léa", nom: "Martin" } }] });
+    const c = app({ players: [{ id: "p1", prenom: "Léa", nom: "Martin" }], demandes: [{ _id: "d1", statut: "nouvelle", playerId: "p1", saison: "2026-2027", fiche: { prenom: "Léa", nom: "Martin" } }] });
     c.importerReinscriptions();
     await flush();
     assert.equal(c.licences.length, 1);
@@ -55,6 +55,18 @@ describe("Import des demandes (importerReinscriptions)", () => {
     assert.equal(c.ecritures.length, 1);
     assert.equal(c.ecritures[0].maj.statut, "importee");
     assert.equal(c.ecritures[0].maj.licenceId, c.licences[0].id);
+  });
+  it("nom d'un autre enfant écrit dans la demande : l'identité reste celle du joueur, jamais celle du formulaire", async () => {
+    const c = app({ players: [{ id: "p1", prenom: "Léa", nom: "Martin", naissance: "2015-01-02" }, { id: "p2", prenom: "Tom", nom: "Durand" }],
+      demandes: [{ _id: "d9", statut: "nouvelle", playerId: "p1", saison: "2026-2027", fiche: { prenom: "Tom", nom: "Durand", naissance: "2014-03-03", respTel: "0600000000" } }] });
+    c.importerReinscriptions(); await flush();
+    const f = c.licences[0].fiche;
+    assert.deepEqual([f.prenom, f.nom, f.naissance, f.respTel], ["Léa", "Martin", "2015-01-02", "0600000000"]);
+  });
+  it("enfant introuvable : rien n'est créé, la demande attend", async () => {
+    const c = app({ demandes: [{ _id: "d8", statut: "nouvelle", playerId: "px", saison: "2026-2027", fiche: { prenom: "A", nom: "B" } }] });
+    c.importerReinscriptions(); await flush();
+    assert.equal(c.licences.length, 0); assert.equal(c.ecritures.length, 0);
   });
   it("enfant déjà licencié la saison dernière : fiche reprise, code de l'ancienne tracé", async () => {
     const c = app({
