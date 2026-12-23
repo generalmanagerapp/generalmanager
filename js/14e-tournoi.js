@@ -71,11 +71,31 @@ function trnJourneeConcours(t){
   });
   return out;
 }
-function trnF3Cats(t,nT,journee){
+// Créneaux d'un stop 3x3 Series : U18 le matin, U21 l'après-midi (demande d'Ahmed). Proposés tant que rien n'est
+// enregistré, y compris sur les stops à venir déjà créés ; enregistrés vides = supprimés, ils ne reviennent pas.
+var TRN_CRENEAUX={u18:["09:00","13:50"],u21:["14:15","19:05"]};
+function trnCreneauAge(cat){ var m=/u\s*(18|21)(?!\d)/i.exec(String(cat||"")); return m?"u"+m[1]:""; }
+function trnCreneaux(e){
+  if(!(trnF3(e)&&e.f3.serie)) return null;
+  var t=e.trn||{}, d=new Date(), p=function(n){ return (n<10?"0":"")+n; };
+  if(!t.creneaux&&e.date&&e.date<d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())) return null; // stop passé : rien ne change
+  var out={};
+  Object.keys(TRN_CRENEAUX).forEach(function(a){
+    var x=t.creneaux&&t.creneaux[a];
+    if(!x){ // horaire déjà posé sur une catégorie de cet âge : il reste
+      var k=Object.keys(t.cats||{}).filter(function(c){ return trnCreneauAge(c)===a; })[0], v=(k&&t.cats[k])||{};
+      x={debut:v.debut||TRN_CRENEAUX[a][0],fin:v.fin||TRN_CRENEAUX[a][1]};
+    }
+    out[a]={debut:trnMin(x.debut)!=null?x.debut:"",fin:trnMin(x.fin)!=null?x.fin:""};
+  });
+  return out;
+}
+function trnF3Cats(t,nT,journee,creneaux){
   var o=Object.assign({},t.cats||{}), cats=trnCatsDe(t.equipes||[]);
   cats.forEach(function(k){ if(o[k]) return; var n=(t.equipes||[]).filter(function(q){ return (q.cat||"Sans catégorie")===k; }).length;
     o[k]={duree:10,periodes:1,fautes:0,suite:journee&&n>=8?"quarts":n>=4?"demis":n===3?"finale":"aucune",petiteFinale:n>=4,terrains:trnF3Terrains(t.f3ter,k,cats,nT)};
     if(journee&&/u\s*21/i.test(k)) o[k].debut=TRN_JOURNEE_APM; });
+  if(creneaux) cats.forEach(function(k){ var x=creneaux[trnCreneauAge(k)]; if(x) o[k]=Object.assign({},o[k],{debut:x.debut,fin:x.fin}); });
   return o;
 }
 // L'une après l'autre : [[catégories jouées d'abord],[ensuite]] ou null.
@@ -87,7 +107,7 @@ function trnF3Ordre(t){
 function trnCfg(e){
   var t=(e&&e.trn)||{}, he=trnHeuresEvent(e), f3=trnF3(e), j=trnJournee(e), neuf=j&&t.journee==null;
   return {
-    equipes:t.equipes||[], f3:f3, f3ter:f3?String(t.f3ter||""):"", enchaine:f3?trnF3Ordre(t):null, cats:f3?trnF3Cats(t,Math.max(1,Math.min(12,parseInt(t.terrains,10)||2)),j):(t.cats||{}), terrains:Math.max(1,Math.min(12,parseInt(t.terrains,10)||2)),
+    equipes:t.equipes||[], f3:f3, f3ter:f3?String(t.f3ter||""):"", enchaine:f3?trnF3Ordre(t):null, cats:f3?trnF3Cats(t,Math.max(1,Math.min(12,parseInt(t.terrains,10)||2)),j,trnCreneaux(e)):(t.cats||{}), creneaux:trnCreneaux(e), terrains:Math.max(1,Math.min(12,parseInt(t.terrains,10)||2)),
     debut:(t.debut&&!(t.debut==="09:00"&&he.debut))?t.debut:(he.debut||"09:00"), fin:(j&&!he.fin&&(!t.fin||(neuf&&t.fin==="18:00")))?"20:00":(t.fin&&!(t.fin==="18:00"&&he.fin))?t.fin:(he.fin||(he.debut&&trnMin(he.debut)>=trnMin("18:00")?"23:00":"18:00")), pause:t.pause||null,
     battement:(j&&(t.battement==null||(neuf&&t.battement===3)))?2:t.battement!=null?Math.max(0,parseInt(t.battement,10)||0):5, repos:t.repos!==false,
     reposMin:(t.reposMin!=null&&t.reposMin!=="")?Math.max(0,Math.min(120,parseInt(t.reposMin,10)||0)):null,
@@ -770,6 +790,17 @@ function trnOuvrir(eid,onglet0){
     var deb=inp("time",c.debut), fin=inp("time",c.fin), ter=inp("number",c.terrains,{min:1,max:12}), bat=inp("number",c.battement,{min:0,max:60});
     g.appendChild(champ("Début",deb)); g.appendChild(champ("Fin au plus tard",fin)); g.appendChild(champ("Terrains",ter)); g.appendChild(champ("Battement (min)",bat));
     zone.appendChild(g);
+    var crI={};
+    if(c.creneaux){
+      gmSection(zone,"Horaires U18 et U21","Vide : pas d'horaire imposé.");
+      [["u18","Début U18","Fin U18 au plus tard"],["u21","Début U21","Fin U21 au plus tard"]].forEach(function(l){
+        var gc=document.createElement("div"); gc.style.cssText="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end";
+        var a=inp("time",c.creneaux[l[0]].debut), z=inp("time",c.creneaux[l[0]].fin);
+        gc.appendChild(champ(l[1],a)); gc.appendChild(champ(l[2],z));
+        var x=gmBtn("✕","ghost",function(){ a.value=""; z.value=""; }); x.setAttribute("aria-label","Supprimer"); x.style.marginBottom="10px"; gc.appendChild(x);
+        zone.appendChild(gc); crI[l[0]]={debut:a,fin:z};
+      });
+    }
     // Intérieur / extérieur pour chaque terrain (un appui change).
     var types=c.typesTerrains.slice(), tBox=document.createElement("div"); tBox.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px";
     function peindreTypes(){
@@ -939,6 +970,7 @@ function trnOuvrir(eid,onglet0){
       var gh=document.createElement("div"); gh.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px";
       gh.appendChild(champ("Début de la catégorie",cDeb)); gh.appendChild(champ("Fin au plus tard",cFin));
       var gT=champ("Terrains de la catégorie",terBox);
+      if(c.creneaux&&trnCreneauAge(k)) gh.style.display="none"; // réglé plus haut, dans « Horaires U18 et U21 »
       card.appendChild(gg); card.appendChild(pfL); card.appendChild(toL); card.appendChild(gh); card.appendChild(gT); card.appendChild(info); zone.appendChild(card);
       confs[k]={selP:selP,selS:selS,dur:dur,selPer:selPer,pauP:pauP,pfC:pfC,selF:selF,toC:toC,cDeb:cDeb,cFin:cFin,ter:function(){ return terSel.slice(); }};
     });
@@ -954,6 +986,15 @@ function trnOuvrir(eid,onglet0){
         if(a!=null&&z!=null&&z<=a) errH=k;
         cs[k]={nbPoules:parseInt(x.selP.value,10),suite:x.selS.value,petiteFinale:x.pfC.checked&&fs,duree:Math.max(parseInt(x.selPer.value,10)>1?2:4,parseInt(x.dur.value,10)||20),periodes:parseInt(x.selPer.value,10)||1,pausePer:Math.max(0,Math.min(30,parseInt(x.pauP.value,10)||0)),fautes:parseInt(x.selF.value,10)||0,
           toutes:x.toC.checked&&fs&&parseInt(x.selP.value,10)!==3,debut:a!=null?x.cDeb.value:"",fin:z!=null?x.cFin.value:"",terrains:x.ter()}; });
+      var cr=null, errC="";
+      if(c.creneaux){
+        cr={};
+        Object.keys(crI).forEach(function(g2){ var a=trnMin(crI[g2].debut.value), z=trnMin(crI[g2].fin.value);
+          if(a!=null&&z!=null&&z<=a) errC=g2.toUpperCase();
+          cr[g2]={debut:a!=null?crI[g2].debut.value:"",fin:z!=null?crI[g2].fin.value:""}; });
+        if(errC) return askAlert(errC+" : l'heure de fin doit être après l'heure de début.");
+        Object.keys(cs).forEach(function(k){ var x=cr[trnCreneauAge(k)]; if(x){ cs[k].debut=x.debut; cs[k].fin=x.fin; } });
+      }
       // Partage des terrains changé (3x3) : les terrains de chaque catégorie sont recalculés.
       if(selF3&&selF3.value!==c.f3ter) Object.keys(cs).forEach(function(k){ cs[k].terrains=trnF3Terrains(selF3.value,k,Object.keys(cs),Math.max(1,Math.min(12,parseInt(ter.value,10)||1))); });
       if(errH) return askAlert("Catégorie "+errH+" : l'heure de fin doit être après l'heure de début.");
@@ -966,6 +1007,7 @@ function trnOuvrir(eid,onglet0){
       if(fraisV<0||fraisV>1000) return askAlert("Les frais d'inscription doivent être entre 0 et 1000 €.");
       if(String(lienI.value).trim()&&!trnLienPaie(lienI.value)) return askAlert("Le lien de paiement doit commencer par https://www.helloasso.com/");
       var inscrAvant=!!c.inscr.ouvert;
+      if(cr) trnSauver(eid,{creneaux:cr},true);
       var heE=trnHeuresEvent((typeof getEvents==="function"?getEvents():[]).find(function(x){ return x.id===eid; })); trnSauver(eid,{debut:deb.value===heE.debut?"":deb.value,fin:fin.value===heE.fin?"":fin.value,pause:pause,terrains:Math.max(1,Math.min(12,parseInt(ter.value,10)||1)),typesTerrains:types.slice(),battement:Math.max(0,parseInt(bat.value,10)||0),repos:repN==null?true:repN>0,reposMin:repN,synchro:!cbS.checked,retardAuto:cbR.checked,alterne:cbAlt?cbAlt.checked:c.alterne,journee:c.journee?1:0,sponsors:spEd?spEd.lire():c.sponsors,arrivee:trnArriveeNet({on:cbA.checked,limite:arrL.value,armeLe:(cbA.checked&&c.arrivee.on&&c.arrivee.limite===arrL.value&&c.arrivee.armeLe)?c.arrivee.armeLe:Date.now()}),points:trnPointsNet({v:pV.value,n:pN.value,d:pD.value,f:pFo.value,dep:selDep.value}),topMarqueurs:cbM.checked,cats:cs,f3ter:selF3?selF3.value:"",inscr:{ouvert:cbI.checked,cats:catsL,niveaux:selG.value?nivL:[],genres:selG.value,frais:fraisV,lien:trnLienPaie(lienI.value),info:String(infoI.value||"").trim().slice(0,300),limite:/^\d{4}-\d{2}-\d{2}$/.test(limI.value)?limI.value:"",max:trnMaxNet(maxV,catsL),annees:cbAn.checked,image:cbIm.checked,ids:cbId.checked,verrouJours:Math.max(0,Math.min(30,parseInt(verI.value,10)||0))},reglement:regT?String(regT.value||"").trim().slice(0,4000):String(c.reglement||""),reglementImgs:regT?evtReglementImgsNet(regT.imgs()):(c.reglementImgs||[])});
       showToast("Réglages du tournoi enregistrés");
       // Inscriptions ouvertes (ou fermées) : la page publique est mise à jour tout de suite.
