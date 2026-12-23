@@ -1,4 +1,4 @@
-// 3x3 Series : places limitées et liste d'attente chez Sainte Basket (et le Club Test), jamais ailleurs.
+// 3x3 Series : places limitées et liste d'attente chez Sainte Basket, jamais ailleurs.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { charger } from "./contexte.js";

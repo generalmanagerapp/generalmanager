@@ -133,6 +133,11 @@ function coachBilan(e, uid, reps){
   coachJours(e).forEach(function(j){ var r=reps[e.id+"|"+uid+"|"+j]; b[r==="oui"||r==="non"?r:"sans"].push(j); });
   return b;
 }
+// Réponses mélangées, en clair : « 3 jours oui · 1 sans réponse ».
+function coachResume(b){
+  return [[b.oui.length,"oui"],[b.non.length,"non"],[b.sans.length,"sans réponse"]].filter(function(x){ return x[0]; })
+    .map(function(x,i){ return x[0]+(i?"":x[0]>1?" jours":" jour")+" "+x[1]; }).join(" · ");
+}
 function coachMoi(){ return (window.ASMB_USER&&window.ASMB_USER.uid)||""; }
 function coachPeutDemander(e){
   if(!e||e.type!=="stage") return false;
@@ -273,7 +278,7 @@ function coachOuvrir(eid){
       var b=coachBilan(ev,c.uid,COACH_REP);
       var etat=b.sans.length===jours.length?["Pas de réponse","var(--mut)"]
         :b.oui.length===jours.length?["✓ Présent","#1F8A4C"]
-        :b.non.length===jours.length?["✗ Absent","#C0392B"]:["En partie","#B45309"];
+        :b.non.length===jours.length?["✗ Absent","#C0392B"]:[coachResume(b),"#B45309"];
       var d=gmCard(); d.style.padding="10px 12px"; d.style.marginBottom="6px";
       var h=document.createElement("div"); h.style.cssText="display:flex;align-items:center;gap:8px";
       var n=document.createElement("div"); n.style.cssText="flex:1;min-width:0;font-size:13.5px;font-weight:800;color:var(--txt)"; n.textContent=c.nom; n.setAttribute("data-notr","");

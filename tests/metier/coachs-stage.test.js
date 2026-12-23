@@ -30,4 +30,6 @@ test("mobile saisi : numéro nettoyé, vide accepté, le reste refusé", () => {
 test("bilan jour par jour", () => {
   const b = g.coachBilan(stage, "c1", { "s1|c1|2099-02-27": "oui", "s1|c1|2099-02-28": "non" });
   assert.deepEqual([liste(b.oui), liste(b.non), liste(b.sans)], [["2099-02-27"], ["2099-02-28"], ["2099-03-01"]]);
+  assert.equal(g.coachResume(b), "1 jour oui · 1 non · 1 sans réponse");
+  assert.equal(g.coachResume({ oui: ["a", "b", "c"], non: [], sans: ["d"] }), "3 jours oui · 1 sans réponse");
 });

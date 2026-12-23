@@ -209,7 +209,9 @@ function initFirestoreSync(){
   if(typeof docsClubSync==="function") docsClubSync();   // documents du club : tout pour le bureau, le publié seulement pour les autres
   fsStartSync("annuaire","asmb_annuaire");
   fsStartSync("notes_frais","asmb_notes_frais");
-  fsStartSyncEvaluations();
+  // Notes des coachs sur les enfants : staff seul (règles comprises). Une copie d'une ancienne version est retirée.
+  if(typeof isStaffUser==="function" && isStaffUser()) fsStartSyncEvaluations();
+  else localStorage.removeItem("asmb_evaluations");
   // Démarre la synchro pour le dirigeant, mais aussi pour tout coach/bureau
   // à qui l'accès a été accordé individuellement (permissions.<id>=true) —
   // sinon sa carte Admin s'ouvrirait sur une liste vide tant qu'aucune

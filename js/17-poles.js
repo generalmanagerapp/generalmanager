@@ -46,7 +46,9 @@ function buildPoleScreen(poleId){
     var rel=poleId==="evenement"&&document.getElementById("real-events-list");
     poleRendreEquipe(poleId,(rel&&rel.previousElementSibling)||listEl);
   }
-  if(countEl)countEl.textContent=data.length+" élément"+(data.length>1?"s":"");
+  // Événements : la liste du calendrier compte aussi (« 0 élément » s'affichait au-dessus d'un vrai stage).
+  var nbCal=poleId==="evenement"?document.querySelectorAll("#real-events-list .event-card").length:0, nbTot=data.length+nbCal;
+  if(countEl)countEl.textContent=nbTot+" élément"+(nbTot>1?"s":"");
   if(!listEl)return;
   // About section
   var aboutHtml="";
@@ -56,6 +58,7 @@ function buildPoleScreen(poleId){
     aboutHtml='<div style="margin:8px 12px 12px;background:var(--card);border:1px solid var(--bdr);border-left:4px solid '+authEsc(col)+';border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)"><div style="font-size:12px;color:var(--txt2);line-height:1.55;margin-bottom:10px">'+authEsc(pole.about)+'</div>'+itemsHtml+'</div>';
   }
   listEl.innerHTML=aboutHtml;
+  if(!data.length&&nbCal) return;
   if(!data.length){
     listEl.innerHTML+='<div class="empty-state" style="padding-top:16px"><div class="empty-state-icon">'+getPoleIcon(poleId)+'</div><div style="font-size:13px;font-weight:600">Aucun élément ajouté</div><div style="font-size:11px;margin-top:4px">Utilisez les boutons ci-dessus pour ajouter</div></div>';
     return;

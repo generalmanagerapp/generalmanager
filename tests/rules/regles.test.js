@@ -116,13 +116,6 @@ describe("Rôles à l'intérieur d'un club", () => {
     await assertSucceeds(setDoc(doc(await as("coachO"), "trn_pages/asmb__z"), page("asmb", { nom: "3x3 Series" })));
     await assertSucceeds(setDoc(doc(await as("coachA"), "trn_pages/A__z"), page("A", null)));
     await assertFails(setDoc(doc(await as("coachA"), "trn_pages/A__z"), page("A", { nom: "S" })));
-    // Le Club Test (nouveautés à l'essai) a aussi les 3x3 Series ; les autres clubs restent sans.
-    await e.withSecurityRulesDisabled(async (ctx) => { const db = ctx.firestore();
-      await setDoc(doc(db, "clubs/club-test-lxxw"), { name: "Club Test", status: "active", plan: "premium" });
-      await setDoc(doc(db, "users/coachT"), { clubId: "club-test-lxxw", roles: ["coach"], phone: "0600000079" }); });
-    await assertSucceeds(setDoc(doc(await as("coachT"), "clubs/club-test-lxxw/series3x3/x"), { nom: "3x3 Series" }));
-    await assertSucceeds(setDoc(doc(await as("coachT"), "trn_pages/club-test-lxxw__z"), page("club-test-lxxw", { nom: "3x3 Series" })));
-    await assertFails(setDoc(doc(await as("coachT"), "clubs/asmb/series3x3/y"), { nom: "pirate" }));
   });
   it("championnats : un coach écrit, un parent lit sans écrire", async () => {
     await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/championnats/c2"), { division: "DF4" }));
@@ -378,6 +371,11 @@ describe("Comptes utilisateurs", () => {
     await assertFails(updateDoc(doc(await as("coachA"), "users/parentA"), { roles: ["coach"] }));
     await assertFails(updateDoc(doc(await as("dirB"), "users/parentA"), { phone: "0666666666" }));
   });
+  it("un coach ne change ni son propre numéro, ni celui d'un dirigeant ; le dirigeant le peut", async () => {
+    await assertFails(updateDoc(doc(await as("coachA"), "users/coachA"), { phone: "0622222222" }));
+    await assertFails(updateDoc(doc(await as("coachA"), "users/dirA"), { phone: "0622222222" }));
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "users/coachA"), { phone: "0644444445" }));
+  });
   it("le dirigeant retire l'accès d'un compte de son club (même un autre dirigeant), jamais le sien ni un autre club", async () => {
     await assertFails(deleteDoc(doc(await as("coachA"), "users/parentA")));
     await assertFails(deleteDoc(doc(await as("parentA"), "users/parent2A")));
@@ -606,6 +604,14 @@ describe("Invitations", () => {
     await assertSucceeds(setDoc(doc(db, "club_invites/J1"), { ...base, playerId: "p1" }));
     await assertFails(setDoc(doc(db, "club_invites/J2"), { ...base, playerId: "p2" }));
   });
+  it("un parent ne glisse rien d'autre dans l'invitation de son enfant (autres fiches, numéro, accès, canaux, durée)", async () => {
+    const db = await as("parentA");
+    const base = { clubId: "A", clubName: "Club A", role: "joueur", playerId: "p1", usedBy: null, expiresAt: futur(), createdBy: "parentA", createdAt: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(db, "club_invites/K0"), base));
+    const pieges = [{ playerIds: ["p2"] }, { tel: "0622222222" }, { grantedPermissions: { licences: true } }, { canauxIds: ["dirigeants"] },
+      { expiresAt: Timestamp.fromMillis(Date.now() + 60 * 86400000) }, { playerId: ["p1"] }];
+    for (const [i, x] of pieges.entries()) await assertFails(setDoc(doc(db, "club_invites/K" + (i + 1)), { ...base, ...x }));
+  });
   it("joueur majeur : seul le dirigeant ouvre son compte ; un parent ne peut pas poser majeur:true", async () => {
     const base = { clubId: "A", role: "joueur", majeur: true, playerId: "p1", usedBy: null, expiresAt: futur() };
     await assertSucceeds(setDoc(doc(await as("dirA"), "club_invites/MAJ1"), { ...base, createdBy: "dirA" }));
@@ -782,6 +788,17 @@ describe("Communauté", () => {
   it("un membre écrit dans un canal de son club", async () => {
     const db = await as("parentA");
     await assertSucceeds(addDoc(collection(db, "clubs/A/channels/ch1/messages"), { senderUid: "parentA", text: "Merci" }));
+  });
+  it("un message sans auteur vient du staff seulement, pas d'un parent", async () => {
+    await assertFails(addDoc(collection(await as("parentA"), "clubs/A/channels/ch1/messages"), { pseudo: "Le dirigeant", text: "Match annulé" }));
+    await assertFails(addDoc(collection(await as("parentA"), "clubs/A/channels/ch1/messages"), { senderUid: null, pseudo: "Coach", text: "Match annulé" }));
+    await assertSucceeds(addDoc(collection(await as("coachA"), "clubs/A/channels/ch1/messages"), { pseudo: "Coach", text: "Rappel" }));
+  });
+  it("les notes des coachs sur les enfants : staff seul", async () => {
+    await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/evaluations/ev1"), { scores: { p1: { tir: 3 } } }));
+    await assertSucceeds(getDoc(doc(await as("dirA"), "clubs/A/evaluations/ev1")));
+    await assertFails(getDoc(doc(await as("parentA"), "clubs/A/evaluations/ev1")));
+    await assertFails(getDocs(collection(await as("parentA"), "clubs/A/evaluations")));
   });
   it("un parent ne peut ni modifier ni supprimer le message d'un coach", async () => {
     const db = await as("parentA");
