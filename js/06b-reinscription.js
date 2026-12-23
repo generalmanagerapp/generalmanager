@@ -97,9 +97,13 @@ function importerReinscriptions(){
       };
       var deja=lics.find(function(l){ return l.id===id || (memeEnfant(l) && (l.saison||getCurrentSeason())===r.saison); });
       if(deja){ marques.push({doc:r._id, licenceId:deja.id}); return; }
+      if(!p) return; // enfant introuvable : on n'invente pas de fiche, la demande attend
       var anciennes=lics.filter(memeEnfant).sort(function(a,b){ return String(b.saison||"").localeCompare(String(a.saison||"")); });
       var old=anciennes[0]||null;
       var fiche=Object.assign({}, old&&old.fiche?old.fiche:{}, r.fiche||{});
+      // L'identité vient de la fiche du joueur, jamais du formulaire : sinon une famille pourrait y écrire le nom
+      // d'un autre enfant et se retrouver reliée à lui.
+      fiche.prenom=p.prenom; fiche.nom=p.nom; if(p.naissance) fiche.naissance=p.naissance;
       lics.push({
         id:id, code:genCode(),
         email:(old&&old.email)||fiche.respEmail||fiche.emailLic||"",

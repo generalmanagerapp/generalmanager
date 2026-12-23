@@ -211,7 +211,7 @@ function coachBandeaux(){
 // Bouton de la carte du stage, dans la liste des événements.
 function coachBoutonCarte(e){
   if(!coachPeutDemander(e)) return "";
-  var n=(e.coachsDemandes||[]).length;
+  var n=Array.isArray(e.coachsDemandes)?e.coachsDemandes.length:0;
   return '<button type="button" onclick="coachOuvrir(\''+gmJs(e.id)+'\')" style="margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:var(--dkg);color:#fff;font-size:11px;font-weight:800;border:none;cursor:pointer">'+(n?"👥 Présence des coachs ("+n+")":"👥 Demander les coachs")+'</button>';
 }
 

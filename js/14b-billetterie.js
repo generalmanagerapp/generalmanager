@@ -367,7 +367,7 @@ function evtReglementLireFichier(f){
   var nom=String(f.name||"").toLowerCase();
   if(/\.pdf$/.test(nom)||f.type==="application/pdf"){
     return f.arrayBuffer().then(function(buf){
-      return chargerPdfjs().then(function(){ return window.pdfjsLib.getDocument({data:buf}).promise; });
+      return chargerPdfjs().then(function(){ return window.pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise; });
     }).then(function(pdf){
       var pages=[], n=Math.min(pdf.numPages,30), i=1;
       function suite(){
@@ -1002,7 +1002,8 @@ function evtInscrire(pid, data, essai, dossier){
     b.set(window.fbDoc(window.fbDb,"evt_inscrits",code),Object.assign({},data,{at:window.fbServerTimestamp()}));
     // Dossier (photo, santé, documents, signature) : à part, lisible par le staff seul.
     if(dossier&&p.dossier) b.set(window.fbDoc(window.fbDb,"evt_dossiers",code),Object.assign({},dossier,{eventId:String(data.eventId),at:window.fbServerTimestamp()}));
-    maj.dernier=code;
+    // Preuve du +1 au compteur : à part, illisible du public (le code du billet est secret).
+    b.set(window.fbDoc(window.fbDb,"evt_compteurs",String(data.eventId)),{dernier:code});
     b.update(pageRef,maj);
     return b.commit().then(function(){ return {code:code,page:p}; }).catch(function(err){
       if(essai<3) return evtInscrire(pid,data,essai+1,dossier);

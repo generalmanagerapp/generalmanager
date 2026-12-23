@@ -418,6 +418,19 @@ var TRN=(function(){
   }
   // ── Données dérivées ──
   var D={};
+  // La page est écrite par le staff de n'importe quel club et ouverte par tout le monde, sur l'adresse de l'appli :
+  // tout ce qui doit être un nombre ou une date le devient ici, avant d'aller dans la page.
+  function propre(p){
+    p=Object.assign({},p||{});
+    function nb(x){ x=Number(x); return isFinite(x)?x:0; }
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(p.inscrLimite||""))) p.inscrLimite="";
+    var r={}; Object.keys(p.resultats||{}).forEach(function(k){ var x=p.resultats[k]; if(x&&typeof x==="object") r[k]=Object.assign({},x,{sa:nb(x.sa),sb:nb(x.sb)}); }); p.resultats=r;
+    if(Array.isArray(p.concours)) p.concours=p.concours.filter(Boolean).map(function(c){ return Array.isArray(c.res)?Object.assign({},c,{res:c.res.filter(Boolean).map(function(x){ return Object.assign({},x,{rang:nb(x.rang)}); })}):c; });
+    function ici(x){ return x&&x.lat!=null&&x.lng!=null&&isFinite(Number(x.lat))&&isFinite(Number(x.lng)); }
+    function lieu(x){ return Object.assign({},x,{lat:Number(x.lat),lng:Number(x.lng)}); }
+    if(p.plan) p.plan=ici(p.plan)?Object.assign(lieu(p.plan),{points:(Array.isArray(p.plan.points)?p.plan.points:[]).filter(ici).map(lieu)}):null;
+    return p;
+  }
   function calculer(){
     TRN_REGLE=P.points||null;
     var res=Object.assign({},P.resultats||{}), maj=Number(P.resultatsLe)||0;
@@ -1277,7 +1290,7 @@ var TRN=(function(){
     equipe:function(id,code){ id=String(id||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,40); if(!id) return; ls("gm_trn_fav_"+PID,id); vue=""; tab="equipe"; ls("gm_trn_tab","equipe");
       if(code){ try{ var m=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}")||{}; m[PID]=code; localStorage.setItem("gm_trn_codes",JSON.stringify(m)); localStorage.setItem("gm_trn_codeeq_"+PID,id); }catch(e){} }
       if(P) rendre(); },
-    donnees:function(page,live){ var premier=!P; P=page;
+    donnees:function(page,live){ var premier=!P; P=propre(page);
       // Poules d'une ancienne catégorie (équipes qui n'existent plus) : ignorées, sinon le classement s'affiche sans noms.
       try{ var ids={}; (P.equipes||[]).forEach(function(q){ ids[q.id]=1; }); var np={}; Object.keys(P.poules||{}).forEach(function(c){ var l=(P.poules[c]||[]).map(function(po){ return Object.assign({},po,{equipes:(po.equipes||[]).filter(function(i){ return ids[i]; })}); }).filter(function(po){ return po.equipes.length; }); if(l.length) np[c]=l; }); P=Object.assign({},P,{poules:np,matchs:(P.matchs||[]).map(function(m){ return (m.label==="Poule"&&m.poule)?Object.assign({},m,{label:"Poule "+m.poule}):m; })}); }catch(e){} if(live) LIVE=live; rendre(); if(premier&&location.hash==="#ecran"&&P.jourJ!==false) tvOuvrir(); },
     live:function(live){ LIVE=live||{}; rendre(); },
@@ -1291,7 +1304,7 @@ var TRN=(function(){
 <script type="module" id="fb">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js";
-import { getFirestore, doc, collection, query, where, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { getFirestore, doc, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 const app = initializeApp({
   apiKey: "AIzaSyAv5azCx_NU0kgRflnFBetaqqWN7ahi8TQ",
   authDomain: "asmb-app.firebaseapp.com",
@@ -1310,7 +1323,7 @@ else {
   const qs=new URLSearchParams(location.search), eqP=(qs.get("eq")||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,40), cP=(qs.get("c")||"").toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g,"").slice(0,6);
   if(qs.get("suivre")==="1") TRN.suivre();
   if(eqP) TRN.equipe(eqP,"");
-  else if(cP.length===6) getDoc(doc(db,"trn_equipes",cP)).then(s=>{ const d=s.exists()?s.data():null; if(d&&d.equipeId&&(d.clubId+"__"+d.eventId)===pid) if(d&&d.presente) try{ localStorage.setItem('gm_trn_arr_'+pid+'_'+cP,'1'); }catch(e){} TRN.equipe(d.equipeId,cP); }).catch(()=>{});
+  else if(cP.length===6) fetch("https://europe-west1-asmb-app.cloudfunctions.net/trnPublic",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"equipe",code:cP})}).then(r=>r.json()).then(r=>{ const d=r&&r.ok?r.equipe:null; if(!d||!d.equipeId||(d.clubId+"__"+d.eventId)!==pid) return; if(d.presente) try{ localStorage.setItem('gm_trn_arr_'+pid+'_'+cP,'1'); }catch(e){} TRN.equipe(d.equipeId,cP); }).catch(()=>{});
   let page=null, live={};
   onSnapshot(doc(db,"trn_pages",pid), s=>{
     if(!s.exists()){ TRN.erreur("Ce tournoi n'existe pas ou n'est pas encore publié."); return; }

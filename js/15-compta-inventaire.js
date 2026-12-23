@@ -917,7 +917,7 @@ function openBuvetteAccessSettings(){
     "selon comment votre club fonctionne :");
   var grants=document.createElement("div");
   function createBuvetteCode(fin,label){
-    var code=genSecureCode(1,5);
+    var code=genSecureCode(2,4); // 8 caractères : un code permanent ne doit pas pouvoir se deviner
     window.fbSetDoc(window.fbDoc(window.fbDb,"buvette_codes",code),{
       clubId:clubId,clubName:clubName,createdBy:(window.ASMB_USER&&window.ASMB_USER.uid)||null,
       createdAt:window.fbServerTimestamp(),expiresAt:fin,

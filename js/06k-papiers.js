@@ -32,6 +32,8 @@ var PAP_ETAT={onglet:"scan",cur:0,pages:[],lecture:null};
 var PAP_SCANS={};   // cache mémoire des pages (jamais dans localStorage)
 
 // ── Droits ──────────────────────────────────────────────────────────────
+// Un champ de la base peut avoir n'importe quelle forme : on ne compte que de vraies listes.
+function papNbDoute(d){ return d&&Array.isArray(d.doute)?d.doute.length:0; }
 function papRoles(){ return (window.ASMB_USER&&window.ASMB_USER.roles)||[]; }
 function papEstDirigeant(){ return papRoles().indexOf("dirigeant")>=0; }
 function papPeutSaisir(){
@@ -95,7 +97,7 @@ function papCanvasJpeg(c){
 }
 function papPdfPages(file){
   return file.arrayBuffer().then(function(buf){
-    return chargerPdfjs().then(function(){ return window.pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise; });
+    return chargerPdfjs().then(function(){ return window.pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise; });
   }).then(function(doc){
     var out=[], p=Promise.resolve();
     for(var n=1;n<=Math.min(doc.numPages,60);n++){
@@ -364,14 +366,14 @@ function papCharte(id,v){
 }
 function papManque(d){
   var ch=d.champs||{};
-  return (d.doute||[]).length>0||PAP_CHAMPS.some(function(c){return c.oblig&&!ch[c.id];});
+  return papNbDoute(d)>0||PAP_CHAMPS.some(function(c){return c.oblig&&!ch[c.id];});
 }
 function papMajBouton(d){
   var b=document.getElementById("pap-go"), m=document.getElementById("pap-go-msg"); if(!b) return;
   var bloque=papManque(d);
   b.disabled=bloque; b.style.opacity=bloque?".5":"1";
   if(m) m.style.display=bloque?"block":"none";
-  var n=document.getElementById("pap-nb-doute"); if(n) n.textContent=String((d.doute||[]).length);
+  var n=document.getElementById("pap-nb-doute"); if(n) n.textContent=String(papNbDoute(d));
 }
 function papMajInfos(d){ var el=document.getElementById("pap-infos"); if(el) el.innerHTML=papInfosHtml(d); }
 function papInfosHtml(d){
@@ -473,7 +475,7 @@ function papZoneDepot(){
   z.addEventListener("drop",function(e){ e.preventDefault(); z.classList.remove("on"); papAjouterFichiers(e.dataTransfer&&e.dataTransfer.files); });
 }
 function papTag(d){
-  var n=(d.doute||[]).length;
+  var n=papNbDoute(d);
   return d.renvoi?'<span class="pap-tag rouge">À corriger</span>':n?'<span class="pap-tag jaune">'+n+' à vérifier</span>':'<span class="pap-tag vert">Prêt</span>';
 }
 function papVueDossier(etat){
@@ -499,7 +501,7 @@ function papVueDossier(etat){
   if(d.renvoi) h+='<div class="pap-note pap-rouge"><b>Renvoyé par le dirigeant :</b> '+authEsc(d.renvoi)+'</div>';
   if(d.lecture==="echec") h+='<div class="pap-note pap-jaune">La lecture n\'a rien donné : remplis la fiche en regardant le scan.</div>';
   else if(d.lecture==="manuelle") h+='<div class="pap-note">Saisie à la main : remplis la fiche en regardant le scan.</div>';
-  else if((d.doute||[]).length) h+='<div class="pap-note pap-jaune"><b id="pap-nb-doute">'+d.doute.length+'</b> case(s) en jaune : la lecture n\'est pas sûre, compare avec le papier.</div>';
+  else if(papNbDoute(d)) h+='<div class="pap-note pap-jaune"><b id="pap-nb-doute">'+papNbDoute(d)+'</b> case(s) en jaune : la lecture n\'est pas sûre, compare avec le papier.</div>';
   PAP_CHAMPS.forEach(function(c){
     var v=ch[c.id]||"", jaune=!!dt[c.id];
     var lab='<label><span>'+authEsc(c.label)+(c.oblig?' *':'')+'</span>'+(jaune?'<button type="button" class="pap-ok" onclick="papOk(\''+gmJs(d.id)+'\',\''+c.id+'\')">C\'est bon</button>':'')+'</label>';

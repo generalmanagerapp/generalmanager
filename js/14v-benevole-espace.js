@@ -83,10 +83,15 @@ function benevChargerReponses(fini){
 }
 // Côté dirigeant / coach : les réponses des bénévoles avec compte pour un événement (affichées dans « Bénévoles »).
 var BENEV_REP_STAFF={};
+// La réponse vient-elle de quelqu'un d'autre que la personne placée sur la mission ? (elle ne compte pas)
+function benevRepAutre(eid,c){
+  var e=(getEvents()||[]).filter(function(x){ return x.id===eid; })[0], m=e&&benListe(e).filter(function(x){ return x.id===c.missionId; })[0];
+  return !!(m&&m.uid&&c.benUid!==m.uid);
+}
 function benevReponsesStaffCharger(eid){
   if(!window.fbGetDocs||!window.fbDb||!window.CURRENT_CLUB_ID) return Promise.resolve();
   return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"checkins"),window.fbWhere("eventId","==",eid))).then(function(snap){
-    snap.forEach(function(d){ var c=d.data()||{}; if(c.source==="benevole"&&c.missionId) BENEV_REP_STAFF[c.eventId+"|"+c.missionId]=c.status; });
+    snap.forEach(function(d){ var c=d.data()||{}; if(c.source==="benevole"&&c.missionId&&!benevRepAutre(eid,c)) BENEV_REP_STAFF[c.eventId+"|"+c.missionId]=c.status; });
   }).catch(function(){});
 }
 function benevRepondre(eid,mid,statut){

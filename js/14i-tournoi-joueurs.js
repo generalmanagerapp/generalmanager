@@ -301,14 +301,10 @@ function showTrnEquipe(code){
     var n=0;
     (function attendre(){
       if(!window.fbGetDoc||!window.fbDb){ if(n++<60){ setTimeout(attendre,100); return; } return saisie("Connexion impossible. Réessayez."); }
-      // Sans jeton App Check (certains iPhone), lecture par la fonction trnPublic.
-      trnAvecDelai(window.fbGetDoc(window.fbDoc(window.fbDb,"trn_equipes",k)),6500).then(function(sn){
-        if(!sn.exists()) return saisie("Code inconnu.");
-        page(k,sn.data());
-      }).catch(function(){
-        trnSecours({action:"equipe",code:k}).then(function(r){ window.__trnSecours=true; page(k,r.equipe); })
-          .catch(function(e){ saisie(e&&e.code==="absent"?"Code inconnu.":"Code inconnu ou connexion impossible."); });
-      });
+      if(window.GM_DEMO) return window.fbGetDoc(window.fbDoc(window.fbDb,"trn_equipes",k)).then(function(sn){ if(!sn.exists()) return saisie("Code inconnu."); page(k,sn.data()); });
+      // Toujours par la fonction trnPublic : elle compte les codes faux.
+      trnSecours({action:"equipe",code:k}).then(function(r){ window.__trnSecours=true; page(k,r.equipe); })
+        .catch(function(e){ saisie(e&&e.code==="absent"?"Code inconnu.":e&&e.code==="trop"?"Trop d'essais. Réessayez dans une heure.":"Code inconnu ou connexion impossible."); });
     })();
   }
   // Réglages de la page du tournoi (année demandée, verrouillage X jours avant) lus avant de dessiner.
@@ -345,7 +341,7 @@ function showTrnEquipe(code){
       b.disabled=true;
       var liste=ed.lire();
       function parSecours(){ return trnSecours({action:"equipe_maj",code:k,joueurs:liste}); }
-      (window.__trnSecours||d.annees||d.ids?parSecours():trnAvecDelai(window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_equipes",k),{joueurs:liste,majLe:Date.now()}),9000).catch(parSecours)).then(function(){
+      (window.GM_DEMO?window.fbUpdateDoc(window.fbDoc(window.fbDb,"trn_equipes",k),{joueurs:liste,majLe:Date.now()}):parSecours()).then(function(){
         b.disabled=false; showToast("Joueurs enregistrés");
       }).catch(function(e){ b.disabled=false; askAlert(e&&e.code==="annee"?"Une année de naissance ne correspond pas à la catégorie : vérifiez-les.":"Enregistrement impossible : la liste est peut-être fermée."); });
     });

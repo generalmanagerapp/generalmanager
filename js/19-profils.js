@@ -888,11 +888,9 @@ function refreshHeaderProfileBtn(){
 function logoutUser(){
   askConfirm("Votre numéro reste enregistré pour votre prochain retour.", {title:"Se déconnecter ?", confirmText:"Se déconnecter"}).then(function(ok){
     if(!ok)return;
-    // On garde asmb_phone et asmb_pseudo pour un retour rapide
-    ["asmb_profile","asmb_parent_teams","asmb_parent_active_team"].forEach(function(k){
-      localStorage.removeItem(k);
-    });
-    location.reload();
+    ["asmb_profile","asmb_parent_teams","asmb_parent_active_team"].forEach(function(k){ localStorage.removeItem(k); });
+    // Vraie déconnexion (la session Firebase aussi) : sinon la personne suivante rouvre le compte.
+    if(window.fbAuth&&window.fbAuth.currentUser&&!window.GM_DEMO) authLogout(); else location.reload();
   });
 }
 
@@ -1304,7 +1302,7 @@ function buildParentHome(){
       var resCol=res==="V"?"var(--ltg)":(res==="D"?"#C0392B":"#E8670A");
       var div=document.createElement("div");
       div.style.cssText="background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px var(--shadow)";
-      div.innerHTML='<div style="width:30px;height:30px;border-radius:50%;background:'+resCol+';color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0">'+res+'</div><div style="flex:1"><div style="font-size:12px;font-weight:700;color:var(--txt)">'+authEsc(clubLabel())+' '+m.score.asmb+' - '+m.score.adv+' '+authEsc(m.score.adversaire)+'</div><div style="font-size:10px;color:var(--mut);margin-top:2px">'+authEsc(m.date)+'</div></div>';
+      div.innerHTML='<div style="width:30px;height:30px;border-radius:50%;background:'+resCol+';color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0">'+res+'</div><div style="flex:1"><div style="font-size:12px;font-weight:700;color:var(--txt)">'+authEsc(clubLabel())+' '+authEsc(m.score.asmb)+' - '+authEsc(m.score.adv)+' '+authEsc(m.score.adversaire)+'</div><div style="font-size:10px;color:var(--mut);margin-top:2px">'+authEsc(m.date)+'</div></div>';
       lmEl.appendChild(div);
     });
   }

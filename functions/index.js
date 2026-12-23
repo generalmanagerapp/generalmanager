@@ -232,6 +232,9 @@ exports.iconeClub = onRequest({ cors: true, memory: "256MiB" }, async (req, res)
 
 // Extérieurs d'un événement (sans compte) qui ont activé les notifications sur la page /fil :
 // ils reçoivent chaque message du fil jusqu'à la fin de l'événement, avec leur propre lien.
+// L'auteur extérieur d'un message : empreinte de son code. Le code lui-même ouvre le fil et le billet, or les messages
+// sont lus par tous les participants.
+const filQui = (code) => crypto.createHash("sha256").update("gm-fil-qui|" + String(code)).digest("hex").slice(0, 16);
 async function notifierExternes(clubId, channelId, ch, msg, fabrique) {
   const eventId = String(ch.eventId || channelId.replace(/^evt_/, ""));
   const pid = clubId + "__" + eventId;
@@ -240,7 +243,7 @@ async function notifierExternes(clubId, channelId, ch, msg, fabrique) {
   const cibles = [];
   r.forEach((d) => {
     const x = d.data() || {};
-    if (!x.token || (x.code || d.id) === msg.extCode) return;
+    if (!x.token || filQui(x.code || d.id) === msg.extCode) return;
     cibles.push({ ref: d.ref, token: x.token, code: x.code || d.id, ben: !!x.ben, langue: x.langue });
   });
   if (!cibles.length) return;
@@ -266,8 +269,9 @@ async function canalPourTous(clubId, id) {
 // devient réservé ou du staff perd aussi l'aperçu de son dernier message.
 async function canalRanger(ref, clubId, ch) {
   if (!ch || ch.evt) return false;
-  const maj = {}, tels = canalTels(ch.members), av = Array.isArray(ch.tels) ? ch.tels : null;
-  if (tels.length ? JSON.stringify(av) !== JSON.stringify(tels) : av) maj.tels = tels.length ? tels : FieldValue.delete();
+  // Une liste de membres sans aucun numéro valable reste fermée (tels vide), elle ne s'ouvre pas à tout le club.
+  const maj = {}, tels = canalTels(ch.members), reserve = Array.isArray(ch.members) && ch.members.length > 0, av = Array.isArray(ch.tels) ? ch.tels : null;
+  if (reserve ? JSON.stringify(av) !== JSON.stringify(tels) : av) maj.tels = reserve ? tels : FieldValue.delete();
   if ((ch.lastMsg !== undefined || ch.lastPseudo !== undefined) && !(await canalPourTous(clubId, ref.id))) { maj.lastMsg = FieldValue.delete(); maj.lastPseudo = FieldValue.delete(); }
   if (!Object.keys(maj).length) return false;
   await ref.update(maj);
@@ -478,7 +482,7 @@ exports.filEvenement = onRequest({ cors: ["https://generalmanagerapp.fr", "https
       if (!texte) { res.status(400).json({ erreur: "vide" }); return; }
       if (acc.dernier && now - acc.dernier < 1500) { res.status(429).json({ erreur: "trop_vite" }); return; }
       await canalRef.collection("messages").add({
-        text: texte, pseudo, senderUid: null, ext: true, extCode: code,
+        text: texte, pseudo, senderUid: null, ext: true, extCode: filQui(code),
         ts: FieldValue.serverTimestamp()
       });
       await accRef.set({ dernier: now }, { merge: true });
@@ -499,7 +503,7 @@ exports.filEvenement = onRequest({ cors: ["https://generalmanagerapp.fr", "https
         const ts = m.ts && m.ts.toMillis ? m.ts.toMillis() : 0;
         msgs.push({
           id: d.id, pseudo: String(m.pseudo || ""), text: m.type === "media" ? "" : String(m.text || ""),
-          media: m.type === "media" ? String(m.mediaUrl || "") : "", ts, mine: m.extCode === code
+          media: m.type === "media" ? String(m.mediaUrl || "") : "", ts, mine: m.extCode === filQui(code) || m.extCode === code
         });
       });
     }
@@ -1548,7 +1552,7 @@ exports.onBenevoleAbsent = onDocumentWritten("clubs/{clubId}/checkins/{id}", asy
   if (!ev.exists) return;
   const e = ev.data();
   const m = (e.benevoles || []).find((x) => x.id === apres.missionId);
-  if (!m) return;
+  if (!m || !m.uid || String(m.uid) !== String(apres.benUid || "")) return; // la réponse d'une autre personne ne compte pas
   const jour = String(m.jour || e.date || "");
   const jourFr = jour ? jour.split("-").reverse().join("/") : "";
   const dirs = await db.collection("users").where("clubId", "==", clubId).where("roles", "array-contains", "dirigeant").get();
@@ -1875,7 +1879,7 @@ exports.comptageClubsNuit = onSchedule({ schedule: "every day 03:20", timeZone: 
 // ── Plusieurs clubs : changer de club, rejoindre un autre club ────────────
 // Appelé par l'appli (js/18c-mes-clubs.js) avec le jeton de connexion de la personne.
 // Champs propres à un club (copiés / restaurés au changement) et champs du compte.
-const CHAMPS_CLUB = ["roles", "linkedPlayerIds", "linkedTeamIds", "permissions", "titre", "phone", "inviteCode", "dpaAcceptedAt", "remplacePar", "badge"];
+const CHAMPS_CLUB = ["roles", "linkedPlayerIds", "linkedTeamIds", "permissions", "titre", "phone", "inviteCode", "dpaAcceptedAt", "remplacePar", "badge", "canaux", "majeur", "majeurLe", "majeurFete"];
 const CHAMPS_COMPTE = ["email", "prenom", "nom", "langue", "identifiant"];
 const STATUTS_FERMES = ["suspended", "deleted", "purging"];
 function copieDeFiche(u, uid, clubId) {
@@ -1954,7 +1958,10 @@ exports.clubCompte = onRequest({ cors: ["https://generalmanagerapp.fr", "https:/
           clubId: cible, roles: [inv.role], permissions: inv.grantedPermissions || {}, titre: null,
           linkedPlayerIds: [...new Set(joueurs)], linkedTeamIds: [], phone: String(inv.tel || ""), inviteCode: code,
           dpaAcceptedAt: inv.role === "dirigeant" ? FieldValue.serverTimestamp() : null,
-          remplacePar: FieldValue.delete(), badge: FieldValue.delete()
+          remplacePar: FieldValue.delete(), badge: FieldValue.delete(),
+          // Droits donnés par un club : ceux de l'invitation, jamais ceux de l'ancien club.
+          canaux: inv.role === "benevole" && Array.isArray(inv.canauxIds) ? inv.canauxIds.map(String).slice(0, 50) : FieldValue.delete(),
+          majeur: inv.majeur === true ? true : FieldValue.delete(), majeurLe: FieldValue.delete(), majeurFete: FieldValue.delete()
         };
         t.set(db.collection("users").doc(uid + "__" + actuel), copieDeFiche(u, uid, actuel));
         t.update(uRef, maj);
@@ -2494,7 +2501,7 @@ exports.presenceListe = onRequest({ cors: ["https://generalmanagerapp.fr", "http
       for (let k = 0; k < 4 && (await inscrits.doc(code).get()).exists; k++) code = presenceCode();
       const batch = db.batch();
       batch.set(inscrits.doc(code), fiche);
-      batch.update(pageRef, { nb: FieldValue.increment(1), dernier: code });
+      batch.update(pageRef, { nb: FieldValue.increment(1) }); // jamais le code sur cette page : tout le monde la lit
       await batch.commit();
     }
     await ipRef.set(nIp === 0 ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 2 * PRESENCE_FENETRE) } : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {});
@@ -2579,7 +2586,7 @@ function marqueStats(st) {
 function marqueChrono(c) {
   if (!c || typeof c !== "object") return null;
   const t = Math.max(0, Math.min(7200, Math.round(Number(c.total) || 0))), nb = Math.max(1, Math.min(4, parseInt(c.nb, 10) || 1));
-  return { total: t, reste: Math.max(0, Math.min(t, Math.round(Number(c.reste != null ? c.reste : t)))), depuis: c.depuis ? Math.round(Number(c.depuis)) : null,
+  return { total: t, reste: Math.max(0, Math.min(t, Math.round(Number(c.reste != null ? c.reste : t)))), depuis: c.depuis ? Math.min(Date.now(), Math.max(Date.now() - 14400000, Math.round(Number(c.depuis)) || 0)) : null,
     per: Math.max(1, Math.min(nb, parseInt(c.per, 10) || 1)), nb, pause: !!c.pause };
 }
 exports.trnMarque = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
@@ -2609,7 +2616,7 @@ exports.trnMarque = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       if (!/^\d{4}$/.test(pin) || pin !== String(pSnap.data().pin)) { await echec(403, "pin"); return; }
     }
     const { chrono, stats, ...info } = m;
-    if (action === "ouvrir") { res.json({ ok: true, match: Object.assign(info, { stats: stats || null, chrono: chrono || null }) }); return; }
+    if (action === "ouvrir") { res.json({ ok: true, match: Object.assign(info, { stats: stats ? marqueStats(stats) : null, chrono: marqueChrono(chrono) }) }); return; }
     // « J'ai un souci » : prévient le responsable du tournoi et les dirigeants avec le numéro du terrain.
     // Motif choisi dans une liste fixe (aucun texte libre venant du public), au plus 1 alerte par match toutes les
     // 45 s et 20 par heure et par tournoi (pas d'inondation de notifications).
@@ -2682,6 +2689,14 @@ exports.lienCourt = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
   } catch (e) { console.error("lienCourt", e); res.status(500).json({ erreur: "serveur" }); }
 });
 
+// Compteur par adresse (hachée, jamais gardée en clair) et par heure : { trop, compter() }.
+async function essaisIp(req, nom, max) {
+  const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const ip = xff.length ? xff[xff.length - 1] : String(req.ip || ""), t = Date.now();
+  const ref = db.collection("presence_essais").doc(nom + "_" + crypto.createHash("sha256").update("gm-" + nom + "|" + ip).digest("hex").slice(0, 32));
+  const sn = await ref.get(), d = sn.exists ? sn.data() : null, n = d && t - (d.depuis || 0) < 3600000 ? (d.n || 0) : 0;
+  return { trop: n >= max, compter: () => ref.set(n === 0 ? { n: 1, depuis: t, expire: new Date(t + 7200000) } : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {}) };
+}
 exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
   res.set("Cache-Control", "no-store");
   if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
@@ -2747,6 +2762,7 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       const maintenant = Date.now(), ipSnap = await ipRef.get(), ipD = ipSnap.exists ? ipSnap.data() : null;
       const nIp = ipD && maintenant - (ipD.depuis || 0) < 3600000 ? (ipD.n || 0) : 0;
       if (nIp >= 20) { res.status(429).json({ erreur: "trop" }); return; }
+      const compterIp = () => ipRef.set(nIp === 0 ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 7200000) } : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {});
       const maxC = Number((p.maxCat || {})[f.cat]) || 0;
       const ref = db.collection("trn_inscriptions").doc();
       // Transaction sur un verrou par tournoi (trn_places, serveur seul) : deux envois à la même seconde
@@ -2783,9 +2799,11 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
         if (code) tx.set(db.collection("trn_equipes").doc(code), { clubId: f.clubId, eventId: f.eventId, inscId: ref.id, nom: f.nom, cat: f.cat, joueurs, majLe: maintenant });
         return { rang: place.attente || 0 };
       });
-      if (sort.deja) { res.json({ ok: true, id: sort.deja.id, code: sort.deja.code, deja: true, attente: sort.attente ? 1 : 0 }); return; }
+      // Équipe déjà là : son code n'est rendu qu'à l'appareil qui le connaît déjà (renvoi du même formulaire), pas à
+      // quelqu'un qui aurait seulement le nom de l'équipe et le téléphone.
+      if (sort.deja) { const sien = !!code && sort.deja.code === String(d.code || ""); res.json({ ok: true, id: "", code: sien ? sort.deja.code : "", deja: true, attente: sort.attente ? 1 : 0 }); return; }
+      await compterIp(); // chaque essai compte, refusé ou non
       if (sort.erreur) { res.status(409).json({ erreur: sort.erreur }); return; }
-      await ipRef.set(nIp === 0 ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 7200000) } : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {});
       res.json({ ok: true, id: ref.id, code, attente: sort.rang }); return;
     }
     // Places restantes par catégorie limitée (équipes acceptées + demandes en attente), pour le formulaire.
@@ -2795,6 +2813,9 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       const pid = String(b.pid || ""), token = String(b.token || "");
       if (!/^[A-Za-z0-9_-]{3,140}$/.test(pid) || token.length < 20 || token.length > 4096) { res.status(400).json({ erreur: "donnees" }); return; }
       const ref = db.collection("trn_rappels").doc(crypto.createHash("sha256").update(pid + "|" + token).digest("hex").slice(0, 40));
+      const suivis = await essaisIp(req, "trn_rappel", 60);
+      if (suivis.trop) { res.status(429).json({ erreur: "trop" }); return; }
+      if (action === "rappel") await suivis.compter();
       if (action === "rappel_off") { await ref.delete().catch(() => {}); res.json({ ok: true }); return; }
       const ps = await db.collection("trn_pages").doc(pid).get();
       if (!ps.exists) { res.status(404).json({ erreur: "absent" }); return; }
@@ -2825,8 +2846,10 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
     if (action === "arrivee") {
       const code = String(b.code || "");
       if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) { res.status(400).json({ erreur: "code" }); return; }
+      const faux = await essaisIp(req, "trn_code", 30);
+      if (faux.trop) { res.status(429).json({ erreur: "trop" }); return; }
       const ref = db.collection("trn_equipes").doc(code), s = await ref.get();
-      if (!s.exists) { res.status(404).json({ erreur: "absent" }); return; }
+      if (!s.exists) { await faux.compter(); res.status(404).json({ erreur: "absent" }); return; }
       const e = s.data();
       if (e.presente) { res.json({ ok: true, deja: true }); return; }
       const ps = await db.collection("trn_pages").doc(e.clubId + "__" + e.eventId).get();
@@ -2842,13 +2865,15 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
     if (action === "equipe" || action === "equipe_maj") {
       const code = String(b.code || "");
       if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) { res.status(400).json({ erreur: "code" }); return; }
+      const faux = await essaisIp(req, "trn_code", 30);
+      if (faux.trop) { res.status(429).json({ erreur: "trop" }); return; }
       const ref = db.collection("trn_equipes").doc(code), s = await ref.get();
-      if (!s.exists) { res.status(404).json({ erreur: "absent" }); return; }
+      if (!s.exists) { await faux.compter(); res.status(404).json({ erreur: "absent" }); return; }
       const e = s.data();
       let pg = {};
       try { const ps = await db.collection("trn_pages").doc(e.clubId + "__" + e.eventId).get(); if (ps.exists) pg = ps.data(); } catch (x) { /* page facultative */ }
       const titre = String(pg.titre || "") + (pg.f3 === true ? " 3x3" : ""), annees = pg.annees === true, ids = pg.ids === true, verrouMs = Number(pg.verrouMs) || 0;
-      if (action === "equipe") { res.json({ ok: true, equipe: { clubId: e.clubId, eventId: e.eventId, nom: e.nom, cat: e.cat, joueurs: e.joueurs || [], verrou: !!e.verrou, titre, annees, ids, verrouMs, pageLue: true, presente: !!e.presente, arriveeOn: pg.arriveeOn === true, arriveeLimiteMs: Number(pg.arriveeLimiteMs) || 0 } }); return; }
+      if (action === "equipe") { res.json({ ok: true, equipe: { clubId: e.clubId, eventId: e.eventId, equipeId: e.equipeId || "", nom: e.nom, cat: e.cat, joueurs: e.joueurs || [], verrou: !!e.verrou, titre, annees, ids, verrouMs, pageLue: true, presente: !!e.presente, arriveeOn: pg.arriveeOn === true, arriveeLimiteMs: Number(pg.arriveeLimiteMs) || 0 } }); return; }
       if (e.verrou || (verrouMs && Date.now() >= verrouMs)) { res.status(403).json({ erreur: "verrou" }); return; }
       const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
       const joueurs = (Array.isArray(b.joueurs) ? b.joueurs : []).slice(0, /3\s*[x×]\s*3/i.test(titre) ? 4 : 15).map((j) => trnJoueurSrv(j, str, annees, ids)).filter((j) => j.n || j.p);
@@ -2981,6 +3006,17 @@ exports.canauxNuit = onSchedule({ schedule: "every day 04:15", timeZone: "Europe
   for (const c of clubs.docs) {
     const l = await c.ref.collection("channels").get();
     for (const d of l.docs) await canalRanger(d.ref, c.id, d.data()).catch(() => {});
+    // Code de la caisse resté dans le stock (lisible sans connexion) et code du dernier billet resté sur une page
+    // publique : effacés (avant la 2.18.1, ils y étaient écrits).
+    const inv = await c.ref.collection("inventaire").where("categorie", "==", "buvette").get();
+    for (const d of inv.docs) if (d.get("viaCode") !== undefined) await d.ref.update({ viaCode: FieldValue.delete() }).catch(() => {});
+    const pages = await db.collection("evt_pages").where("clubId", "==", c.id).get();
+    for (const d of pages.docs) if (d.get("dernier") !== undefined) await d.ref.update({ dernier: FieldValue.delete() }).catch(() => {});
+    for (const d of l.docs) {
+      if (!d.id.startsWith("evt_")) continue;
+      const ms = await d.ref.collection("messages").where("ext", "==", true).get();
+      for (const m of ms.docs) if (/-/.test(String(m.get("extCode") || ""))) await m.ref.update({ extCode: filQui(m.get("extCode")) }).catch(() => {});
+    }
     // Contacts d'équipes d'un tournoi supprimé depuis longtemps : effacés 30 jours après leur dernière modification.
     const pr = await c.ref.collection("trn_prives").get();
     for (const d of pr.docs) if (Date.now() - d.updateTime.toMillis() > 30 * 86400000 && !(await c.ref.collection("events").doc(d.id).get()).exists) await d.ref.delete().catch(() => {});

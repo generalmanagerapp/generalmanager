@@ -9,7 +9,7 @@
      ag_pages/{pid}      infos publiques + émargement ouvert (actif) + vote en cours (voteOuvert) — staff écrit, get public
      ag_presences/{id}   {clubId, eventId, nom, pouvoirs[], signature, mode, jeton, at} — création publique, lecture staff
      ag_votes/{presId__resId}  {clubId, eventId, presenceId, resId, choix, jeton, at} — création publique si le vote est ouvert
-     ag_codes/{pid}      {clubId, eventId, code} — code de séance (6 chiffres), staff seul (jamais lisible par le public) ;
+     ag_codes/{pid}      {clubId, eventId, code} — code de séance (8 lettres et chiffres), staff seul (jamais lisible par le public) ;
                          exigé dans chaque signature (`code`) dès que ce document existe (règles). Le lien WhatsApp ne suffit plus :
                          le code se donne dans la salle (écran) ou en visio, et se change à tout moment.
    Clôture (1.80.0) : ag_pages.cloture + clotureLe ; plus de signature ni de retrait ; la rouvrir ajoute une date à `reouvertures`
@@ -22,12 +22,13 @@ var AG_MAJ={"simple":{lib:"Majorité simple (plus de pour que de contre)",num:1,
 function agMajLib(m){ return (AG_MAJ[m]||AG_MAJ.simple).lib; }
 function agPageId(eid){ return window.CURRENT_CLUB_ID+"__"+String(eid); }
 function agLien(eid,tablette,code){ return "https://generalmanagerapp.fr/?ag="+encodeURIComponent(agPageId(eid))+(tablette?"&t=1"+(code?"&c="+encodeURIComponent(code):""):""); }
-// Code de séance : 6 chiffres tirés au hasard (jamais dans la page publique, voir ag_codes).
+// Code de séance : 8 lettres et chiffres tirés au hasard (jamais dans la page publique, voir ag_codes). 6 chiffres se
+// devinaient en essayant tout pendant la séance ; les anciens codes à 6 chiffres restent acceptés.
 function agCodeNouveau(){
-  var n=0; try{ var o=new Uint32Array(1); crypto.getRandomValues(o); n=o[0]%1000000; }catch(x){ n=Math.floor(Math.random()*1000000); }
-  return ("000000"+n).slice(-6);
+  var A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", o=new Uint8Array(8); crypto.getRandomValues(o);
+  return Array.prototype.map.call(o,function(x){ return A.charAt(x%32); }).join("");
 }
-function agCodeTxt(c){ c=String(c||""); return c.length===6?c.slice(0,3)+" "+c.slice(3):c; }
+function agCodeTxt(c){ c=String(c||""); return c.length===6?c.slice(0,3)+" "+c.slice(3):c.length===8?c.slice(0,4)+" "+c.slice(4):c; }
 // Heure de fin proposée d'après l'heure de l'événement (« 19h - 21h » → « 21:00 »).
 function agHeureFinDefaut(e){
   var m=String((e&&e.heure)||"").match(/(\d{1,2})h(\d{2})?/g); if(!m||m.length<2) return "";
@@ -181,7 +182,7 @@ function agOuvrir(eid){
       r2.appendChild(gmBtn("Clôturer l'émargement","danger",function(){
         askConfirm("Clôturer l'émargement ? Plus aucune signature ne pourra être ajoutée ni retirée. Faites-le quand la feuille est complète.",{danger:true,confirmText:"Clôturer"}).then(function(ok){
           if(!ok) return;
-          agPublier(eid,{actif:false,cloture:true,clotureLe:Date.now()}).then(function(){
+          agPublier(eid,{actif:false,cloture:true,clotureLe:Date.now(),voteOuvert:null}).then(function(){
             showToast("Émargement clôturé"); if(window.GM_DEMO){ page.actif=false; page.cloture=true; page.clotureLe=Date.now(); rendre(); }
             askConfirm("Télécharger la feuille de présence signée ?",{confirmText:"Télécharger"}).then(function(oui){ if(oui) agPdf(eid,presences,votes,Object.assign({},page,{cloture:true,clotureLe:page.clotureLe||Date.now()})); });
           }).catch(function(){ askAlert("Enregistrement impossible (connexion ?)."); });
@@ -386,7 +387,7 @@ function showAgPublic(pid,tablette,dans){
     el.innerHTML=entete()+'<div style="max-width:560px;margin:0 auto;padding:16px 16px 40px">'+
       (msg?'<div style="padding:12px;border-radius:12px;background:color-mix(in srgb, var(--grn) 14%, var(--card));font-weight:800;color:var(--grn);margin-bottom:12px;text-align:center">'+authEsc(msg)+'</div>':'')+
       (tablette?'':'<div style="padding:10px 12px;border-radius:12px;background:color-mix(in srgb, #E8670A 12%, var(--card));font-size:13px;font-weight:700;color:var(--txt);margin-bottom:12px;line-height:1.5">Signez maintenant, avant de quitter cette page : votre présence ne sera pas comptée sinon.</div>')+
-      (codeUrl?'':'<div class="form-group"><label class="form-label" for="ag-code">Code de séance</label><input class="form-input" id="ag-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="6 chiffres, donnés dans la salle" style="font-size:18px;padding:14px;letter-spacing:3px"></div>')+
+      (codeUrl?'':'<div class="form-group"><label class="form-label" for="ag-code">Code de séance</label><input class="form-input" id="ag-code" autocomplete="off" autocapitalize="characters" maxlength="9" placeholder="Donné dans la salle" style="font-size:18px;padding:14px;letter-spacing:3px"></div>')+
       '<div class="form-group"><label class="form-label" for="ag-nom">Nom et prénom</label><input class="form-input" id="ag-nom" maxlength="60" autocomplete="name" style="font-size:18px;padding:14px"></div>'+
       (maxP?'<div class="form-group"><label class="form-label">Pouvoirs (procurations) : je représente aussi</label><div id="ag-pouv"></div><button type="button" id="ag-pouv-plus" style="border:none;background:none;color:var(--dkg);font-weight:800;font-size:14px;cursor:pointer;padding:6px 0">+ Ajouter une personne représentée</button><div style="font-size:11.5px;color:var(--mut)">'+maxP+' au maximum. Gardez le pouvoir papier signé : l\'organisateur peut le demander.</div></div>':'')+
       '<div class="form-group"><label class="form-label">Signature</label><div id="ag-sig"></div></div>'+
@@ -399,8 +400,8 @@ function showAgPublic(pid,tablette,dans){
     peindreP();
     document.getElementById("ag-go").addEventListener("click",function(){
       var btn=this, nom=String(document.getElementById("ag-nom").value||"").trim().replace(/\s+/g," ").slice(0,60);
-      var code=codeUrl||String((document.getElementById("ag-code")||{}).value||"").replace(/\D/g,"");
-      if(!codeUrl&&code.length!==6) return askAlert("Saisissez le code de séance à 6 chiffres.");
+      var code=codeUrl||String((document.getElementById("ag-code")||{}).value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+      if(!codeUrl&&code.length!==6&&code.length!==8) return askAlert("Saisissez le code de séance donné dans la salle.");
       if(nom.length<3) return askAlert("Écrivez votre nom et votre prénom.");
       if(pad.vide()) return askAlert("Signez dans le cadre avec votre doigt.");
       var p=pouv.map(function(v){ return String(v||"").trim().slice(0,60); }).filter(function(v){ return v.length>=3; });
