@@ -113,7 +113,7 @@ function trnDebutCreneaux(debut,creneaux,equipes){
 function trnCfg(e){
   var t=(e&&e.trn)||{}, he=trnHeuresEvent(e), f3=trnF3(e), j=trnJournee(e), neuf=j&&t.journee==null;
   return {
-    equipes:t.equipes||[], f3:f3, f3ter:f3?String(t.f3ter||""):"", enchaine:f3?trnF3Ordre(t):null, cats:f3?trnF3Cats(t,Math.max(1,Math.min(12,parseInt(t.terrains,10)||2)),j,trnCreneaux(e)):(t.cats||{}), creneaux:trnCreneaux(e), terrains:Math.max(1,Math.min(12,parseInt(t.terrains,10)||2)),
+    equipes:(e&&typeof trnpFusion==="function")?trnpFusion(e.id,t.equipes):(t.equipes||[]), f3:f3, f3ter:f3?String(t.f3ter||""):"", enchaine:f3?trnF3Ordre(t):null, cats:f3?trnF3Cats(t,Math.max(1,Math.min(12,parseInt(t.terrains,10)||2)),j,trnCreneaux(e)):(t.cats||{}), creneaux:trnCreneaux(e), terrains:Math.max(1,Math.min(12,parseInt(t.terrains,10)||2)),
     debut:trnDebutCreneaux((t.debut&&!(t.debut==="09:00"&&he.debut))?t.debut:(he.debut||"09:00"),trnCreneaux(e),t.equipes), fin:(j&&!he.fin&&(!t.fin||(neuf&&t.fin==="18:00")))?"20:00":(t.fin&&!(t.fin==="18:00"&&he.fin))?t.fin:(he.fin||(he.debut&&trnMin(he.debut)>=trnMin("18:00")?"23:00":"18:00")), pause:t.pause||null,
     battement:(j&&(t.battement==null||(neuf&&t.battement===3)))?2:t.battement!=null?Math.max(0,parseInt(t.battement,10)||0):5, repos:t.repos!==false,
     reposMin:(t.reposMin!=null&&t.reposMin!=="")?Math.max(0,Math.min(120,parseInt(t.reposMin,10)||0)):null,
@@ -602,6 +602,8 @@ function trnBoutonCarte(e){
 // sansModif : enregistrement qui ne change ni équipes ni format (publication).
 function trnSauver(eid,maj,sansModif){
   var events=getEvents(), e=events.find(function(x){ return x.id===eid; }); if(!e) return null;
+  // Contacts et codes des équipes : à part, staff seul (js/14yf-tournoi-prives.js).
+  if(maj&&maj.equipes&&typeof trnpSauver==="function") maj=Object.assign({},maj,{equipes:trnpSauver(eid,maj.equipes)});
   e.trn=Object.assign({},e.trn||{},maj,sansModif?{}:{modifLe:Date.now()});
   saveEvents(events);
   return e;

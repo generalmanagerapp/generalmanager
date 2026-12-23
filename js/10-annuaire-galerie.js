@@ -808,7 +808,7 @@ async function resetAllData(){
   var typed=await askPrompt("Pour confirmer la suppression définitive, taper SUPPRIMER en majuscules", {placeholder:"SUPPRIMER", confirmText:"Vérifier"});
   if(typed!=="SUPPRIMER"){ if(typed!==null) askAlert("Texte incorrect, rien n'a été supprimé."); return; }
 
-  ["asmb_players","asmb_teams","asmb_events","asmb_docs","asmb_licences","asmb_evaluations","asmb_done"].forEach(function(k){localStorage.removeItem(k);});
+  ["asmb_players","asmb_teams","asmb_events","asmb_docs","asmb_licences","asmb_evaluations","asmb_done","asmb_trn_prives"].forEach(function(k){localStorage.removeItem(k);});
   Object.keys(localStorage).filter(function(k){return k.startsWith("asmb_pole_")||k.startsWith("asmb_lastread_");}).forEach(function(k){localStorage.removeItem(k);});
 
   if(window.fbDb && window.fbGetDocs && window.fbDeleteDoc){
@@ -830,7 +830,7 @@ async function resetAllData(){
     // les inscription_codes de TOUS les clubs a chaque reinitialisation d'un seul
     // club -- elle est donc purgee a part, filtree par clubId (comme le fait
     // deja purgeGlobalePourClub() pour la suppression complete d'un club).
-    var collections=["players","teams","events","licences","evaluations","inscription_submissions","reinscriptions","essais","evt_inscrits","checkins","gallery","comptabilite","app_data","joinRequests","reminders_sent","backups","feedback"];
+    var collections=["players","teams","events","licences","evaluations","inscription_submissions","reinscriptions","essais","evt_inscrits","checkins","gallery","comptabilite","app_data","joinRequests","reminders_sent","backups","feedback","trn_prives"];
     for(var i=0;i<collections.length;i++){
       try{
         var snap=await window.fbGetDocs(window.fbCollection(window.fbDb,collections[i]));

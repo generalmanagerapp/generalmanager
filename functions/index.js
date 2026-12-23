@@ -256,6 +256,40 @@ async function notifierExternes(clubId, channelId, ch, msg, fabrique) {
   await Promise.all(morts.map((ref) => ref.update({ token: FieldValue.delete() }).catch(() => {})));
 }
 
+const { canalOuvert, canalNotifie, canalTels } = require("./canaux");
+async function canalPourTous(clubId, id) {
+  const c = db.collection("clubs").doc(clubId), s = await c.collection("channels").doc(id).get();
+  const ch = s.exists ? s.data() : {};
+  return canalOuvert(id, ch, !ch.teamId && (await c.collection("teams").doc(id).get()).exists);
+}
+// Canal réservé : `tels` (numéros autorisés, sans espaces) suit `members` ; c'est lui que lisent les règles. Un canal qui
+// devient réservé ou du staff perd aussi l'aperçu de son dernier message.
+async function canalRanger(ref, clubId, ch) {
+  if (!ch || ch.evt) return false;
+  const maj = {}, tels = canalTels(ch.members), av = Array.isArray(ch.tels) ? ch.tels : null;
+  if (tels.length ? JSON.stringify(av) !== JSON.stringify(tels) : av) maj.tels = tels.length ? tels : FieldValue.delete();
+  if ((ch.lastMsg !== undefined || ch.lastPseudo !== undefined) && !(await canalPourTous(clubId, ref.id))) { maj.lastMsg = FieldValue.delete(); maj.lastPseudo = FieldValue.delete(); }
+  if (!Object.keys(maj).length) return false;
+  await ref.update(maj);
+  return true;
+}
+exports.onCanalModifie = onDocumentWritten("clubs/{clubId}/channels/{channelId}", async (event) => {
+  const apres = event.data && event.data.after;
+  if (!apres || !apres.exists) return;
+  await canalRanger(apres.ref, event.params.clubId, apres.data()).catch((e) => console.error("onCanalModifie", e && e.message));
+});
+// Canaux d'avant cette règle, et rattrapage d'un déclencheur manqué.
+exports.canauxNuit = onSchedule({ schedule: "every day 04:15", timeZone: "Europe/Paris", timeoutSeconds: 300 }, async () => {
+  const clubs = await db.collection("clubs").get();
+  for (const c of clubs.docs) {
+    const l = await c.ref.collection("channels").get();
+    for (const d of l.docs) await canalRanger(d.ref, c.id, d.data()).catch(() => {});
+    // Contacts d'équipes d'un tournoi supprimé depuis longtemps : effacés 30 jours après leur dernière modification.
+    const pr = await c.ref.collection("trn_prives").get();
+    for (const d of pr.docs) if (Date.now() - d.updateTime.toMillis() > 30 * 86400000 && !(await c.ref.collection("events").doc(d.id).get()).exists) await d.ref.delete().catch(() => {});
+  }
+});
+
 exports.onChannelMessage = onDocumentCreated(
   "clubs/{clubId}/channels/{channelId}/messages/{messageId}",
   async (event) => {
@@ -269,10 +303,12 @@ exports.onChannelMessage = onDocumentCreated(
     // Le canal « remonte » en tête de liste, avec l'aperçu du dernier message (comme WhatsApp).
     // Écrit ici (compte serveur) car une famille n'a pas le droit de modifier la fiche d'un canal.
     try {
+      const apercu = await canalPourTous(clubId, channelId);
       await db.collection("clubs").doc(clubId).collection("channels").doc(channelId).set({
         lastTs: FieldValue.serverTimestamp(),
-        lastMsg: msg.type === "media" ? (msg.mediaType === "pdf" ? "📄 Document" : "📷 Photo") : texte.replace(/\s+/g, " ").slice(0, 80),
-        lastPseudo: String(msg.pseudo || "").slice(0, 40)
+        // La fiche du canal est lue par tout le club : pas d'aperçu pour un canal réservé, du staff ou d'un événement.
+        lastMsg: apercu ? (msg.type === "media" ? (msg.mediaType === "pdf" ? "📄 Document" : "📷 Photo") : texte.replace(/\s+/g, " ").slice(0, 80)) : FieldValue.delete(),
+        lastPseudo: apercu ? String(msg.pseudo || "").slice(0, 40) : FieldValue.delete()
       }, { merge: true });
     } catch (e) { /* l'aperçu est un confort : on ne bloque pas les notifications */ }
     // Titre : « Prénom (Nom du groupe) » ; le nom du canal est écrit par le club, jamais traduit.
@@ -312,6 +348,12 @@ exports.onChannelMessage = onDocumentCreated(
     } else {
       const subsSnap = await subsCol.get();
       docs = subsSnap.docs;
+      // Une notification ne part qu'aux personnes qui voient le canal : canal du staff (ex. Coachs) = jamais les familles,
+      // canal d'équipe = pas les familles dont on sait que l'enfant est dans une autre équipe, bénévole = ses canaux.
+      const eqId = String(ch.teamId || channelId), eq = await clubRef.collection("teams").doc(eqId).get();
+      const pourTous = await canalPourTous(clubId, channelId), membresEq = ((eq.exists && eq.get("members")) || []).map(String);
+      const comptes = {}; (await db.collection("users").where("clubId", "==", clubId).get()).forEach((d) => { comptes[uidDe(d)] = d.data() || {}; });
+      docs = docs.filter((d) => canalNotifie(comptes[d.id], channelId, pourTous, ch.clubWide === true ? [] : membresEq));
       if (ch.teamId && !ch.clubWide) {
         const coachs = await db.collection("users").where("clubId", "==", clubId).where("roles", "array-contains", "coach").get();
         const exclus = new Set();
@@ -2731,7 +2773,9 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
         attSnap.forEach((x) => attente.push(Object.assign({ id: x.id }, x.data())));
         // Équipes acceptées : la fiche de l'événement garde le téléphone et les prénoms (pas la page publique).
         const ev = (await tx.get(db.collection("clubs").doc(f.clubId).collection("events").doc(f.eventId))).data() || {};
-        const acceptees = [].concat((ev.trn && ev.trn.equipes) || [], pg.equipes || []);
+        // Leurs téléphones sont à part (trn_prives) : remis ici pour refuser deux inscriptions du même responsable.
+        const priv = ((await tx.get(db.collection("clubs").doc(f.clubId).collection("trn_prives").doc(f.eventId))).data() || {}).q || {};
+        const acceptees = [].concat(((ev.trn && ev.trn.equipes) || []).map((q) => (q && priv[q.id] ? Object.assign({}, priv[q.id], q) : q)), pg.equipes || []);
         const d2 = trnDoublon(f, attente, acceptees, !!pg.serie);
         if (d2.deja) return { deja: d2.deja, attente: attente.some((x) => x.id === d2.deja.id && x.attente === true) };
         if (d2.motif) return { erreur: d2.motif === "nom" ? "doublon" : "doublon_" + d2.motif };

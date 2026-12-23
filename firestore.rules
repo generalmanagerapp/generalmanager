@@ -922,6 +922,12 @@ service cloud.firestore {
       }
       match /teams/{id}        { allow read: if readMember(clubId); allow write: if staff(clubId); }
       match /events/{id}       { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
+      // Contacts et codes « Mon équipe » des équipes de tournoi (js/14yf) : hors de l'événement, que tout le club lit.
+      match /trn_prives/{id} {
+        allow read: if readStaff(clubId) || secretaire(clubId);
+        allow create, update: if (staff(clubId) || secretaire(clubId)) && request.resource.data.keys().hasOnly(['q']) && request.resource.data.q is map;
+        allow delete: if staff(clubId);
+      }
       // Championnats suivis (import FBI : rencontres, équipe du club, classement calculé) : tout le club lit, le staff écrit.
       match /championnats/{id} { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
       // 3x3 : séries (classement, stops) et équipes de saison du club, sans donnée personnelle (js/17f) ; tout le club lit.
@@ -1050,6 +1056,28 @@ service cloud.firestore {
       function enfantSeul() {
         return hasRole('joueur') && me().get('majeur', false) != true && !hasRole('parent') && !hasRole('coach') && !hasRole('dirigeant') && !hasRole('bureau');
       }
+      // Qui lit un canal (messages) : même règle que l'appli (channelVisibleToMe, js/16), mais côté serveur.
+      //  - dirigeant : tout ; canal réservé (members) : les numéros de la liste (`tels`, tenu par la fonction onCanalModifie) ;
+      //  - canal ouvert ou d'équipe : staff, bureau, familles ; bénévole : ceux que le dirigeant lui a ouverts ;
+      //  - canal sans équipe ni « tout le club » (ex. Coachs) : staff et bureau seulement.
+      function canalReserveOk(clubId, chanId, ch) {
+        return !('tels' in ch) || (telCompte() != '' && telCompte() in ch.tels) || canalDeMonEquipe(clubId, chanId);
+      }
+      function canalOuvertOk(clubId, chanId, ch) {
+        return hasRole('coach') || hasRole('bureau')
+          || (hasRole('benevole') && chanId in me().get('canaux', []))
+          || ((hasRole('parent') || hasRole('joueur'))
+              && (chanId in ['general', 'evenements'] || ch.get('clubWide', false) == true
+                  || (ch.get('teamId', '') is string && ch.get('teamId', '') != '')
+                  || exists(/databases/$(database)/documents/clubs/$(clubId)/teams/$(chanId))));
+      }
+      function canalLisible(clubId, chanId) {
+        let ch = get(chPath(clubId, chanId)).data;
+        return ch.get('members', []).size() > 0 ? canalReserveOk(clubId, chanId, ch) : canalOuvertOk(clubId, chanId, ch);
+      }
+      function canalAcces(clubId, chanId) {
+        return dirigeant(clubId) || (staff(clubId) && !exists(chPath(clubId, chanId))) || canalLisible(clubId, chanId);
+      }
       function canalDeMonEquipe(clubId, chanId) {
         let ch = get(/databases/$(database)/documents/clubs/$(clubId)/channels/$(chanId)).data;
         let tid = ch.get('teamId', '') != '' ? ch.get('teamId', '') : chanId;
@@ -1078,17 +1106,17 @@ service cloud.firestore {
             return telCompte() in ch.get('tels', []) && request.time <= ch.finT;
           }
           allow read: if readMember(clubId)
-            && (!evtCanal(clubId, chanId) || staff(clubId) || supportActive(clubId) || evtLecture(clubId, chanId, resource.data));
+            && (supportActive(clubId) || (evtCanal(clubId, chanId) ? (staff(clubId) || evtLecture(clubId, chanId, resource.data)) : canalAcces(clubId, chanId)));
           // On ne poste qu'en son propre nom (et, dans un fil d'événement, seulement pendant l'événement).
           allow create: if member(clubId)
             && (request.resource.data.get('senderUid', null) == request.auth.uid
                 // Message automatique du club (sans auteur) : staff et bureau seulement.
                 || (request.resource.data.get('senderUid', null) == null
                     && (hasRole('dirigeant') || hasRole('coach') || hasRole('bureau'))))
-            && (!evtCanal(clubId, chanId) || staff(clubId) || evtEcriture(clubId, chanId))
+            && (evtCanal(clubId, chanId) ? (staff(clubId) || evtEcriture(clubId, chanId)) : canalAcces(clubId, chanId))
             && (!enfantSeul() || evtCanal(clubId, chanId) || canalDeMonEquipe(clubId, chanId));
           allow update: if member(clubId) && (dirigeant(clubId) || canalAdmin(clubId, chanId) || auteurPeut() || champsPartages())
-            && (!evtCanal(clubId, chanId) || staff(clubId) || evtEcriture(clubId, chanId));
+            && (evtCanal(clubId, chanId) ? (staff(clubId) || evtEcriture(clubId, chanId)) : canalAcces(clubId, chanId));
           allow delete: if dirigeant(clubId) || canalAdmin(clubId, chanId);
         }
         // Lu par (coches bleues) : chacun ne note que sa propre lecture.
