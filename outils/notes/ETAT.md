@@ -6,7 +6,7 @@ Version en ligne : **2.11.0** (23/12 : les deux concours, séparation par catég
 
 ## En attente
 
-- 2.14.0 (23/12) : lien WhatsApp des coachs et numéro de portable, à l'essai sur le Club Test, essayés en réel (message, lien, réponse, saisie puis effacement du numéro). Vus avec le seul compte d'Ahmed. Attend « go à tous ».
+- Lien WhatsApp des coachs et numéro de portable : ouverts à tous (2.15.0, 23/12). Essayés en réel sur le Club Test avec le seul compte d'Ahmed.
 
 
 - « Demander les coachs » sur un stage : ouvert à tous (2.13.0, 23/12). Vue d'un compte coach et SMS vus en démo seulement. Pas de réponse d'Ahmed sur : libellé « En partie » (aussi affiché quand il manque juste des jours), « 0 élément » sur la page Événements.

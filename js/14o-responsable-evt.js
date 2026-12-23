@@ -213,8 +213,7 @@ function coachSms(ev,compte){
   window.location.href="sms:"+String(compte.phone).replace(/[^+0-9]/g,"")+"?&body="+encodeURIComponent(texte);
 }
 
-// Lien à partager sur WhatsApp : ./?club=<id>&stage=<id>. À l'essai sur le Club Test.
-function coachEssai(){ return !!window.GM_DEMO||window.CURRENT_CLUB_ID===SERIE_CLUB_TEST; }
+// Lien à partager sur WhatsApp : ./?club=<id>&stage=<id>.
 function coachLien(ev){ return location.origin+location.pathname+"?club="+encodeURIComponent(window.CURRENT_CLUB_ID||"")+"&stage="+encodeURIComponent(ev.id); }
 function coachWhatsApp(ev){
   gmWhatsApp("Coachs, qui vient au stage « "+(ev.titre||"")+" » ("+(typeof evtDateTxt==="function"?evtDateTxt(ev):ev.date)+") ? Réponds ici : "+coachLien(ev));
@@ -326,7 +325,7 @@ function coachOuvrir(eid){
     }
     var actions=gmRow(liste);
     actions.appendChild(gmBtn("Demander","primary",demander));
-    if(coachEssai()) actions.appendChild(gmBtn("💬 WhatsApp","soft",function(){
+    actions.appendChild(gmBtn("💬 WhatsApp","soft",function(){
       // Personne de coché : le lien va au groupe, on demande à tous.
       if(!cases.some(function(x){ return x.cb.checked; })) cases.forEach(function(x){ x.cb.checked=true; });
       var ev2=demander(); if(ev2) coachWhatsApp(ev2);

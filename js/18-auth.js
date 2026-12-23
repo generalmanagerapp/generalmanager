@@ -663,8 +663,8 @@ function ouvrirMonCompte(obligatoire){
     '<label style="'+AUTH_LBL+'">Prénom</label><input id="mc-prenom" type="text" maxlength="40" style="'+AUTH_INP+'" value="'+authEsc(me.prenom||"")+'">'+
     '<label style="'+AUTH_LBL+'">Nom</label><input id="mc-nom" type="text" maxlength="40" style="'+AUTH_INP+'" value="'+authEsc(me.nom||"")+'">'+
     // Numéro posé par le club (il rattache les enfants) : lecture seule. Sans lui, un mobile de contact libre, qui ne donne aucun accès.
-    (me.phone||!(typeof coachEssai==="function"&&coachEssai())
-      ?'<label style="'+AUTH_LBL+'">Téléphone</label><input type="tel" readonly style="'+AUTH_INP+';opacity:.7" value="'+authEsc(me.phone||"Non renseigné")+'">'+
+    (me.phone
+      ?'<label style="'+AUTH_LBL+'">Téléphone</label><input type="tel" readonly style="'+AUTH_INP+';opacity:.7" value="'+authEsc(me.phone)+'">'+
        '<div style="font-size:11px;color:var(--mut);margin-top:4px;line-height:1.4">Pour changer ton numéro, demande au dirigeant.</div>'
       :'<label style="'+AUTH_LBL+'">Numéro de portable</label><input id="mc-mobile" type="tel" maxlength="20" autocomplete="tel" style="'+AUTH_INP+'" value="'+authEsc(me.mobile||"")+'">'+
        '<div style="font-size:11px;color:var(--mut);margin-top:4px;line-height:1.4">Pour que le club puisse t\'envoyer un SMS. Visible seulement par les dirigeants et les coachs.</div>')+
