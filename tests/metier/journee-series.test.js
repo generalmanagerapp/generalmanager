@@ -55,3 +55,15 @@ test("journée type : un stop U18 seul a un 3 points et un 1 contre 1 sans préc
   const r = g.trnGenerer(g.trnCfg(stop(["U18 F", "U18 M"])));
   assert.equal(r.concours.map((k) => k.nom).join("|"), "Concours à 3 points|Concours 1 contre 1");
 });
+
+test("journée type à 7 équipes : 4 matchs de poule chacune, les U18 finissent avant les U21", () => {
+  const e = stop(TOUT); e.trn.equipes = e.trn.equipes.filter((q) => !/ 8$/.test(q.nom));
+  const r = g.trnGenerer(g.trnCfg(e)), nb = {};
+  r.matchs.filter((m) => m.phase === "poule").forEach((m) => { nb[m.a] = (nb[m.a] || 0) + 1; nb[m.b] = (nb[m.b] || 0) + 1; });
+  assert.equal(Object.keys(nb).length, 28);
+  assert.ok(Object.values(nb).every((n) => n === 4), JSON.stringify(nb));
+  assert.equal(r.hors, 0);
+  assert.ok(r.matchs.filter((m) => m.cat.startsWith("U18")).every((m) => m.fin <= "14:15"));
+  const classique = g.trnGenerer(g.trnCfg({ id: "2", type: "tournoi", trn: { equipes: equipes(["U13"]).slice(0, 7), terrains: 2 } }));
+  assert.equal(classique.matchs.filter((m) => m.phase === "poule").length, 21);
+});

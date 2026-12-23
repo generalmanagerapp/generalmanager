@@ -135,8 +135,11 @@ function coachBilan(e, uid, reps){
 }
 // Réponses mélangées, en clair : « 3 jours oui · 1 sans réponse ».
 function coachResume(b){
-  return [[b.oui.length,"oui"],[b.non.length,"non"],[b.sans.length,"sans réponse"]].filter(function(x){ return x[0]; })
-    .map(function(x,i){ return x[0]+(i?"":x[0]>1?" jours":" jour")+" "+x[1]; }).join(" · ");
+  var t=function(x){ return typeof gmT==="function"?gmT(x):x; }, l=[];
+  if(b.oui.length) l.push(b.oui.length+" "+t(b.oui.length>1?"jours oui":"jour oui"));
+  if(b.non.length) l.push(b.non.length+" "+t(b.oui.length?"non":b.non.length>1?"jours non":"jour non"));
+  if(b.sans.length) l.push(b.sans.length+" "+t("sans réponse"));
+  return l.join(" · ");
 }
 function coachMoi(){ return (window.ASMB_USER&&window.ASMB_USER.uid)||""; }
 function coachPeutDemander(e){

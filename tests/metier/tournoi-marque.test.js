@@ -70,3 +70,16 @@ describe("Table de marque", () => {
     assert.match(w.alertes.join(" "), /vient déjà d'être prévenu/);
   });
 });
+
+// Score gardé sur le téléphone de la table quand le réseau est coupé (js/14f, trnMarqueCopie).
+import { charger as chargerMarque } from "./contexte.js";
+(await import("node:test")).test("table de marque : la copie hors réseau n'est reprise que si le score du serveur n'a pas bougé", async () => {
+  const assert = (await import("node:assert/strict")).default;
+  const g = chargerMarque(["js/14f-tournoi-jourj.js"], {});
+  const garder = (o) => g.trnMarqueGarder("ABCDEF", Object.assign({ sa: 12, sb: 9, stats: { a: {}, b: {} }, vu: [10, 9] }, o));
+  garder(); assert.equal(g.trnMarqueCopie("ABCDEF", [10, 9]).sa, 12);
+  garder(); assert.equal(g.trnMarqueCopie("ABCDEF", [15, 9]), null);
+  assert.equal(g.trnMarqueCopie("ABCDEF", [10, 9]), null);
+  garder({ le: Date.now() - 13 * 3600000 }); assert.equal(g.trnMarqueCopie("ABCDEF", [10, 9]), null);
+  garder({ sa: 9999 }); assert.equal(g.trnMarqueCopie("ABCDEF", [10, 9]), null);
+});

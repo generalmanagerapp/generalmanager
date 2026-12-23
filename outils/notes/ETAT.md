@@ -1,10 +1,15 @@
 # État du projet (à tenir à jour après chaque livraison)
 
-Version en ligne : **2.11.0** (23/12 : les deux concours, séparation par catégorie ; avant, 2.10.0 : fiche licence d'un clic et numéro de licence, choix des équipes qui ne remonte plus). Avant : **2.9.0** (23/12/2026 : clic sur Recettes / Dépenses en comptabilité ; 3x3 Series : places, marqueurs, partenaires à l'essai sur le Club Test). Vérifier avec `git log --oneline -5`.
+Version en ligne : **2.16.1** (audit de sécurité, table de marque hors réseau, 7 équipes). Avant : **2.11.0** (23/12 : les deux concours, séparation par catégorie ; avant, 2.10.0 : fiche licence d'un clic et numéro de licence, choix des équipes qui ne remonte plus). Avant : **2.9.0** (23/12/2026 : clic sur Recettes / Dépenses en comptabilité ; 3x3 Series : places, marqueurs, partenaires à l'essai sur le Club Test). Vérifier avec `git log --oneline -5`.
 
 > 22/12 soir : 2.7.0 poussée sur son accord (inscription 3x3 Series, anti-doublon, concours en direct, nouveau logo, règlement). Les fonctions et règles se déploient avec.
 
 ## En attente
+
+- Club Test supprimé le 23/12 (données et code).
+- Audit du 23/12 (2.16.1), corrigé : invitation joueur fabriquée par un parent (champs verrouillés), code du match retiré de `trn_live` (public), notes des coachs (`evaluations`) réservées au staff, messages sans auteur réservés au staff, un coach ne change plus son numéro ni celui d'un dirigeant/coach/bureau, lecture par IA réservée au staff.
+- Audit, reste à faire (accord d'Ahmed) : un canal à membres choisis n'est caché que par l'appli (les règles laissent lire tout membre du club) ; les téléphones des responsables d'équipes de tournoi sont dans `events`, lisible par tout le club.
+- Liens WhatsApp manquants, liste montrée à Ahmed le 23/12 : attend son choix.
 
 - **Décision d'Ahmed (23/12) : plus d'étape Club Test.** On vérifie avant (tests métier, Jarvis, essai en démo), on corrige les bugs, puis on pousse directement pour tout le monde.
 - 3x3 Series : liste d'attente, meilleurs marqueurs (prénoms seuls, validé) et partenaires ouverts à l'ASMB (2.16.0, 23/12).
@@ -12,10 +17,8 @@ Version en ligne : **2.11.0** (23/12 : les deux concours, séparation par catég
 - Lien WhatsApp des coachs et numéro de portable : ouverts à tous (2.15.0, 23/12). Essayés en réel sur le Club Test avec le seul compte d'Ahmed.
 
 
-- « Demander les coachs » sur un stage : ouvert à tous (2.13.0, 23/12). Vue d'un compte coach et SMS vus en démo seulement. Pas de réponse d'Ahmed sur : libellé « En partie » (aussi affiché quand il manque juste des jours), « 0 élément » sur la page Événements.
 
 - Petites retouches : Ahmed veut les regrouper, ne rien pousser avant son « envoie ».
-- À corriger : page publique d'un tournoi sans résultat = « Résultats mis à jour le 01/01/1970 » (tournoi/index.html, ligne du `maj`).
 - 3x3 Series essayé en réel sur le Club Test le 23/12 : liste d'attente, marqueurs, partenaires, image à partager OK.
 1. **2.7.0 poussée le 22/12** : attend ses retours (vrai téléphone et vraie télé non testés).
 2. **2.8.0 poussée le 23/12** sur son accord : journée type des stops, affiches, page en ligne 3x3 Series, image après stop, réinscription, finale à 8, 15 € + HelloAsso. Attend ses retours en vrai.

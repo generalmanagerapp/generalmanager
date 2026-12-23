@@ -429,6 +429,7 @@ var TRN=(function(){
     var eqs={}; (P.equipes||[]).forEach(function(q){ eqs[q.id]=q; });
     var labels={}; matchs.forEach(function(m){ labels[m.id]=m.label; });
     var cats=Object.keys(P.poules||{}); if(!cats.length){ (P.equipes||[]).forEach(function(q){ if(q.cat&&cats.indexOf(q.cat)<0) cats.push(q.cat); }); }
+    if(!(maj>1e12)) maj=0; // date absente ou fausse : rien, plutôt que « 01/01/1970 »
     D={res:res,maj:maj,matchs:matchs,resolus:resolus,eqs:eqs,labels:labels,cats:cats,absentes:absentes};
   }
   function idEq(m,c){ return (D.resolus[m.id]&&D.resolus[m.id][c])||m[c]||null; }

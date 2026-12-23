@@ -276,7 +276,9 @@ function trnConfCat(cfg,cat){
   var per=Math.max(1,Math.min(4,parseInt(c.periodes,10)||1)), dp=Math.max(per>1?2:4,Math.min(80,parseInt(c.duree,10)||20));
   var pp=per>1?Math.max(0,Math.min(30,c.pausePer!=null&&c.pausePer!==""?parseInt(c.pausePer,10)||0:1)):0;
   return {nbPoules:Math.max(1,Math.min(nbP,Math.max(1,Math.floor(n/2)))), suite:c.suite||"aucune", petiteFinale:!!c.petiteFinale, duree:per*dp+(per-1)*pp, periodes:per, dureePer:dp, pausePer:pp, fautes:fa,
-    debut:trnMin(c.debut)!=null?c.debut:"", fin:trnMin(c.fin)!=null?c.fin:"", terrains:(c.terrains||[]).map(function(x){ return parseInt(x,10); }).filter(function(x){ return x>=1&&x<=12; }), toutes:!!c.toutes};
+    debut:trnMin(c.debut)!=null?c.debut:"", fin:trnMin(c.fin)!=null?c.fin:"", terrains:(c.terrains||[]).map(function(x){ return parseInt(x,10); }).filter(function(x){ return x>=1&&x<=12; }), toutes:!!c.toutes,
+    // Journée type d'un stop : à 7, la poule unique ferait 21 matchs (la catégorie déborde sur la suivante) → 4 matchs chacune.
+    quatre:!!cfg.journee&&n===7&&nbP===1};
 }
 // Formats possibles selon le nombre de poules et la taille de la plus petite.
 function trnSuitesPossibles(nbPoules,taillePlusPetite,nbEquipes){
@@ -323,15 +325,18 @@ function trnRefTxt(r,labels){
 function trnMatchsCat(cat,equipesCat,conf){
   var poules=trnPoules(equipesCat,conf.nbPoules), out=[], k=0;
   function id(s){ return cat+"|"+s; }
+  // 7 équipes, 4 matchs chacune : on garde les duels à 1 ou 2 places d'écart (14 matchs, 2 adversaires de chaque côté).
+  var garder=function(p,m){ if(!conf.quatre) return true; var d=Math.abs(p.indexOf(m[0])-p.indexOf(m[1])); return Math.min(d,p.length-d)<=2; };
   poules.forEach(function(p,ip){
     var L=TRN_LETTRES.charAt(ip);
     trnTours(p).forEach(function(tour,r){
-      tour.forEach(function(m){ out.push({id:id("P"+L+(++k)),cat:cat,phase:"poule",poule:L,tour:r,a:m[0],b:m[1],label:(poules.length>1?"Poule "+L:"Poule"),duree:conf.duree}); });
+      tour.filter(function(m){ return garder(p,m); }).forEach(function(m){ out.push({id:id("P"+L+(++k)),cat:cat,phase:"poule",poule:L,tour:r,a:m[0],b:m[1],label:(poules.length>1?"Poule "+L:"Poule"),duree:conf.duree}); });
     });
   });
   var tailles=poules.map(function(p){ return p.length; }), mini=Math.min.apply(null,tailles);
   var ok=trnSuitesPossibles(poules.length,mini,equipesCat.length);
   var suite=ok.indexOf(conf.suite)>=0?conf.suite:"aucune", avert=[];
+  if(conf.quatre) avert.push(cat+" : à 7 équipes, 4 matchs de poule chacune pour tenir l'horaire.");
   if(conf.suite&&conf.suite!=="aucune"&&suite==="aucune") avert.push(cat+" : la suite choisie n'est pas possible avec "+equipesCat.length+" équipes en "+poules.length+" poule"+(poules.length>1?"s":"")+" : il n'y aura que les matchs de poule (pas de finale ni de petite finale).");
   if(suite==="finale"&&conf.petiteFinale&&poules.length===1&&equipesCat.length<4) avert.push(cat+" : pas de petite finale possible avec "+equipesCat.length+" équipes dans une seule poule (il en faut au moins 4, ou 2 poules).");
   function rang(L,n){ return {r:"rang",poule:L,rang:n}; }
@@ -2246,7 +2251,7 @@ function trnRendrePublic(el,p,liveSecours){
       if(typeof trnAppliquerAbsentes==="function"){ var ap=trnAppliquerAbsentes(p.matchs||[],p.poules||{},r,p.absentes||[]); r=ap.res; Object.assign(res,ap.resolus); }
       else if(typeof trnResoudre==="function") Object.assign(res,trnResoudre(p.matchs||[],p.poules||{},r));
     }catch(e){}
-    return {r:r,resolus:res,maj:maj};
+    return {r:r,resolus:res,maj:maj>1e12?maj:0};
   }
   function rendre(){
     var sc=scores();
