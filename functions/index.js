@@ -2833,6 +2833,54 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
   }
 });
 
+/* ===== Jours d'une inscription à un stage, changés par la famille =====
+   Sans compte : le code du billet (avec ses 4 lettres) est la clé. Une seule modification par billet, même après la clôture
+   des inscriptions, jusqu'à la fin du stage. Le club, lui, change les jours comme il veut (js/14b-jours.js).
+   Actions : etat (jours, montant, déjà modifié ?), modifier. Codes faux comptés par appareil (fil_essais). */
+const { changerJours } = require("./evt-jours");
+exports.evtJours = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const pid = String(b.pid || ""), code = String(b.code || "").toUpperCase(), action = String(b.action || "");
+  const i = pid.indexOf("__"), clubId = i > 0 ? pid.slice(0, i) : "", eventId = i > 0 ? pid.slice(i + 2) : "";
+  if (!["etat", "modifier"].includes(action) || !/^[A-Za-z0-9_-]{2,60}$/.test(clubId) || !/^[A-Za-z0-9_-]{1,40}$/.test(eventId)
+    || !/^(STG|TRN|SOI|EVT)-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$/.test(code)) { res.status(400).json({ erreur: "lien" }); return; }
+  const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const ipBrute = xff.length ? xff[xff.length - 1] : String(req.ip || "");
+  const ipRef = db.collection("fil_essais").doc("jours_" + crypto.createHash("sha256").update("gm-jours|" + ipBrute).digest("hex").slice(0, 32));
+  try {
+    const maintenant = Date.now(), ipS = await ipRef.get(), ipD = ipS.exists ? ipS.data() : null;
+    const n = ipD && maintenant - (ipD.depuis || 0) < FIL_ESSAIS_FENETRE ? (ipD.n || 0) : 0;
+    if (n >= FIL_ESSAIS_MAX_IP) { res.status(429).json({ erreur: "trop" }); return; }
+    const pageRef = db.collection("evt_pages").doc(pid), bRef = db.collection("clubs").doc(clubId).collection("evt_inscrits").doc(code);
+    const vue = (x) => ({ ok: true, jours: x.jours || [], montant: Number(x.montant) || 0, tarifIdx: Number(x.tarifIdx) || 0, modifie: !!x.joursModifLe, annule: x.statut === "annule" });
+    const r = await db.runTransaction(async (t) => {
+      const [bs, ps, cs] = await Promise.all([t.get(bRef), t.get(pageRef), t.get(db.collection("clubs").doc(clubId))]);
+      if (!bs.exists || !ps.exists || String(bs.get("eventId")) !== eventId) return { erreur: "billet", faux: true };
+      if (!cs.exists || STATUTS_FERMES.includes(cs.get("status"))) return { erreur: "ferme" };
+      if (action === "etat") return vue(bs.data());
+      const auj = new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
+      const c = changerJours({ insc: bs.data(), page: ps.data(), jours: Array.isArray(b.jours) ? b.jours.map(String) : null, auj });
+      if (c.erreur) return c;
+      t.update(bRef, Object.assign({}, c.insc, { joursModifLe: maintenant }));
+      t.update(pageRef, { nbJ: c.nbJ });
+      return Object.assign(vue(Object.assign({}, bs.data(), c.insc)), { modifie: true });
+    });
+    if (r.faux) await ipRef.set(n === 0 ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 2 * FIL_ESSAIS_FENETRE) } : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {});
+    if (r.erreur) { res.status(r.erreur === "billet" ? 403 : 409).json({ erreur: r.erreur, jour: r.jour || "" }); return; }
+    // Liste des bénévoles à l'entrée (figée dans leur code) : mise à jour aussi.
+    if (action === "modifier") {
+      const es = await db.collection("evt_entrees").where("clubId", "==", clubId).where("eventId", "==", eventId).get().catch(() => null);
+      if (es) for (const d of es.docs) await d.ref.update({ liste: (d.get("liste") || []).map((x) => (x.c === code ? Object.assign({}, x, { j: r.jours, m: r.montant }) : x)) }).catch(() => {});
+    }
+    res.json(r);
+  } catch (e) {
+    console.error("evtJours", e && e.message);
+    res.status(500).json({ erreur: "serveur" });
+  }
+});
+
 /* ===== Parrainage entre clubs =====
    Un club donne son code (parrain_codes/{CODE}) ; le nouveau club le tape dans la demande d'essai :
    45 jours d'essai au lieu de 30, et la Plateforme pose clubs/{filleul}.parrainePar = club parrain.

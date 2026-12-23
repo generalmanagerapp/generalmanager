@@ -696,6 +696,11 @@ function evtTableau(eid){
   var row=gmRow(s.body);
   if(e.type==="tournoi"&&typeof trnRepPeut==="function"&&trnRepPeut()) row.appendChild(gmBtn("Répartir dans les équipes","primary",function(){ s.modal.remove(); trnRepartir(eid); }));
   row.appendChild(gmBtn("Entrée",e.type==="tournoi"?"soft":"primary",function(){ s.modal.remove(); evtEntree(eid); }));
+  // Ajout sur place, même inscriptions fermées ou complètes : dirigeant et responsable (js/14b-jours.js).
+  if(!evtResa(e)&&e.type!=="tournoi"&&typeof evtjPeut==="function"&&evtjPeut(e)) row.appendChild(gmBtn(e.type==="stage"?"+ Ajouter un enfant":"+ Ajouter une personne","soft",function(){
+    if(!exp.page){ showToast("Liste en cours de chargement…"); return; }
+    evtjAjouter(e,exp.page,function(){ s.modal.remove(); evtTableau(eid); });
+  }));
   row.appendChild(gmBtn("Lien et QR code","soft",function(){ evtPartager(e); }));
   row.appendChild(gmBtn("Affiche","soft",function(){ s.modal.remove(); evtAffiche(eid); }));
   row.appendChild(gmBtn("Code bénévole","soft",function(){ evtCodesBenevoles(eid); }));
@@ -727,7 +732,7 @@ function evtTableau(eid){
     function peindre(){
       var actifs=items.filter(function(x){return x.statut!=="annule";});
       var encaisse=0, attendu=0;
-      actifs.forEach(function(x){ attendu+=Number(x.montant)||0; if(x.paye) encaisse+=Number(x.montant)||0; });
+      actifs.forEach(function(x){ attendu+=Number(x.montant)||0; if(x.paye) encaisse+=Number(x.regle!=null?x.regle:x.montant)||0; });
       var parJ=!!e.inscr.parJour, places=parJ?0:(e.inscr.places||0), resa=evtResa(e);
       var pers=0; actifs.forEach(function(x){ pers+=Number(x.personnes)>0?Number(x.personnes):1; });
       var cptJ={}; if(parJ) actifs.forEach(function(x){ (x.jours||[]).forEach(function(j){ cptJ[j]=(cptJ[j]||0)+1; }); });
@@ -841,7 +846,8 @@ function evtListe(list, items, e, page, repeindre){
     n.textContent=(x.prenom||"")+" "+(x.nom||"")+(Number(x.personnes)>0?" · 👥 "+x.personnes:"")+(typeof essaiAge==="function"&&essaiAge(x.naissance)?" · "+essaiAge(x.naissance):"");
     var d=document.createElement("div"); d.style.cssText="font-size:12px;color:var(--txt2);margin-top:2px";
     d.textContent=(x.tarifNom||"")+(evtCat(x)?" · "+evtCat(x):"")+(evtGenreTxt(x.genre)?" · "+evtGenreTxt(x.genre):"")+" · "+evtTarifTxt(x.montant)+(EVT_MODES[x.mode]?" · "+EVT_MODES[x.mode]:"")+(x.clubOrigine?" · "+x.clubOrigine:"");
-    if(x.jours&&x.jours.length){ var dj=document.createElement("div"); dj.style.cssText="font-size:12px;color:var(--dkg);font-weight:700;margin-top:2px"; dj.textContent="📅 "+evtJoursTxt(x.jours,(page.jours||[]).length); g.appendChild(dj); }
+    if(x.jours&&x.jours.length){ var dj=document.createElement("div"); dj.style.cssText="font-size:12px;color:var(--dkg);font-weight:700;margin-top:2px"; dj.textContent="📅 "+evtJoursTxt(x.jours,(page.jours||[]).length); g.appendChild(dj);
+      if(x.joursModifLe){ var dm=document.createElement("div"); dm.style.cssText="font-size:11px;color:#B45309;font-weight:700;margin-top:2px"; dm.textContent="Jours changés par la famille"; g.appendChild(dm); } }
     var c=document.createElement("div"); c.style.cssText="font-size:11px;color:var(--mut);margin-top:2px;font-family:monospace";
     c.textContent=x._id+((x.respPrenom||x.respNom)?" · Resp. "+((x.respPrenom||"")+" "+(x.respNom||"")).trim():"")+(x.tel?" · "+x.tel:"")+(x.email?" · "+x.email:"");
     g.insertBefore(n,g.firstChild); g.insertBefore(d,n.nextSibling); g.appendChild(c);
@@ -865,9 +871,13 @@ function evtListe(list, items, e, page, repeindre){
       if(Number(x.montant)>0){ if(evtPrem()||x.paye) pill(x.paye?"Payé":"À payer",x.paye?"var(--grn)":"rgba(192,57,43,.12)",x.paye?"#fff":"var(--red)"); }
       else pill("Gratuit","var(--bdr)","var(--txt2)");
     }
+    var ecart=(x.statut!=="annule"&&typeof evtjEcart==="function")?evtjEcart(x):0;
+    if(ecart) pill((ecart>0?"À régler : ":"À rendre : ")+evtPrix(Math.abs(ecart)),"#E8670A");
     h.appendChild(g); h.appendChild(pills); card.appendChild(h);
     if(x.statut!=="annule"){
       var r=gmRow(card);
+      if(ecart&&evtPrem()) r.appendChild(gmBtn("Différence réglée","primary",function(){ evtjSolder(x,e,repeindre); }));
+      if((x.jours||[]).length&&page&&typeof evtjPeut==="function"&&evtjPeut(e)) r.appendChild(gmBtn("Modifier les jours","soft",function(){ evtjModifier(x,e,page,repeindre); }));
       if(!(Number(x.montant)>0)){}
       else if(!x.paye&&!evtPrem()) r.appendChild(gmBtn("🔒 Paiement reçu","ghost",function(){ askPremiumRequis("Suivi des paiements et écriture en compta"); }));
       else if(!x.paye) r.appendChild(gmBtn("Paiement reçu","primary",function(b){ b.disabled=true; evtMarquerPaye(x,e,true).then(repeindre).catch(function(err){ b.disabled=false; askAlert("Erreur : "+((err&&err.code)||err)); }); }));
@@ -1023,12 +1033,12 @@ function evtBilletHtml(b, p){
   '</div>';
 }
 function evtDessinerQr(root, pid){
+  evtBrancherGarder(root); // d'abord : sans la bibliothèque du QR code (réseau faible), les boutons du billet marchent quand même
   if(typeof QRCode==="undefined") return;
   Array.prototype.forEach.call(root.querySelectorAll(".evt-qr"),function(q){
     if(q.childNodes.length) return;
     try{ new QRCode(q,{text:"https://generalmanagerapp.fr/?billet="+encodeURIComponent(q.dataset.code)+"&evt="+encodeURIComponent(pid),width:170,height:170,colorDark:"#0b1630",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M}); }catch(e){}
   });
-  evtBrancherGarder(root);
 }
 
 // ── Garder son billet : image à enregistrer + lien à s'envoyer ──────
@@ -1070,6 +1080,8 @@ function evtBoutonsBillet(b,p,pid){
       bt("wa","M'envoyer par WhatsApp","#25D366","#0b1630")+
       bt("sms","Par SMS","var(--bdr)","var(--txt)")+
     '</div>'+
+    // Jours au choix : la famille peut les changer une fois (js/14b-jours.js).
+    (typeof evtjBilletHtml==="function"&&pid?evtjBilletHtml(b,p):'')+
     // Discussion de l'événement (page /fil, sans compte) : le code du billet en est la clé.
     ((typeof EVT_CANAL_TYPES!=="undefined"&&EVT_CANAL_TYPES.indexOf(p&&p.type)>=0&&pid)
       ?'<a href="https://generalmanagerapp.fr/fil/?e='+encodeURIComponent(pid)+'&c='+encodeURIComponent(b.code)+'" target="_blank" rel="noopener" style="display:block;margin-top:8px;padding:11px 6px;border-radius:var(--rx);text-align:center;text-decoration:none;font-size:13px;font-weight:800;background:var(--card);color:var(--dkg);border:1.5px solid var(--dkg)">💬 Discussion de l\'événement</a>':'')+
@@ -1078,9 +1090,11 @@ function evtBoutonsBillet(b,p,pid){
 function evtBrancherGarder(root){
   Array.prototype.forEach.call(root.querySelectorAll(".evt-garder"),function(g){
     if(g.dataset.ok) return; g.dataset.ok="1";
+    var y=EVT_BILLETS_VUS[g.dataset.code]; if(y&&y.pid&&typeof evtjActualiser==="function") evtjActualiser(root,y.b,y.p,y.pid);
     g.addEventListener("click",function(ev){
       var t=ev.target.closest("[data-act]"); if(!t) return;
       var x=EVT_BILLETS_VUS[g.dataset.code]; if(!x) return;
+      if(t.dataset.act==="jours") return void evtjOuvrir(root,x.b,x.p,x.pid);
       var lien=evtLienBillet(x.b,x.pid);
       var msg="Mon billet pour "+(x.p.titre||"l'événement")+" ("+((x.b.prenom||"")+" "+(x.b.nom||"")).trim()+") : code "+x.b.code+". Pour réafficher le QR code : "+lien;
       if(t.dataset.act==="wa") return void gmWhatsApp(msg);
@@ -1429,6 +1443,7 @@ function evtConfirmation(el,p,pid,b){
     '<div style="padding:18px 16px 40px">'+
       '<div style="text-align:center;font-size:18px;font-weight:900;color:var(--txt);margin-bottom:4px">✅ '+(p.resa?"Réservation enregistrée":"Inscription enregistrée")+'</div>'+
       '<div style="text-align:center;font-size:13px;color:var(--mut);line-height:1.5;margin-bottom:14px">Gardez ce billet : il sera scanné à l\'entrée. Enregistrez l\'image ou envoyez-vous le lien.</div>'+
+      (typeof evtjProposable==="function"&&evtjProposable(b,p)?'<div style="background:rgba(232,103,10,.12);border-radius:var(--rs);padding:11px 13px;margin-bottom:14px;font-size:13px;line-height:1.5;color:var(--txt);text-align:center"><b>Un empêchement ?</b> Vous pourrez changer vos jours <b>une seule fois</b>, avec le bouton sous le billet, même après la fermeture des inscriptions.</div>':'')+
       evtBilletHtml(b,p)+evtBoutonsBillet(b,p,pid)+pay+
       '<button id="evt-autre" style="width:100%;padding:13px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:14px;font-weight:700;border:none;cursor:pointer">'+(p.resa?"Faire une autre réservation":"Inscrire une autre personne")+'</button>'+
     '</div>';
