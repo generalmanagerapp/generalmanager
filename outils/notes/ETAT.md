@@ -1,6 +1,6 @@
 # État du projet (à tenir à jour après chaque livraison)
 
-Version en ligne : **2.17.0** (jours d'un stage modifiables, ajout sur place). Avant : **2.16.1** (audit de sécurité, table de marque hors réseau, 7 équipes). Avant : **2.11.0** (23/12 : les deux concours, séparation par catégorie ; avant, 2.10.0 : fiche licence d'un clic et numéro de licence, choix des équipes qui ne remonte plus). Avant : **2.9.0** (23/12/2026 : clic sur Recettes / Dépenses en comptabilité ; 3x3 Series : places, marqueurs, partenaires à l'essai sur le Club Test). Vérifier avec `git log --oneline -5`.
+Version en ligne : **2.18.0** (canaux et contacts d'équipes fermés côté serveur, grand écran). Avant : **2.17.0** (jours d'un stage modifiables, ajout sur place). Avant : **2.16.1** (audit de sécurité, table de marque hors réseau, 7 équipes). Avant : **2.11.0** (23/12 : les deux concours, séparation par catégorie ; avant, 2.10.0 : fiche licence d'un clic et numéro de licence, choix des équipes qui ne remonte plus). Avant : **2.9.0** (23/12/2026 : clic sur Recettes / Dépenses en comptabilité ; 3x3 Series : places, marqueurs, partenaires à l'essai sur le Club Test). Vérifier avec `git log --oneline -5`.
 
 > 22/12 soir : 2.7.0 poussée sur son accord (inscription 3x3 Series, anti-doublon, concours en direct, nouveau logo, règlement). Les fonctions et règles se déploient avec.
 
@@ -8,8 +8,10 @@ Version en ligne : **2.17.0** (jours d'un stage modifiables, ajout sur place). A
 
 - Club Test supprimé le 23/12 (données et code).
 - Audit du 23/12 (2.16.1), corrigé : invitation joueur fabriquée par un parent (champs verrouillés), code du match retiré de `trn_live` (public), notes des coachs (`evaluations`) réservées au staff, messages sans auteur réservés au staff, un coach ne change plus son numéro ni celui d'un dirigeant/coach/bureau, lecture par IA réservée au staff.
-- Audit, reste à faire (accord d'Ahmed) : un canal à membres choisis n'est caché que par l'appli (les règles laissent lire tout membre du club) ; les téléphones des responsables d'équipes de tournoi sont dans `events`, lisible par tout le club.
-- Liens WhatsApp manquants, liste montrée à Ahmed le 23/12 : attend son choix.
+- 2.18.0 : `canalAcces()` (règles) décide qui lit un canal ; `tels` d'un canal réservé tenu par `onCanalModifie` + `canauxNuit` ; notifications filtrées (`functions/canaux.js`). Contacts et codes des équipes dans `trn_prives` (js/14yf). Reste connu : les numéros des membres d'un canal réservé sont dans la fiche du canal, lisible par le club.
+- Répétition des 27-28 mars faite en démo (129 matchs, +10 min, forfait, égalités ; téléphone, Jour J, grand écran) : rien ne bloque.
+- Accord d'Ahmed (23/12) : lancer l'audit de sécurité Cloudflare (cloudflare/security-audit-skill) après la 2.18.0.
+- Liens WhatsApp supplémentaires : abandonnés (Ahmed, 23/12).
 
 - **Décision d'Ahmed (23/12) : plus d'étape Club Test.** On vérifie avant (tests métier, Jarvis, essai en démo), on corrige les bugs, puis on pousse directement pour tout le monde.
 - 3x3 Series : liste d'attente, meilleurs marqueurs (prénoms seuls, validé) et partenaires ouverts à l'ASMB (2.16.0, 23/12).

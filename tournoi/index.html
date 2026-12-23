@@ -626,13 +626,16 @@ var TRN=(function(){
       return h+'</div>';
     }).join("");
   }
-  function concoursTv(){
-    return concoursListe().map(function(k){
+  // quand : "live" (en tête), "avenir" (à son heure, mêlé aux matchs) ou "podium" (après les matchs à venir).
+  function concoursTv(quand){
+    return concoursListe().filter(function(k){
+      var e=concoursEtat(k), aPod=concoursRes(k).some(function(r){ return r.rang&&r.rang<=3; });
+      return quand===(e==="live"?"live":aPod?"podium":e);
+    }).map(function(k){
       var e=concoursEtat(k), pod=concoursRes(k).filter(function(r){ return r.rang&&r.rang<=3; });
-      if(pod.length) return '<div class="tv-r"><div class="h">🏆</div><div class="v">'+esc(k.nom||"Concours")+(e==="live"?' · EN COURS':'')+'<small>'+pod.map(function(r){ return medaille(r)+' '+esc(r.n)+' ('+esc(r.s)+')'; }).join("   ")+'</small></div></div>';
-      if(e==="fin") return "";
-      return '<div class="tv-r"><div class="h">'+esc(k.debut)+'</div><div class="v">'+esc(k.nom||"Concours")+(e==="live"?' · EN COURS':'')+'<small>'+esc(concoursTer(k))+' · jusqu\'à '+esc(k.fin)+'</small></div></div>';
-    }).join("");
+      if(pod.length) return {t:min(k.debut)||0,h:'<div class="tv-r"><div class="h">🏆</div><div class="v">'+esc(k.nom||"Concours")+(e==="live"?' · EN COURS':'')+'<small>'+pod.map(function(r){ return medaille(r)+' '+esc(r.n)+' ('+esc(r.s)+')'; }).join("   ")+'</small></div></div>'};
+      return {t:min(k.debut)||0,h:'<div class="tv-r"><div class="h">'+esc(k.debut)+'</div><div class="v">'+esc(k.nom||"Concours")+(e==="live"?' · EN COURS':'')+'<small>'+esc(concoursTer(k))+' · jusqu\'à '+esc(k.fin)+'</small></div></div>'};
+    });
   }
   // Concours « 1 contre 1 » : tableau (tours, scores, qualifié d'office) et champion.
   function duelDonnees(){ var d=P.duel; return d&&Array.isArray(d.tours)&&d.tours.length?d:null; }
@@ -666,10 +669,11 @@ var TRN=(function(){
     });
     return h+'</div>';
   }
-  function duelTv(){
+  function duelTv(champions){
     var d=duelDonnees(); if(!d) return "";
     return duelTableaux(d).map(function(tb){
       var nom=esc((d.nom||"1 contre 1")+(tb.titre?" · "+tb.titre:"")), ch=duelChampion(tb.tours);
+      if(!!ch!==!!champions) return "";
       if(ch) return '<div class="tv-r"><div class="h">🏆</div><div class="v">'+nom+'<small>'+duelNom(d,ch)+'</small></div></div>';
       var enCours=tb.tours[tb.tours.length-1].matchs.filter(function(m){ return !duelGagnant(m); });
       if(!enCours.length) return "";
@@ -1155,9 +1159,11 @@ var TRN=(function(){
       if(!m){ h+='<div class="court"><div class="ct">'+esc(terTxt(t))+'</div><div class="wait">Plus de match sur ce terrain.</div></div>'; continue; }
       var sc=cur&&r&&r.statut==="encours";
       h+='<div class="court'+(cur?" live":"")+'"><div class="ct">'+point(m.cat)+esc(terTxt(t))+' · '+esc(m.cat)+' · '+esc(m.label)+(cur?' <span class="pill live">EN COURS</span>'+(sc&&r.chrono?' '+chronoHtml(m.id,r.chrono):''):' · à '+esc(m.debut))+'</div>'+
-        '<div class="tm"><div>'+esc(nomEq(m,"a")||refTxt(m.aRef))+'</div><div>'+esc(nomEq(m,"b")||refTxt(m.bRef))+'</div></div>'+
+        '<div class="tm">'+[nomEq(m,"a")||refTxt(m.aRef),nomEq(m,"b")||refTxt(m.bRef)].map(function(nq){ return '<div'+(String(nq).length>24?' style="font-size:3.7vh"':'')+'>'+esc(nq)+'</div>'; }).join("")+'</div>'+
         '<div class="sc">'+(sc?'<div>'+esc(r.sa)+'</div><div>'+esc(r.sb)+'</div>':(cur?'<div style="font-size:3vh;color:var(--tv-acc)">⏱</div>':''))+'</div></div>';
     }
+    // Tournoi sans finales (U9, U11…) : pas de vainqueur à annoncer, un mot de fin plutôt que des terrains vides.
+    if(trnCatTerminee(D.matchs,D.res,"")) h='<div class="court" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center"><div style="font-family:var(--f-disp);font-weight:700;font-size:7vh;line-height:1.05;text-transform:uppercase">Tournoi terminé</div><div class="wait">Merci à toutes les équipes, aux bénévoles et au public !</div></div>';
     // Concours en direct : il passe en premier, les terrains sans match en cours lui laissent la place.
     var dx=direct();
     var zc=document.getElementById("tv-courts");
@@ -1168,9 +1174,10 @@ var TRN=(function(){
     zc.innerHTML=h;
     var suite=D.matchs.filter(function(m){ return statut(m)==="avenir"&&!affiches[m.id]; }).slice(0,12);
     var derniers=D.matchs.filter(function(m){ return statut(m)==="fin"; }).slice(-5).reverse();
-    document.getElementById("tv-next").innerHTML=concoursTv()+duelTv()+(suite.length?suite.map(function(m){
-      return '<div class="tv-r"><div class="h">'+esc(m.debut)+'</div><div class="v">'+esc(nomEq(m,"a")||refTxt(m.aRef))+' – '+esc(nomEq(m,"b")||refTxt(m.bRef))+'<small>'+esc(terTxt(m.terrain))+' · '+esc(m.cat)+' · '+esc(m.label)+'</small></div></div>'; }).join(""):"")+
-      derniers.map(function(m){ var r=D.res[m.id]; var ga=r.sa>r.sb, gb=r.sb>r.sa; function gag(ok,t){ return ok?'<span class="gag">'+t+'</span>':t; }
+    function htm(l){ return l.map(function(x){ return x.h; }).join(""); }
+    document.getElementById("tv-next").innerHTML=htm(concoursTv("live"))+duelTv(false)+htm(suite.map(function(m){
+      return {t:min(m.debut)||0,h:'<div class="tv-r"><div class="h">'+esc(m.debut)+'</div><div class="v">'+esc(nomEq(m,"a")||refTxt(m.aRef))+' – '+esc(nomEq(m,"b")||refTxt(m.bRef))+'<small>'+esc(terTxt(m.terrain))+' · '+esc(m.cat)+' · '+esc(m.label)+'</small></div></div>'}; }).concat(concoursTv("avenir")).sort(function(a,b){ return a.t-b.t; }))+
+      htm(concoursTv("podium"))+duelTv(true)+derniers.map(function(m){ var r=D.res[m.id]; var ga=r.sa>r.sb, gb=r.sb>r.sa; function gag(ok,t){ return ok?'<span class="gag">'+t+'</span>':t; }
         return '<div class="tv-r" style="opacity:.75"><div class="h" style="color:var(--tv-ok);font-size:2.4vh">FINI</div><div class="v">'+gag(ga,esc(nomEq(m,"a")))+' <span class="s">'+gag(ga,r.sa)+' – '+gag(gb,r.sb)+'</span> '+gag(gb,esc(nomEq(m,"b")))+'<small>'+esc(m.cat)+' · '+esc(m.label)+'</small></div></div>'; }).join("");
     // Classement : une poule à la fois, qui défile toutes les 12 s.
     var pp=[]; D.cats.forEach(function(c){ ((P.poules||{})[c]||[]).forEach(function(po){ pp.push([c,po]); }); });

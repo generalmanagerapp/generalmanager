@@ -284,6 +284,9 @@ exports.canauxNuit = onSchedule({ schedule: "every day 04:15", timeZone: "Europe
   for (const c of clubs.docs) {
     const l = await c.ref.collection("channels").get();
     for (const d of l.docs) await canalRanger(d.ref, c.id, d.data()).catch(() => {});
+    // Contacts d'équipes d'un tournoi supprimé depuis longtemps : effacés 30 jours après leur dernière modification.
+    const pr = await c.ref.collection("trn_prives").get();
+    for (const d of pr.docs) if (Date.now() - d.updateTime.toMillis() > 30 * 86400000 && !(await c.ref.collection("events").doc(d.id).get()).exists) await d.ref.delete().catch(() => {});
   }
 });
 
