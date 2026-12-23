@@ -27,3 +27,6 @@ Version en ligne : **2.7.0** (22/12/2026). Vérifier avec `git log --oneline -5`
 | Communauté, messagerie | `16-communaute.js`, `16b-messagerie.js` |
 | Comptes, sécurité, plateforme | `18*.js`, `19-profils.js`, `20*.js`, `firestore.rules` |
 | Serveur | `functions/index.js` |
+
+## A faire (3x3 Series)
+- Lien HelloAsso cliquable pour payer l inscription (demande d Ahmed, 23/12). Prix par equipe pas encore fixe : 20 euros juge trop cher.
