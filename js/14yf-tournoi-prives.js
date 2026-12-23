@@ -39,7 +39,7 @@ function trnpEcrire(eid,prives){
 function trnpSauver(eid,equipes){
   if(!trnpPeut()||!window.fbSetDoc) return equipes;
   var s=trnpSeparer(equipes);
-  trnpEcrire(eid,s.prives).catch(function(e){ console.log("trn_prives:",e&&e.code); if(typeof showToast==="function") showToast("Contacts des équipes non enregistrés, réessayez"); });
+  trnpEcrire(eid,s.prives).catch(function(e){ console.log("trn_prives",e&&e.code); if(typeof showToast==="function") showToast("Contacts des équipes non enregistrés, réessayez"); });
   return s.equipes;
 }
 // Anciens tournois : les contacts sont d'abord copiés à part, l'événement n'est nettoyé qu'une fois la copie confirmée.
@@ -54,7 +54,7 @@ function trnpMigrer(){
       var evs=getEvents(), e=evs.filter(function(z){ return z.id===x.id; })[0]; if(!e||!e.trn) return n;
       e.trn=Object.assign({},e.trn,{equipes:trnpSeparer(e.trn.equipes).equipes}); saveEvents(evs); return n+1;
     }); });
-  },Promise.resolve(0)).catch(function(e){ TRNP_MIGRE=false; console.log("trn_prives migration:",e&&e.code); return 0; });
+  },Promise.resolve(0)).catch(function(e){ TRNP_MIGRE=false; console.log("trn_prives",e&&e.code); return 0; });
 }
 // Synchro du staff ; une famille n'a rien à lire (et une vieille copie est retirée).
 var TRNP_STOP=null;
@@ -64,5 +64,5 @@ function trnpSync(){
   TRNP_STOP=window.fbOnSnapshot(window.fbCollection(window.fbDb,"trn_prives"),function(sn){
     var t={}; sn.forEach(function(d){ t[d.id]=(d.data()||{}).q||{}; });
     TRNP=t; TRNP_CHARGE=true; trnpGarder(); setTimeout(trnpMigrer,1500);
-  },function(e){ console.log("sync trn_prives:",e&&e.code); });
+  },function(e){ console.log("trn_prives",e&&e.code); });
 }
