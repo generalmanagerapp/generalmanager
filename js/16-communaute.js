@@ -425,12 +425,11 @@ function myChatPseudo(){
   return (role&&typeof roleLabel==="function"&&roleLabel(role))||"Anonyme";
 }
 // Identité technique jointe à chaque nouveau message : sert à résoudre la vraie
-// identité et le badge de rôle au clic (voir openSenderIdentityModal), sans
+// identité (par le compte, jamais par un numéro : le canal est lu par les familles) et le badge de rôle au clic (voir openSenderIdentityModal), sans
 // obliger à retaper quoi que ce soit.
 function mySenderMeta(){
   return {
     senderUid:(window.ASMB_USER&&window.ASMB_USER.uid)||null,
-    senderPhone:myPhone||null,
     badge:(typeof getMyBadgeSnapshot==="function")?getMyBadgeSnapshot():null
   };
 }

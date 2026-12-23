@@ -224,7 +224,7 @@ function poleTournoiVersEvenement(poleId,id){
   if(!item.date) return askAlert("Ajoutez d'abord une date : supprimez cette note et créez le tournoi avec « + Tournoi ».");
   var ev={id:Date.now().toString(),titre:item.nom||"Tournoi",type:"tournoi",date:item.date,dateFin:"",heure:"",lieu:item.lieu||"",adresse:"",equipe:"",
     participantsClub:[],participantsExternes:[],presences:{},evaluationEnabled:false,canalId:null,canalAutoTeamIds:[],canalAccessGranted:false,canalAccessRevoked:false,
-    statut:"validee",creePar:(window.ASMB_USER&&window.ASMB_USER.email)||"",creeParRole:"dirigeant"};
+    statut:"validee",creePar:(window.ASMB_USER&&window.ASMB_USER.uid)||"",creeParRole:"dirigeant"};
   var events=getEvents(); events.push(ev); saveEvents(events);
   savePoleData(poleId,getPoleData(poleId).filter(function(d){ return d.id!==id; }));
   buildPoleScreen(poleId);

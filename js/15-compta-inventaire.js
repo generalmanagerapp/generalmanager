@@ -9,7 +9,7 @@ function saveDocs(d){localStorage.setItem("asmb_docs",JSON.stringify(d));}
 // bilan, graphiques) restent justes sans le savoir. getComptabiliteTout() les inclut (liste, soldes des
 // comptes, relevé bancaire, FEC). saveComptabilite() remet les virements qu'il n'a pas reçus ;
 // saveComptabiliteTout() écrit exactement ce qu'on lui donne (pour supprimer un virement).
-function comptaBrut(){try{return JSON.parse(localStorage.getItem("asmb_comptabilite")||"[]");}catch(e){return [];}}
+function comptaBrut(){try{return JSON.parse(localStorage.getItem("asmb_comptabilite")||"[]").filter(function(l){ if(!l||typeof l!=="object") return false; if(l.date!=null&&typeof l.date!=="string") l.date=""; return true; });}catch(e){return [];}} // une ligne abîmée (date qui n'est pas un texte) ne bloque pas l'écran
 function getComptabiliteTout(){ return comptaBrut(); }
 function getComptabilite(){ return comptaBrut().filter(function(l){ return !(l&&l.virement); }); }
 function comptaEcrire(c){
@@ -397,7 +397,8 @@ function exportComptaCsv(){
   var header=["Date","Type","Montant","Catégorie","Motif","Tiers/Membre","Moyen de paiement","Compte","Référence","Pointé","Justificatif"];
   var rows=lines.map(function(l){
     return [l.date,l.type==="depense"?"Dépense":"Recette",(l.montant||0).toFixed(2),l.categorie||"",l.motif||"",l.tiers||"",l.moyen||"",comptaLigneCompte(l),l.reference||"",l.pointe?"Oui":"Non",l.justificatif?"Oui":"Non"]
-      .map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(";");
+      // Un nom ou un motif qui commence par = + - @ serait lu comme une formule : apostrophe devant.
+      .map(function(v){v=String(v); if(/^\s*[=+\-@]/.test(v)&&!/^-?\d+([.,]\d+)?$/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"';}).join(";");
   });
   var csv=header.join(";")+"\n"+rows.join("\n");
   var blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});

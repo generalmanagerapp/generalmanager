@@ -74,7 +74,8 @@ function bulle(m){
   var b=document.createElement("div"); b.className="b"+(m.mine?" moi":"");
   if(!m.mine){ var w=document.createElement("div"); w.className="qui"; w.textContent=m.pseudo||""; b.appendChild(w); }
   var t=document.createElement("div"); t.className="txt";
-  if(m.media&&/^https:\/\//.test(m.media)){ var a=document.createElement("a"); a.href=m.media; a.target="_blank"; a.rel="noopener"; a.textContent="📷 Photo"; t.appendChild(a); }
+  if(m.media&&/^data:image\/(jpeg|png|webp|gif);base64,/.test(m.media)){ var im=document.createElement("img"); im.src=m.media; im.alt=""; im.style.cssText="max-width:100%;border-radius:10px;display:block"; t.appendChild(im); }
+  else if(m.media&&/^https:\/\/([a-z0-9-]+\.)*(googleapis\.com|generalmanagerapp\.fr)\//.test(m.media)){ var a=document.createElement("a"); a.href=m.media; a.target="_blank"; a.rel="noopener"; a.textContent="📷 Photo"; t.appendChild(a); }
   else t.textContent=m.text||"";
   b.appendChild(t);
   var h=document.createElement("div"); h.className="h"; h.textContent=heure(m.ts); b.appendChild(h);

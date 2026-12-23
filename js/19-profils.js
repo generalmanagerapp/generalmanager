@@ -829,7 +829,15 @@ function openSenderIdentityModal(msg){
   var inner=document.createElement("div");
   inner.style.cssText="background:var(--sf);border-radius:var(--r);padding:22px;width:100%;max-width:320px;text-align:center";
   inner.addEventListener("click",function(e){e.stopPropagation();});
-  var ident=resolveIdentityForPhone(msg.senderPhone);
+  // Identité tirée du compte qui a vraiment écrit (senderUid, vérifié par les règles), jamais d'un numéro joint au message.
+  var ident=msg._ident||null;
+  if(!ident&&!msg._cherche&&msg.senderUid&&window.fbGetDoc&&window.fbDb&&!window.GM_DEMO&&isStaffUser()){
+    window.fbGetDoc(window.fbDoc(window.fbDb,"users",msg.senderUid)).then(function(s){
+      var u=s.exists()?s.data():null; if(!u||!modal.isConnected) return;
+      var nom=(typeof compteNom==="function"?compteNom(u):((u.prenom||"")+" "+(u.nom||"")).trim())||"", d=resolveIdentityForPhone(u.phone);
+      modal.remove(); openSenderIdentityModal(Object.assign({},msg,{_cherche:1,_ident:d?{nom:nom||d.nom,detail:d.detail}:nom?{nom:nom,detail:(u.roles||[]).map(roleLabel).join(" · ")}:null}));
+    }).catch(function(){});
+  }
   var initiales=((ident&&ident.nom)||msg.pseudo||"?").trim().split(/\s+/).map(function(w){return w[0];}).join("").substring(0,2).toUpperCase();
   var html='<div style="width:56px;height:56px;border-radius:50%;background:var(--dkg);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;margin:0 auto 12px">'+authEsc(initiales)+'</div>';
   html+='<div style="font-size:16px;font-weight:800;color:var(--txt)">'+authEsc((ident&&ident.nom)||msg.pseudo||"?")+'</div>';
@@ -1350,13 +1358,14 @@ async function signalerAbsence(eventId){
  var linkedPlayer=getLinkedPlayerForCheckin();
 
  var proceed=async function(nom,playerId){
- var motif=(await askPrompt("Motif", {placeholder:"Optionnel", confirmText:"Envoyer"}))||"";
+ var motif=playerId?((await askPrompt("Motif", {placeholder:"Optionnel, lu par l'encadrement seulement", confirmText:"Envoyer"}))||""):"";
  var channelId=findChannelForTeamText(ev.equipe);
  window.fbAddDoc(window.fbCollection(window.fbDb,"channels",channelId,"messages"),{
- text:" Absence signalée\n"+nom+" sera absent(e) pour \""+ev.titre+"\" le "+ev.date+(motif?"\nMotif : "+motif:""),
+ text:" Absence signalée\n"+nom+" sera absent(e) pour \""+ev.titre+"\" le "+ev.date,
  pseudo:" "+(nom||"Parent"),senderUid:(window.ASMB_USER&&window.ASMB_USER.uid)||null,ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
  }).catch(function(){});
  if(playerId){
+ if(motif&&typeof repMotifEcrire==="function") repMotifEcrire(eventId,playerId,motif);
  window.fbSetDoc(window.fbDoc(window.fbDb,"checkins",eventId+"_"+playerId),{
  eventId:eventId,playerId:playerId,playerName:nom,
  eventTitre:ev.titre,eventDate:ev.date,

@@ -381,7 +381,9 @@ function chatRenderMessage(channelId,msgId,msg,pending,pinnedIds){
   if(!mine && msg.pseudo){
     var psd=document.createElement("div");
     psd.className="msg-pseudo"; psd.style.cursor="pointer";
-    var badgeHtml=(msg.badge&&msg.badge.label)?('<span style="font-weight:800">'+authEsc(msg.badge.emoji||"")+' '+authEsc(msg.badge.label)+'</span> · '):"";
+    // Libellé de la liste fixe (le code est vérifié par les règles), jamais un texte joint au message.
+    var bd=msg.badge&&typeof BADGE_TYPES!=="undefined"&&Object.prototype.hasOwnProperty.call(BADGE_TYPES,msg.badge.code)?BADGE_TYPES[msg.badge.code]:null;
+    var badgeHtml=bd?('<span style="font-weight:800">'+authEsc(bd.emoji)+' '+authEsc(bd.label)+'</span> · '):"";
     psd.innerHTML=badgeHtml+authEsc(msg.pseudo||"");
     psd.onclick=function(){ if(typeof openSenderIdentityModal==="function") openSenderIdentityModal(msg); };
     wrap.appendChild(psd);
@@ -433,6 +435,8 @@ function chatRenderMessage(channelId,msgId,msg,pending,pinnedIds){
     return wrap;
   }
   if(msg.type==="media"){
+    // Fichiers joints : ceux que l'appli enregistre dans le message, jamais une adresse extérieure (elle verrait qui lit).
+    if(!/^data:/.test(String(msg.mediaUrl||""))) msg=Object.assign({},msg,{mediaUrl:""});
     bubble.style.cssText="max-width:78%;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px var(--shadow);background:"+(mine?"var(--dkg)":"var(--card)")+";color:"+(mine?"#fff":"var(--txt)")+";border:1px solid var(--bdr)";
     var body="";
     if(msg.mediaType==="pdf"){

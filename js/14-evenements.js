@@ -466,9 +466,10 @@ function saveEventFull(){
     canalId:canal||null, canalAutoTeamIds:(canal&&realSelectedTeamIds.length)?realSelectedTeamIds:[], equipesIds:realSelectedTeamIds.slice(),
     canalAccessGranted:false, canalAccessRevoked:false,
     statut:isDirigeant?"validee":"attente",
-    creePar:(window.ASMB_USER&&window.ASMB_USER.email)||"",
+    creePar:(window.ASMB_USER&&window.ASMB_USER.uid)||"",
     creeParRole:isDirigeant?"dirigeant":"coach"
   };
+  if(typeof trnpExternesSauver==="function"&&evExternes.length) eventObj.participantsExternes=trnpExternesSauver(eventObj.id,evExternes);
   if(type==="plateau") eventObj.plateau={max:plateauMax};
   // Entraînement répété chaque semaine : une série d'événements identiques, une semaine d'écart.
   if(evRepActif()){
@@ -558,7 +559,10 @@ function evSupprimerLot(ids,libelle){
   if(!removed.length) return;
   saveEvents(all.filter(function(e){ return !set[e.id]; }));
   buildPlanning();buildAdminHome();buildRealEventsList();
-  removed.forEach(function(r){ if(typeof evtCanalConcerne==="function"&&evtCanalConcerne(r)) evtCanalMasquer(r); });
+  removed.forEach(function(r){
+    if(typeof evtCanalConcerne==="function"&&evtCanalConcerne(r)) evtCanalMasquer(r);
+    if(r.canalAccessGranted&&!r.canalAccessRevoked) revokeEventChannelAccess(r); // accès prêté pour cet événement : repris avec lui
+  });
   showUndoToast(libelle,function(){
     saveEvents(getEvents().concat(removed));
     buildPlanning();buildAdminHome();buildRealEventsList();
@@ -640,9 +644,11 @@ function evtCanalSynchro(ev){
   Promise.resolve(window.fbGetDoc?window.fbGetDoc(ref):null).then(function(snap){
     var ancien=(snap&&snap.exists&&snap.exists())?snap.data():null;
     var membres=((ancien&&ancien.members)||[]).slice();
-    var tels=membres.map(function(m){return typeof m==="string"?m:m.phone;});
-    // Familles et joueurs des équipes choisies : on reprend les membres du canal de chaque équipe.
+    // Familles et joueurs des équipes choisies : on reprend les membres du canal de chaque équipe (eq = équipe d'origine,
+    // pour les retirer si l'équipe n'est plus concernée).
     var equipes=ev.equipesIds||ev.canalAutoTeamIds||[];
+    membres=membres.filter(function(m){ return !(m&&typeof m==="object"&&m.eq&&equipes.indexOf(m.eq)<0); });
+    var tels=membres.map(function(m){return typeof m==="string"?m:m.phone;});
     return (equipes.length&&window.fbGetDocs?window.fbGetDocs(window.fbCollection(window.fbDb,"channels")):Promise.resolve(null)).then(function(all){
       if(all) all.forEach(function(d){
         var ch=d.data();
@@ -650,7 +656,7 @@ function evtCanalSynchro(ev){
         (ch.members||[]).forEach(function(m){
           var tel=typeof m==="string"?m:m.phone;
           if(!tel||tels.indexOf(tel)>=0) return;
-          membres.push({phone:tel,label:(typeof m==="string"?"":m.label)||"",tempForEvent:ev.id,depuis:Date.now()});
+          membres.push({phone:tel,label:(typeof m==="string"?"":m.label)||"",tempForEvent:ev.id,eq:ch.teamId,depuis:Date.now()});
           tels.push(tel);
         });
       });
@@ -712,31 +718,32 @@ function grantEventChannelAccess(eventObj){
   }).catch(function(){});
 }
 function revokeEventChannelAccess(eventObj){
-  if(!window.fbDb||!window.fbGetDoc||!eventObj.canalId) return;
-  window.fbGetDoc(window.fbDoc(window.fbDb,"channels",eventObj.canalId)).then(function(snap){
-    if(!snap||!snap.exists()) return;
+  if(!window.fbDb||!window.fbGetDoc||!eventObj.canalId) return Promise.resolve(false);
+  return window.fbGetDoc(window.fbDoc(window.fbDb,"channels",eventObj.canalId)).then(function(snap){
+    if(!snap||!snap.exists()) return true;
     var ch=snap.data();
     var members=(ch.members||[]).filter(function(m){
       return !(m && typeof m==="object" && m.tempForEvent===eventObj.id);
     });
-    window.fbUpdateDoc(window.fbDoc(window.fbDb,"channels",eventObj.canalId),{members:members}).catch(function(){});
-  }).catch(function(){});
+    if(members.length===(ch.members||[]).length) return true;
+    return window.fbUpdateDoc(window.fbDoc(window.fbDb,"channels",eventObj.canalId),{members:members}).then(function(){ return true; });
+  }).catch(function(){ return false; });
 }
 // A appeler periodiquement (ex: a l'ouverture de l'app dirigeant) pour retirer
 // l'acces temporaire des evenements dont la date est passee.
 function cleanupExpiredEventChannelAccess(){
   var events=getEvents();
   var today=new Date().toISOString().slice(0,10);
-  var changed=false;
   events.forEach(function(e){
     var endDate=e.dateFin||e.date;
-    if(e.canalAccessGranted && !e.canalAccessRevoked && endDate<today){
-      revokeEventChannelAccess(e);
-      e.canalAccessRevoked=true;
-      changed=true;
-    }
+    if(!(e.canalAccessGranted && !e.canalAccessRevoked && endDate<today)) return;
+    // « Repris » n'est noté qu'une fois l'accès vraiment retiré ; sinon on réessaie à la prochaine ouverture.
+    revokeEventChannelAccess(e).then(function(ok){
+      if(!ok) return;
+      var evs=getEvents(), i=evs.findIndex(function(x){ return x.id===e.id; });
+      if(i>=0){ evs[i].canalAccessRevoked=true; saveEvents(evs); }
+    });
   });
-  if(changed) saveEvents(events);
 }
 
 // ── VALIDATION DES EVENEMENTS CREES PAR UN COACH (point 3) ──────────
@@ -867,7 +874,7 @@ function editEventDateTime(eventId){
   var noms=String(ev.equipe||"").split(",").map(function(x){return x.trim();}).filter(Boolean);
   evSelectedTeams=getTeams().filter(function(t){return noms.indexOf(t.name)>=0;}).map(function(t){return t.id;});
   evSelInit=JSON.stringify(evSelectedTeams);
-  evExternes=(ev.participantsExternes||[]).slice();
+  evExternes=typeof trnpExternes==="function"?trnpExternes(ev):(ev.participantsExternes||[]).slice();
   renderEvExternes(); renderEvTeamChecks(); renderEvPlayers();
   if(ev.participantsClub){
     Array.prototype.forEach.call(document.querySelectorAll(".ev-player-cb"),function(cb){ cb.checked=ev.participantsClub.indexOf(cb.value)>=0; });
@@ -880,12 +887,15 @@ function sauverModifEvent(eventId,v){
   var old={date:ev.date,heure:ev.heure,equipe:ev.equipe,lieu:ev.lieu};
   var avantSerie={titre:ev.titre,heure:ev.heure||"",lieu:ev.lieu||"",adresse:ev.adresse||""};
   ev.titre=v.titre; ev.type=v.type; ev.date=v.date; ev.dateFin=v.dateFin||""; ev.heure=v.heure||""; ev.lieu=v.lieu||""; ev.adresse=v.adresse||""; ev.geo=v.geo||null; ev.equipe=v.equipe||"";
-  ev.participantsClub=v.participantsClub; ev.participantsExternes=evExternes.slice();
+  ev.participantsClub=v.participantsClub; ev.participantsExternes=typeof trnpExternesSauver==="function"?trnpExternesSauver(ev.id,evExternes):evExternes.slice();
   ev.evaluationEnabled=(v.type==="stage"&&document.getElementById("ev-eval-enabled").checked);
   if(v.type==="plateau"&&v.plateauMax>=1){ ev.plateau=Object.assign({},ev.plateau||{},{max:v.plateauMax}); }
   if(typeof respLireChoix==="function"){ var rc=respLireChoix(); if(rc.uid!==undefined){ ev.responsableUid=rc.uid; ev.responsableNom=rc.nom; } }
   ev.equipesIds=(v.realSelectedTeamIds||[]).slice();
-  if(v.canal!==undefined && v.canal!==(ev.canalId||"")){ ev.canalId=v.canal||null; ev.canalAutoTeamIds=(v.canal&&v.realSelectedTeamIds.length)?v.realSelectedTeamIds:[]; }
+  if(v.canal!==undefined && v.canal!==(ev.canalId||"")){
+    if(ev.canalAccessGranted&&!ev.canalAccessRevoked) revokeEventChannelAccess(Object.assign({},ev));
+    ev.canalAccessGranted=false; ev.canalAccessRevoked=false;
+    ev.canalId=v.canal||null; ev.canalAutoTeamIds=(v.canal&&v.realSelectedTeamIds.length)?v.realSelectedTeamIds:[]; }
   // Inscriptions : la page publique reprend les nouvelles dates (et le choix des jours suit la plage)
   if(ev.inscr){
     if(ev.inscr.parJour && typeof evtJoursPlage==="function" && evtJoursPlage(ev.date,ev.dateFin).length<2) ev.inscr.parJour=false;

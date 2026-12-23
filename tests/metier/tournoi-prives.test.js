@@ -34,3 +34,18 @@ test("une famille ne migre rien et ne garde aucune copie", async () => {
   const { g, ecrits } = monde(["parent"]); g.localStorage.setItem("asmb_trn_prives", '{"e1":{}}'); g.TRNP_CHARGE = true;
   assert.equal(await g.trnpMigrer(), 0); g.trnpSync(); assert.equal(g.localStorage.getItem("asmb_trn_prives"), null); assert.equal(ecrits.length, 0);
 });
+test("années de naissance, répartition (codes de billets) et contacts d'invités : hors de l'événement, rien de perdu", async () => {
+  const { g, evts, ecrits } = monde();
+  evts.push({ id: "e3", type: "stage", creePar: "dir@club.fr", participantsExternes: [{ nom: "Zoé", contact: "0688888888" }], trn: { equipes: [{ id: "q9", nom: "Ours", joueurs: [{ n: "7", p: "Lina", a: "2014" }, { n: "8", p: "Tom" }] }], repart: { "TRN-12345-AB7K": "q9" } } });
+  g.TRNP_CHARGE = true; await g.trnpMigrer();
+  const e = evts.find((x) => x.id === "e3"), txt = JSON.stringify(e);
+  assert.ok(!/2014|TRN-12345|0688888888|dir@club/.test(txt), txt);
+  assert.equal(J(g.trnCfg(e).equipes)[0].joueurs[0].a, "2014"); assert.equal(J(g.trnCfg(e).equipes)[0].joueurs[1].a, undefined);
+  assert.equal(J(g.trnCfg(e).equipes)[0].ans, undefined);
+  assert.deepEqual(J(g.trnRepart(e)), { "TRN-12345-AB7K": "q9" });
+  assert.deepEqual(J(g.trnpExternes(e)), [{ nom: "Zoé", contact: "0688888888" }]);
+  // Nouvelle répartition : elle remplace l'ancienne en entier.
+  g.trnSauver("e3", { equipes: g.trnCfg(e).equipes, repart: { "TRN-99999-AB7K": "q9" } }, true);
+  assert.deepEqual(J(g.trnRepart(evts.find((x) => x.id === "e3"))), { "TRN-99999-AB7K": "q9" });
+  assert.deepEqual(ecrits.at(-1), ["trn_prives/e3", { rep: { "TRN-99999-AB7K": "q9" } }, { mergeFields: ["rep"] }]);
+});

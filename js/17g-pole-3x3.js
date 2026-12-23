@@ -39,7 +39,7 @@ function f3Reglement(mode,commun,junior,senior){
 }
 function f3Ajouter(ev){
   var u=window.ASMB_USER||{}, dir=(u.roles||[]).indexOf("dirigeant")>=0||(typeof isSuperAdmin==="function"&&isSuperAdmin());
-  ev.statut=dir?"validee":"attente"; ev.creePar=u.email||""; ev.creeParRole=dir?"dirigeant":"coach";
+  ev.statut=dir?"validee":"attente"; ev.creePar=u.uid||""; ev.creeParRole=dir?"dirigeant":"coach";
   var l=getEvents(); l.push(ev); saveEvents(l);
   if(dir&&ev.f3.role==="organise"&&typeof evtCanalSynchro==="function") evtCanalSynchro(ev);
   if(!dir) askAlert("Tournoi soumis au dirigeant pour validation. Il apparaîtra une fois approuvé.");
@@ -248,7 +248,7 @@ function f3StopsCalendrier(se){
     var e=f3Tournoi({id:String(Date.now()+i),titre:se.nom+" · "+x.nom,date:x.date,niveaux:se.niveau?[se.niveau]:[],serie:se.id,stop:x.id}); e.f3.auto=true; x.eventId=e.id; ajout.push(e); n++;
   });
   if(n||lies) serieSauver(se);
-  if(n){ ajout.forEach(function(e,i){ var u=window.ASMB_USER||{}, dir=(u.roles||[]).indexOf("dirigeant")>=0||(typeof isSuperAdmin==="function"&&isSuperAdmin()); e.statut=dir?"validee":"attente"; e.creePar=u.email||""; e.creeParRole=dir?"dirigeant":"coach"; if(dir&&typeof evtCanalSynchro==="function") evtCanalSynchro(e); }); saveEvents(getEvents().concat(ajout)); }
+  if(n){ ajout.forEach(function(e,i){ var u=window.ASMB_USER||{}, dir=(u.roles||[]).indexOf("dirigeant")>=0||(typeof isSuperAdmin==="function"&&isSuperAdmin()); e.statut=dir?"validee":"attente"; e.creePar=u.uid||""; e.creeParRole=dir?"dirigeant":"coach"; if(dir&&typeof evtCanalSynchro==="function") evtCanalSynchro(e); }); saveEvents(getEvents().concat(ajout)); }
   return n;
 }
 function f3SerieEditer(id){
