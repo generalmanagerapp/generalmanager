@@ -10,9 +10,8 @@ var SERIE_CLE="asmb_series3x3", EQ3_CLE="asmb_equipes3x3";
 var SERIE_BAREME={part:1,p1:10,p2:7,p3:5,p4:3,manque:0,cv:2,cf:1};
 // Les deux concours d'un stop (spécialité de 3x3 Series) : un joueur par équipe, points à l'équipe du vainqueur (cv) et du finaliste (cf).
 var SERIE_CONCOURS=[["tir","Concours à 3 points"],["duel","1 contre 1"]];
-// 3x3 Series : club d'origine et Club Test seulement (la démo ne le montre qu'avec ?serie=1).
-var SERIE_CLUB_TEST="club-test-lxxw";
-function serieDispo(){ return window.GM_DEMO?window.GM_DEMO_SERIE===true:window.CURRENT_CLUB_ID===SERIE_CLUB_TEST||window.CURRENT_CLUB_ID===(typeof BOOTSTRAP_CLUB_ID!=="undefined"?BOOTSTRAP_CLUB_ID:"asmb"); }
+// 3x3 Series : club d'origine seulement (la démo ne le montre qu'avec ?serie=1).
+function serieDispo(){ return window.GM_DEMO?window.GM_DEMO_SERIE===true:window.CURRENT_CLUB_ID===(typeof BOOTSTRAP_CLUB_ID!=="undefined"?BOOTSTRAP_CLUB_ID:"asmb"); }
 var SERIE_PLACES=8; // équipes par catégorie à un stop, tant que le club n'a pas réglé un autre nombre
 // Ce tournoi est un stop avec places limitées et liste d'attente ?
 function serieStopListe(e){ return !!(serieDispo()&&e&&seriePublique(e)); }

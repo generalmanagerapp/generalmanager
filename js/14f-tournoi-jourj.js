@@ -672,6 +672,9 @@ function showMarque(code){
     var perN=Math.max(1,parseInt(m.periodes,10)||1);
     m.chrono=(m.chrono&&m.chrono.total)?trnChronoNet(m.chrono):trnChronoNet({total:(Number(m.duree)||10)*60,per:1,nb:perN});
     envoye=JSON.stringify([sa,sb,stats]);
+    // Copie sur ce téléphone de ce qui n'est pas encore parti (réseau coupé, page rechargée).
+    var vu=[sa,sb], copie=(m.statut==="termine")?null:trnMarqueCopie(k,vu), relance=null;
+    if(copie){ sa=copie.sa; sb=copie.sb; stats=copie.stats; if(copie.chrono) m.chrono=trnChronoNet(copie.chrono); envoye=""; }
     function st(c,n){ return stats[c][n]||(stats[c][n]={p:0,f:0}); }
     function appliquer(c,act,n){
       n=n||"?";
@@ -694,6 +697,7 @@ function showMarque(code){
     }
     function rendre(){
       var fini=m.statut==="termine";
+      if(fini){ clearInterval(relance); relance=null; trnMarqueOublier(k); }
       var marche=!!m.chrono.depuis, finT=!m.chrono.pause&&m.chrono.per>=m.chrono.nb&&trnChronoReste(m.chrono)<=0;
       var libC=finT?"Fin du temps de jeu":trnChronoLib(m.chrono);
       var dern=derniere();
@@ -801,16 +805,22 @@ function showMarque(code){
       if(enVol){ aRenvoyer=true; return; }
       var cle=JSON.stringify([sa,sb,stats,m.chrono]); if(cle===envoye) return;
       enVol=true; aRenvoyer=false;
+      var part=[sa,sb];
+      trnMarqueGarder(k,{sa:sa,sb:sb,stats:stats,chrono:m.chrono,vu:vu});
       trnMarqueAppel({action:"maj",code:k,pin:trnPinLu(),sa:sa,sb:sb,stats:stats,chrono:trnChronoNet(m.chrono)}).then(function(){
-        envoye=cle; m.statut="encours"; etat("Score enregistré ("+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+").");
+        envoye=cle; vu=part; m.statut="encours"; clearInterval(relance); relance=null;
+        if(JSON.stringify([sa,sb,stats,m.chrono])===cle) trnMarqueOublier(k); else trnMarqueGarder(k,{sa:sa,sb:sb,stats:stats,chrono:m.chrono,vu:vu});
+        etat("Score enregistré ("+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})+").");
       }).catch(function(err){
         if(err==="pin"){ trnPinGarder(""); clearInterval(tic); return saisiePin(k,"Le PIN de la table a changé : demandez le nouveau au responsable."); }
         if(err==="clos"){ m.statut="termine"; clearInterval(tic); rendre(); return; }
-        envoye=""; etat("Pas de connexion : le score et le chrono seront renvoyés au prochain point.",true);
+        envoye=""; etat("Pas de connexion : le score est gardé sur ce téléphone et repart tout seul au retour du réseau.",true);
+        // Nouvel essai toutes les 8 s, tant que cette feuille est affichée.
+        if(!relance) relance=setInterval(function(){ if(!document.getElementById("mq-etat")){ clearInterval(relance); relance=null; return; } pousser(); },8000);
       }).then(function(){ enVol=false; if(aRenvoyer) pousser(); });
     }
     function chronoEnvoyer(){ pousser(); }
-    function envoyer(){ clearTimeout(envoi); envoi=setTimeout(pousser,600); }
+    function envoyer(){ trnMarqueGarder(k,{sa:sa,sb:sb,stats:stats,chrono:m.chrono,vu:vu}); clearTimeout(envoi); envoi=setTimeout(pousser,600); }
     function clore(){
       if(sa===sb&&!(m.phase==="poule"||/^Poule/.test(String(m.label||"")))) return askAlert("Pas de match nul en phase finale : il faut un vainqueur (prolongation ou tirs). Vérifiez le score.");
       askPrompt("Retapez le code du match pour clôturer ("+sa+" – "+sb+")",{placeholder:"Code du match",confirmText:"Clôturer"}).then(function(v){
@@ -826,6 +836,7 @@ function showMarque(code){
       });
     }
     rendre();
+    if(copie) pousser();
   }
   var k=trnCodeNet(code);
   if(k.length===6) ouvrir(k); else saisieCode("");
@@ -908,9 +919,24 @@ function trnPinGarder(v){ try{ if(v) localStorage.setItem("gm_trn_pin",v); else 
 // Promesse : réponse JSON, ou rejet avec le code d'erreur du serveur (pin, code, clos, trop, sans_pin, reseau).
 function trnMarqueAppel(d){
   if(typeof fetch!=="function") return Promise.reject("reseau");
-  return fetch(TRN_MARQUE_FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}).then(function(r){
+  // Réseau qui « pend » : on abandonne au bout de 12 s, sinon plus rien ne repart.
+  var ctrl=typeof AbortController==="function"?new AbortController():null, min=ctrl?setTimeout(function(){ ctrl.abort(); },12000):null;
+  return fetch(TRN_MARQUE_FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d),signal:ctrl?ctrl.signal:undefined}).then(function(r){
+    clearTimeout(min);
     return r.json().catch(function(){ return {}; }).then(function(j){ if(r.ok&&j&&j.ok) return j; throw (j&&j.erreur)||"reseau"; });
-  },function(){ throw "reseau"; });
+  },function(){ clearTimeout(min); throw "reseau"; });
+}
+// Score pas encore envoyé, gardé sur le téléphone de la table. « vu » = dernier score confirmé par le serveur : la copie n'est
+// reprise que si personne n'a changé le score entre-temps (le responsable peut l'avoir corrigé), et 12 h au plus.
+function trnMarqueCle(k){ return "gm_marque_"+k; }
+function trnMarqueGarder(k,o){ try{ localStorage.setItem(trnMarqueCle(k),JSON.stringify(Object.assign({le:Date.now()},o))); }catch(e){} }
+function trnMarqueOublier(k){ try{ localStorage.removeItem(trnMarqueCle(k)); }catch(e){} }
+function trnMarqueCopie(k,vu){
+  var c=null; try{ c=JSON.parse(localStorage.getItem(trnMarqueCle(k))||"null"); }catch(e){}
+  if(!c) return null;
+  var n=function(x){ return typeof x==="number"&&x>=0&&x<=250; };
+  if(!n(c.sa)||!n(c.sb)||!c.stats||!c.stats.a||!c.stats.b||!(Date.now()-c.le<43200000)||String(c.vu)!==String(vu)){ trnMarqueOublier(k); return null; }
+  return c;
 }
 function trnMarqueErreur(e){
   return e==="code"?"Code inconnu. Vérifiez la feuille des codes."

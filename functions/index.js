@@ -2271,7 +2271,7 @@ async function iaLireImage(req, res, o) {
   if (!/^[A-Za-z0-9+/=]+$/.test(image) || image.length < 1000 || image.length > 2000000) { res.status(400).json({ erreur: "image" }); return; }
   try {
     const u = await db.collection("users").doc(uid).get();
-    if (!u.exists) { res.status(403).json({ erreur: "compte" }); return; }
+    if (!u.exists || !(u.get("roles") || []).some((r) => ["dirigeant", "coach", "bureau"].includes(r))) { res.status(403).json({ erreur: "compte" }); return; }
     // Quota du jour (heure de Paris), compté avant l'appel.
     const jour = new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
     const qRef = db.collection("ia_quota").doc(uid + o.suffixe);
@@ -2616,7 +2616,7 @@ exports.trnMarque = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
     if (!(sa >= 0 && sa <= 250 && sb >= 0 && sb <= 250)) { res.status(400).json({ erreur: "score" }); return; }
     const st = marqueStats(b.stats), ch = marqueChrono(b.chrono);
     const liveId = String(m.clubId) + "__" + String(m.eventId) + "__" + String(m.matchId).replace(/\//g, "_");
-    const live = { clubId: String(m.clubId), eventId: String(m.eventId), matchId: String(m.matchId), sa, sb, code, le: maintenant, stats: st };
+    const live = { clubId: String(m.clubId), eventId: String(m.eventId), matchId: String(m.matchId), sa, sb, le: maintenant, stats: st }; // jamais le code du match : trn_live est public
     if (action === "maj") {
       const maj = { sa, sb, stats: st, statut: "encours", majLe: maintenant };
       if (ch) maj.chrono = ch;

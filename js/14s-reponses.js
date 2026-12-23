@@ -84,7 +84,7 @@ async function repRepondre(eid,pid,statut){
       var nom=repNom(pid), ch=findChannelForTeamText(e.equipe);
       if(ch) window.fbAddDoc(window.fbCollection(window.fbDb,"channels",ch,"messages"),{
         text:" Absence signalée\n"+nom+" sera absent(e) pour \""+e.titre+"\" le "+e.date+(motif?"\nMotif : "+motif:""),
-        pseudo:" "+(u.prenom||"Parent"),ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]}).catch(function(){});
+        pseudo:" "+(u.prenom||"Parent"),senderUid:(window.ASMB_USER&&window.ASMB_USER.uid)||null,ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]}).catch(function(){});
     }catch(x){}
   }
   if(typeof showToast==="function") showToast(statut==="present"?"Présence confirmée":"Absence enregistrée");

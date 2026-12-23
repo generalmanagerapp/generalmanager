@@ -290,8 +290,10 @@ service cloud.firestore {
         || (superAdmin() && request.auth.uid == uid
             && request.resource.data.get('roles', []).hasAll(['dirigeant'])
             && request.resource.data.get('clubId', null) == resource.data.get('clubId', null))
-        // Le coach peut corriger le numéro d'un compte de son club (et rien d'autre).
-        || (staff(resource.data.get('clubId', null))
+        // Le coach corrige le numéro d'une famille (fiche licence modifiée), jamais le sien ni celui d'un
+        // dirigeant, d'un coach ou du bureau : ce numéro rattache le compte aux enfants.
+        || (staff(resource.data.get('clubId', null)) && request.auth.uid != uid
+            && !resource.data.get('roles', []).hasAny(['dirigeant', 'coach', 'bureau'])
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone']))
         || (superAdmin() && request.auth.uid == uid
             && resource.data.get('clubId', null) == null && request.resource.data.clubId == "asmb"
@@ -455,6 +457,12 @@ service cloud.firestore {
                 && request.resource.data.get('majeur', false) == false
                 && member(request.resource.data.clubId)
                 && request.resource.data.createdBy == request.auth.uid
+                // Rien d'autre que SON enfant : ni autres fiches (playerIds), ni numéro (tel), ni accès, ni canaux.
+                // Sans cette liste, un parent pouvait fabriquer une invitation ouvrant la fiche d'autres enfants.
+                && request.resource.data.keys().hasOnly(['clubId','clubName','role','playerId','usedBy','createdBy','createdAt','expiresAt'])
+                && request.resource.data.playerId is string
+                && request.resource.data.expiresAt is timestamp
+                && request.resource.data.expiresAt < request.time + duration.value(8, 'd')
                 && request.resource.data.playerId in
                      get(/databases/$(database)/documents/clubs/$(request.resource.data.clubId)/rattachements/$(me().get('phone',''))).data.get('playerIds', [])));
       // Consommation : uniquement par la personne qui crée son compte, dans la
@@ -627,8 +635,8 @@ service cloud.firestore {
     // Date limite d'inscription des équipes (inscrFinMs = fin du jour choisi, en millisecondes ; 0 ou absent = pas de limite).
     function trnDansLesDelais(page) { return page.get('inscrFinMs', 0) == 0 || request.time.toMillis() < page.get('inscrFinMs', 0); }
 
-    // 3x3 Series : club d'origine, et le Club Test où les nouveautés sont essayées.
-    function serieClub(id) { return id == "asmb" || id == "club-test-lxxw"; }
+    // 3x3 Series : réservé au club d'origine.
+    function serieClub(id) { return id == "asmb"; }
 
     match /trn_pages/{pid} {
       allow get: if true;
@@ -925,7 +933,8 @@ service cloud.firestore {
       }
       match /equipes3x3/{id}   { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
       match /benevoles/{id}    { allow read: if readStaff(clubId); allow write: if staff(clubId); }
-      match /evaluations/{id}  { allow read: if readMember(clubId); allow write: if staff(clubId); }
+      // Notes données aux enfants par les coachs : staff seul (aucun écran famille ne les affiche).
+      match /evaluations/{id}  { allow read: if readStaff(clubId); allow write: if staff(clubId); }
       // Documents du club (règlement, charte…). Le dirigeant, ou un compte à qui il a donné
       // l'accès « Documents », lit et écrit tout et choisit pour chaque document « publie »
       // (visible des parents) ou non. Les autres membres ne lisent que les documents publiés :
@@ -1072,7 +1081,10 @@ service cloud.firestore {
             && (!evtCanal(clubId, chanId) || staff(clubId) || supportActive(clubId) || evtLecture(clubId, chanId, resource.data));
           // On ne poste qu'en son propre nom (et, dans un fil d'événement, seulement pendant l'événement).
           allow create: if member(clubId)
-            && request.resource.data.get('senderUid', null) in [request.auth.uid, null]
+            && (request.resource.data.get('senderUid', null) == request.auth.uid
+                // Message automatique du club (sans auteur) : staff et bureau seulement.
+                || (request.resource.data.get('senderUid', null) == null
+                    && (hasRole('dirigeant') || hasRole('coach') || hasRole('bureau'))))
             && (!evtCanal(clubId, chanId) || staff(clubId) || evtEcriture(clubId, chanId))
             && (!enfantSeul() || evtCanal(clubId, chanId) || canalDeMonEquipe(clubId, chanId));
           allow update: if member(clubId) && (dirigeant(clubId) || canalAdmin(clubId, chanId) || auteurPeut() || champsPartages())

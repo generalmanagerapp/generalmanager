@@ -616,10 +616,10 @@ function joueurSelfCheckin(playerId,eventId,status){
     if((status==="absent"||status==="retard")&&ev){
       var channelId=findChannelForTeamText(ev.equipe||player.cat);
       var msgTxt=status==="absent"?
-        ("<b>"+player.prenom+" "+player.nom+"</b> s'est déclaré(e) absent(e) à \""+ev.titre+"\""):
-        ("<b>"+player.prenom+" "+player.nom+"</b> s'est déclaré(e) en retard à \""+ev.titre+"\"");
+        (player.prenom+" "+player.nom+" s'est déclaré(e) absent(e) à \""+ev.titre+"\""):
+        (player.prenom+" "+player.nom+" s'est déclaré(e) en retard à \""+ev.titre+"\"");
       window.fbAddDoc(window.fbCollection(window.fbDb,"channels",channelId,"messages"),{
-        text:msgTxt,pseudo:clubPseudo("Systeme"),ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
+        text:msgTxt,pseudo:clubPseudo("Systeme"),senderUid:(window.ASMB_USER&&window.ASMB_USER.uid)||null,ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
       });
     }
   }).catch(function(){askAlert("Erreur, réessayez");});
@@ -643,7 +643,7 @@ function notifyPhoneSkipped(){
   if(!window.fbReady)return;
   window.fbAddDoc(window.fbCollection(window.fbDb,"channels","general","messages"),{
     text:"Un parent a rejoint l'application sans renseigner son numéro de téléphone. Il n'a pas encore accès à la communauté.",
-    pseudo:clubPseudo("Systeme"),ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
+    pseudo:clubPseudo("Systeme"),senderUid:(window.ASMB_USER&&window.ASMB_USER.uid)||null,ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
   });
 }
 
@@ -1356,7 +1356,7 @@ async function signalerAbsence(eventId){
  var channelId=findChannelForTeamText(ev.equipe);
  window.fbAddDoc(window.fbCollection(window.fbDb,"channels",channelId,"messages"),{
  text:" Absence signalée\n"+nom+" sera absent(e) pour \""+ev.titre+"\" le "+ev.date+(motif?"\nMotif : "+motif:""),
- pseudo:" "+(nom||"Parent"),ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
+ pseudo:" "+(nom||"Parent"),senderUid:(window.ASMB_USER&&window.ASMB_USER.uid)||null,ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
  });
  if(playerId){
  window.fbSetDoc(window.fbDoc(window.fbDb,"checkins",eventId+"_"+playerId),{
@@ -1490,7 +1490,7 @@ function notifierDepartEquipe(team){
   window.fbAddDoc(window.fbCollection(window.fbDb,"channels",team.id,"messages"),{
     text:qui+" ne suit plus l'équipe "+team.name+".",
     pseudo:"Système",
-    ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
+    senderUid:(window.ASMB_USER&&window.ASMB_USER.uid)||null,ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
   }).catch(function(e){ console.log("notifierDepartEquipe:",e&&e.code); });
 }
 
