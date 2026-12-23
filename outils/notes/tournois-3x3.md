@@ -41,3 +41,7 @@
 - 8 places par catégorie et par stop par défaut, puis liste d'attente (serveur : `trnPlace`, functions/trn-doublon.js). Une place libérée n'est pas reprise tant que quelqu'un attend.
 - Meilleurs marqueurs de la saison : prénom et points, cumulés depuis les feuilles de marque à la validation du stop. Sur la page publique aussi : à confirmer avec Ahmed avant l'ASMB.
 - Partenaires : ceux saisis sur les tournois des stops (page Series : tous ; image d'un stop : les siens). Aucun = rien.
+
+## 23/12/2026 — concours (demande d'Ahmed)
+- 1 contre 1 : premier à 3 points, réglable sur la carte du concours (`trn.duel.but`).
+- Concours à 3 points : +3 par panier, le plus de points en 1 minute (chrono sur « En direct » et grand écran, `TRN_TIR_SEC`).

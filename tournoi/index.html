@@ -557,7 +557,7 @@ var TRN=(function(){
     var direct=document.getElementById("direct");
     var auj=jourISO(maintenant())===String(P.date||"").slice(0,10);
     direct.hidden=!(auj||D.maj);
-    document.getElementById("maj").textContent=auj?("En direct"+(D.maj?" · mis à jour à "+new Date(D.maj).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"")):"Résultats mis à jour le "+new Date(D.maj).toLocaleDateString("fr-FR");
+    document.getElementById("maj").textContent=auj?("En direct"+(D.maj?" · mis à jour à "+new Date(D.maj).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):"")):D.maj?"Résultats mis à jour le "+new Date(D.maj).toLocaleDateString("fr-FR"):"";
   }
   // Filles (rose) / garçons (bleu) d'après la fin du nom de la catégorie (copie de trnGenreCat, js/14e-tournoi.js).
   function genre(cat){ var c=String(cat||"").trim(); if(/(^|\s)(F|filles?|f[ée]minin(e?s?))$/i.test(c)) return "F"; if(/(^|\s)(M|g|gar[çc]ons?|masculin(s?))$/i.test(c)) return "M"; return ""; }
@@ -680,6 +680,9 @@ var TRN=(function(){
     var l=LIVE.direct, i=l&&l.stats&&l.stats.direct;
     return i&&i.a&&Date.now()-Number(l.le||0)<900000?{i:i,sa:Number(l.sa)||0,sb:Number(l.sb)||0}:null;
   }
+  // Concours à 3 points : la minute qui s'écoule.
+  function resteTir(fin){ var s=Math.max(0,Math.min(60,Math.ceil((Number(fin)-Date.now())/1000))); return s?"0:"+(s<10?"0":"")+s:"Temps !"; }
+  setInterval(function(){ [].forEach.call(document.querySelectorAll("[data-fin]"),function(n){ n.textContent=resteTir(n.getAttribute("data-fin")); }); },200);
   function directTv(x){
     var i=x.i, qui=function(n,eq){ return '<div class="dn">'+esc(n)+'<small>'+esc(eq||"")+'</small></div>'; };
     var h='<div class="court live tv-direct"><div class="ct">'+esc(i.titre||"Concours")+' <span class="pill live">EN DIRECT</span></div>';
@@ -689,7 +692,7 @@ var TRN=(function(){
     var l=k?concoursRes(k):[];
     if(P.serie&&i.cat){ var siens={}; (P.equipes||[]).forEach(function(q){ if((q.cat||"")===i.cat) siens[q.nom]=1; }); l=l.filter(function(r){ return siens[r.eq]; }).map(function(r,n,a){ return Object.assign({},r,{rang:a.findIndex(function(z){ return Number(z.s)===Number(r.s); })+1}); }); }
     var top=l.filter(function(r){ return r.rang; }).slice(0,5);
-    return h+'<div class="dt">'+qui(i.a,i.ea)+'<div class="ds">'+x.sa+'</div></div>'+
+    return h+'<div class="dt">'+qui(i.a,i.ea)+'<div class="ds">'+x.sa+'</div>'+(Number(i.fin)?'<div class="dvs" data-fin="'+Number(i.fin)+'">'+resteTir(i.fin)+'</div>':'')+'</div>'+
       (top.length?'<div class="dc">'+top.map(function(r){ return '<div>'+medaille(r)+' '+esc(r.n)+' <b>'+esc(r.s)+'</b></div>'; }).join("")+'</div>':'')+'</div>';
   }
   // ── Heure de fin estimée : fin prévue du dernier match + retard actuel (matchs dont l'heure de fin est passée sans être clôturés) ──

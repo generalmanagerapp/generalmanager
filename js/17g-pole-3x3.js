@@ -379,7 +379,9 @@ function f3ValiderStop(serieId,stopId){
       if(r&&!deja&&cats.some(function(k){ return !r.fini[k]; })) f3Aide(host,"Attention : cette catégorie n'a pas terminé tous ses matchs.").style.color="#b45309";
       SERIE_GENRES.forEach(function(g){
         var l=p.lignes.filter(function(x){ return x.genre===g[0]; }); if(!l.length) return;
-        gmSection(host,g[1]);
+        // Titre = la catégorie quand il n'y en a qu'une (« U18 F »), sinon Filles / Garçons.
+        var ks=l.map(function(x){ return x.cat; }).filter(function(k,i,a){ return k&&a.indexOf(k)===i; });
+        gmSection(host,ks.length===1?ks[0]:g[1]);
         l.forEach(function(l){
           var d=ligne(), n=document.createElement("div"); n.setAttribute("data-notr",""); n.style.cssText="flex:1;min-width:120px;font-size:13.5px;font-weight:800;color:var(--txt)"; n.textContent=l.nom; d.appendChild(n);
           var q=se.equipes.filter(function(x){ return x.id===l.id; })[0], sg=serieGenre(q)?null:f3GenreSelect(l.genre); if(sg) d.appendChild(sg);
@@ -392,7 +394,10 @@ function f3ValiderStop(serieId,stopId){
       if(!p.lignes.length&&!p.nouvelles.length) f3Aide(host,"Aucune équipe inscrite : ajoutez-les d'abord (« Équipes »).");
       if(p.nouvelles.length){
         gmSection(host,"Équipes du tournoi pas encore dans 3x3 Series",serieEntreeOuverte(se,stopId)?"Cochées, elles entrent dans 3x3 Series à partir de ce stop.":"Les nouvelles équipes ne sont plus acceptées à ce stop.");
-        if(serieEntreeOuverte(se,stopId)) p.nouvelles.forEach(function(l){ var d=ligne(), w=document.createElement("div"); w.style.cssText="flex:1;min-width:120px"; d.appendChild(w); var k=f3Coche(w,l.nom+(l.genre?" ("+(l.genre==="F"?"F":"M")+")":""),!deja), sg=l.genre?null:f3GenreSelect(""); if(sg) d.appendChild(sg); var x=choix(l.place); d.appendChild(x); nouv.push({l:l,k:k,x:x,sg:sg}); });
+        // Une séparation par catégorie (U18 F, U18 M, U21 F, U21 M).
+        var avant=null; if(serieEntreeOuverte(se,stopId)) p.nouvelles.slice().sort(function(a,b){ return a.cat.localeCompare(b.cat,"fr",{numeric:true}); }).forEach(function(l){
+          if(l.cat&&l.cat!==avant){ avant=l.cat; var h=document.createElement("div"); h.setAttribute("data-notr",""); h.style.cssText="margin:14px 0 8px;padding-top:10px;border-top:2px solid var(--bdr);font-size:13px;font-weight:900;color:var(--dkg)"; h.textContent=l.cat; host.appendChild(h); }
+          var d=ligne(), w=document.createElement("div"); w.style.cssText="flex:1;min-width:120px"; d.appendChild(w); var k=f3Coche(w,l.nom+(l.genre?" ("+(l.genre==="F"?"F":"M")+")":""),!deja), sg=l.genre?null:f3GenreSelect(""); if(sg) d.appendChild(sg); var x=choix(l.place); d.appendChild(x); nouv.push({l:l,k:k,x:x,sg:sg}); });
       }
     }
     peindre(false);

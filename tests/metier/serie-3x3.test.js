@@ -57,7 +57,7 @@ describe("3x3 Series", () => {
   it("résultats proposés depuis le tournoi : rapprochement par le nom, nouvelles équipes listées", () => {
     const eq = [{ id: "1", nom: " a ", cat: "U18 M" }, { id: "2", nom: "Zé", cat: "U18 M", club: "Z" }, { id: "3", nom: "B", cat: "U18 M" }, { id: "4", nom: "C", cat: "Senior" }];
     const p = J(c.serieProposer(serie(), "s1", eq, [{ rang: 1, id: "2" }, { rang: 2, id: "1" }], ["3"], "U18 M"));
-    assert.deepEqual(p.lignes.map((x) => [x.id, x.place]), [["a", 2], ["b", null], ["c", null], ["d", null]]); assert.deepEqual(p.nouvelles, [{ nom: "Zé", club: "Z", genre: "M", place: 1 }]);
+    assert.deepEqual(p.lignes.map((x) => [x.id, x.place]), [["a", 2], ["b", null], ["c", null], ["d", null]]); assert.deepEqual(p.nouvelles, [{ nom: "Zé", club: "Z", genre: "M", cat: "U18 M", place: 1 }]);
     assert.equal(c.serieCatDuStop(serie(), eq), "U18 M"); assert.equal(c.serieCatDuStop(serie({ niveau: "" }), []), "");
   });
   it("un stop ajouté avec une date avant passe en tête, noms et équipes suivent", () => {

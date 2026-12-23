@@ -104,11 +104,17 @@ function trnF3Ordre(t){
   var a=[],b=[]; trnCatsDe(t.equipes||[]).forEach(function(k){ (trnF3Groupe(k)===t.f3ter?a:b).push(k); });
   return a.length&&b.length?[a,b]:null;
 }
+// Series avec horaires par âge : la journée commence au premier de ces horaires, même si l'événement est noté plus tard.
+function trnDebutCreneaux(debut,creneaux,equipes){
+  var cats=trnCatsDe(equipes||[]); if(!creneaux||!cats.length||!cats.every(trnCreneauAge)) return debut;
+  var h=cats.map(function(k){ return (creneaux[trnCreneauAge(k)]||{}).debut; }).filter(Boolean).sort()[0];
+  return h&&trnMin(h)<trnMin(debut)?h:debut;
+}
 function trnCfg(e){
   var t=(e&&e.trn)||{}, he=trnHeuresEvent(e), f3=trnF3(e), j=trnJournee(e), neuf=j&&t.journee==null;
   return {
     equipes:t.equipes||[], f3:f3, f3ter:f3?String(t.f3ter||""):"", enchaine:f3?trnF3Ordre(t):null, cats:f3?trnF3Cats(t,Math.max(1,Math.min(12,parseInt(t.terrains,10)||2)),j,trnCreneaux(e)):(t.cats||{}), creneaux:trnCreneaux(e), terrains:Math.max(1,Math.min(12,parseInt(t.terrains,10)||2)),
-    debut:(t.debut&&!(t.debut==="09:00"&&he.debut))?t.debut:(he.debut||"09:00"), fin:(j&&!he.fin&&(!t.fin||(neuf&&t.fin==="18:00")))?"20:00":(t.fin&&!(t.fin==="18:00"&&he.fin))?t.fin:(he.fin||(he.debut&&trnMin(he.debut)>=trnMin("18:00")?"23:00":"18:00")), pause:t.pause||null,
+    debut:trnDebutCreneaux((t.debut&&!(t.debut==="09:00"&&he.debut))?t.debut:(he.debut||"09:00"),trnCreneaux(e),t.equipes), fin:(j&&!he.fin&&(!t.fin||(neuf&&t.fin==="18:00")))?"20:00":(t.fin&&!(t.fin==="18:00"&&he.fin))?t.fin:(he.fin||(he.debut&&trnMin(he.debut)>=trnMin("18:00")?"23:00":"18:00")), pause:t.pause||null,
     battement:(j&&(t.battement==null||(neuf&&t.battement===3)))?2:t.battement!=null?Math.max(0,parseInt(t.battement,10)||0):5, repos:t.repos!==false,
     reposMin:(t.reposMin!=null&&t.reposMin!=="")?Math.max(0,Math.min(120,parseInt(t.reposMin,10)||0)):null,
     premiers:(t.premiers||[]).slice(0,60), concours:trnConcoursNet(j&&t.concours==null?trnJourneeConcours(t):t.concours), journee:j, alterne:t.alterne!=null?!!t.alterne:j, points:trnPointsNet(t.points), synchro:t.synchro!==false, retardAuto:t.retardAuto!==false,
@@ -1142,26 +1148,42 @@ function trnDirectFeuille(eid,titre){
   s.body.appendChild(a);
   return s;
 }
-// Gros score avec +1, +2 et −1.
-function trnCompteur(zone,nom,change){
+// Gros score avec +1, +2 et −1. opt.max = score qui arrête, opt.pas = boutons proposés.
+function trnCompteur(zone,nom,change,opt){
+  var max=(opt&&opt.max)||99, pas=(opt&&opt.pas)||[1,2,-1];
   var box=document.createElement("div"); box.style.cssText="flex:1;min-width:0;text-align:center;border:1.5px solid var(--bdr);border-radius:14px;padding:10px 6px";
   var n=document.createElement("div"); n.setAttribute("data-notr",""); n.style.cssText="font-size:14px;font-weight:800;color:var(--txt);min-height:36px"; n.textContent=nom;
   var v=document.createElement("div"); v.setAttribute("data-notr",""); v.style.cssText="font-size:64px;font-weight:900;line-height:1.1;color:var(--txt);font-variant-numeric:tabular-nums"; v.textContent="0";
   var r=document.createElement("div"); r.style.cssText="display:flex;gap:6px;justify-content:center;flex-wrap:wrap";
   var score=0;
-  [[1,"+1","primary"],[2,"+2","primary"],[-1,"−1","ghost"]].forEach(function(o){
-    var b=gmBtn(o[1],o[2],function(){ score=Math.max(0,Math.min(99,score+o[0])); v.textContent=score; change(); });
+  [[1,"+1","primary"],[2,"+2","primary"],[3,"+3","primary"],[-1,"−1","ghost"],[-3,"−3","ghost"]].filter(function(o){ return pas.indexOf(o[0])>=0; }).forEach(function(o){
+    var b=gmBtn(o[1],o[2],function(){ score=Math.max(0,Math.min(max,score+o[0])); v.textContent=score; v.style.color=(opt&&opt.max&&score>=max)?"var(--grn)":"var(--txt)"; change(); });
     b.style.cssText+=";font-size:18px;min-width:44px;min-height:48px;padding-left:8px;padding-right:8px"; r.appendChild(b);
   });
   box.appendChild(n); box.appendChild(v); box.appendChild(r); zone.appendChild(box);
   return {score:function(){ return score; }};
 }
+// Concours à 3 points : chaque panier vaut 3 points, le plus de points marqués en 1 minute gagne.
+var TRN_TIR_SEC=60;
+function trnEstTir3(k){ return /3\s*(pts?|points)/i.test((k&&k.nom)||""); }
+function trnChronoTir(zone,lancer){
+  var fin=0, t=null, b=gmBtn("▶ Lancer 1 minute","soft",function(){
+    fin=Date.now()+TRN_TIR_SEC*1000; clearInterval(t); t=setInterval(peindre,200); peindre(); lancer(fin);
+  });
+  b.style.cssText+=";width:100%;font-size:18px;min-height:52px;font-variant-numeric:tabular-nums";
+  function peindre(){
+    if(!b.isConnected){ clearInterval(t); return; }
+    var s=Math.max(0,Math.ceil((fin-Date.now())/1000)); b.textContent=s?"⏱ 0:"+(s<10?"0":"")+s:"Temps écoulé · relancer";
+    if(!s) clearInterval(t);
+  }
+  zone.appendChild(b);
+}
 function trnConcoursDirect(eid,id,apres){
   var c=trnCfg(trnEvenement(eid)), k=c.concours.filter(function(x){ return x.id===id; })[0]; if(!k) return;
   var s=trnDirectFeuille(eid,"En direct · "+k.nom);
   var sel=document.createElement("select"); sel.className="form-input"; sel.setAttribute("data-notr",""); s.body.appendChild(sel);
-  var zone=document.createElement("div"); zone.style.cssText="display:flex;margin:6px 0 10px"; s.body.appendChild(zone);
-  var liste=[];
+  var zone=document.createElement("div"); zone.style.cssText="display:flex;flex-direction:column;gap:8px;margin:6px 0 10px"; s.body.appendChild(zone);
+  var liste=[], tir3=trnEstTir3(k);
   function options(){
     var v=sel.value; sel.innerHTML=""; liste=[];
     var o0=document.createElement("option"); o0.value=""; o0.textContent="Qui tire ?"; sel.appendChild(o0);
@@ -1176,9 +1198,11 @@ function trnConcoursDirect(eid,id,apres){
     sel.value=v; if(sel.selectedIndex<0) sel.value="";
   }
   var tireur=null, compteur=null;
-  function info(){ return {t:"tir",k:id,titre:k.nom,a:tireur.n,ea:tireur.eq,cat:tireur.cat}; }
+  function info(){ return {t:"tir",k:id,titre:k.nom,a:tireur.n,ea:tireur.eq,cat:tireur.cat,fin:tireur.fin||0}; }
   function demarrer(x){
-    tireur=x; zone.innerHTML=""; compteur=trnCompteur(zone,x.n+" · "+x.eq,function(){ trnDirectEcrire(eid,info(),compteur.score()); });
+    tireur={n:x.n,eq:x.eq,cat:x.cat}; zone.innerHTML="";
+    if(tir3) trnChronoTir(zone,function(fin){ tireur.fin=fin; trnDirectEcrire(eid,info(),compteur.score()); });
+    compteur=trnCompteur(zone,x.n+" · "+x.eq,function(){ trnDirectEcrire(eid,info(),compteur.score()); },tir3?{pas:[3,-3]}:null);
     trnDirectEcrire(eid,info(),0);
   }
   sel.addEventListener("change",function(){
@@ -1206,11 +1230,12 @@ function trnDuelDirect(eid,ti,mi,rendre){
   var A=qui(m.a), B=qui(m.b), ca, cb;
   function envoyer(){ trnDirectEcrire(eid,{t:"duel",titre:d.nom,a:A.p,ea:A.eq,b:B.p,eb:B.eq},ca.score(),cb.score()); }
   var zone=document.createElement("div"); zone.style.cssText="display:flex;gap:8px;margin-bottom:12px"; s.body.appendChild(zone);
-  ca=trnCompteur(zone,A.p+" · "+A.eq,envoyer); cb=trnCompteur(zone,B.p+" · "+B.eq,envoyer);
+  ca=trnCompteur(zone,A.p+" · "+A.eq,envoyer,{max:d.but}); cb=trnCompteur(zone,B.p+" · "+B.eq,envoyer,{max:d.but});
   envoyer();
   gmRow(s.body).appendChild(gmBtn("Terminer le duel ✓","primary",function(){
     var a=ca.score(), b=cb.score();
     if(a===b) return askAlert("Pas d'égalité : il faut un vainqueur.");
+    if(Math.max(a,b)!==d.but) return askAlert("Le 1 contre 1 se gagne à "+d.but+" points.");
     var d2=trnDuelNet((trnEvenement(eid).trn||{}).duel)||d; d2.tours[ti].matchs[mi].sa=a; d2.tours[ti].matchs[mi].sb=b;
     s.modal.remove(); trnDuelSauver(eid,d2,rendre);
   }));
@@ -1297,7 +1322,7 @@ function trnConcoursResultats(eid,id,apres){
   var c=trnCfg(trnEvenement(eid)), k=c.concours.filter(function(x){ return x.id===id; })[0]; if(!k) return;
   var s=gmSheet("Résultats · "+k.nom), lignes=k.res.map(function(r){ return Object.assign({},r); }), extras={}, mode="liste";
   var aide=document.createElement("div"); aide.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin-bottom:10px";
-  aide.textContent="Un score par joueur (le plus haut gagne). Enregistrez au fil du concours : la page du tournoi et le grand écran affichent le classement.";
+  aide.textContent=trnEstTir3(k)?"Chaque panier vaut 3 points : le plus de points en 1 minute gagne. Enregistrez au fil du concours : la page du tournoi et le grand écran affichent le classement.":"Un score par joueur (le plus haut gagne). Enregistrez au fil du concours : la page du tournoi et le grand écran affichent le classement.";
   s.body.appendChild(aide);
   var onglets=gmRow(s.body); onglets.style.marginTop="0";
   var zone=document.createElement("div"); s.body.appendChild(zone);
@@ -1367,6 +1392,7 @@ function trnConcoursResultats(eid,id,apres){
     var ok=gmBtn("Valider et suivant ▶","primary",function(){
       if(!cEq||!String(cJ).trim()) return askAlert("Choisissez l'équipe et le joueur.");
       if(sc.value==="") return askAlert("Tapez le score.");
+      if(trnEstTir3(k)&&Number(sc.value)%3) return askAlert("Chaque panier vaut 3 points : le score est un multiple de 3.");
       poser(cEq,String(cJ).trim().slice(0,40),sc.value); cJ=""; cTxt=false; unParUn();
     });
     ok.style.width="100%"; zone.appendChild(ok);
@@ -1390,6 +1416,7 @@ function trnConcoursResultats(eid,id,apres){
   }
   peindre();
   gmRow(s.body).appendChild(gmBtn("Enregistrer et publier","primary",function(){
+    if(trnEstTir3(k)&&lignes.some(function(l){ return l.s!=null&&l.s!==""&&Number(l.s)%3; })) return askAlert("Chaque panier vaut 3 points : le score est un multiple de 3.");
     var res=trnConcoursResNet(lignes.filter(function(l){ return l.s!=null&&l.s!==""; }));
     var c2=trnCfg(trnEvenement(eid));
     trnSauver(eid,{concours:c2.concours.map(function(x){ return x.id===id?Object.assign({},x,{res:res}):x; })});
@@ -1622,7 +1649,7 @@ function trnDuelNet(d){
   var tours=(Array.isArray(d.tours)?d.tours:[]).slice(0,10).map(function(t){
     t=t||{}; return {g:t.g==="F"||t.g==="M"?t.g:"", bye:String(t.bye||"").slice(0,40), matchs:(Array.isArray(t.matchs)?t.matchs:[]).slice(0,40).map(function(m){ m=m||{}; return {a:String(m.a||"").slice(0,40),b:String(m.b||"").slice(0,40),sa:sc(m.sa),sb:sc(m.sb)}; })};
   });
-  return {nom:String(d.nom||"").trim().slice(0,40)||"1 contre 1", cid:String(d.cid||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,20), reps:reps, tours:tours};
+  return {but:Math.max(1,Math.min(99,parseInt(d.but,10)||3)), nom:String(d.nom||"").trim().slice(0,40)||"1 contre 1", cid:String(d.cid||"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,20), reps:reps, tours:tours};
 }
 function trnDuelGagnant(m){ if(!m||m.sa==null||m.sb==null||m.sa===m.sb) return ""; return m.sa>m.sb?m.a:m.b; }
 // Tableaux du 1 contre 1 : un seul en tournoi classique, un filles et un garçons sur un 3x3 Series.
@@ -1681,6 +1708,11 @@ function trnDuelBloc(zone,eid,rendre){
   var sub=document.createElement("div"); sub.style.cssText="font-size:12px;color:var(--txt2);margin:2px 0 8px";
   sub.textContent=(k?k.debut+" – "+trnConcoursFin(k)+" · "+trnConcoursTerrainsTxt(k)+" · ":"")+nb+" joueur"+(nb>1?"s":"")+" choisi"+(nb>1?"s":""); card.appendChild(sub);
   var hint=document.createElement("div"); hint.style.cssText="font-size:11.5px;color:var(--mut);margin:-4px 0 8px"; hint.textContent="Un joueur par équipe, élimination directe. Nombre impair : le joueur de l'équipe la mieux classée au tournoi passe directement."; card.appendChild(hint);
+  var lb=document.createElement("label"); lb.style.cssText="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--txt);margin:0 0 8px";
+  var lt=document.createElement("span"); lt.textContent="Points pour gagner";
+  var ib=document.createElement("input"); ib.type="number"; ib.inputMode="numeric"; ib.min="1"; ib.max="99"; ib.className="form-input"; ib.value=d.but; ib.style.cssText="width:76px;margin:0;text-align:center";
+  ib.addEventListener("change",function(){ var d2=trnDuelNet((trnEvenement(eid).trn||{}).duel)||d; d2.but=Math.max(1,Math.min(99,parseInt(ib.value,10)||3)); trnDuelSauver(eid,d2,rendre); });
+  lb.appendChild(lt); lb.appendChild(ib); card.appendChild(lb);
   groupes.forEach(function(g){
     var et=trnDuelEtat(d,g), dernier=-1;
     d.tours.forEach(function(tr,i){ if((tr.g||"")===g) dernier=i; });
@@ -1813,6 +1845,7 @@ function trnDuelScore(eid,ti,mi,rendre){
     var a=parseInt(ia.value,10), b=parseInt(ib.value,10);
     if(isNaN(a)||isNaN(b)) return askAlert("Tapez les deux scores.");
     if(a===b) return askAlert("Pas d'égalité : il faut un vainqueur.");
+    if(Math.max(a,b)!==d.but) return askAlert("Le 1 contre 1 se gagne à "+d.but+" points.");
     d.tours[ti].matchs[mi].sa=Math.max(0,Math.min(99,a)); d.tours[ti].matchs[mi].sb=Math.max(0,Math.min(99,b));
     s.modal.remove(); trnDuelSauver(eid,d,rendre);
   }));

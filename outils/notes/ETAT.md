@@ -1,11 +1,14 @@
 # État du projet (à tenir à jour après chaque livraison)
 
-Version en ligne : **2.9.0** (23/12/2026 : clic sur Recettes / Dépenses en comptabilité ; 3x3 Series : places, marqueurs, partenaires à l'essai sur le Club Test). Vérifier avec `git log --oneline -5`.
+Version en ligne : **2.11.0** (23/12 : les deux concours, séparation par catégorie ; avant, 2.10.0 : fiche licence d'un clic et numéro de licence, choix des équipes qui ne remonte plus). Avant : **2.9.0** (23/12/2026 : clic sur Recettes / Dépenses en comptabilité ; 3x3 Series : places, marqueurs, partenaires à l'essai sur le Club Test). Vérifier avec `git log --oneline -5`.
 
 > 22/12 soir : 2.7.0 poussée sur son accord (inscription 3x3 Series, anti-doublon, concours en direct, nouveau logo, règlement). Les fonctions et règles se déploient avec.
 
 ## En attente
 
+- Petites retouches : Ahmed veut les regrouper, ne rien pousser avant son « envoie ».
+- À corriger : page publique d'un tournoi sans résultat = « Résultats mis à jour le 01/01/1970 » (tournoi/index.html, ligne du `maj`).
+- 3x3 Series essayé en réel sur le Club Test le 23/12 : liste d'attente, marqueurs, partenaires, image à partager OK.
 0. **3x3 Series à l'essai (Club Test `club-test-lxxw`)** : liste d'attente, meilleurs marqueurs, partenaires. Pour l'envoyer à l'ASMB, sur son accord : `serieEssai()` renvoie `serieDispo()` (js/17f). Avant : lui confirmer les prénoms des marqueurs sur la page publique (mineurs).
 1. **2.7.0 poussée le 22/12** : attend ses retours (vrai téléphone et vraie télé non testés).
 2. **2.8.0 poussée le 23/12** sur son accord : journée type des stops, affiches, page en ligne 3x3 Series, image après stop, réinscription, finale à 8, 15 € + HelloAsso. Attend ses retours en vrai.
@@ -32,3 +35,5 @@ Version en ligne : **2.9.0** (23/12/2026 : clic sur Recettes / Dépenses en comp
 ## 3x3 Series (23/12)
 - Page permanente, image, réinscription, finale à 8, prix 15 € et bouton HelloAsso : en ligne avec la 2.8.0.
 - A vérifier en vrai après la mise en ligne : le lien de la page (Firestore), le partage d'image sur téléphone.
+
+**En ligne avec la 2.11.0** : séparation par catégorie dans « Résultats » d'un stop ; journée Series à 9h00 ; 1 contre 1 à 3 points réglable ; concours à 3 points (+3 par panier) en 1 minute ; « 01/01/1970 » ; faux « Démarrage bloqué ». À voir en vrai : le chrono sur le grand écran. Proposé, sans réponse : pas de décalage automatique au-delà d'1 h.

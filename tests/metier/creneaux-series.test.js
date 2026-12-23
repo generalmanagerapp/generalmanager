@@ -22,3 +22,9 @@ test("ni les tournois classiques, ni les stops passés", () => {
   assert.equal(g.trnCfg(classique).creneaux, null);
   assert.equal(g.trnCfg(stop({}, "2020-01-01")).creneaux, null);
 });
+
+test("événement noté à 10h00 : la journée commence quand même à l'horaire U18 (9h00)", () => {
+  const e = stop(); e.heure = "10:00";
+  assert.equal(g.trnCfg(e).debut, "09:00");
+  e.f3 = null; assert.equal(g.trnCfg(e).debut, "10:00");
+});

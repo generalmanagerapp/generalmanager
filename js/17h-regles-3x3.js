@@ -20,7 +20,7 @@ function serie3x3ReglesHtml(serie){
   var b=serie.bareme||{}, n=function(k){ return parseInt(b[k],10)||0; }, part=n("part");
   var places=[["1re place",part+n("p1")],["2e place",part+n("p2")],["3e place",part+n("p3")],["4e place",part+n("p4")],["Participation (hors des 4 premiers)",part],["Stop manqué",n("manque")]];
   var entree=parseInt(serie.entree,10)||0, cv=b.cv==null?2:n("cv"), cf=b.cf==null?1:n("cf");
-  var concoursTxt=(cv||cf)?"Chaque équipe choisit un joueur pour le concours à 3 points et un joueur pour le 1 contre 1. Vainqueur : +"+cv+" points à son équipe. Finaliste : +"+cf+" point"+(cf>1?"s":"")+".":"";
+  var concoursTxt=(cv||cf)?"Chaque équipe choisit un joueur pour le concours à 3 points et un joueur pour le 1 contre 1. Vainqueur : +"+cv+" points à son équipe. Finaliste : +"+cf+" point"+(cf>1?"s":"")+". Concours à 3 points : chaque panier vaut 3 points, le plus de points en 1 minute gagne. 1 contre 1 : le premier à "+(parseInt(serie.duelBut,10)||3)+" points gagne.":"";
   // Durée réglée par l'organisateur (serieDureeTxt, js/17f) ; 10 min par défaut.
   var duree=/^\d{1,2}( à \d{1,2})?$/.test(serie.duree||"")?serie.duree:"10";
   var retard=["Présentez-vous à l'accueil 30 minutes avant votre premier match.","À l'heure du match, il faut 3 joueurs prêts à jouer. Sinon, le match est perdu par forfait.","Le planning n'attend pas les retards : un match n'est ni décalé ni rejoué."];

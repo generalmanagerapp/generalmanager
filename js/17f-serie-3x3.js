@@ -229,9 +229,9 @@ function serieProposer(s,stopId,equipes,podium,absentes,cat){
   var meme=function(v,q){ var g=trnGenreCat(v.cat); return serieNomCle(v.nom)===serieNomCle(q.nom)&&(!g||!serieGenre(q)||g===serieGenre(q)); };
   var lignes=(s.equipes||[]).filter(function(q){ return Math.max(0,serieRangStop(s,q.entree))<=i||venues.some(function(v){ return meme(v,q); }); }).map(function(q){
     var v=venues.filter(function(x){ return !pris[x.id]&&meme(x,q); })[0]; if(v) pris[v.id]=1;
-    return {id:q.id,nom:q.nom,genre:serieGenre(q)||(v?trnGenreCat(v.cat):""),place:v?(rg[v.id]||0):null};
+    return {id:q.id,nom:q.nom,genre:serieGenre(q)||(v?trnGenreCat(v.cat):""),cat:v?v.cat||"":"",place:v?(rg[v.id]||0):null};
   });
-  return {lignes:lignes,nouvelles:venues.filter(function(q){ return !pris[q.id]; }).map(function(q){ return {nom:q.nom,club:q.club||"",genre:trnGenreCat(q.cat),place:rg[q.id]||0}; })};
+  return {lignes:lignes,nouvelles:venues.filter(function(q){ return !pris[q.id]; }).map(function(q){ return {nom:q.nom,club:q.club||"",genre:trnGenreCat(q.cat),cat:q.cat||"",place:rg[q.id]||0}; })};
 }
 // Deux équipes à la même place, de 1 à 4 : refusé.
 function serieDoublons(places){ var v={}, d=[]; (places||[]).forEach(function(p){ if(p>=1&&p<=4){ if(v[p]&&d.indexOf(p)<0) d.push(p); v[p]=1; } }); return d; }
@@ -267,7 +267,7 @@ function serieDureeTxt(e){
 function seriePublique(e){
   if(!e) return null; var id=e.f3&&e.f3.serie, s=id?serieDe(id):getSeries3().filter(function(x){ return (x.stops||[]).some(function(st){ return st.eventId===e.id; }); })[0]; if(!s) return null;
   var ev=getEvents();
-  return {nom:String(s.nom||"3x3 Series").slice(0,60),niveau:String(s.niveau||""),recompense:String(s.recompense||"").slice(0,140),bareme:serieBareme(s.bareme),entree:parseInt(s.entreeMax,10)||0,duree:serieDureeTxt(e),finale:serieFinaleNb(s),
+  return {nom:String(s.nom||"3x3 Series").slice(0,60),niveau:String(s.niveau||""),recompense:String(s.recompense||"").slice(0,140),bareme:serieBareme(s.bareme),entree:parseInt(s.entreeMax,10)||0,duree:serieDureeTxt(e),duelBut:parseInt(((e.trn||{}).duel||{}).but,10)||3,finale:serieFinaleNb(s),
     stops:(s.stops||[]).slice(0,20).map(function(x){ return {n:String(x.nom||"").slice(0,40),d:serieStopDate(x,ev),ici:x.eventId===e.id}; }),
     l:[].concat.apply([],serieClassements(s).map(function(c){ return c.l.slice(0,40).map(function(x){ return {g:c.g,r:x.rang,n:String(x.nom||"").slice(0,40),t:x.total,p:x.detail.map(function(d){ return d.etat==="joue"?String(d.pts):d.etat==="manque"?"abs":d.etat==="avant"?"-":""; })}; }); }))};
 }
