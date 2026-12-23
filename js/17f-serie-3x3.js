@@ -37,6 +37,24 @@ function serieDe(id){ return getSeries3().filter(function(s){ return s.id===id; 
 // Enregistre une série modifiée (ou nouvelle) sans toucher aux autres.
 function serieSauver(s){ var l=getSeries3(), i=l.findIndex(function(x){ return x.id===s.id; }); if(i<0) l.push(s); else l[i]=s; saveSeries3(l); return s; }
 
+// Prix de base d'un stop (15 € tant que le club n'a rien réglé) et finale : le dernier stop, réservé aux 8 premiers.
+var SERIE_FRAIS=15, SERIE_FINALE=8;
+function serieFrais(s){ var n=s&&s.frais!=null?Number(s.frais):SERIE_FRAIS; return isFinite(n)?Math.max(0,Math.min(1000,Math.round(n*100)/100)):SERIE_FRAIS; }
+function serieFinaleNb(s){ return s&&s.finale!==0&&(s.stops||[]).length>1?SERIE_FINALE:0; }
+function serieFinaleId(s){ return serieFinaleNb(s)?s.stops[s.stops.length-1].id:""; }
+// Classement qui qualifie pour la finale : tous les stops sauf la finale. q = dans les 8 (égalité à la 8e place : tous).
+function serieQualif(s,genre){
+  var f=serieFinaleId(s); if(!f) return [];
+  var R=Object.assign({},s.resultats||{}); delete R[f];
+  return serieClassement(Object.assign({},s,{resultats:R}),genre).map(function(x){ return {id:x.id,nom:x.nom,rang:x.rang,total:x.total,q:x.total>0&&x.rang<=serieFinaleNb(s)}; });
+}
+// Demande d'inscription à la finale : {q, rang} de l'équipe (nom et genre), null si ce tournoi n'est pas une finale.
+function serieQualifEquipe(eid,nom,cat){
+  var s=getSeries3().filter(function(x){ var f=serieFinaleId(x); return f&&(x.stops||[]).some(function(st){ return st.id===f&&st.eventId===eid; }); })[0]; if(!s) return null;
+  if(!Object.keys(s.resultats||{}).some(function(k){ return k!==serieFinaleId(s); })) return null;
+  var g=trnGenreCat(cat||""), k=serieNomCle(nom), l=serieQualif(s,g==="F"||g==="M"?g:undefined), x=l.filter(function(q){ return serieNomCle(q.nom)===k; })[0];
+  return x?{q:x.q,rang:x.rang}:{q:false,rang:0};
+}
 // Barème choisi par le club : entiers de 0 à 100.
 function serieBareme(b){
   b=b||{}; var o={};
@@ -177,13 +195,14 @@ function serieDureeTxt(e){
 function seriePublique(e){
   if(!e) return null; var id=e.f3&&e.f3.serie, s=id?serieDe(id):getSeries3().filter(function(x){ return (x.stops||[]).some(function(st){ return st.eventId===e.id; }); })[0]; if(!s) return null;
   var ev=getEvents();
-  return {nom:String(s.nom||"3x3 Series").slice(0,60),niveau:String(s.niveau||""),recompense:String(s.recompense||"").slice(0,140),bareme:serieBareme(s.bareme),entree:parseInt(s.entreeMax,10)||0,duree:serieDureeTxt(e),
+  return {nom:String(s.nom||"3x3 Series").slice(0,60),niveau:String(s.niveau||""),recompense:String(s.recompense||"").slice(0,140),bareme:serieBareme(s.bareme),entree:parseInt(s.entreeMax,10)||0,duree:serieDureeTxt(e),finale:serieFinaleNb(s),
     stops:(s.stops||[]).slice(0,20).map(function(x){ return {n:String(x.nom||"").slice(0,40),d:serieStopDate(x,ev),ici:x.eventId===e.id}; }),
     l:[].concat.apply([],serieClassements(s).map(function(c){ return c.l.slice(0,40).map(function(x){ return {g:c.g,r:x.rang,n:String(x.nom||"").slice(0,40),t:x.total,p:x.detail.map(function(d){ return d.etat==="joue"?String(d.pts):d.etat==="manque"?"abs":d.etat==="avant"?"-":""; })}; }); }))};
 }
 // Après un changement (résultats, équipe, barème) : toutes les pages publiques des stops sont remises à jour.
 function serieRepublier(s){
   if(window.GM_DEMO||typeof trnPublier!=="function") return Promise.resolve();
+  if(typeof seriePagePublier==="function") seriePagePublier().catch(function(){});
   var ev=getEvents(), l=(s.stops||[]).map(function(x){ return ev.filter(function(e){ return e.id===x.eventId; })[0]; }).filter(function(e){ return e&&e.trn&&e.trn.publieLe; });
   return Promise.all(l.map(function(e){ return trnPublier(e.id).catch(function(){}); }));
 }

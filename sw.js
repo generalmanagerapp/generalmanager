@@ -192,6 +192,7 @@ const PRECACHE = [
   './js/17f-serie-3x3.js',
   './js/17g-pole-3x3.js',
   './js/17h-regles-3x3.js',
+  './js/17i-serie-page.js',
   './js/18-auth.js',
   './js/18c-mes-clubs.js',
   './js/18d-securite.js',

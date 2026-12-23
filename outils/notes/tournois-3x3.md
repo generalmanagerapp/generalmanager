@@ -27,3 +27,10 @@
 
 - 22/12 : règlement 3x3 Series : durée des matchs reprise du « Format » du tournoi (`serieDureeTxt`), bloc « Soyez à l'heure » (accueil 30 min avant, forfait sans 3 joueurs prêts, planning non décalé). « Chrono qui tourne » et les 30 min validés par Ahmed (22/12).
 - Journée type d'un stop 3x3 Series (2.8.0, validée par Ahmed le 22-23/12) : 2 terrains, 10 min + 2 min, quarts, U21 à 14h15, concours 3 points 30 min et 1 contre 1 20 min après les demies, un terrain filles / un garçons en alternance. `trnJournee` (js/14e) : seulement les stops sans planning ou générés ainsi (`trn.journee`). Décision d'Ahmed (23/12) : U18 et U21 ont chacun leur tournoi (filles et garçons ensemble), donc pas de mélange des concours.
+
+## 23/12 — 3x3 Series : page, image, réinscription, finale
+- Stops à 8 équipes par catégorie (U18 et U21 le même jour).
+- Prix de base 15 € par équipe et par stop, modifiable (série puis tournoi). Lien de paiement : HelloAsso seulement.
+- Page permanente `trn_pages/{club__series}` (js/17i) : noms d'équipes seulement. Le QR de l'affiche 3x3 Series y mène.
+- Finale = dernier stop, 8 premiers de chaque classement (le dirigeant accepte les demandes, le rang est affiché).
+- Réinscription : gardée sur le téléphone, sans licence ni profil FIBA.

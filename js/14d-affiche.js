@@ -552,14 +552,14 @@ function afContenu(e, st, page, imgs){
   var txt=[st.show.categories===false?"":trnCats,(st.show.texte?(st.texte||""):"").replace(/^\n+|\s+$/g,""),prog].filter(Boolean).join("\n");
   var qrLibre=!!(st.qrPos&&st.show.qr&&imgs.qr);
   var fondLibre=st.libre&&st.libre.fond&&st.libre.fond.mode==="img"&&st.libre.fond.img&&typeof AF_LIBRE_IMG!=="undefined"?AF_LIBRE_IMG[st.libre.fond.img]:null;
-  // 3x3 Series : le QR code mène au prochain stop ouvert aux inscriptions.
-  var lienTrn=typeof trnLien==="function"?(e.type==="tournoi"?trnLien(e.id):(e.prochainId?trnLien(e.prochainId):"")):"", lienEvt=e.inscr&&typeof evtLien==="function"?evtLien(e.id):"";
+  // 3x3 Series : le QR code mène à la page permanente (lien qui ne change jamais).
+  var lienTrn=e.serieId&&typeof seriePageLien==="function"?seriePageLien():typeof trnLien==="function"?(e.type==="tournoi"?trnLien(e.id):(e.prochainId?trnLien(e.prochainId):"")):"", lienEvt=e.inscr&&typeof evtLien==="function"?evtLien(e.id):"";
   // Plateau baby : le QR code mène à la page d'inscription des équipes du plateau.
   if(e.type==="plateau"&&!lienEvt&&typeof plateauLien==="function") lienEvt=plateauLien(e.id);
   return {
     libre:st.modele==="libre"?st.libre:null, ratio:fondLibre?fondLibre.height/fondLibre.width:1.5,
     liens:{evt:lienEvt,trn:lienTrn},
-    lienQr:lienTrn?{lien:"trn",label:(e.prochainId||(trn&&trn.inscr&&trn.inscr.ouvert))?"S'INSCRIRE":"RÉSULTATS"}:(lienEvt?{lien:"evt",label:"S'INSCRIRE"}:null),
+    lienQr:lienTrn?{lien:"trn",label:(e.serieId||e.prochainId||(trn&&trn.inscr&&trn.inscr.ouvert))?"S'INSCRIRE":"RÉSULTATS"}:(lienEvt?{lien:"evt",label:"S'INSCRIRE"}:null),
     modele:st.modele, format:st.format, carre:st.format==="carre", show:Object.assign({},st.show,{texte:!!txt}),
     c1:c1, c2:c2, club:club.name||"", initiales:afInitiales(club.name), logo:imgs.logo, logoPlein:!!afLogoSerie(e),
     stops:e.stops||null, titrePerso:(st.titre||"").trim(),
@@ -681,8 +681,9 @@ function evtAffiche(eid){
   var cv=document.getElementById("af-cv"), ctrl=document.getElementById("af-ctrl");
   // Tournoi : le QR mène à la page du tournoi (inscription des équipes, poules, planning, résultats).
   var estTrn=e.type==="tournoi"&&typeof trnLien==="function";
-  function lien(){ return estTrn?trnLien(e.id):(e.prochainId?trnLien(e.prochainId):(e.inscr?evtLien(e.id):"")); }
+  function lien(){ if(e.serieId&&typeof seriePageLien==="function") return seriePageLien(); return estTrn?trnLien(e.id):(e.prochainId?trnLien(e.prochainId):(e.inscr?evtLien(e.id):"")); }
   if(estTrn&&typeof trnPublier==="function") trnPublier(e.id).catch(function(){});
+  if(serieId&&typeof seriePagePublier==="function") seriePagePublier().catch(function(){});
   var redessinT=null, libreSel=null, libreBoites=[];
   function dessinerVite(){
     var C=afContenu(e,st,page,imgs); C.edition=true; C.sel=libreSel;

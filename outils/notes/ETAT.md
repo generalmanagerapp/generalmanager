@@ -28,5 +28,6 @@ Version en ligne : **2.7.0** (22/12/2026). Vérifier avec `git log --oneline -5`
 | Comptes, sécurité, plateforme | `18*.js`, `19-profils.js`, `20*.js`, `firestore.rules` |
 | Serveur | `functions/index.js` |
 
-## A faire (3x3 Series)
-- Lien HelloAsso cliquable pour payer l inscription (demande d Ahmed, 23/12). Prix par equipe pas encore fixe : 20 euros juge trop cher.
+## 3x3 Series (23/12)
+- Page permanente, image, réinscription, finale à 8, prix 15 € et bouton HelloAsso codés, commités en local avec la 2.8.0, PAS poussés.
+- A vérifier en vrai après la mise en ligne : le lien de la page (Firestore), le partage d'image sur téléphone.
