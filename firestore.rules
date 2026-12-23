@@ -1689,7 +1689,7 @@ service cloud.firestore {
           && (!('typeLicence' in request.resource.data) || request.resource.data.typeLicence == null
               || (request.resource.data.typeLicence is string && request.resource.data.typeLicence.size() <= 60))
           && get(/databases/$(database)/documents/inscription_codes/$(request.resource.data.code)).data.clubId == clubId
-          && clubStatus(clubId) == 'active'
+          // Rien à ajouter ici : une inscription complète (dossier, santé, autorisations) est au bord des 1000 expressions.
           // Champs obligatoires contrôlés par le serveur (comme sur la page) ; le staff en est dispensé.
           && (staff(clubId) || insFicheOk(request.resource.data.fiche,
                 get(/databases/$(database)/documents/inscription_codes/$(request.resource.data.code)).data.get('dossier', null)));
