@@ -162,12 +162,17 @@ service cloud.firestore {
       let gele = c.get('aboGelFin', 0) is number && c.get('aboGelFin', 0) > request.time.toMillis();
       return (c.get('plan', '') != 'limite' && !gele) || c.get('modulesLimites', {}).get('buvette', false) == true;
     }
+    function buvettePreuve(clubId, coll, id, avant) {
+      return id is string && id != '' && id != avant
+        && !exists(/databases/$(database)/documents/clubs/$(clubId)/$(coll)/$(id))
+        && existsAfter(/databases/$(database)/documents/clubs/$(clubId)/$(coll)/$(id));
+    }
     function buvetteCodeValid(clubId, code) {
       return code is string && code != ''
         && exists(/databases/$(database)/documents/buvette_codes/$(code))
         && get(/databases/$(database)/documents/buvette_codes/$(code)).data.clubId == clubId
         && get(/databases/$(database)/documents/buvette_codes/$(code)).data.expiresAt > request.time
-        && buvetteOuverte(clubId);
+        && notSuspended(clubId) && buvetteOuverte(clubId);
     }
 
     // Invitation valide pour ce club et ce rôle (non utilisée, non expirée)
@@ -526,6 +531,20 @@ service cloud.firestore {
     // Seule écriture publique : +1 au compteur d'inscrits, dans la même opération
     // que la création de l'inscription correspondante (et jamais au-delà des places).
     match /evt_pages/{pid} {
+      // Le billet qui vient d'être créé (son code est secret) est nommé dans clubs/{id}/evt_compteurs/{eventId}, illisible
+      // du public : jamais sur cette page, que tout le monde lit.
+      function evtPlusUn(av, ap) {
+        let code = getAfter(/databases/$(database)/documents/clubs/$(av.clubId)/evt_compteurs/$(av.eventId)).data.dernier;
+        let billet = /databases/$(database)/documents/clubs/$(av.clubId)/evt_inscrits/$(code);
+        return !exists(billet) && existsAfter(billet)
+          && ap.nb == av.get('nb', 0) + getAfter(billet).data.get('personnes', 1)
+          // Choix des jours : les places se comptent par jour (nbJ, côté appli) ; le total n'est pas borné.
+          && (av.get('parJour', false) == true || av.get('places', 0) == 0 || ap.nb <= av.places)
+          // nbJ ne peut bouger que pour les jours du billet créé dans la même opération.
+          && (!('nbJ' in ap.diff(av).affectedKeys())
+              || (av.get('parJour', false) == true
+                  && ap.nbJ.diff(av.get('nbJ', {})).affectedKeys().hasOnly(getAfter(billet).data.jours)));
+      }
       allow get: if true;
       allow list: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);   // purge du club
       allow create: if staff(request.resource.data.clubId)
@@ -533,18 +552,8 @@ service cloud.firestore {
       allow update: if (staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId
                           && request.resource.data.eventId == resource.data.eventId)
         || (resource.data.actif == true
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nb','dernier','nbJ'])
-            && request.resource.data.nb == resource.data.get('nb', 0)
-                 + getAfter(/databases/$(database)/documents/clubs/$(resource.data.clubId)/evt_inscrits/$(request.resource.data.dernier)).data.get('personnes', 1)
-            // Choix des jours : les places se comptent par jour (nbJ, côté appli) ; le total n'est pas borné.
-            && (resource.data.get('parJour', false) == true || resource.data.get('places', 0) == 0 || request.resource.data.nb <= resource.data.places)
-            // nbJ ne peut bouger que pour les jours du billet créé dans la même opération.
-            && (!('nbJ' in request.resource.data.diff(resource.data).affectedKeys())
-                || (resource.data.get('parJour', false) == true
-                    && request.resource.data.nbJ.diff(resource.data.get('nbJ', {})).affectedKeys()
-                         .hasOnly(getAfter(/databases/$(database)/documents/clubs/$(resource.data.clubId)/evt_inscrits/$(request.resource.data.dernier)).data.jours)))
-            && existsAfter(/databases/$(database)/documents/clubs/$(resource.data.clubId)/evt_inscrits/$(request.resource.data.dernier))
-            && !exists(/databases/$(database)/documents/clubs/$(resource.data.clubId)/evt_inscrits/$(request.resource.data.dernier)));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nb','nbJ'])
+            && evtPlusUn(resource.data, request.resource.data));
       allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }
 
@@ -714,7 +723,8 @@ service cloud.firestore {
         && (request.resource.data.get('cloture', false) != true || request.resource.data.get('actif', false) != true)
         && !(resource != null && resource.data.get('cloture', false) == true && request.resource.data.get('cloture', false) != true
              && !(request.resource.data.get('reouvertures', []).size() > resource.data.get('reouvertures', []).size()));
-      allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+      // Une AG clôturée ne s'efface pas (sinon ses signatures redeviendraient supprimables sans trace), sauf purge du club.
+      allow delete: if (staff(resource.data.clubId) && resource.data.get('cloture', false) != true) || purgeWindow(resource.data.clubId);
     }
     // Code de séance (1.80.0) : jamais lisible par le public (sinon le lien suffirait) ; seul le staff le voit, le change, et les règles
     // des signatures le comparent. Pas de document = pas de code exigé (anciennes AG).
@@ -768,41 +778,25 @@ service cloud.firestore {
           && d.keys().hasAll(['clubId','eventId','presenceId','resId','choix','jeton','at'])
           && d.clubId is string && d.eventId is string && d.presenceId is string && d.resId is string
           && id == d.presenceId + '__' + d.resId && d.choix in ['pour', 'contre', 'abst']
-          && page.data.get('voteOuvert', null) == d.resId
+          && page.data.get('voteOuvert', null) == d.resId && page.data.get('cloture', false) != true
           && pres.data.clubId == d.clubId && pres.data.eventId == d.eventId && pres.data.jeton == d.jeton
           && d.at == request.time;
       }
       allow create: if agVoteOk(request.resource.data);
       allow read: if staff(resource.data.clubId) || secretaire(resource.data.clubId);
-      allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+      allow delete: if (staff(resource.data.clubId)
+          && get(/databases/$(database)/documents/ag_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('cloture', false) != true)
+        || purgeWindow(resource.data.clubId);
     }
 
     // ── Joueurs d'une équipe inscrite par le lien : id = code « Mon équipe » ──
     // Le responsable (sans compte) lit et modifie ses joueurs avec son code, tant que
     // le tournoi n'a pas commencé (verrou posé par le staff). Pas de listing public.
     match /trn_equipes/{code} {
-      function equipeJoueursOk(d) { return d.joueurs is list && d.joueurs.size() <= 15; }
-      allow get: if code.matches('^[A-HJ-NP-Z2-9]{6}$');
-      allow list: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
-      allow create: if code.matches('^[A-HJ-NP-Z2-9]{6}$') && (staff(request.resource.data.clubId)
-        || (request.resource.data.keys().hasOnly(['clubId','eventId','inscId','nom','cat','joueurs','majLe'])
-            && equipeJoueursOk(request.resource.data)
-            && request.resource.data.nom is string && request.resource.data.nom.size() <= 40
-            && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('inscrOuvertes', false) == true
-            && trnDansLesDelais(get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data)
-            && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('maxCat', {}).get(request.resource.data.cat, 0) == 0
-            // Années de naissance demandées : seule la fonction trnPublic (qui contrôle chaque joueur) écrit.
-            && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('annees', false) == false
-            && get(/databases/$(database)/documents/trn_pages/$(request.resource.data.clubId + '__' + request.resource.data.eventId)).data.get('ids', false) == false));
-      allow update: if (staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId)
-        || (resource.data.get('verrou', false) == false
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['joueurs','majLe'])
-            && equipeJoueursOk(request.resource.data)
-            && get(/databases/$(database)/documents/trn_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('annees', false) == false
-            && get(/databases/$(database)/documents/trn_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('ids', false) == false
-            // Liste fermée X jours avant le tournoi (verrouMs publié sur la page, 0 = pas de date).
-            && (get(/databases/$(database)/documents/trn_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('verrouMs', 0) == 0
-                || request.time.toMillis() < get(/databases/$(database)/documents/trn_pages/$(resource.data.clubId + '__' + resource.data.eventId)).data.get('verrouMs', 0)));
+      // Sans compte, tout passe par la fonction trnPublic : elle compte les codes faux et contrôle chaque joueur.
+      allow get, list: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+      allow create: if code.matches('^[A-HJ-NP-Z2-9]{6}$') && staff(request.resource.data.clubId);
+      allow update: if staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId;
       allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }
 
@@ -922,6 +916,14 @@ service cloud.firestore {
       }
       match /teams/{id}        { allow read: if readMember(clubId); allow write: if staff(clubId); }
       match /events/{id}       { allow read: if readMember(clubId); allow write: if staff(clubId) || secretaire(clubId); }
+      // Dernier billet créé d'un événement (preuve du +1 au compteur public) : écrit avec le billet, lu par le staff seul.
+      match /evt_compteurs/{eventId} {
+        allow read: if staff(clubId);
+        allow create, update: if request.resource.data.keys().hasOnly(['dernier']) && request.resource.data.dernier is string
+          && !exists(/databases/$(database)/documents/clubs/$(clubId)/evt_inscrits/$(request.resource.data.dernier))
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/evt_inscrits/$(request.resource.data.dernier)).data.eventId == eventId;
+        allow delete: if staff(clubId);
+      }
       // Contacts et codes « Mon équipe » des équipes de tournoi (js/14yf) : hors de l'événement, que tout le club lit.
       match /trn_prives/{id} {
         allow read: if readStaff(clubId) || secretaire(clubId);
@@ -1061,7 +1063,7 @@ service cloud.firestore {
       //  - canal ouvert ou d'équipe : staff, bureau, familles ; bénévole : ceux que le dirigeant lui a ouverts ;
       //  - canal sans équipe ni « tout le club » (ex. Coachs) : staff et bureau seulement.
       function canalReserveOk(clubId, chanId, ch) {
-        return !('tels' in ch) || (telCompte() != '' && telCompte() in ch.tels) || canalDeMonEquipe(clubId, chanId);
+        return (telCompte() != '' && telCompte() in ch.get('tels', [])) || canalDeMonEquipe(clubId, chanId);
       }
       function canalOuvertOk(clubId, chanId, ch) {
         return hasRole('coach') || hasRole('bureau')
@@ -1092,8 +1094,15 @@ service cloud.firestore {
         allow read: if readMember(clubId);
         // La liste des admins du canal (« admins ») ne se modifie que par le dirigeant.
         allow create: if staff(clubId) && (dirigeant(clubId) || !('admins' in request.resource.data));
-        allow update, delete: if staff(clubId)
-          && (dirigeant(clubId) || request.resource.data.get('admins', []) == resource.data.get('admins', []));
+        // Un coach qui n'a pas accès à un canal réservé ne peut ni s'y ajouter, ni l'ouvrir, ni supprimer sa fiche.
+        function canalMembresOk() {
+          return resource.data.get('members', []).size() == 0 || evtCanal(clubId, chanId) || canalReserveOk(clubId, chanId, resource.data)
+            || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['members', 'tels', 'teamId', 'clubWide', 'evt']);
+        }
+        allow update: if staff(clubId)
+          && (dirigeant(clubId) || (request.resource.data.get('admins', []) == resource.data.get('admins', []) && canalMembresOk()));
+        allow delete: if dirigeant(clubId) || (staff(clubId)
+          && (resource.data.get('members', []).size() == 0 || evtCanal(clubId, chanId) || canalReserveOk(clubId, chanId, resource.data)));
         match /messages/{msgId} {
           function evtLecture(clubId, chanId, msg) {
             let ch = get(chPath(clubId, chanId)).data;
@@ -1166,14 +1175,24 @@ service cloud.firestore {
         allow create: if buvetteCodeValid(clubId, request.resource.data.get('viaCode',''))
           && request.resource.data.type == 'recette'
           && request.resource.data.categorie == 'Buvette/Événements'
-          && request.resource.data.montant is number && request.resource.data.montant > 0;
+          && request.resource.data.keys().hasOnly(['id','date','montant','type','categorie','motif','tiers','moyen','compte','reference','pointe','justificatif','viaCode','horsPremium'])
+          && request.resource.data.get('date', '') is string && request.resource.data.get('date', '').size() <= 10
+          && request.resource.data.get('motif', '') is string && request.resource.data.get('motif', '').size() <= 2000
+          && request.resource.data.get('tiers', '') is string && request.resource.data.get('tiers', '').size() <= 60
+          && request.resource.data.get('pointe', false) == false && request.resource.data.get('justificatif', null) == null
+          && request.resource.data.montant is number && request.resource.data.montant > 0 && request.resource.data.montant <= 5000;
       }
       match /inventaire/{id} {
         allow read: if readDirigeant(clubId) || resource.data.get('categorie', null) == 'buvette' || hasPermission(clubId, 'inventaire');
         allow write: if dirigeant(clubId) || hasPermission(clubId, 'inventaire');
-        allow update: if buvetteCodeValid(clubId, request.resource.data.get('viaCode',''))
-          && resource.data.categorie == 'buvette'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qte','viaCode']);
+        // La caisse (sans compte) baisse le stock seulement avec la vente (ou l'article offert) enregistrée dans la même
+        // opération : c'est elle qui porte le code. Jamais le code ici : cette fiche se lit sans connexion.
+        allow update: if resource.data.categorie == 'buvette'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qte','vente','offert','viaCode'])
+          && !('viaCode' in request.resource.data)
+          && request.resource.data.qte is number
+          && (buvettePreuve(clubId, 'buvette_ventes', request.resource.data.get('vente', ''), resource.data.get('vente', ''))
+              || buvettePreuve(clubId, 'buvette_offerts', request.resource.data.get('offert', ''), resource.data.get('offert', '')));
       }
       // Journal des ventes de la caisse buvette : trace de chaque journée,
       // consultable (et exportable en PDF) dans l'Inventaire, quel que soit le
@@ -1322,11 +1341,21 @@ service cloud.firestore {
           return member(clubId) && request.auth.uid in
             get(/databases/$(database)/documents/clubs/$(clubId)/dms/$(dmId)).data.get('memberUids', []);
         }
+        // L'autre personne : un membre de CE club, jamais un joueur mineur (même filtre que la liste de l'appli, js/16b).
+        function dmAdulte(u) {
+          return u.clubId == clubId
+            && (!('joueur' in u.get('roles', [])) || u.get('majeur', false) == true || u.roles.hasAny(['parent', 'coach', 'dirigeant', 'bureau']));
+        }
+        function dmAutreOk(autre) {
+          let u = get(/databases/$(database)/documents/users/$(autre)).data;
+          return u.clubId == clubId ? dmAdulte(u) : dmAdulte(get(/databases/$(database)/documents/users/$(autre + '__' + clubId)).data);
+        }
         allow read: if member(clubId) && request.auth.uid in resource.data.get('memberUids', []);
         allow create: if staff(clubId)
           && request.resource.data.memberUids is list
           && request.resource.data.memberUids.size() == 2
-          && request.auth.uid in request.resource.data.memberUids;
+          && request.auth.uid in request.resource.data.memberUids
+          && dmAutreOk(request.resource.data.memberUids[0] == request.auth.uid ? request.resource.data.memberUids[1] : request.resource.data.memberUids[0]);
         allow update: if member(clubId) && request.auth.uid in resource.data.get('memberUids', [])
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMsg','lastTs','lastSender']);
         // Pas de suppression côté client : « supprimer » masque la discussion pour soi
@@ -1688,7 +1717,7 @@ service cloud.firestore {
           && get(evtPage(request.resource.data.eventId)).data.actif == true
           && get(evtPage(request.resource.data.eventId)).data.clubId == clubId
           && getAfter(evtPage(request.resource.data.eventId)).data.get('nb', 0) == get(evtPage(request.resource.data.eventId)).data.get('nb', 0) + request.resource.data.get('personnes', 1)
-          && getAfter(evtPage(request.resource.data.eventId)).data.get('dernier', '') == code
+          && getAfter(/databases/$(database)/documents/clubs/$(clubId)/evt_compteurs/$(request.resource.data.eventId)).data.dernier == code
           && request.resource.data.prenom is string && request.resource.data.prenom.size() >= 1 && request.resource.data.prenom.size() <= 40
           && request.resource.data.nom is string && request.resource.data.nom.size() >= 1 && request.resource.data.nom.size() <= 60
           // Soirée : pas de date de naissance (une réservation de famille).

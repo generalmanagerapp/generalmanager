@@ -124,7 +124,7 @@ async function docsSignerEcran(octets,d,sg,initiales){
   // Un PDF protégé par mot de passe ou abîmé ne peut pas recevoir d'image.
   try{ await window.PDFLib.PDFDocument.load(source.slice()); }
   catch(e){ console.warn(e); return askAlert("Ce PDF est protégé ou abîmé : impossible d'y ajouter une signature. Réexportez-le en PDF sans protection."); }
-  var pdf=await window.pdfjsLib.getDocument({data:source.slice()}).promise;
+  var pdf=await window.pdfjsLib.getDocument({data:source.slice(),isEvalSupported:false}).promise;
   var role=sigRole(), qualite=role==="dirigeant"?"Le président":"Le secrétaire";
   var images={signature:await sigAvecInitiales(sg.img,initiales)};
   var paraphe=sigImageTexte([initiales]);

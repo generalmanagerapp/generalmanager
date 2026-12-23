@@ -1314,7 +1314,7 @@ function buildMatchday(eventId){
   var d=new Date(ev.date+"T00:00:00");
   var jour=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   var rdv=rdvTimeFor(ev);
-  var mapsBtn=ev.lieu?'<button onclick="window.open(\'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(ev.lieu)+'\',\'_blank\')" style="flex:1;padding:12px;border-radius:var(--rx);background:rgba(26,46,90,.1);color:#1A2E5A;font-size:12px;font-weight:700;border:none;cursor:pointer">🧭 Itineraire</button>':'';
+  var mapsBtn=ev.lieu?'<button onclick="window.open(\''+gmJs('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(ev.lieu))+'\',\'_blank\')" style="flex:1;padding:12px;border-radius:var(--rx);background:rgba(26,46,90,.1);color:#1A2E5A;font-size:12px;font-weight:700;border:none;cursor:pointer">🧭 Itineraire</button>':'';
   var weatherBtn=ev.lieu?'<button onclick="showWeather(\''+gmJs(ev.id)+'\')" style="flex:1;padding:12px;border-radius:var(--rx);background:rgba(232,103,10,.12);color:#E8670A;font-size:12px;font-weight:700;border:none;cursor:pointer">☀️ Météo</button>':'';
 
   el.innerHTML=

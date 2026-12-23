@@ -319,14 +319,26 @@ function submitChangeEmail(modal){
   });
 }
 
+// L'appareil ne reçoit plus les messages du compte qui s'en va : son jeton de notification est détruit. L'abonnement
+// d'un autre appareil de la même personne n'est pas touché.
+function authOublierAppareil(){
+  var p=Promise.resolve();
+  try{ if(window.fbMsgDeleteToken&&window.Notification&&Notification.permission==="granted") p=Promise.resolve(window.fbMsgDeleteToken()).catch(function(){}); }catch(e){}
+  return Promise.race([p,new Promise(function(ok){ setTimeout(ok,2500); })]);
+}
+// Données d'un compte qui n'est plus là : cache du club, liste des clubs (Plateforme), billets, numéro et pseudo.
+function authOublierCache(){
+  if(typeof purgeClubLocalData==="function") purgeClubLocalData();
+  ["asmb_phone","asmb_joueur_phone","asmb_pseudo","gm_pf_clubs","gm_pf_join_vus","gm_billets","gm_cache_uid"].forEach(function(k){ localStorage.removeItem(k); });
+}
 function authLogout(){
-  window.fbSignOut(window.fbAuth).then(function(){
+  authOublierAppareil().then(function(){ return window.fbSignOut(window.fbAuth); }).then(function(){
     localStorage.removeItem("asmb_profile");
     // Sur un appareil partage, le prochain compte a se connecter (staff ou
     // non) ne doit jamais retrouver en cache les donnees completes (fiches,
     // licences) laissees par ce compte. La purge liee au changement de club
     // ne suffit pas : ici le club reste le meme, seul le compte change.
-    if(typeof purgeClubLocalData==="function") purgeClubLocalData();
+    authOublierCache();
     try{ location.reload(); }catch(e){ showAuth("entry"); }
   });
 }
@@ -540,11 +552,15 @@ function finishAuthedUser(user, u, isUpdate){
   var sup=(typeof getSupportSession==="function")?getSupportSession():null;
   if(sup && sup.clubId && user.uid===BOOTSTRAP_DIRIGEANT_UID){ activeClub=sup.clubId; window.SUPPORT_MODE=sup; }
   // Club actif AVANT tout accès aux données (routage, synchro Firestore)
+  // Un autre compte sur le même appareil ne retrouve jamais le cache du précédent.
+  var cacheDe=localStorage.getItem("gm_cache_uid");
+  if(cacheDe&&cacheDe!==user.uid) authOublierCache();
+  localStorage.setItem("gm_cache_uid",user.uid);
   if(!isUpdate || window.CURRENT_CLUB_ID!==activeClub){ setActiveClub(activeClub); }
   if(window.SUPPORT_MODE){ applySupportModeUI(window.SUPPORT_MODE); }
   localStorage.setItem("asmb_profile", profile);
   if(window.ASMB_USER.email){ localStorage.setItem("asmb_last_email", window.ASMB_USER.email); }
-  if(u.phone){ myPhone=u.phone; localStorage.setItem("asmb_phone", u.phone); }
+  myPhone=u.phone||""; if(u.phone) localStorage.setItem("asmb_phone", u.phone); else localStorage.removeItem("asmb_phone");
   if(profile==="parent" && (u.linkedTeamIds||[]).length){
     localStorage.setItem("asmb_parent_teams", JSON.stringify(u.linkedTeamIds));
   }
@@ -625,7 +641,8 @@ function initAuthGate(){
   window.fbOnAuthState(window.fbAuth, function(user){
     window.__authResolu=true;
     if(user){ applyAuthedUser(user); }
-    else { showAuth("entry"); }
+    // Session finie sans « Se déconnecter » (ordinateur partagé fermé, compte retiré) : rien ne reste sur l'appareil.
+    else { if(localStorage.getItem("gm_cache_uid")) authOublierCache(); showAuth("entry"); }
   });
 }
 

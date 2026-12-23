@@ -1201,7 +1201,7 @@ var GM_PURGE_MINUTES=30;
 var CLUB_SOUS_COLLECTIONS=["stats_joueurs","players","roster","rattachements","teams","events","evaluations","licences","checkins",
  "joinRequests","gallery","feedback","comptabilite","inventaire","backups","notes_frais",
  "annuaire","app_data","reminders_sent","inscription_submissions","reinscriptions","essais","evt_inscrits","support_sessions","buvette_ventes",
- "sponsors","factures","sponsor_formules","evt_dossiers","docs_club","trn_prives","facturation_compteur","push_subscriptions","push_ping","ffbb_demandes",
+ "sponsors","factures","sponsor_formules","evt_dossiers","docs_club","trn_prives","evt_compteurs","facturation_compteur","push_subscriptions","push_ping","ffbb_demandes",
  "championnats","series3x3","equipes3x3","indep_clients","indep_notes","indep_creneaux","indep_seances","indep_resas","indep_annonces","indep_reactions","indep_discussions","indep_lignes","indep_reglages","indep_presences","benevoles","match_stats","buvette_procedure","buvette_reglages","buvette_offerts","buvette_services","club_docs","club_docs_parts","ag_pv","budgetPrev"];
 
 // "clubs" est une collection globale : le chemin passe brut, sans que le club

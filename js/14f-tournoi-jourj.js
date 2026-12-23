@@ -665,7 +665,9 @@ function showMarque(code){
   function feuille(k,m){
     // Score + points et fautes par joueur. stats = {a:{"7":{p:12,f:2}}, b:{…}} ; "?" = sans numéro.
     var sa=Number(m.sa)||0, sb=Number(m.sb)||0, envoi=null, envoye="";
-    var stats={a:Object.assign({},(m.stats&&m.stats.a)||{}),b:Object.assign({},(m.stats&&m.stats.b)||{})};
+    // Chiffres seulement (le match vient d'un club, la table peut être ouverte par quelqu'un d'un autre).
+    function chiffres(o){ var r={}; Object.keys(o||{}).forEach(function(k){ var v=o[k]||{}; r[k]=Object.assign({},v,{p:Number(v.p)||0,f:Number(v.f)||0}); }); return r; }
+    var stats={a:chiffres(m.stats&&m.stats.a),b:chiffres(m.stats&&m.stats.b)};
     var J={a:(m.joueursA||[]).filter(function(j){ return j.n; }),b:(m.joueursB||[]).filter(function(j){ return j.n; })};
     var attente=null, hist=[], FMAX=(m.fautesMax==null)?5:Number(m.fautesMax)||0; // 0 = pas d'exclusion
     var tic=null;
@@ -1030,7 +1032,7 @@ function trnBoutonPayer(host,p){
 function trnInscrireEquipe(p,apres,hote,reprise){
   var titF=String(p.titre||"")+(p.f3?" 3x3":""); // tournoi du pôle 3x3 : 3 à 4 joueurs, même si le titre ne dit pas « 3x3 »
   var s=hote?{body:hote,modal:{remove:function(){ hote.innerHTML=""; }}}:gmSheet("Inscrire une équipe");
-  var cats=(p.catsInscr||[]).filter(Boolean), maxC=p.maxCat||{};
+  var cats=(p.catsInscr||[]).filter(Boolean), maxC={}; Object.keys(p.maxCat||{}).forEach(function(k){ maxC[k]=Number(p.maxCat[k])||0; }); // chiffres seulement : page écrite par n'importe quel club
   // Liste d'attente : aucune catégorie n'est fermée, la complète le dit.
   var catsLibres=cats.filter(function(c){ return p.liste||!(typeof trnCatComplete==="function"&&trnCatComplete(p,c)); });
   if(!catsLibres.length){ var pl=document.createElement("div"); pl.style.cssText="text-align:center;padding:20px 6px;font-size:15px;font-weight:800;color:var(--txt)"; pl.textContent="Toutes les catégories sont complètes."; s.body.appendChild(pl); return; }
@@ -1102,7 +1104,7 @@ function trnInscrireEquipe(p,apres,hote,reprise){
     btn.disabled=true; btn.textContent="Envoi…";
     // Sans jeton App Check (certains iPhone), Firestore refuse ou ne répond pas : l'inscription passe
     // alors par la fonction trnPublic, qui fait les mêmes contrôles (et ne crée pas de doublon).
-    function parSecours(){ return trnSecours({action:"inscrire",d:d}).then(function(r){ if(r.code) d.code=r.code; return {id:r.id,secours:true,deja:!!r.deja,attente:r.attente||0}; }); }
+    function parSecours(){ return trnSecours({action:"inscrire",d:d}).then(function(r){ if(r.code) d.code=r.code; else if(r.deja) d.code=""; return {id:r.id,secours:true,deja:!!r.deja,attente:r.attente||0}; }); }
     // Toujours par la fonction trnPublic : elle seule voit les demandes en attente, donc refuse les doublons.
     // Démo (sans serveur) : même règle que la fonction pour la liste d'attente.
     if(window.GM_DEMO&&p.liste&&typeof trnCatComplete==="function"&&trnCatComplete(p,d.cat)) d.attente=true;

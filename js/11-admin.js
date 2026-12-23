@@ -1105,6 +1105,13 @@ function openFichesRecues(){
     renderFichesRecues(list,items);
   }).catch(function(e){list.innerHTML='<div style="color:var(--red);padding:20px;text-align:center">Erreur : '+(authEsc((e&&e.code)||e))+'</div>';});
 }
+// Ce qui change entre deux fiches : identité et numéros (ce qui décide de l'accès aux enfants).
+function ficheEcarts(a,b){
+  a=a||{}; b=b||{};
+  return [["prenom","Prénom"],["nom","Nom"],["naissance","Naissance"],["telephone","Téléphone"],["respTel","Téléphone du responsable"],["resp2Tel","Téléphone du 2e responsable"]]
+    .filter(function(c){ var x=String(a[c[0]]||"").replace(/[\s.\-]/g,"").toLowerCase(), y=String(b[c[0]]||"").replace(/[\s.\-]/g,"").toLowerCase(); return x&&x!==y; })
+    .map(function(c){ return "• "+(typeof gmT==="function"?gmT(c[1]):c[1])+" : "+a[c[0]]+" → "+(b[c[0]]||"–"); });
+}
 function renderFichesRecues(list,items){
   list.innerHTML="";
   if(!items.length){list.innerHTML='<div style="color:var(--mut);padding:24px;text-align:center">Aucune fiche reçue pour le moment</div>';return;}
@@ -1126,14 +1133,21 @@ function renderFichesRecues(list,items){
     var importBtn=document.createElement("button");
     importBtn.textContent=it.status==="importee"?"Réimporter":"Importer dans la licence";
     importBtn.style.cssText="padding:7px 12px;border-radius:20px;background:var(--dkg);color:#fff;font-size:11px;font-weight:700;border:none;cursor:pointer";
-    importBtn.addEventListener("click",function(){
+    importBtn.addEventListener("click",async function(){
       var lics=getLicences();
       var idx=lics.findIndex(function(l){return l.code===it.code;});
       if(idx<0){askAlert("Aucune licence ne correspond au code "+it.code+".");return;}
-      lics[idx].fiche=it.fiche;
+      // Fiche déjà remplie : la nouvelle vient d'un formulaire public, on montre ce qui change avant de remplacer.
+      var av=lics[idx].fiche, ecarts=ficheEcarts(av,it.fiche);
+      if(av&&ecarts.length&&!(await askConfirm("Cette licence a déjà une fiche. Ce formulaire change :\n\n"+ecarts.join("\n")+"\n\nÀ importer seulement si la demande vient bien de la famille. Le téléphone des comptes ne change pas : modifiez-le vous-même dans la fiche si besoin.",{title:"Remplacer la fiche ?",confirmText:"Remplacer"}))) return;
+      // Tant que la nouvelle fiche n'est pas validée, l'accès de la famille reste celui de la fiche validée.
+      if(lics[idx].statut==="validee"&&av) lics[idx].ficheValidee={prenom:av.prenom||"",nom:av.nom||"",naissance:av.naissance||"",telephone:av.telephone||"",respTel:av.respTel||"",resp2Tel:av.resp2Tel||""};
+      var neuve=Object.assign({},it.fiche); delete neuve.papier; delete neuve.chartePapier; // réservés au club (papiers scannés)
+      lics[idx].fiche=neuve;
       lics[idx].statut="recue";
       if(it.typeLicence) lics[idx].typeLicence=it.typeLicence;
-      saveLicences(lics);
+      LIC_TEL_FIGE=true;
+      try{ saveLicences(lics); } finally { LIC_TEL_FIGE=false; }
       buildLicences();
       window.fbUpdateDoc(window.fbDoc(window.fbDb,"inscription_submissions",it._id),{status:"importee"}).catch(function(){});
       it.status="importee";

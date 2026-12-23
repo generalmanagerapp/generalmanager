@@ -33,8 +33,9 @@ describe("Assemblée générale", () => {
     assert.equal(r(5, 2, "3/4"), false);
     assert.equal(r(0, 0, "simple"), false);
   });
-  it("code de séance : 6 chiffres, affiché en 2 groupes de 3", () => {
-    for (let k = 0; k < 50; k++) assert.match(c.agCodeNouveau(), /^[0-9]{6}$/);
+  it("code de séance : 8 caractères sans confusion, affiché en 2 groupes ; anciens codes à 6 chiffres lisibles", () => {
+    for (let k = 0; k < 50; k++) assert.match(c.agCodeNouveau(), /^[A-HJ-NP-Z2-9]{8}$/);
+    assert.equal(c.agCodeTxt("ABCD2345"), "ABCD 2345");
     assert.equal(c.agCodeTxt("482913"), "482 913");
   });
   it("heure de fin : proposée d'après « 19h - 21h », ms = date + heure, vide = pas de fermeture", () => {

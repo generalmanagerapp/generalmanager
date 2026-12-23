@@ -130,7 +130,7 @@ function impPdfVersTableau(pages){
 }
 function impLirePdf(buf){
   return chargerPdfjs().then(function(){
-    return window.pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise;
+    return window.pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;
   }).then(function(doc){
     var pages=[], brutes=[], p=Promise.resolve();
     for(var n=1;n<=doc.numPages;n++){

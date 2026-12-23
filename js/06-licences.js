@@ -91,7 +91,24 @@ function saveLicences(l){if(typeof licencesDepasseLimite==="function"&&licencesD
 // relie un parent à ses enfants) et aux membres des canaux. Changer l'un met
 // les autres à jour, qu'on parte de la fiche ou de l'écran Accès.
 function telNorm(t){ return String(t||"").replace(/[\s.\-]/g,""); }
+// Joueur d'une fiche : même prénom, même nom, et même date de naissance quand les deux la donnent. Deux joueurs
+// possibles = aucun (jamais l'enfant d'une autre famille).
+function joueurDeFiche(players,f){
+  if(!f) return null;
+  var iso=/^\d{4}-\d{2}-\d{2}$/;
+  var l=(players||[]).filter(function(x){
+    return x&&normNomPrenom(x.prenom)===normNomPrenom(f.prenom)&&normNomPrenom(x.nom)===normNomPrenom(f.nom)
+      &&!(iso.test(x.naissance||"")&&iso.test(f.naissance||"")&&x.naissance!==f.naissance);
+  });
+  if(l.length>1){ var n=l.filter(function(x){ return x.naissance&&x.naissance===f.naissance; }); if(n.length) l=n; }
+  return l.length===1?l[0]:null;
+}
+// Fiche qui donne accès à un enfant : celle que le club a validée. Une fiche reçue d'un formulaire attend sa validation.
+function ficheValideeDe(l){ return !l?null:(l.statut==="validee"?l.fiche:(l.ficheValidee||null))||null; }
+// Fiche importée depuis un formulaire public : le téléphone des comptes ne suit pas (LIC_TEL_FIGE).
+var LIC_TEL_FIGE=false;
 function detecterChangementsTelephone(avant,apres){
+  if(LIC_TEL_FIGE) return;
   if(typeof isStaffUser!=="function"||!isStaffUser()) return;
   var parId={}; (avant||[]).forEach(function(x){ if(x&&x.id!=null) parId[x.id]=x; });
   var vus={};
@@ -155,7 +172,7 @@ function publierRattachements(){
   var entries={};
   function lier(tel,playerId,licenceId){
     var t=String(tel||"").replace(/\s+/g,"");
-    if(!t||playerId==null) return;
+    if(!/^\+?\d{9,15}$/.test(telNorm(t))||playerId==null) return; // un vrai numéro, rien d'autre (sert de clé)
     if(!entries[t]) entries[t]={joueurs:{},playerIds:[]};
     entries[t].joueurs[String(playerId)]=licenceId||"";
     // Liste brute : c'est elle que la regle consulte pour verifier qu'un parent
@@ -166,14 +183,14 @@ function publierRattachements(){
   // en ligne cote parent. Seulement l'identite et les contacts que la famille a
   // elle-meme donnes : ni photo, ni certificat, ni notes medicales.
   function ficheReinscription(l){
-    var f=l.fiche, o={saison:l.saison||getCurrentSeason(), typeLicence:l.typeLicence||null};
+    var f=ficheValideeDe(l), o={saison:l.saison||getCurrentSeason(), typeLicence:l.typeLicence||null};
     ["genre","prenom","nom","naissance","adresse","telephone","emailLic","respNom","respLien","respTel","respEmail",
      "resp2Nom","resp2Lien","resp2Tel","resp2Email","urgenceNom","urgenceTel"].forEach(function(k){ if(f[k]) o[k]=f[k]; });
     return o;
   }
   lics.forEach(function(l){
-    var f=l&&l.fiche; if(!f) return;
-    var p=players.find(function(x){return normNomPrenom(x.prenom)===normNomPrenom(f.prenom)&&normNomPrenom(x.nom)===normNomPrenom(f.nom);});
+    var f=ficheValideeDe(l); if(!f) return;
+    var p=joueurDeFiche(players,f);
     if(!p || p.suspendu) return; // licence suspendue (impayé) : accès espace licencié coupé
     [f.telephone,f.respTel,f.resp2Tel].forEach(function(t){
       lier(t,p.id,l.id);
@@ -208,10 +225,10 @@ function playerIdsPourTelephones(tels){
   var lics=(typeof getLicences==="function")?getLicences():[];
   var ids={};
   lics.forEach(function(l){
-    var f=l&&l.fiche; if(!f) return;
-    var lp=[f.telephone,f.respTel,f.resp2Tel].filter(Boolean).map(function(x){return x.replace(/\s+/g,"");});
+    var f=ficheValideeDe(l); if(!f) return;
+    var lp=[f.telephone,f.respTel,f.resp2Tel].filter(Boolean).map(function(x){return String(x).replace(/\s+/g,"");});
     if(!lp.some(function(x){return norm.indexOf(x)>=0;})) return;
-    var p=players.find(function(x){return normNomPrenom(x.prenom)===normNomPrenom(f.prenom)&&normNomPrenom(x.nom)===normNomPrenom(f.nom);});
+    var p=joueurDeFiche(players,f);
     if(p) ids[String(p.id)]=true;
   });
   players.forEach(function(p){
@@ -232,7 +249,7 @@ function creerAccesParentDepuisLicence(code){
 // Joueur majeur : le dirigeant ouvre un compte au joueur lui-même (invitation « majeur », règles Firestore).
 function playerIdDeLicence(lic){
   var f=lic&&lic.fiche; if(!f) return null;
-  var p=((typeof getPlayers==="function")?getPlayers():[]).find(function(x){ return normNomPrenom(x.prenom)===normNomPrenom(f.prenom)&&normNomPrenom(x.nom)===normNomPrenom(f.nom); });
+  var p=joueurDeFiche((typeof getPlayers==="function")?getPlayers():[],f);
   return p?String(p.id):null;
 }
 function creerAccesJoueurMajeur(code){
@@ -1009,7 +1026,7 @@ function setLicenceSuspendue(code,suspendue){
   var f=lics[idx].fiche;
   if(f){
     var players=getPlayers();
-    var p=players.find(function(x){return normNomPrenom(x.prenom)===normNomPrenom(f.prenom)&&normNomPrenom(x.nom)===normNomPrenom(f.nom);});
+    var p=joueurDeFiche(players,f);
     if(p){ p.suspendu=suspendue; savePlayers(players); }
   }
   if(typeof publierRattachements==="function") publierRattachements();
@@ -1156,7 +1173,7 @@ function validerLicence(){
 // Validation sans écran (aussi utilisée par la reprise des papiers, js/06k-papiers.js) :
 // statut validée, joueur ajouté aux inscriptions s'il n'y est pas, placé dans son équipe.
 function licValiderCoeur(lics,idx){
-  lics[idx].statut="validee";
+  lics[idx].statut="validee"; delete lics[idx].ficheValidee;
   saveLicences(lics);
   // Ajouter dans les joueurs si pas déjà là (jamais pour un coach / autre)
   var f=lics[idx].fiche;
@@ -1288,7 +1305,7 @@ function saveEditedFiche(){
   // il faut la mettre a jour ici, sinon un changement d'avis sur la photo
   // ne serait jamais visible cote roster.
   var players=getPlayers();
-  var p=players.find(function(x){return normNomPrenom(x.prenom)===normNomPrenom(f.prenom)&&normNomPrenom(x.nom)===normNomPrenom(f.nom);});
+  var p=joueurDeFiche(players,f);
   if(p){
     p.photo=f.photo||null;
     p.photoAutorisee=f.photoAutorisee===true;

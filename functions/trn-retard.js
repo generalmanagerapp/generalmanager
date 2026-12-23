@@ -14,7 +14,8 @@ const TOLERANCE = 3, PAS = 5, INACTIF = 60;
 // Minutes restantes d'un match en cours d'après son chrono (même format que trn_matchs.chrono), ou null.
 function resteChrono(c, x, nowMs) {
   if (!c || !(Number(c.total) > 0)) return null;
-  const r = Math.max(0, Number(c.reste) - (c.depuis ? (nowMs - Number(c.depuis)) / 1000 : 0));
+  // Une heure de départ dans le futur ou un reste plus long que la période ne peuvent pas repousser la journée.
+  const r = Math.min(Number(c.total), Math.max(0, Number(c.reste) - (c.depuis ? Math.max(0, nowMs - Number(c.depuis)) / 1000 : 0)));
   const dp = Math.max(1, Number(x.duree) || 10) * 60, pp = Math.max(0, Number(x.pausePer) || 0) * 60;
   const apres = Math.max(0, (Number(c.nb) || 1) - (Number(c.per) || 1));
   return Math.ceil((r + apres * dp + (c.pause ? Math.max(0, apres - 1) : apres) * pp) / 60);
@@ -22,7 +23,7 @@ function resteChrono(c, x, nowMs) {
 // t = événement.trn ; codes = documents trn_matchs ; nowMin = minutes depuis minuit (Paris) ; nowMs = horloge.
 // Renvoie null (rien à faire) ou {matchs, concours, max, nb}.
 function trnRetardCalc(t, codes, nowMin, nowMs) {
-  if (!t || t.retardAuto === false || !Array.isArray(t.matchs) || !t.matchs.length) return null;
+  if (!t || t.retardAuto === false || !Array.isArray(t.matchs) || !t.matchs.length || t.matchs.length > 600) return null;
   const etat = {}; (codes || []).forEach((x) => { if (x && x.matchId) etat[x.matchId] = x; });
   const st = (m) => (etat[m.id] && etat[m.id].statut) || "prevu";
   // Le tournoi doit être vraiment en cours : un match lancé ou clos, et de l'activité dans la dernière heure.
@@ -71,11 +72,11 @@ function trnRetardCalc(t, codes, nowMin, nowMs) {
     g.forEach((o) => {
       let v = o.d;
       if (o.type === "m" && nowMin - o.d >= TOLERANCE) v = nowMin;
-      const dp = deps(o);
+      const dp = new Set(deps(o));
       faits.forEach((p) => {
         if (p.d > o.d && p.s === "termine") return;
         const avant = p.d < o.d || p.s === "encours", ter = avant && (memeTer(p, o) || (sync && p.type === "m" && o.type === "m" && p.r < o.r));
-        const eq = o.eq.some((q) => p.eq.includes(q)) || dp.includes(p);
+        const eq = o.eq.some((q) => p.eq.includes(q)) || dp.has(p);
         if (!ter && !eq) return;
         const ecart = Math.max(0, o.d - p.f), besoin = eq ? bat + repos(o) : bat;
         v = Math.max(v, p.nf + Math.min(ecart, besoin));

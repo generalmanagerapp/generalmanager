@@ -199,7 +199,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--txt);min-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js";
 import {
-  getFirestore, doc, getDoc, collection, query, where, onSnapshot, writeBatch, setDoc, updateDoc, arrayUnion, increment
+  getFirestore, doc, getDoc, collection, query, where, onSnapshot, writeBatch, setDoc, updateDoc, arrayUnion, increment, deleteField
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -294,7 +294,8 @@ async function tryCode(){
   const nameEl = document.getElementById('gate-name');
   const codeEl = document.getElementById('gate-code');
   const benevole = court(nameEl.value);
-  const code = (codeEl.value || '').trim().toUpperCase();
+  let code = (codeEl.value || '').trim().toUpperCase();
+  if(/^[A-Z0-9]{8}$/.test(code)) code = code.slice(0, 4) + '-' + code.slice(4); // tapé sans le tiret
   const errEl = document.getElementById('gate-error');
   const btn = document.getElementById('gate-btn');
   errEl.textContent = '';
@@ -529,18 +530,18 @@ document.getElementById('btn-offert').addEventListener('click', () => {
       try{
         const batch = writeBatch(db);
         const lignes = []; let valeur = 0, nb = 0;
+        const oid = Date.now().toString() + Math.random().toString(36).slice(2, 6);
         const maj = {};
         ids.forEach(pid => {
           const it = items.find(x => x.id === pid), q = sel[pid];
           const newQte = Math.max(0, Number((it && it.qte) || 0) - q);
-          batch.update(doc(db, 'clubs', session.clubId, 'inventaire', pid), { qte: newQte, viaCode: session.code });
+          batch.update(doc(db, 'clubs', session.clubId, 'inventaire', pid), { qte: newQte, offert: oid, viaCode: deleteField() });
           lignes.push({ name: it.nom || '', qty: q, price: Number(it.prixVente || 0) });
           valeur += Number(it.prixVente || 0) * q; nb += q;
           maj['offerts.' + pk + '.' + cleProd(pid)] = increment(q);
         });
         maj['offerts.' + pk + '.total'] = increment(nb);
         batch.update(doc(db, 'buvette_codes', session.code), maj);
-        const oid = Date.now().toString() + Math.random().toString(36).slice(2, 6);
         valeur = Math.round(valeur * 100) / 100;
         batch.set(doc(db, 'clubs', session.clubId, 'buvette_offerts', oid), {
           id: oid, viaCode: session.code, benevole: session.benevole || '', service: session.service || '', date: todayISO(), t: Date.now(),
@@ -652,13 +653,14 @@ async function encaisser(mode){
   document.getElementById('btn-cb').disabled = true;
   try{
     const batch = writeBatch(db);
+    const ligneId = Date.now().toString() + Math.random().toString(36).slice(2, 6);
     panier.forEach(p => {
       const it = items.find(x => x.id === p.id);
       const newQte = Math.max(0, Number((it && it.qte) || 0) - p.qty);
-      batch.update(doc(db, 'clubs', session.clubId, 'inventaire', p.id), { qte: newQte, viaCode: session.code });
+      // Le stock se lit sans connexion : on y met le numéro de la vente (qui porte le code, elle, à l'abri), jamais le code.
+      batch.update(doc(db, 'clubs', session.clubId, 'inventaire', p.id), { qte: newQte, vente: ligneId, viaCode: deleteField() });
     });
     const detail = panier.map(p => p.qty + '× ' + p.name).join(', ');
-    const ligneId = Date.now().toString() + Math.random().toString(36).slice(2, 6);
     // Pack Standard : la ligne est écrite quand même, marquée horsPremium,
     // invisible tant que le club n'est pas en Premium (puis s'y ajoute).
     batch.set(doc(db, 'clubs', session.clubId, 'comptabilite', ligneId), {
@@ -668,14 +670,13 @@ async function encaisser(mode){
       compte: mode === 'especes' ? 'Caisse buvette' : 'Banque',
       reference: 'Caisse buvette en ligne', pointe: false, justificatif: null, viaCode: session.code
     });
-    await batch.commit();
-    // Trace côté club (Inventaire > Journées buvette), séparée du batch : si
-    // elle échoue, la vente reste encaissée et le récap local la garde.
-    const lignesVente = panier.map(p => ({ name: p.name, qty: p.qty, price: p.price }));
-    setDoc(doc(db, 'clubs', session.clubId, 'buvette_ventes', ligneId), {
+    // Trace côté club (Inventaire > Journées buvette), dans la même opération : c'est elle qui autorise la baisse du stock.
+    const lignesVente = panier.map(p => ({ name: p.name, qty: p.qty, price: p.price })).slice(0, 100);
+    batch.set(doc(db, 'clubs', session.clubId, 'buvette_ventes', ligneId), {
       id: ligneId, viaCode: session.code, benevole: session.benevole || '', service: session.service || '', date: todayISO(), t: Date.now(),
       mode: mode === 'especes' ? 'especes' : 'cb', total, lignes: lignesVente
-    }).catch(e => console.log('trace buvette:', (e && e.code) || e));
+    });
+    await batch.commit();
     journalAdd(mode, total);
     document.getElementById('sale-ok').textContent = '✓ Vente encaissée : ' + total.toFixed(2) + ' €';
     setTimeout(() => { document.getElementById('sale-ok').textContent = ''; }, 4000);
@@ -731,7 +732,8 @@ function renderRecap(){
 document.getElementById('recap-print').addEventListener('click', () => { renderRecap(); window.print(); });
 document.getElementById('recap-csv').addEventListener('click', () => {
   const r = recapData();
-  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+  // Un texte qui commence par = + - @ serait lu comme une formule par le tableur : une apostrophe devant l'en empêche.
+  const q = s => '"' + String(s).replace(/^([\s]*[=+\-@])/, "'$1").replace(/"/g, '""') + '"';
   const rows = [['Date', 'Heure', 'Bénévole', 'Moyen', 'Détail', 'Total (€)'].join(';')];
   r.ventes.forEach(v => {
     const d = new Date(v.t);

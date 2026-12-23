@@ -110,7 +110,7 @@ async function pushAutoClub(){
   try{
     if(!pushSupported()||!window.ASMB_USER||!window.CURRENT_CLUB_ID||window.SUPPORT_MODE) return;
     if(GM_FCM_VAPID_KEY.indexOf("REMPLACER")>=0) return;
-    if(localStorage.getItem("gm_push_off")) return;
+    if(localStorage.getItem("gm_push_off")||localStorage.getItem("gm_ordi_partage")==="1") return; // ordinateur partagé : jamais d'office
     var st=pushStatus();
     if(st==="granted"){
       var reg=await navigator.serviceWorker.ready;

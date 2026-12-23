@@ -654,19 +654,26 @@ describe("Stats de match", () => {
 // ───────────────────────────────────────────────────────────────
 // ───────────────────────────────────────────────────────────────
 describe("Caisse buvette (sans compte, avec code du jour)", () => {
-  it("avec un code valide : décompte du stock buvette", async () => {
+  const vente = (id, viaCode = "BUVA") => ({ id, viaCode, benevole: "Sam", date: "2026-10-11", t: 1, mode: "especes", total: 4, lignes: [] });
+  const vendre = async (db, id, stock, code) => { const b = writeBatch(db); b.set(doc(db, "clubs/A/buvette_ventes/" + id), vente(id, code)); b.update(doc(db, "clubs/A/inventaire/" + (stock.fiche || "buv1")), stock.maj); return b.commit(); };
+  it("le stock baisse seulement avec la vente, et le code n'y est jamais écrit", async () => {
     const db = await as(null);
-    await assertSucceeds(updateDoc(doc(db, "clubs/A/inventaire/buv1"), { qte: 9, viaCode: "BUVA" }));
+    await assertSucceeds(vendre(db, "v1", { maj: { qte: 9, vente: "v1" } }));
+    if (JSON.stringify((await getDoc(doc(db, "clubs/A/inventaire/buv1"))).data()).includes("BUVA")) throw new Error("code dans le stock");
+    await assertFails(updateDoc(doc(db, "clubs/A/inventaire/buv1"), { qte: 8, vente: "v1" }));          // vente déjà enregistrée
+    await assertFails(updateDoc(doc(db, "clubs/A/inventaire/buv1"), { qte: 8, vente: "inconnue" }));
+    await assertFails(updateDoc(doc(db, "clubs/A/inventaire/buv1"), { qte: 8, viaCode: "BUVA" }));       // ancienne façon
+    await assertFails(vendre(db, "v2", { maj: { qte: 8, vente: "v2", viaCode: "BUVA" } }));
   });
   it("ne peut pas changer un prix ni toucher au matériel", async () => {
     const db = await as(null);
-    await assertFails(updateDoc(doc(db, "clubs/A/inventaire/buv1"), { prix: 0, viaCode: "BUVA" }));
-    await assertFails(updateDoc(doc(db, "clubs/A/inventaire/mat1"), { qte: 0, viaCode: "BUVA" }));
+    await assertFails(vendre(db, "v3", { maj: { prix: 0, vente: "v3" } }));
+    await assertFails(vendre(db, "v4", { fiche: "mat1", maj: { qte: 0, vente: "v4" } }));
   });
   it("un code expiré ou d'un autre club est refusé", async () => {
     const db = await as(null);
-    await assertFails(updateDoc(doc(db, "clubs/A/inventaire/buv1"), { qte: 9, viaCode: "BUVOLD" }));
-    await assertFails(updateDoc(doc(db, "clubs/A/inventaire/buv1"), { qte: 9, viaCode: "BUVL" }));
+    await assertFails(vendre(db, "v5", { maj: { qte: 9, vente: "v5" } }, "BUVOLD"));
+    await assertFails(vendre(db, "v6", { maj: { qte: 9, vente: "v6" } }, "BUVL"));
   });
   it("crée une recette buvette positive, jamais une dépense ni un montant négatif", async () => {
     const db = await as(null);
@@ -674,6 +681,8 @@ describe("Caisse buvette (sans compte, avec code du jour)", () => {
     await assertSucceeds(setDoc(doc(db, "clubs/A/comptabilite/v1"), ok));
     await assertFails(setDoc(doc(db, "clubs/A/comptabilite/v2"), { ...ok, montant: -12 }));
     await assertFails(setDoc(doc(db, "clubs/A/comptabilite/v3"), { ...ok, type: "depense" }));
+    await assertFails(setDoc(doc(db, "clubs/A/comptabilite/v4"), { ...ok, piece: "001" }));
+    await assertFails(setDoc(doc(db, "clubs/A/comptabilite/v5"), { ...ok, date: 12 }));
     await assertFails(updateDoc(doc(db, "clubs/A/comptabilite/c1"), { montant: 0, viaCode: "BUVA" }));
   });
   it("enregistre une vente dans le journal", async () => {
@@ -810,6 +819,15 @@ describe("Communauté", () => {
     await assertSucceeds(lire("parentA", "tU15")); await assertSucceeds(lire("parentA", "general"));
     await assertSucceeds(lire("benA", "general")); await assertFails(lire("benA", "tU15"));
     await assertFails(lire("dirB", "general"));
+    // Un coach hors du canal réservé ne peut ni l'ouvrir ni le supprimer pour le lire ensuite ; le dirigeant oui.
+    const co = await as("coachA");
+    await assertFails(updateDoc(doc(co, "clubs/A/channels/res"), { members: [] }));
+    await assertFails(updateDoc(doc(co, "clubs/A/channels/res"), { tels: ["0622222222"] }));
+    await assertFails(updateDoc(doc(co, "clubs/A/channels/res"), { clubWide: true }));
+    await assertFails(deleteDoc(doc(co, "clubs/A/channels/res")));
+    await assertSucceeds(updateDoc(doc(co, "clubs/A/channels/res"), { name: "Réservé 2" }));
+    await (await getEnv()).withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), "clubs/A/channels/neuf"), { name: "Neuf", members: [{ phone: "0611111111" }] }); });
+    await assertFails(lire("parentA", "neuf")); await assertFails(lire("parent2A", "neuf")); // liste pas encore prête : fermé
   });
   it("contacts des équipes de tournoi : staff seul", async () => {
     await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/trn_prives/e1"), { q: { q1: { tel: "0612345678" } } }, { merge: true }));
@@ -922,6 +940,9 @@ describe("Discussions privées", () => {
   });
   it("seul le staff ouvre une discussion, à deux et en en faisant partie", async () => {
     await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/dms/coachA__parent2A"), { memberUids: ["coachA", "parent2A"] }));
+    // Jamais avec un joueur mineur, ni avec quelqu'un d'un autre club.
+    await assertFails(setDoc(doc(await as("coachA"), "clubs/A/dms/coachA__joueurA"), { memberUids: ["coachA", "joueurA"] }));
+    await assertFails(setDoc(doc(await as("coachA"), "clubs/A/dms/coachA__dirB"), { memberUids: ["coachA", "dirB"] }));
     await assertFails(setDoc(doc(await as("parentA"), "clubs/A/dms/parentA__parent2A"), { memberUids: ["parentA", "parent2A"] }));
     await assertFails(setDoc(doc(await as("coachA"), "clubs/A/dms/dirA__parent2A"), { memberUids: ["dirA", "parent2A"] }));
   });
@@ -1150,7 +1171,7 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
   async function inscrire(db, code, data, nb) {
     const b = writeBatch(db);
     b.set(doc(db, "clubs/A/evt_inscrits/" + code), data);
-    b.update(doc(db, "evt_pages/A__e1"), { nb, dernier: code });
+    b.set(doc(db, "clubs/A/evt_compteurs/e1"), { dernier: code }); b.update(doc(db, "evt_pages/A__e1"), { nb });
     return b.commit();
   }
   beforeEach(async () => { await setDoc(doc(await as("dirA"), "evt_pages/A__e1"), page()); });
@@ -1179,7 +1200,19 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(inscrire(db, "STG-11113-AB7K", insc({ plan: "x" }), 1));
     await assertFails(inscrire(db, "STG-11114-AB7K", insc({ paye: true }), 1));
     await assertFails(setDoc(doc(db, "clubs/A/evt_inscrits/STG-11115-AB7K"), insc()));
+    await assertFails(updateDoc(doc(db, "evt_pages/A__e1"), { nb: 1 }));
     await assertFails(updateDoc(doc(db, "evt_pages/A__e1"), { nb: 1, dernier: "STG-99999-AB7K" }));
+    await assertFails(setDoc(doc(db, "clubs/A/evt_compteurs/e1"), { dernier: "STG-99999-AB7K" }));
+  });
+  it("le code du billet n'est jamais lisible du public", async () => {
+    const db = await as(null);
+    await assertSucceeds(inscrire(db, "STG-12349-AB7K", insc(), 1));
+    const p = (await getDoc(doc(db, "evt_pages/A__e1"))).data();
+    if (JSON.stringify(p).includes("STG-12349")) throw new Error("code du billet sur la page publique");
+    for (const u of [null, "parentA", "dirB"]) await assertFails(getDoc(doc(await as(u), "clubs/A/evt_compteurs/e1")));
+    // Rejouer le compteur avec le même billet : refusé.
+    const b = writeBatch(db); b.set(doc(db, "clubs/A/evt_compteurs/e1"), { dernier: "STG-12349-AB7K" }); b.update(doc(db, "evt_pages/A__e1"), { nb: 2 });
+    await assertFails(b.commit());
   });
   it("date de naissance : future, inexistante, moins de 2 ans ou 111 ans et plus refusée ; 103 ans et 110 ans acceptés", async () => {
     await setDoc(doc(await as("dirA"), "evt_pages/A__e1"), page({ places: 10 }));
@@ -1269,7 +1302,7 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     async function avecDossier(db, code, d, nb) {
       const b = writeBatch(db);
       b.set(doc(db, "clubs/A/evt_inscrits/" + code), insc());
-      b.update(doc(db, "evt_pages/A__e1"), { nb, dernier: code });
+      b.set(doc(db, "clubs/A/evt_compteurs/e1"), { dernier: code }); b.update(doc(db, "evt_pages/A__e1"), { nb });
       b.set(doc(db, "clubs/A/evt_dossiers/" + code), d);
       return b.commit();
     }
@@ -1328,7 +1361,7 @@ describe("Soirée : réservation par famille", () => {
   async function reserver(db, code, data, nb) {
     const b = writeBatch(db);
     b.set(doc(db, "clubs/A/evt_inscrits/" + code), data);
-    b.update(doc(db, "evt_pages/A__s1"), { nb, dernier: code });
+    b.set(doc(db, "clubs/A/evt_compteurs/s1"), { dernier: code }); b.update(doc(db, "evt_pages/A__s1"), { nb });
     return b.commit();
   }
   beforeEach(async () => { await setDoc(doc(await as("dirA"), "evt_pages/A__s1"), page()); });
@@ -1360,7 +1393,7 @@ describe("Événements : jours au choix (prix par jour, forfait)", () => {
   async function inscrire(db, code, data, nb, nbJ) {
     const b = writeBatch(db);
     b.set(doc(db, "clubs/A/evt_inscrits/" + code), data);
-    b.update(doc(db, "evt_pages/A__e1"), nbJ ? { nb, dernier: code, nbJ } : { nb, dernier: code });
+    b.set(doc(db, "clubs/A/evt_compteurs/e1"), { dernier: code }); b.update(doc(db, "evt_pages/A__e1"), nbJ ? { nb, nbJ } : { nb });
     return b.commit();
   }
   beforeEach(async () => { await setDoc(doc(await as("dirA"), "evt_pages/A__e1"), page()); });
@@ -1557,42 +1590,18 @@ describe("Tournoi : joueurs des équipes (code « Mon équipe ») et stats", () 
   const page = (o = {}) => Object.assign({ clubId: "A", eventId: "t1", titre: "Tournoi", inscrOuvertes: true, catsInscr: ["U13 M"] }, o);
   const eqDoc = (o = {}) => Object.assign({ clubId: "A", eventId: "t1", inscId: "i1", nom: "BC Firminy", cat: "U13 M", joueurs: [{ n: "7", p: "Lina" }], majLe: 1 }, o);
   beforeEach(async () => { await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page()); });
-  it("le responsable crée sa liste avec son code, la relit et la modifie tant que ce n'est pas verrouillé", async () => {
-    const db = await as(null);
-    await assertSucceeds(setDoc(doc(db, "trn_equipes/K7P2XR"), eqDoc()));
-    await assertSucceeds(getDoc(doc(db, "trn_equipes/K7P2XR")));
-    await assertSucceeds(updateDoc(doc(db, "trn_equipes/K7P2XR"), { joueurs: [{ n: "7", p: "Lina" }, { n: "10", p: "Inès" }], majLe: 2 }));
-    await assertFails(updateDoc(doc(db, "trn_equipes/K7P2XR"), { nom: "Autre" }));
-    // Présence (arrivée du coach) : seule la fonction trnPublic la pose ; le public ne peut ni la poser ni la créer ainsi.
-    await assertFails(updateDoc(doc(db, "trn_equipes/K7P2XR"), { presente: true, presenteLe: 5 }));
-    await assertFails(setDoc(doc(db, "trn_equipes/M7P2XR"), eqDoc({ presente: true })));
-    await assertSucceeds(updateDoc(doc(await as("dirA"), "trn_equipes/K7P2XR"), { presente: true, presenteLe: 5 }));
-    await assertFails(getDocs(query(collection(db, "trn_equipes"), where("eventId", "==", "t1"))));
-    await assertSucceeds(updateDoc(doc(await as("dirA"), "trn_equipes/K7P2XR"), { verrou: true, equipeId: "q1" }));
-    await assertFails(updateDoc(doc(db, "trn_equipes/K7P2XR"), { joueurs: [], majLe: 3 }));
-  });
-  it("refusé : inscriptions fermées, trop de joueurs, verrou posé par le public, mauvais code", async () => {
-    const db = await as(null);
-    await assertFails(setDoc(doc(db, "trn_equipes/K7P2XR"), eqDoc({ verrou: false })));
-    await assertFails(setDoc(doc(db, "trn_equipes/K7P2XR"), eqDoc({ joueurs: Array.from({ length: 16 }, (_, i) => ({ n: String(i), p: "x" })) })));
-    await assertFails(setDoc(doc(db, "trn_equipes/abc"), eqDoc()));
-    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ inscrOuvertes: false }));
+  it("sans compte, rien en direct : ni lecture (même avec le code), ni création, ni modification ; le staff du club seul", async () => {
+    const db = await as(null), dir = await as("dirA");
     await assertFails(setDoc(doc(db, "trn_equipes/K7P2XR"), eqDoc()));
-  });
-  it("liste fermée X jours avant le tournoi (verrouMs) ; places limitées : pas de création directe", async () => {
-    const db = await as(null);
-    await assertSucceeds(setDoc(doc(db, "trn_equipes/K7P2XR"), eqDoc()));
-    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ verrouMs: Date.now() + 86400000 }));
-    await assertSucceeds(updateDoc(doc(db, "trn_equipes/K7P2XR"), { joueurs: [{ n: "7", p: "Lina", a: "2014" }], majLe: 2 }));
-    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ verrouMs: Date.now() - 1000 }));
-    await assertFails(updateDoc(doc(db, "trn_equipes/K7P2XR"), { joueurs: [], majLe: 3 }));
-    await assertSucceeds(updateDoc(doc(await as("dirA"), "trn_equipes/K7P2XR"), { joueurs: [], majLe: 3 }));
-    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ maxCat: { "U13 M": 4 } }));
-    await assertFails(setDoc(doc(db, "trn_equipes/M7P2XR"), eqDoc()));
-    // Années de naissance demandées : ni création ni modification directe (seule la fonction trnPublic écrit).
-    await setDoc(doc(await as("dirA"), "trn_pages/A__t1"), page({ annees: true }));
-    await assertFails(setDoc(doc(db, "trn_equipes/N7P2XR"), eqDoc()));
-    await assertFails(updateDoc(doc(db, "trn_equipes/K7P2XR"), { joueurs: [{ n: "7", p: "Lina", a: "1990" }], majLe: 4 }));
+    await assertSucceeds(setDoc(doc(dir, "trn_equipes/K7P2XR"), eqDoc()));
+    for (const u of [null, "parentA", "dirB"]) {
+      await assertFails(getDoc(doc(await as(u), "trn_equipes/K7P2XR")));
+      await assertFails(updateDoc(doc(await as(u), "trn_equipes/K7P2XR"), { joueurs: [], majLe: 2 }));
+      await assertFails(updateDoc(doc(await as(u), "trn_equipes/K7P2XR"), { presente: true, presenteLe: 5 }));
+    }
+    await assertSucceeds(getDoc(doc(dir, "trn_equipes/K7P2XR")));
+    await assertSucceeds(updateDoc(doc(dir, "trn_equipes/K7P2XR"), { verrou: true, equipeId: "q1", presente: true, presenteLe: 5 }));
+    await assertFails(setDoc(doc(dir, "trn_equipes/abc"), eqDoc()));
     await assertFails(getDoc(doc(db, "trn_places/A__t1")));
     await assertFails(setDoc(doc(db, "trn_places/A__t1"), { le: 1 }));
   });

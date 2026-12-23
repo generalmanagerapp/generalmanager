@@ -330,7 +330,9 @@ function listenMessages(channelId, prevLastRead){
         dayDiv.innerHTML='<span style="display:inline-block;background:var(--card);border:1px solid var(--bdr);border-radius:8px;padding:3px 10px">'+authEsc(day)+'</span>';
         msgsEl.appendChild(dayDiv);
       }
-      msgsEl.appendChild(chatRenderMessage(channelId,d.id,msg,d.metadata&&d.metadata.hasPendingWrites,pinnedIds));
+      // Un message abîmé (champ d'une forme inattendue) ne doit pas bloquer toute la discussion.
+      try{ msgsEl.appendChild(chatRenderMessage(channelId,d.id,msg,d.metadata&&d.metadata.hasPendingWrites,pinnedIds)); }
+      catch(e){ console.log("message illisible",d.id,e&&e.message); return; }
       if(msg.type==="convocation"&&msg.eventId) chatWatchConvocation(msg.eventId);
     });
     if(hiddenArchivedCount>0){
@@ -490,7 +492,7 @@ function chatAppelInner(msg,time){
     '<div style="font-size:12px;font-weight:700;color:var(--txt);margin-bottom:2px">'+authEsc(msg.eventTitre||"")+'</div>'+
     '<div style="font-size:11px;color:var(--mut);margin-bottom:6px">'+authEsc((msg.eventDate?msg.eventDate.split("-").reverse().join("/"):"")+(msg.eventHeure?" à "+msg.eventHeure:"")+(msg.eventLieu?" · "+msg.eventLieu:""))+'</div>'+
     '<div style="font-size:11.5px;color:var(--txt)">'+authEsc(msg.resume||"")+'</div>'+
-    '<div '+(ouvert?'onclick="benevAppelOuvrir(\''+authEsc(msg.eventId)+'\')"':'')+' style="cursor:'+(ouvert?"pointer":"default")+';margin-top:8px;text-align:center;padding:8px;border-radius:12px;font-size:11px;font-weight:700;background:'+(ouvert&&reste?"var(--dkg);color:#fff":"var(--bdr);color:var(--mut)")+'">'+(authEsc(!ouvert?"Appel terminé":reste?"Je m'inscris ("+reste+" place"+(reste>1?"s":"")+")":"Complet · voir"))+'</div>'+
+    '<div '+(ouvert?'onclick="benevAppelOuvrir(\''+gmJs(msg.eventId)+'\')"':'')+' style="cursor:'+(ouvert?"pointer":"default")+';margin-top:8px;text-align:center;padding:8px;border-radius:12px;font-size:11px;font-weight:700;background:'+(ouvert&&reste?"var(--dkg);color:#fff":"var(--bdr);color:var(--mut)")+'">'+(authEsc(!ouvert?"Appel terminé":reste?"Je m'inscris ("+reste+" place"+(reste>1?"s":"")+")":"Complet · voir"))+'</div>'+
     '<div style="font-size:10px;color:var(--mut);margin-top:8px">'+authEsc(time)+'</div>';
 }
 function chatPollInner(channelId,msgId,msg,time){
