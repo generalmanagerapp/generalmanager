@@ -1,6 +1,6 @@
 # État du projet (à tenir à jour après chaque livraison)
 
-Version en ligne : **2.8.0** (23/12/2026). **2.8.1** commitée en local (correctif : tournois vides, noms de fonctions en double), à pousser sur son accord. Vérifier avec `git log --oneline -5`.
+Version en ligne : **2.8.1** (23/12/2026 : tournois vides et reprise du Jour J corrigés). Vérifier avec `git log --oneline -5`.
 
 > 22/12 soir : 2.7.0 poussée sur son accord (inscription 3x3 Series, anti-doublon, concours en direct, nouveau logo, règlement). Les fonctions et règles se déploient avec.
 
