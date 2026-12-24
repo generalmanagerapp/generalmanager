@@ -485,6 +485,10 @@ window.gmReprise=reprise;})();
     </div>
     <div style="padding:10px 12px;overflow-x:auto;display:flex;gap:8px;scrollbar-width:none;border-bottom:1px solid var(--bdr)">
       <button class="cat-filter on" onclick="filterDocCat('all')" id="doccat-all">Tous</button>
+      <button class="cat-filter" onclick="filterDocCat('statuts')" id="doccat-statuts">Statuts</button>
+      <button class="cat-filter" onclick="filterDocCat('pv')" id="doccat-pv">PV et réunions</button>
+      <button class="cat-filter" onclick="filterDocCat('assurance')" id="doccat-assurance">Assurance</button>
+      <button class="cat-filter" onclick="filterDocCat('finance')" id="doccat-finance">Finances</button>
       <button class="cat-filter" onclick="filterDocCat('reglement')" id="doccat-reglement">Règlement</button>
       <button class="cat-filter" onclick="filterDocCat('autorisation')" id="doccat-autorisation">Autorisation</button>
       <button class="cat-filter" onclick="filterDocCat('formulaire')" id="doccat-formulaire">Formulaire</button>
@@ -503,10 +507,15 @@ window.gmReprise=reprise;})();
       </div>
       <div class="form-group"><label class="form-label">Type de document</label>
         <select class="form-select" id="doc-cat-select">
+          <option value="auto" selected>Automatique (d'après le nom)</option>
+          <option value="statuts">Statuts</option>
+          <option value="pv">PV et réunions</option>
+          <option value="assurance">Assurance</option>
+          <option value="finance">Finances</option>
           <option value="reglement">Règlement</option>
           <option value="autorisation">Autorisation</option>
           <option value="formulaire">Formulaire</option>
-          <option value="autre" selected>Autre</option>
+          <option value="autre">Autre</option>
         </select>
       </div>
       <label style="display:flex;align-items:flex-start;gap:10px;margin:4px 0 14px;font-size:13px;color:var(--txt);line-height:1.4;cursor:pointer"><input type="checkbox" id="doc-publie" checked style="width:20px;height:20px;margin-top:1px;flex-shrink:0"><span><b>Publier aux parents</b><br><span style="font-size:11px;color:var(--mut)">Tous les parents et joueurs du club pourront l'ouvrir. Décoche pour le garder réservé au bureau.</span></span></label>

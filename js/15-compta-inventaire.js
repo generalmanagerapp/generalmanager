@@ -1290,8 +1290,8 @@ function deleteInvItem(){
   });
 }
 var pendingDocCategory="autre";
-var DOC_CAT_LABELS={"reglement":"Règlement","autorisation":"Autorisation","formulaire":"Formulaire","autre":"Autre"};
-var DOC_CAT_COLORS={"reglement":"#1A2E5A","autorisation":"#C0392B","formulaire":"#16A085","autre":"#8E44AD"};
+var DOC_CAT_LABELS={"statuts":"Statuts","pv":"PV et réunions","assurance":"Assurance","finance":"Finances","reglement":"Règlement","autorisation":"Autorisation","formulaire":"Formulaire","autre":"Autre"};
+var DOC_CAT_COLORS={"statuts":"#6D4C41","pv":"#B35C00","assurance":"#1565C0","finance":"#2E7D32","reglement":"#1A2E5A","autorisation":"#C0392B","formulaire":"#16A085","autre":"#8E44AD"};
 // Jamais initialisée avant ce correctif : le tout premier clic sur "Documents"
 // plantait buildDocs() (ReferenceError), laissait "documents" empilé dans la
 // navigation sans jamais afficher l'écran, et il ressortait plus tard via "Retour".
@@ -1324,7 +1324,7 @@ function buildDocs(){
     var icon=typeIcons[d.type]||"📄";
     var cat=d.category||"autre";
     var div=document.createElement("div");div.className="doc-card";
-    var catBadge="<span style=\"font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;color:#fff;background:"+(DOC_CAT_COLORS[cat]||"#8E44AD")+"\">"+(DOC_CAT_LABELS[cat]||"Autre")+"</span>";
+    var catBadge="<span role=\"button\" onclick=\"docsClasser('"+gmJs(d.id)+"')\" style=\"cursor:pointer;font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;color:#fff;background:"+(DOC_CAT_COLORS[cat]||"#8E44AD")+"\">"+(DOC_CAT_LABELS[cat]||"Autre")+" ▾</span>";
     var pubBadge=d.publie?"<span style=\"font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;background:rgba(22,179,120,.15);color:var(--grn)\">Publié aux parents</span>":"<span style=\"font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;background:var(--bdr);color:var(--mut)\">Réservé au bureau</span>";
     var id=gmJs(d.id);
     var btns="<div style=\"display:flex;gap:6px;margin-top:8px;flex-wrap:wrap\">"
@@ -1339,7 +1339,7 @@ function buildDocs(){
 
 function showAddDoc(){
   if(typeof isLimite==="function"&&isLimite()){askAlert("Accès limité : consultation seule, tu ne peux pas ajouter de document.");return;}
-  document.getElementById("doc-cat-select").value="autre";
+  document.getElementById("doc-cat-select").value="auto";
   var pub=document.getElementById("doc-publie"); if(pub) pub.checked=true;
   document.getElementById("modal-doc-cat").style.display="flex";
 }

@@ -117,7 +117,7 @@ function pvEcran(e,enregistre,donnees,presences,votes){
       bouton("‹ Corriger","pv-b",function(){ montrer("rediger"); },bas);
       bouton("Télécharger le PDF","pv-b",function(){ produire(docsPartagerFichier); },bas).classList.add("prim");
       if(typeof docsGestionnaire==="function"&&docsGestionnaire()) bouton("Ranger dans les documents","pv-b",function(){
-        produire(function(f){ return docsAjouter([f],"autre",false); });
+        produire(function(f){ return docsAjouter([f],"pv",false); });
       },bas);
     } else {
       peindreChamps();

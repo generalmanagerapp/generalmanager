@@ -36,6 +36,34 @@ function docsTypeDe(nom, mime){
   return "autre";
 }
 
+// Catégorie proposée d'après le nom du fichier (les accents, tirets et « _ » ne comptent pas).
+function docsDevinerCategorie(nom){
+  var n=" "+String(nom||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\.[a-z0-9]{1,5}$/,"").replace(/[^a-z0-9]+/g," ")+" ";
+  var regles=[["pv",/ (pv|proces verbal|compte rendu|assemblee|reunion|ago?e?) /],["statuts",/ statuts? /],["assurance",/ (assurance|responsabilite civile) /],
+    ["autorisation",/ (autorisation|droit a l image) /],["reglement",/ (reglement|charte) /],["finance",/ (budget|bilan|facture|devis|rib|subvention|releve|comptes?) /],
+    ["formulaire",/ (formulaire|fiche|inscription|questionnaire|bulletin) /]];
+  for(var i=0;i<regles.length;i++) if(regles[i][1].test(n)) return regles[i][0];
+  return "autre";
+}
+// Reclasser un document déjà ajouté (étiquette de catégorie de sa carte).
+function docsClasser(id){
+  if(typeof isLimite==="function" && isLimite()){ askAlert("Accès limité : consultation seule."); return; }
+  if(!docsGestionnaire()) return;
+  var d=getClubDocs().filter(function(x){return x.id===id;})[0]; if(!d) return;
+  var s=gmSheet("Classer le document");
+  Object.keys(DOC_CAT_LABELS).forEach(function(k){
+    var b=gmBtn(DOC_CAT_LABELS[k],k===(d.category||"autre")?"primary":"soft",function(){
+      s.modal.remove();
+      var fiche=Object.assign({},d,{category:k});
+      window.fbSetDoc(window.fbDoc(window.fbDb,"club_docs",id),fiche).then(function(){
+        localStorage.setItem(DOCS_CLE,JSON.stringify(getClubDocs().map(function(x){return x.id===id?fiche:x;}))); buildDocs();
+      }).catch(function(e){ askAlert("Erreur : "+((e&&e.code)||e)); });
+    });
+    b.style.cssText+=";display:block;width:100%;margin-bottom:8px";
+    s.body.appendChild(b);
+  });
+}
+
 // ── Synchro ───────────────────────────────────────────────────────
 // Appelée par initFirestoreSync : tout pour le gestionnaire, seulement le publié pour les autres.
 function docsClubSync(){
@@ -77,7 +105,7 @@ async function docsAjouter(files, categorie, publie, plus){
         await window.fbSetDoc(window.fbDoc(window.fbDb,"club_docs_parts",id+"_"+n),{n:n,data:parts[n]});
       }
       var fiche={id:id,name:f.name,type:docsTypeDe(f.name,f.type),mime:f.type||"application/octet-stream",
-        size:docsTaille(f.size),octets:f.size,parts:parts.length,category:categorie||"autre",publie:!!publie,
+        size:docsTaille(f.size),octets:f.size,parts:parts.length,category:categorie==="auto"?docsDevinerCategorie(f.name):(categorie||"autre"),publie:!!publie,
         date:new Date().toLocaleDateString("fr-FR"),ts:Date.now()};
       if(plus) Object.assign(fiche,plus);
       await window.fbSetDoc(window.fbDoc(window.fbDb,"club_docs",id),fiche);

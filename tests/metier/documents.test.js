@@ -56,3 +56,10 @@ describe("Type et taille affichés", () => {
     assert.equal(c.docsTaille(2.5 * 1024 * 1024), "2,5 Mo");
   });
 });
+
+describe("Classement d'après le nom du fichier", () => {
+  const c = charger(["js/15e-documents-club.js"]);
+  const cas = { "Statuts_-_SAINTE_BASKET__ASMB.pdf": "statuts", "Procès-Verbal AGE - 4 décembre.pdf": "pv", "PV AG 2026.pdf": "pv", "Attestation assurance MAIF.pdf": "assurance",
+    "Autorisation parentale.pdf": "autorisation", "Règlement intérieur.pdf": "reglement", "Budget prévisionnel.xlsx": "finance", "Fiche d'inscription.docx": "formulaire", "IMG_2041.jpg": "autre", "Pavé.pdf": "autre" };
+  it("chaque nom va dans sa catégorie", () => { for (const [n, cat] of Object.entries(cas)) assert.equal(c.docsDevinerCategorie(n), cat, n); });
+});

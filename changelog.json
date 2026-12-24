@@ -1,4 +1,5 @@
 [
+  {"v":"1798149618","semver":"2.19.0","titre":"Documents mieux classés","points":[{"roles":["dirigeant","coach"],"texte":"Nouvelles catégories (Statuts, PV et réunions, Assurance, Finances), classement automatique d'après le nom du fichier, et un toucher sur l'étiquette pour reclasser un document."}]},
   {"v":"1798148618","semver":"2.18.6","titre":"Correction des accès","points":[{"roles":["dirigeant"],"texte":"Enregistrer les rôles d'une personne n'affiche plus d'erreur."}]},
   {"v":"1798148114","semver":"2.18.5","titre":"Signature des documents","points":[{"roles":["dirigeant","coach"],"texte":"Un document signé et rangé remplace maintenant l'original, avec l'étiquette « Signé » : plus de doublon."}]},
   {"v":"1798127736","semver":"2.18.4","titre":"Correction sur ordinateur","points":[{"roles":["dirigeant"],"texte":"Le message d'abonnement gelé ou d'accès limité s'affiche maintenant aussi sur l'accueil de l'ordinateur."}]},
