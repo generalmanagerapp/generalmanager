@@ -429,9 +429,7 @@ exports.filEvenement = onRequest({ cors: ["https://generalmanagerapp.fr", "https
     const maintenant = Date.now();
     const essais = (sn) => { const d = sn.exists ? sn.data() : null; return d && maintenant - (d.depuis || 0) < FIL_ESSAIS_FENETRE ? (d.n || 0) : 0; };
     const dejaEntre = aSnap.exists && aSnap.data() && aSnap.data().depuis;
-    if (essais(ipSnap) >= FIL_ESSAIS_MAX_IP || (!dejaEntre && essais(evSnap) >= FIL_ESSAIS_MAX_EVT)) {
-      res.status(429).json({ erreur: "trop" }); return;
-    }
+    if (essais(ipSnap) >= FIL_ESSAIS_MAX_IP) { res.status(429).json({ erreur: "trop" }); return; }
     const echec = async () => {
       await Promise.all([[ipRef, ipSnap], [evtEssaisRef, evSnap]].map(([ref, sn]) => {
         const n = essais(sn);
@@ -440,6 +438,8 @@ exports.filEvenement = onRequest({ cors: ["https://generalmanagerapp.fr", "https
           : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {});
       }));
     };
+    // Trop de codes faux sur cet événement : refusé, et l'essai compte aussi pour l'adresse.
+    if (!dejaEntre && essais(evSnap) >= FIL_ESSAIS_MAX_EVT) { await echec(); res.status(429).json({ erreur: "trop" }); return; }
     const bil = bSnap.exists ? bSnap.data() : null;
     const page = pSnap.exists ? pSnap.data() : null;
     const canal = cSnap.exists ? cSnap.data() : null;
@@ -481,6 +481,13 @@ exports.filEvenement = onRequest({ cors: ["https://generalmanagerapp.fr", "https
       const texte = String(b.text || "").replace(/\r/g, "").trim().slice(0, FIL_MAX_TEXTE);
       if (!texte) { res.status(400).json({ erreur: "vide" }); return; }
       if (acc.dernier && now - acc.dernier < 1500) { res.status(429).json({ erreur: "trop_vite" }); return; }
+      // 30 messages par heure et par personne sans compte (chacun déclenche des notifications), comptés avant l'envoi.
+      const place = await db.runTransaction(async (tx) => {
+        const s = await tx.get(accRef), d = s.exists ? s.data() : {}, h = now - (d.hDepuis || 0) < 3600000 ? { n: d.hN || 0, t: d.hDepuis } : { n: 0, t: now };
+        if (h.n >= 30) return false;
+        tx.set(accRef, { hN: h.n + 1, hDepuis: h.t }, { merge: true }); return true;
+      });
+      if (!place) { res.status(429).json({ erreur: "trop_vite" }); return; }
       await canalRef.collection("messages").add({
         text: texte, pseudo, senderUid: null, ext: true, extCode: filQui(code),
         ts: FieldValue.serverTimestamp()
@@ -553,7 +560,7 @@ exports.onDemandeEssai = onDocumentCreated("demandes_essai/{id}", async (event) 
   if (!d) return;
   const quoi = [d.club, d.nom].filter(Boolean).join(" · ").slice(0, 100);
   // Même chemin que les alertes bug (qui arrivent) ; le résultat est noté sur la demande.
-  const r = await alerteSuperAdmin("Nouvelle demande d'essai", quoi || "Un club vient de remplir le formulaire");
+  const r = await alertePublique("Nouvelle demande d'essai", quoi || "Un club vient de remplir le formulaire");
   try { await event.data.ref.update({ notif: { ok: !!r.ok, erreur: r.erreur || "", at: Date.now() } }); }
   catch (e) { console.error("onDemandeEssai: écriture du résultat", e); }
 });
@@ -1613,6 +1620,16 @@ exports.dossiersPurge = onSchedule({ schedule: "every day 04:40", timeZone: "Eur
    que l'export de la veille s'est bien terminé, sinon alerte au super admin.
    Restauration : gcloud firestore import gs://SAUV_BUCKET/<dossier> (voir SAUVEGARDE.md). */
 const SAUV_BUCKET = "asmb-app-sauvegardes";
+// Alertes venues du public (bug, demande d'essai) : 15 par heure au plus, pour ne pas noyer les vraies (sauvegarde, sécurité).
+async function alertePublique(titre, corps) {
+  const ref = db.collection("presence_essais").doc("alertes_publiques"), t = Date.now();
+  const n = await db.runTransaction(async (tx) => {
+    const s = await tx.get(ref), d = s.exists && t - (s.get("depuis") || 0) < 3600000 ? s.data() : { n: 0, depuis: t };
+    tx.set(ref, { n: (d.n || 0) + 1, depuis: d.depuis, expire: new Date(t + 7200000) }); return (d.n || 0) + 1;
+  }).catch(() => 1);
+  if (n > 15) return { ok: false, erreur: "plafond" };
+  return alerteSuperAdmin(titre, n === 15 ? "Beaucoup d'alertes : les suivantes sont en pause une heure." : corps);
+}
 async function alerteSuperAdmin(titre, corps) {
   const snap = await db.collection("plateforme_push").doc(SUPER_ADMIN_UID).get();
   const token = snap.exists && snap.data() && snap.data().token;
@@ -1700,7 +1717,7 @@ exports.onErreurApp = onDocumentCreated("erreurs_app/{id}", async (event) => {
       premier: (d && d.premier) || now, dernier: now, alerte: alerter ? now : (d && d.alerte) || 0
     });
   });
-  if (alerter) await alerteSuperAdmin(n > 1 ? "Bug encore vu (" + n + " fois)" : "Nouveau bug dans l'appli", String(e.msg).slice(0, 140));
+  if (alerter) await alertePublique(n > 1 ? "Bug encore vu (" + n + " fois)" : "Nouveau bug dans l'appli", String(e.msg).slice(0, 140));
 });
 // Ménage : erreurs de plus de 30 jours (les regroupements aussi s'ils n'ont pas été revus).
 exports.erreursPurge = onSchedule({ schedule: "every day 03:50", timeZone: "Europe/Paris", timeoutSeconds: 120 }, async () => {
@@ -2311,11 +2328,15 @@ async function iaLireImage(req, res, o) {
     if (!u.exists || !(u.get("roles") || []).some((r) => ["dirigeant", "coach", "bureau"].includes(r))) { res.status(403).json({ erreur: "compte" }); return; }
     // Quota du jour (heure de Paris), compté avant l'appel.
     const jour = new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
-    const qRef = db.collection("ia_quota").doc(uid + o.suffixe);
+    const qRef = db.collection("ia_quota").doc(uid + o.suffixe), gRef = db.collection("ia_quota").doc("_plateforme"), clubIA = String(u.get("clubId") || "-");
     const ok = await db.runTransaction(async (t) => {
       const q = await t.get(qRef), d = q.exists ? q.data() : {};
       const n = d.jour === jour ? (d.n || 0) : 0;
       if (n >= o.quota) return false;
+      // La limite gratuite (50 par jour) est commune à tous les clubs : un club n'en prend jamais plus de 25.
+      const gq = await t.get(gRef), g = gq.exists && gq.get("jour") === jour ? gq.data() : { n: 0 }, nc = (g.clubs || {})[clubIA] || 0;
+      if (nc >= 25) return false;
+      t.set(gRef, { jour, n: (g.n || 0) + 1, clubs: Object.assign({}, g.clubs || {}, { [clubIA]: nc + 1 }) });
       t.set(qRef, { jour, n: n + 1, maj: FieldValue.serverTimestamp() });
       return true;
     });
@@ -3017,8 +3038,46 @@ exports.canauxNuit = onSchedule({ schedule: "every day 04:15", timeZone: "Europe
       const ms = await d.ref.collection("messages").where("ext", "==", true).get();
       for (const m of ms.docs) if (/-/.test(String(m.get("extCode") || ""))) await m.ref.update({ extCode: filQui(m.get("extCode")) }).catch(() => {});
     }
+    // Motifs d'absence restés dans les réponses (lues par tout le club) : mis à part.
+    const ch = await c.ref.collection("checkins").get();
+    for (const d of ch.docs) {
+      const m = d.get("motif"); if (m === undefined) continue;
+      if (m && d.get("playerId") != null && d.get("eventId") != null) await c.ref.collection("absences_motifs").doc(String(d.get("eventId")) + "_" + String(d.get("playerId"))).set({ eventId: String(d.get("eventId")), playerId: String(d.get("playerId")), motif: String(m).slice(0, 200), ts: d.get("ts") || FieldValue.serverTimestamp() }).catch(() => {});
+      await d.ref.update({ motif: FieldValue.delete() }).catch(() => {});
+    }
+    // Numéro de l'auteur resté dans les messages (lus par les familles) : effacé, le compte (senderUid) suffit.
+    for (const d of l.docs) {
+      const ms = await d.ref.collection("messages").where("senderPhone", ">", "").limit(400).get();
+      for (const m of ms.docs) await m.ref.update({ senderPhone: FieldValue.delete() }).catch(() => {});
+    }
+    // Noms restés dans les réservations d'un indépendant (tous ses clients les lisent pour compter les places).
+    if (c.get("type") === "independant") {
+      const rs = await c.ref.collection("indep_resas").where("nom", ">", "").limit(400).get();
+      for (const d of rs.docs) await d.ref.update({ nom: FieldValue.delete() }).catch(() => {});
+    }
+    // Listes d'entrée des bénévoles : effacées 30 jours après leur expiration.
+    const en = await db.collection("evt_entrees").where("clubId", "==", c.id).get();
+    for (const d of en.docs) { const x = d.get("expiresAt"); if (x && x.toMillis && Date.now() - x.toMillis() > 30 * 86400000) await d.ref.delete().catch(() => {}); }
     // Contacts d'équipes d'un tournoi supprimé depuis longtemps : effacés 30 jours après leur dernière modification.
     const pr = await c.ref.collection("trn_prives").get();
     for (const d of pr.docs) if (Date.now() - d.updateTime.toMillis() > 30 * 86400000 && !(await c.ref.collection("events").doc(d.id).get()).exists) await d.ref.delete().catch(() => {});
   }
+});
+
+// Club supprimé (Plateforme, après double confirmation) : rien ne reste, même dans une collection que la purge de l'appli
+// ne connaît pas (papiers scannés, signatures, corbeille, assemblées générales…).
+const COLLECTIONS_DE_CLUB = ["club_invites", "support_grants", "inscription_codes", "buvette_codes", "evt_pages", "evt_entrees", "trn_pages", "trn_matchs", "trn_inscriptions",
+  "trn_live", "trn_equipes", "trn_rappels", "plateau_pages", "plateau_inscriptions", "indep_liens", "ben_pass", "ag_pages", "ag_codes", "ag_presences", "ag_votes", "trn_pins", "liens_courts", "parrain_codes"];
+exports.onClubSupprime = onDocumentDeleted({ document: "clubs/{clubId}", timeoutSeconds: 540, memory: "512MiB" }, async (event) => {
+  const id = event.params.clubId;
+  if (!id || id === CLUB_ORIGINE || (await db.collection("clubs").doc(id).get()).exists) return;
+  await db.recursiveDelete(db.collection("clubs").doc(id));
+  for (const col of COLLECTIONS_DE_CLUB) {
+    for (let k = 0; k < 50; k++) {
+      const s = await db.collection(col).where("clubId", "==", id).limit(300).get();
+      if (s.empty) break;
+      const b = db.batch(); s.docs.forEach((d) => b.delete(d.ref)); await b.commit();
+    }
+  }
+  console.log("onClubSupprime", id);
 });

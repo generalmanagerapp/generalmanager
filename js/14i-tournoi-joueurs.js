@@ -410,9 +410,10 @@ function trnRepNom(x, tous){
   var nom=String(x.nom||"").replace(/\s*\(Démo\)$/,"").trim(), ini=nom.charAt(0).toUpperCase();
   var memes=(tous||[]).filter(function(y){ return y!==x&&trnRepNorm(y.prenom)===k; });
   if(!memes.length||!ini) return p.slice(0,20);
-  // Même prénom et même initiale : le nom en entier.
-  var memeIni=memes.some(function(y){ return String(y.nom||"").trim().charAt(0).toUpperCase()===ini; });
-  return (memeIni?p+" "+nom:p+" "+ini+".").slice(0,20);
+  // Même prénom et même initiale : un numéro (« Lina B. 2 »), jamais le nom entier : la page du tournoi est publique.
+  var pareils=(tous||[]).filter(function(y){ return trnRepNorm(y.prenom)===k&&String(y.nom||"").trim().charAt(0).toUpperCase()===ini; });
+  var rang=pareils.map(function(y){ return String(y._id||y.nom||""); }).sort().indexOf(String(x._id||x.nom||""))+1;
+  return p.slice(0,14)+" "+ini+"."+(pareils.length>1&&rang>1?" "+rang:"");
 }
 // Recalcule les joueurs de chaque équipe à partir de la carte de répartition.
 function trnRepAppliquer(equipes, repart, inscrits){
@@ -446,7 +447,7 @@ function trnRepartir(eid){
   window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"evt_inscrits"),window.fbWhere("eventId","==",String(eid)))).then(function(sn){
     var inscrits=[]; sn.forEach(function(d){ var v=d.data(); v._id=d.id; if(v.statut!=="annule") inscrits.push(v); });
     var cfg=trnCfg(e), equipes=trnRepNosEquipes(cfg.equipes);
-    var rep={}, vieux=(e.trn&&e.trn.repart)||{}; Object.keys(vieux).forEach(function(k){ var v=vieux[k]; if(inscrits.some(function(x){ return x._id===k; })&&equipes.some(function(q){ return q.id===v; })) rep[k]=v; });
+    var rep={}, vieux=trnRepart(e); Object.keys(vieux).forEach(function(k){ var v=vieux[k]; if(inscrits.some(function(x){ return x._id===k; })&&equipes.some(function(q){ return q.id===v; })) rep[k]=v; });
     function enfants(){ return inscrits.map(function(x){ return {id:x._id,cat:trnRepEnfantCat(x),genre:x.genre||"",prenom:x.prenom||""}; }); }
     function peindre(){
       zone.innerHTML="";

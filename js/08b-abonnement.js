@@ -187,12 +187,15 @@ function aboTraiterGels(clubs){
       var finReelle=g.relanceLe||(g.fin<=now?g.fin:null);
       if(!finReelle) return g;
       change=true;
-      jours+=Math.max(0,Math.round((finReelle-g.debut)/86400000));
+      // Dates écrites par le club : un gel ne compte que s'il tient debout (3 mois au plus, début et fin réels, déjà passé).
+      var deb=Number(g.debut), fn=Number(finReelle), max=(typeof GM_ABO_GEL_MAX_MOIS==="number"?GM_ABO_GEL_MAX_MOIS:3)*31*86400000;
+      if(isFinite(deb)&&isFinite(fn)&&deb>1.7e12&&fn>=deb&&fn<=now&&fn-deb<=max) jours+=Math.round((fn-deb)/86400000);
       return Object.assign({},g,{reporte:true});
     });
     if(!change) return null;
     var up={aboGels:maj};
     var e=(typeof aboEcheance==="function")?aboEcheance(c):null;
+    jours=Math.min(jours,184); // six mois au plus par passage, quoi qu'il soit écrit
     if(e&&jours>0) up.aboEcheance=new Date(e.getTime()+jours*86400000);
     if(!aboGelActif(Object.assign({},c,{aboGels:maj}))&&c.aboGelFin) up.aboGelFin=0;
     return window.fbUpdateDoc(window.fbDoc(window.fbDb,"clubs",c.id),up).then(function(){ Object.assign(c,up); }).catch(function(){});

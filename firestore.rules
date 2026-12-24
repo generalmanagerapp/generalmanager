@@ -162,6 +162,8 @@ service cloud.firestore {
       let gele = c.get('aboGelFin', 0) is number && c.get('aboGelFin', 0) > request.time.toMillis();
       return (c.get('plan', '') != 'limite' && !gele) || c.get('modulesLimites', {}).get('buvette', false) == true;
     }
+    // Compte bénévole seulement (aucun autre rôle) : ses missions, pas les données des enfants.
+    function benevoleSeul() { return me().get('roles', []) == ['benevole']; }
     function buvettePreuve(clubId, coll, id, avant) {
       return id is string && id != '' && id != avant
         && !exists(/databases/$(database)/documents/clubs/$(clubId)/$(coll)/$(id))
@@ -267,6 +269,9 @@ service cloud.firestore {
         && get(lienIndep(request.resource.data.joinCode)).data.actif == true
         && get(lienIndep(request.resource.data.joinCode)).data.clubId == request.resource.data.clubId
         && indep(request.resource.data.clubId) && notSuspended(request.resource.data.clubId)
+        // Client retiré par l'indépendant : l'ancien lien ne le fait pas revenir.
+        && !(exists(/databases/$(database)/documents/clubs/$(request.resource.data.clubId)/indep_clients/$(uid))
+             && get(/databases/$(database)/documents/clubs/$(request.resource.data.clubId)/indep_clients/$(uid)).data.get('actif', true) == false)
         && request.resource.data.get('phone', '') == ''
         && request.resource.data.get('permissions', {}) == {}
         && request.resource.data.get('titre', null) == null
@@ -277,7 +282,7 @@ service cloud.firestore {
       // rattachement unique du compte bootstrap (clubId absent -> club d'origine)
       // est autorisé, exactement ce que fait applyAuthedUser() au premier login.
       // Tout autre club se rejoint via une invitation (branche b ci-dessus).
-      allow update: if (signedIn() && request.auth.uid == uid && !changes(['roles','clubId','inviteCode','linkedPlayerIds','linkedTeamIds','permissions','titre','phone','copie','copieDe','canaux','majeur'])
+      allow update: if (signedIn() && request.auth.uid == uid && !changes(['roles','clubId','inviteCode','linkedPlayerIds','linkedTeamIds','permissions','titre','phone','copie','copieDe','canaux','majeur','badge'])
             // Couleur personnelle de l'appli (1.81.0) : vide ou une couleur #rrggbb, rien d'autre.
             && (!changes(['maCouleur']) || request.resource.data.get('maCouleur', null) == null
                 || (request.resource.data.maCouleur is string && request.resource.data.maCouleur.matches('#[0-9a-fA-F]{6}')))
@@ -816,7 +821,8 @@ service cloud.firestore {
     // que cocher les présents et les paiements reçus sur place (maps
     // presents / payes) ; le club les reporte ensuite sur les billets.
     match /evt_entrees/{code} {
-      allow get: if code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$');
+      // Lisible avec son code jusqu'à son expiration (lendemain de l'événement), plus après.
+      allow get: if code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$') && (resource == null || resource.data.expiresAt > request.time || staff(resource.data.clubId));
       allow list: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
       allow create: if staff(request.resource.data.clubId) && code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$')
         && request.resource.data.expiresAt is timestamp;
@@ -846,6 +852,7 @@ service cloud.firestore {
       function aboChampsValides(d, k) {
         return (!k.hasAny(['aboGels']) || (d.aboGels is list && d.aboGels.size() <= 30))
           && (!k.hasAny(['aboGelFin']) || d.aboGelFin is number)
+          && (!k.hasAny(['name']) || (d.name is string && d.name.size() >= 1 && d.name.size() <= 100))
           && (!k.hasAny(['aboResiliation']) || d.aboResiliation == null || d.aboResiliation is map)
           && (!k.hasAny(['aboNotif']) || (d.aboNotif is map && d.aboNotif.get('vu', false) == false));
       }
@@ -884,7 +891,7 @@ service cloud.firestore {
         allow read: if readStaff(clubId) || (member(clubId) && id in me().get('linkedPlayerIds', []));
         allow write: if staff(clubId);
       }
-      match /roster/{id}       { allow read: if readMember(clubId); allow write: if staff(clubId); }
+      match /roster/{id}       { allow read: if readMember(clubId) && !benevoleSeul(); allow write: if staff(clubId); }
 
       // Rattachement d'un numero a ses fiches joueur : un parent a ses enfants,
       // un joueur a la sienne. L'identifiant du document est le numero lui-meme,
@@ -927,7 +934,8 @@ service cloud.firestore {
       // Contacts et codes « Mon équipe » des équipes de tournoi (js/14yf) : hors de l'événement, que tout le club lit.
       match /trn_prives/{id} {
         allow read: if readStaff(clubId) || secretaire(clubId);
-        allow create, update: if (staff(clubId) || secretaire(clubId)) && request.resource.data.keys().hasOnly(['q']) && request.resource.data.q is map;
+        allow create, update: if (staff(clubId) || secretaire(clubId)) && request.resource.data.keys().hasOnly(['q', 'rep', 'ext'])
+          && request.resource.data.get('q', {}) is map && request.resource.data.get('rep', {}) is map && request.resource.data.get('ext', {}) is map;
         allow delete: if staff(clubId);
       }
       // Championnats suivis (import FBI : rencontres, équipe du club, classement calculé) : tout le club lit, le staff écrit.
@@ -1014,7 +1022,7 @@ service cloud.firestore {
       // Présent / absent (checkins/{eventId}_{playerId}) : le staff pour tous ; un parent ou un joueur
       // seulement pour SES enfants / lui-même (linkedPlayerIds ou rattachement par numéro) ; un bénévole
       // seulement pour ses propres réponses (eventId_ben_<uid>_<mission>, eventId_refus_<uid>_<mission>).
-      match /checkins/{id}     { allow read: if readMember(clubId);
+      match /checkins/{id}     { allow read: if readMember(clubId) && (!benevoleSeul() || resource.data.get('benUid', '') == request.auth.uid);
         allow create, update: if member(clubId) && (staff(clubId)
           || (request.resource.data.get('benUid', '') == request.auth.uid
               && id.matches('.*_(ben|refus)_' + request.auth.uid + '_.*'))
@@ -1062,6 +1070,19 @@ service cloud.firestore {
       //  - dirigeant : tout ; canal réservé (members) : les numéros de la liste (`tels`, tenu par la fonction onCanalModifie) ;
       //  - canal ouvert ou d'équipe : staff, bureau, familles ; bénévole : ceux que le dirigeant lui a ouverts ;
       //  - canal sans équipe ni « tout le club » (ex. Coachs) : staff et bureau seulement.
+      // Un message dit vrai sur son auteur : heure du serveur, libellé du compte (jamais « Dirigeant » choisi), pas de
+      // numéro de téléphone, fichier joint enregistré dans le message (jamais une adresse extérieure). Une convocation
+      // ou un appel à bénévoles vient de l'encadrement.
+      function msgOk(d) {
+        return d.ts == request.time
+          && d.get('pseudo', '') is string && d.get('pseudo', '').size() <= 80
+          && d.get('senderPhone', null) in [null, telCompte()] // ancienne version de l'appli : le sien seulement (effacé la nuit)
+          && (d.get('badge', null) == null || (d.badge is map && d.badge.get('code', '') != ''
+              && (d.badge.code == me().get('badge', '')
+                  || (d.badge.code == 'dirigeant' && hasRole('dirigeant')) || (d.badge.code == 'coach' && hasRole('coach')))))
+          && (d.get('mediaUrl', null) == null || (d.mediaUrl is string && d.mediaUrl.matches('^data:[a-z]+/.*')))
+          && (!(d.get('type', '') in ['convocation', 'appel']) || hasRole('dirigeant') || hasRole('coach') || hasRole('bureau'));
+      }
       function canalReserveOk(clubId, chanId, ch) {
         return (telCompte() != '' && telCompte() in ch.get('tels', [])) || canalDeMonEquipe(clubId, chanId);
       }
@@ -1122,6 +1143,7 @@ service cloud.firestore {
                 // Message automatique du club (sans auteur) : staff et bureau seulement.
                 || (request.resource.data.get('senderUid', null) == null
                     && (hasRole('dirigeant') || hasRole('coach') || hasRole('bureau'))))
+            && msgOk(request.resource.data)
             && (evtCanal(clubId, chanId) ? (staff(clubId) || evtEcriture(clubId, chanId)) : canalAcces(clubId, chanId))
             && (!enfantSeul() || evtCanal(clubId, chanId) || canalDeMonEquipe(clubId, chanId));
           allow update: if member(clubId) && (dirigeant(clubId) || canalAdmin(clubId, chanId) || auteurPeut() || champsPartages())
@@ -1140,7 +1162,7 @@ service cloud.firestore {
       }
       // Galerie : un membre ajoute SA photo (image dans le document) ; seul le staff modifie ou retire.
       match /gallery/{id} {
-        allow read: if readMember(clubId);
+        allow read: if readMember(clubId) && !benevoleSeul();
         allow create: if member(clubId)
           && request.resource.data.keys().hasOnly(['uid','url','caption','uploadedBy','ts'])
           && request.resource.data.uid == request.auth.uid
@@ -1273,7 +1295,27 @@ service cloud.firestore {
         allow write: if dirigeant(clubId) || hasPermission(clubId, 'comptabilite');
       }
       match /backups/{id}      { allow read: if readDirigeant(clubId); allow write: if dirigeant(clubId); }
-      match /notes_frais/{id}  { allow read: if readStaff(clubId);     allow write: if staff(clubId); }
+      // Notes de frais : chacun (coach, bureau) voit et envoie les siennes, sans pouvoir en changer le statut ; le dirigeant
+      // et l'accès comptabilité les voient et les traitent toutes.
+      match /notes_frais/{id} {
+        function ndfTout() { return dirigeant(clubId) || hasPermission(clubId, 'comptabilite'); }
+        function ndfMienne(d) { return d.get('demandeurEmail', '') != '' && d.demandeurEmail == request.auth.token.get('email', ''); }
+        allow read: if readDirigeant(clubId) || ndfTout() || (member(clubId) && ndfMienne(resource.data));
+        allow create: if ndfTout() || (member(clubId) && (hasRole('coach') || hasRole('bureau')) && ndfMienne(request.resource.data) && request.resource.data.statut == 'soumise');
+        allow update: if ndfTout() || (member(clubId) && ndfMienne(resource.data) && ndfMienne(request.resource.data)
+          && resource.data.statut == 'soumise' && request.resource.data.statut == 'soumise');
+        allow delete: if ndfTout() || (member(clubId) && ndfMienne(resource.data) && resource.data.statut == 'soumise');
+      }
+      // Motif d'une absence (souvent la santé d'un enfant) : l'encadrement et la famille de l'enfant, jamais le reste du club.
+      match /absences_motifs/{id} {
+        allow read: if readStaff(clubId) || (member(clubId) && monJoueur(clubId, string(resource.data.playerId)));
+        allow create, update: if member(clubId)
+          && request.resource.data.keys().hasOnly(['eventId', 'playerId', 'motif', 'ts'])
+          && id == string(request.resource.data.eventId) + '_' + string(request.resource.data.playerId)
+          && request.resource.data.motif is string && request.resource.data.motif.size() <= 200
+          && (staff(clubId) || monJoueur(clubId, string(request.resource.data.playerId)));
+        allow delete: if member(clubId) && (staff(clubId) || monJoueur(clubId, string(resource.data.playerId)));
+      }
       match /annuaire/{id}     { allow read: if readStaff(clubId);     allow write: if staff(clubId); }
 
       // ── Réglages du club ──
@@ -1647,6 +1689,7 @@ service cloud.firestore {
           && (!('typeLicence' in request.resource.data) || request.resource.data.typeLicence == null
               || (request.resource.data.typeLicence is string && request.resource.data.typeLicence.size() <= 60))
           && get(/databases/$(database)/documents/inscription_codes/$(request.resource.data.code)).data.clubId == clubId
+          // Rien à ajouter ici : une inscription complète (dossier, santé, autorisations) est au bord des 1000 expressions.
           // Champs obligatoires contrôlés par le serveur (comme sur la page) ; le staff en est dispensé.
           && (staff(clubId) || insFicheOk(request.resource.data.fiche,
                 get(/databases/$(database)/documents/inscription_codes/$(request.resource.data.code)).data.get('dossier', null)));
@@ -1688,7 +1731,7 @@ service cloud.firestore {
         // Peu d'expressions : la réservation de soirée est déjà proche de la limite de 1000.
         function evtRespOk(d) {
           return (!('respPrenom' in d) && !('respNom' in d)
-                  && (signedIn() || get(evtPage(d.eventId)).data.get('type', '') != 'stage'))
+                  && (member(clubId) || get(evtPage(d.eventId)).data.get('type', '') != 'stage'))
             || (d.respPrenom is string && d.respNom is string && d.respPrenom.size() >= 1 && d.respPrenom.size() <= 40
                 && d.respNom.size() >= 1 && d.respNom.size() <= 60);
         }
@@ -1704,12 +1747,12 @@ service cloud.firestore {
           && code.matches('^(STG|TRN|SOI|EVT)-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$')
           // Dossier demandé par l'événement : une inscription publique (sans compte) le joint toujours.
           // Pas exigé du staff, des familles connectées (appli) ni des réservations de soirée.
-          && (signedIn() || get(evtPage(request.resource.data.eventId)).data.get('dossier', null) == null
+          && (member(clubId) || get(evtPage(request.resource.data.eventId)).data.get('dossier', null) == null
               || get(evtPage(request.resource.data.eventId)).data.get('resa', false) == true
               || existsAfter(/databases/$(database)/documents/clubs/$(clubId)/evt_dossiers/$(code)))
           && request.resource.data.keys().hasOnly(['eventId','prenom','nom','naissance','tel','clubOrigine','tarifIdx','tarifNom','montant','jours','cat','email','mode','statut','paye','present','playerId','auteurUid','source','at','qte','personnes','genre','reglementOk','respPrenom','respNom'])
           // Règlement de l'événement : une inscription publique (sans compte) doit l'avoir accepté.
-          && (signedIn() || get(evtPage(request.resource.data.eventId)).data.get('reglement', '') == ''
+          && (member(clubId) || get(evtPage(request.resource.data.eventId)).data.get('reglement', '') == ''
               || get(evtPage(request.resource.data.eventId)).data.get('resa', false) == true
               || request.resource.data.get('reglementOk', false) == true)
           && request.resource.data.get('reglementOk', true) == true
@@ -1726,7 +1769,7 @@ service cloud.firestore {
               : (request.resource.data.naissance is string && request.resource.data.naissance.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
                  // Date qui existe, de 2 à 110 ans, pas dans le futur : date factice refusée aussi côté serveur.
                  && naissOk(request.resource.data.naissance)
-                 && (signedIn() || evtCatAgeOk(request.resource.data))))
+                 && (member(clubId) || evtCatAgeOk(request.resource.data))))
           && request.resource.data.tel is string && request.resource.data.tel.matches('^[+]?[0-9]{9,15}$')
           && request.resource.data.get('clubOrigine', '') is string && request.resource.data.get('clubOrigine', '').size() <= 60
           && request.resource.data.get('cat', '') is string && request.resource.data.get('cat', '').size() <= 12

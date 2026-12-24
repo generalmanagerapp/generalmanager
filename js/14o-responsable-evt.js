@@ -42,7 +42,9 @@ function respLireChoix(){
   var sel=document.getElementById("ev-responsable");
   if(!sel) return {uid:undefined,nom:undefined};
   var uid=sel.value||"", o=sel.options[sel.selectedIndex];
-  return {uid:uid, nom:uid&&o?o.textContent:""};
+  // Jamais l'e-mail dans l'événement (lu par tout le club) : un nom, ou « Responsable ».
+  var txt=uid&&o?String(o.textContent||""):"";
+  return {uid:uid, nom:/@/.test(txt)||(uid&&txt===uid)?"Responsable":txt};
 }
 
 // Bandeau d'accueil : à poser devant le bloc repéré (même principe que benBandeau).

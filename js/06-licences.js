@@ -400,8 +400,10 @@ async function startNewSeason(){
 }
 
 function genCode(){
+  // Tirage du navigateur prévu pour les secrets : ce code ouvre la fiche d'inscription.
+  var hasard=function(){ var o=new Uint8Array(1); crypto.getRandomValues(o); return o[0]%32; };
  var chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
- var part=function(n){var s="";for(var i=0;i<n;i++)s+=chars[Math.floor(Math.random()*chars.length)];return s;};
+ var part=function(n){var s="";for(var i=0;i<n;i++)s+=chars[hasard()];return s;};
  var existing={};
  getLicences().forEach(function(l){ if(l&&l.code) existing[l.code]=true; });
  var code, attempts=0;

@@ -382,7 +382,7 @@ function indSeanceCoach(s){
 function indPresence(sid,uid){
   var s=indSeanceParId(sid); if(!s) return;
   var k=sid+"__"+uid, r=IND.resas[k]||{}, val=!(r.present===true);
-  var d={seance:sid, date:s.date, uid:uid, statut:r.statut||"vient", present:val, nom:indNom(uid,r.nom)};
+  var d={seance:sid, date:s.date, uid:uid, statut:r.statut||"vient", present:val};
   IND.resas[k]=Object.assign({},r,d); indRendre();
   window.fbSetDoc(window.fbDoc(indDb(),"indep_resas",k),d,{merge:true}).catch(indErr);
   if(typeof indArgentPresence==="function") indArgentPresence(s,uid,val);
@@ -429,7 +429,7 @@ function indAjoutSeance(sid){
     var b=e.target.closest("button[data-uid]"); if(!b) return;
     var uid=b.dataset.uid, k=sid+"__"+uid;
     b.disabled=true;
-    window.fbSetDoc(window.fbDoc(indDb(),"indep_resas",k),{seance:sid, date:s.date, uid:uid, statut:"vient", nom:indNom(uid)},{merge:true})
+    window.fbSetDoc(window.fbDoc(indDb(),"indep_resas",k),{seance:sid, date:s.date, uid:uid, statut:"vient"},{merge:true})
       .then(function(){ b.textContent="Ajouté"; }).catch(function(e2){ b.disabled=false; indErr(e2); });
   });
 }
@@ -1078,7 +1078,7 @@ function indResa(sid,statut,pid){
   if(s.annulee) return askAlert("Cette séance est annulée.");
   if(indCommencee(s)) return askAlert("La séance a déjà commencé : préviens ton coach directement.");
   if(statut==="vient" && indMonStatut(s,pid)!=="vient" && indComplet(s)) return askAlert("Désolé, la séance est complète.");
-  var k=sid+"__"+pid, d={seance:sid, date:s.date, uid:pid, statut:statut, nom:indNomPersonne(pid), at:window.fbServerTimestamp()};
+  var k=sid+"__"+pid, d={seance:sid, date:s.date, uid:pid, statut:statut, at:window.fbServerTimestamp()}; // sans le nom : tous les clients lisent les réservations (places prises)
   var avant=IND.resas[k];
   IND.resas[k]=Object.assign({},avant||{},{seance:sid, date:s.date, uid:pid, statut:statut}); indRendre();
   window.fbSetDoc(window.fbDoc(indDb(),"indep_resas",k),d,{merge:true}).then(function(){

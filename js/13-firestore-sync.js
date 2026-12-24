@@ -10,12 +10,12 @@ var FS_LSKEY={};
 // Collections lancées dont la première réponse n'est pas encore arrivée (écran de chargement, gmBootFin).
 var FS_ATTENTE={};
 function fsRecu(coll){ if(FS_ATTENTE[coll]){ delete FS_ATTENTE[coll]; gmBootVerifier(); } }
-function fsStartSync(coll, lsKey){
+function fsStartSync(coll, lsKey, requete){
   FS_LSKEY[coll]=lsKey;
   if(FS_UNSUB[coll] || !window.fbDb || !window.fbOnSnapshot) return;
   FS_ATTENTE[coll]=1;
   FS_UNSUB[coll]=window.fbOnSnapshot(
-    window.fbCollection(window.fbDb, coll),
+    requete||window.fbCollection(window.fbDb, coll),
     function(snap){
       fsRecu(coll);
       var arr=fsArrFromSnap(snap);
@@ -189,7 +189,9 @@ function initFirestoreSync(){
   // Le trombinoscope descend chez tout le monde ; la fiche complete, seulement
   // chez le staff. Sans ce partage, un parent recevrait dates de naissance,
   // telephones et notes de tous les enfants du club.
-  fsStartSync("roster","asmb_roster");
+  // Un bénévole (ce rôle seul) ne reçoit pas la liste des enfants.
+  var rolesIci=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
+  if(!(rolesIci.length===1&&rolesIci[0]==="benevole")) fsStartSync("roster","asmb_roster");
   if(typeof isStaffUser==="function" && isStaffUser()) fsStartSync("players","asmb_players");
   else chargerMesRattachements();
   fsStartSync("teams","asmb_teams");
@@ -209,7 +211,10 @@ function initFirestoreSync(){
   fsStartSync("championnats","asmb_championnats");   // championnats suivis (classement visible de tous les membres)
   if(typeof docsClubSync==="function") docsClubSync();   // documents du club : tout pour le bureau, le publié seulement pour les autres
   fsStartSync("annuaire","asmb_annuaire");
-  fsStartSync("notes_frais","asmb_notes_frais");
+  // Notes de frais : toutes pour le dirigeant et l'accès comptabilité, les siennes pour les autres (règles comprises).
+  var ndfU=window.ASMB_USER||{}, ndfMail=(window.fbAuth&&window.fbAuth.currentUser&&window.fbAuth.currentUser.email)||ndfU.email||"";
+  if((ndfU.roles||[]).indexOf("dirigeant")>=0||(ndfU.permissions||{}).comptabilite||window.SUPPORT_MODE) fsStartSync("notes_frais","asmb_notes_frais");
+  else if((ndfU.roles||[]).some(function(r){ return r==="coach"||r==="bureau"; })&&ndfMail) fsStartSync("notes_frais","asmb_notes_frais",window.fbQuery(window.fbCollection(window.fbDb,"notes_frais"),window.fbWhere("demandeurEmail","==",ndfMail)));
   // Notes des coachs sur les enfants : staff seul (règles comprises). Une copie d'une ancienne version est retirée.
   if(typeof isStaffUser==="function" && isStaffUser()) fsStartSyncEvaluations();
   else localStorage.removeItem("asmb_evaluations");

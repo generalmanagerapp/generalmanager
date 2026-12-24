@@ -746,7 +746,7 @@ function evtTableau(eid){
       head.innerHTML=
         '<div style="display:flex;gap:8px;margin-bottom:10px">'+
           (resa?evtStat(pers+(places?" / "+places:""),"personne"+(pers>1?"s":"")+" · "+actifs.length+" résa"):evtStat(actifs.length+(places?" / "+places:""),"inscrit"+(actifs.length>1?"s":"")))+
-          (e.type==="tournoi"?evtStat(actifs.filter(function(x){ return ((e.trn&&e.trn.repart)||{})[x._id]; }).length,"dans une équipe"):evtPrem()?evtStat(evtPrix(encaisse),"encaissé"+(attendu>encaisse?" sur "+evtPrix(attendu):"")):evtStat(evtPrix(attendu),"attendus"))+
+          (e.type==="tournoi"?evtStat(actifs.filter(function(x){ return trnRepart(e)[x._id]; }).length,"dans une équipe"):evtPrem()?evtStat(evtPrix(encaisse),"encaissé"+(attendu>encaisse?" sur "+evtPrix(attendu):"")):evtStat(evtPrix(attendu),"attendus"))+
           evtStat(actifs.filter(function(x){return x.present;}).length,"présent"+(actifs.filter(function(x){return x.present;}).length>1?"s":""))+
         '</div>'+
         '<div style="font-size:12px;color:var(--mut);margin-bottom:4px">'+authEsc(evtDateTxt(e))+(e.lieu?" · "+authEsc(e.lieu):"")+
@@ -860,7 +860,7 @@ function evtListe(list, items, e, page, repeindre){
     else if(errNaiss) pill("Date à vérifier","rgba(192,57,43,.12)","var(--red)");
     if(x.statut==="annule"){}
     else if(e.type==="tournoi"){
-      var qT=((e.trn&&e.trn.equipes)||[]).find(function(q){ return q.id===((e.trn&&e.trn.repart)||{})[x._id]; });
+      var qT=((e.trn&&e.trn.equipes)||[]).find(function(q){ return q.id===trnRepart(e)[x._id]; });
       pill(qT?qT.nom:"Sans équipe",qT?"var(--dkg)":"#E8670A");
     }
     else {
@@ -897,6 +897,7 @@ function evtListe(list, items, e, page, repeindre){
 }
 function evtMarquerPaye(x, e, paye){
   var maj={paye:paye};
+  if(!paye&&typeof entreePayeEffacer==="function") entreePayeEffacer(x._id); // sinon la coche d'un bénévole le remettrait payé
   return window.fbUpdateDoc(window.fbDoc(window.fbDb,"evt_inscrits",x._id),maj).then(function(){
     x.paye=paye;
     if(!evtPeutCompta()) return;

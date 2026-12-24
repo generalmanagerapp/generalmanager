@@ -10,11 +10,26 @@
    Une absence envoie aussi le message habituel dans le canal de l'équipe. */
 
 var REP_ECOUTE=null, REP_CLUB="";
+// Motif d'une absence (souvent la santé) : à part, absences_motifs/{eventId}_{playerId}, lu par l'encadrement et la famille
+// de l'enfant seulement. La réponse elle-même (présent / absent) reste visible du club.
+var REP_MOTIFS={}, REP_MOTIFS_STOP=null;
+function repMotifsEcouter(){
+  if(REP_MOTIFS_STOP||typeof isStaffUser!=="function"||!isStaffUser()) return;
+  REP_MOTIFS_STOP=window.fbOnSnapshot(window.fbCollection(window.fbDb,"absences_motifs"),function(sn){ REP_MOTIFS={}; sn.forEach(function(d){ REP_MOTIFS[d.id]=String((d.data()||{}).motif||""); }); },function(){});
+}
+function repMotifEcrire(eid,pid,motif){
+  var id=repId(eid,pid); REP_MOTIFS[id]=motif;
+  if(window.GM_DEMO||!window.fbSetDoc||!window.fbDb) return;
+  var ref=window.fbDoc(window.fbDb,"absences_motifs",id);
+  (motif?window.fbSetDoc(ref,{eventId:String(eid),playerId:String(pid),motif:String(motif).slice(0,200),ts:window.fbServerTimestamp()}):window.fbDeleteDoc(ref)).catch(function(){});
+}
 function repEcouter(){
   // Pas de club actif (écran Plateforme du super admin, connexion...) : rien à écouter.
   if(!window.fbReady||!window.fbOnSnapshot||!window.fbDb||!window.CURRENT_CLUB_ID) return;
   if(REP_ECOUTE&&REP_CLUB!==window.CURRENT_CLUB_ID){ try{ REP_ECOUTE(); }catch(e){} REP_ECOUTE=null; }   // autre club : on réécoute
   if(REP_ECOUTE) return;
+  var ro=(window.ASMB_USER&&window.ASMB_USER.roles)||[]; if(ro.length===1&&ro[0]==="benevole") return; // un bénévole ne suit pas la présence des enfants
+  if(REP_MOTIFS_STOP){ try{ REP_MOTIFS_STOP(); }catch(e){} REP_MOTIFS_STOP=null; } repMotifsEcouter();
   try{
     REP_CLUB=window.CURRENT_CLUB_ID;
     REP_ECOUTE=window.fbOnSnapshot(window.fbCollection(window.fbDb,"checkins"),function(snap){
@@ -26,7 +41,7 @@ function repEcouter(){
 }
 function getReponses(){ repEcouter(); try{ return JSON.parse(localStorage.getItem("asmb_checkins")||"[]"); }catch(e){ return []; } }
 function repId(eid,pid){ return String(eid)+"_"+String(pid); }
-function repDe(eid,pid){ var id=repId(eid,pid); return getReponses().filter(function(r){ return r.id===id; })[0]||null; }
+function repDe(eid,pid){ var id=repId(eid,pid), r=getReponses().filter(function(x){ return x.id===id; })[0]||null; return r&&REP_MOTIFS[id]?Object.assign({},r,{motif:REP_MOTIFS[id]}):r; }
 // « En retard » compte avec les absents, comme sur le tableau du coach.
 function repStatut(r){ return r?(r.statut==="present"?"present":((r.statut==="absent"||r.statut==="retard")?"absent":"")):""; }
 
@@ -60,17 +75,18 @@ async function repRepondre(eid,pid,statut){
   var e=getEvents().filter(function(x){ return x.id===eid; })[0]; if(!e) return;
   var motif="";
   if(statut==="absent"){
-    var m=await askPrompt("Motif de l'absence", {placeholder:"Optionnel", confirmText:"Envoyer"});
+    var m=await askPrompt("Motif de l'absence", {placeholder:"Optionnel, lu par l'encadrement seulement", confirmText:"Envoyer"});
     if(m===null) return;
     motif=String(m||"").trim().slice(0,200);
   }
   var u=window.ASMB_USER||{}, nomJ=repNom(pid);
   var doc={eventId:String(eid),playerId:String(pid),playerName:nomJ,eventTitre:e.titre||"",eventDate:e.date||"",
-    status:statut,motif:motif,ts:window.fbServerTimestamp?window.fbServerTimestamp():new Date(),source:localStorage.getItem("asmb_profile")==="joueur"?"self":"parent"};
+    status:statut,ts:window.fbServerTimestamp?window.fbServerTimestamp():new Date(),source:localStorage.getItem("asmb_profile")==="joueur"?"self":"parent"};
   // Tout de suite à l'écran, puis envoyé (l'écoute remet l'état du serveur).
   var id=repId(eid,pid), l=getReponses().filter(function(r){ return r.id!==id; });
   l.push({id:id,eventId:doc.eventId,playerId:doc.playerId,statut:statut,motif:motif});
   localStorage.setItem("asmb_checkins",JSON.stringify(l));
+  if(motif||REP_MOTIFS[id]) repMotifEcrire(eid,pid,motif);
   if(window.fbSetDoc&&window.fbDb){
     window.fbSetDoc(window.fbDoc(window.fbDb,"checkins",id),doc).then(function(){
       if(typeof refreshEventCounts==="function") refreshEventCounts(eid);
@@ -83,7 +99,7 @@ async function repRepondre(eid,pid,statut){
     try{
       var nom=repNom(pid), ch=findChannelForTeamText(e.equipe);
       if(ch) window.fbAddDoc(window.fbCollection(window.fbDb,"channels",ch,"messages"),{
-        text:" Absence signalée\n"+nom+" sera absent(e) pour \""+e.titre+"\" le "+e.date+(motif?"\nMotif : "+motif:""),
+        text:" Absence signalée\n"+nom+" sera absent(e) pour \""+e.titre+"\" le "+e.date,
         pseudo:" "+(u.prenom||"Parent"),senderUid:(window.ASMB_USER&&window.ASMB_USER.uid)||null,ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]}).catch(function(){});
     }catch(x){}
   }

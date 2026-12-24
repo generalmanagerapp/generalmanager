@@ -31,6 +31,14 @@ function entreeFiltrerJour(src){
 }
 function entreeEvent(eid){ return (typeof getEvents==="function"?getEvents():[]).find(function(x){return x.id===eid;}); }
 
+// Paiement annulé par le club : la coche « payé » posée par un bénévole est retirée partout.
+function entreePayeEffacer(code){
+  if(window.GM_DEMO||!window.fbGetDocs||!window.fbUpdateDoc) return Promise.resolve();
+  return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"evt_entrees"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID))).then(function(sn){
+    var t=[]; sn.forEach(function(d){ if((d.data().payes||{})[code]){ var m={}; m["payes."+code]=false; t.push(window.fbUpdateDoc(window.fbDoc(window.fbDb,"evt_entrees",d.id),m)); } });
+    return Promise.all(t);
+  }).catch(function(){});
+}
 // Reporte sur les billets ce que les bénévoles ont coché (présents, paiements).
 function entreeReporter(eid, items){
   if(!window.fbGetDocs||!window.fbQuery) return Promise.resolve([]);

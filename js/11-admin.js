@@ -772,6 +772,12 @@ function renderAccesList(list,users,phoneToName){
   // cartes concernées sont repeintes tout de suite.
   var titreRegistry={}; // _uid -> {repaint:fn}
   function nameFor(ou){ return compteNom(ou)||phoneToName[(ou.phone||"").replace(/\s+/g,"")]||ou.email||ou.phone||"ce compte"; }
+  // Titre transféré : l'ancien titulaire perd aussi les accès que ce titre avait ouverts (comptabilité, inventaire…).
+  function titreRetire(h){
+    var perms=Object.assign({},h.permissions||{}), l=(BUREAU_TITRES[h.titre]&&BUREAU_TITRES[h.titre].autoCheck)||[];
+    l.forEach(function(k){ if(perms[k]) perms[k]=false; });
+    h.permissions=perms; return {titre:null,permissions:perms};
+  }
   function setTitreImmediate(u, val, onDone){
     var exclusif=!!(val&&BUREAU_TITRES[val]&&BUREAU_TITRES[val].exclusif!==false);
     var holder=exclusif?users.find(function(ou){return ou._uid!==u._uid && ou.titre===val;}):null;
@@ -779,12 +785,12 @@ function renderAccesList(list,users,phoneToName){
       var batch=window.fbWriteBatch?window.fbWriteBatch():null;
       var writes;
       if(batch){
-        if(holder) batch.update(window.fbDoc(window.fbDb,"users",holder._uid),{titre:null});
+        if(holder) batch.update(window.fbDoc(window.fbDb,"users",holder._uid),titreRetire(holder));
         batch.update(window.fbDoc(window.fbDb,"users",u._uid),{titre:val});
         writes=batch.commit();
       } else {
         writes=Promise.all([
-          holder?window.fbUpdateDoc(window.fbDoc(window.fbDb,"users",holder._uid),{titre:null}):Promise.resolve(),
+          holder?window.fbUpdateDoc(window.fbDoc(window.fbDb,"users",holder._uid),titreRetire(holder)):Promise.resolve(),
           window.fbUpdateDoc(window.fbDoc(window.fbDb,"users",u._uid),{titre:val})
         ]);
       }
@@ -1029,11 +1035,13 @@ function renderAccesList(list,users,phoneToName){
           })
         : Promise.resolve(null);
       avant.then(function(autre){
-        var maj={roles:state.roles,linkedTeamIds:state.teams,permissions:state.permissions};
+        // Plus coach : plus d'équipe, donc retiré des canaux réservés de ses équipes.
+      var sesEquipes=state.roles.indexOf("coach")>=0?state.teams:[];
+      var maj={roles:state.roles,linkedTeamIds:sesEquipes,permissions:state.permissions};
         if(autre) maj.remplacePar=autre;
         return window.fbUpdateDoc(window.fbDoc(window.fbDb,"users",u._uid),maj);
       }).then(function(){
-        return syncCoachChannels(u,state.teams);
+        return syncCoachChannels(u,sesEquipes);
       }).then(function(){
         save.textContent="\u2713 Enregistré";
         sub.textContent=subTxt(state.roles);
@@ -1527,7 +1535,7 @@ function openNotesFrais(){
 }
 function renderNotesFraisList(list,isDir){
   var all=getNotesFrais();
-  var myEmail=(window.ASMB_USER&&window.ASMB_USER.email)||"";
+  var myEmail=(window.fbAuth&&window.fbAuth.currentUser&&window.fbAuth.currentUser.email)||(window.ASMB_USER&&window.ASMB_USER.email)||"";
   var notes=isDir?all:all.filter(function(n){return n.demandeurEmail===myEmail;});
   notes.sort(function(a,b){return (b.date||"").localeCompare(a.date||"");});
   list.innerHTML="";
@@ -1710,7 +1718,7 @@ function saveNoteFrais(modal,parentModal){
   notes.push({
     id:Date.now().toString(),date:date,montant:montant,motif:motif,categorie:categorie,
     photo:noteFraisPhotoData||null,statut:"soumise",
-    demandeurEmail:u.email||"",demandeurNom:u.email||"",
+    demandeurEmail:(window.fbAuth&&window.fbAuth.currentUser&&window.fbAuth.currentUser.email)||u.email||"",demandeurNom:(typeof compteNom==="function"&&compteNom(u))||u.email||"",
     ts:Date.now()
   });
   saveNotesFrais(notes);

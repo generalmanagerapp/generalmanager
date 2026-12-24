@@ -603,7 +603,7 @@ function trnBoutonCarte(e){
 function trnSauver(eid,maj,sansModif){
   var events=getEvents(), e=events.find(function(x){ return x.id===eid; }); if(!e) return null;
   // Contacts et codes des équipes : à part, staff seul (js/14yf-tournoi-prives.js).
-  if(maj&&maj.equipes&&typeof trnpSauver==="function") maj=Object.assign({},maj,{equipes:trnpSauver(eid,maj.equipes)});
+  if(maj&&(maj.equipes||maj.repart)&&typeof trnpSauver==="function"){ var avRep=maj.repart; maj=trnpSauver(eid,maj); if(avRep&&!maj.repart&&e.trn&&e.trn.repart){ e.trn=Object.assign({},e.trn); delete e.trn.repart; } }
   e.trn=Object.assign({},e.trn||{},maj,sansModif?{}:{modifLe:Date.now()});
   saveEvents(events);
   return e;
