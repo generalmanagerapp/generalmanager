@@ -1259,3 +1259,7 @@ html[data-visual-theme="carnet"]:not([data-theme="dark"]) [style*="color:var(--l
 #pv-ecran .pv-pj button,#pv-ecran .pv-poignee{position:absolute;width:30px;height:30px;box-sizing:border-box;border-radius:50%;border:2px solid #fff;color:#fff;font:700 14px/26px system-ui,sans-serif;text-align:center;padding:0}
 #pv-ecran .pv-pj button{top:-12px;right:-8px;background:#b42318;cursor:pointer}
 #pv-ecran .pv-poignee{bottom:-12px;right:-8px;background:var(--dkg);cursor:nwse-resize}
+
+/* Déconnexion dans l'en-tête : écran large seulement, une fois connecté (sur téléphone : Paramètres › Mon compte). */
+#hdr-logout-btn{display:none}
+@media (min-width:768px){ html.gm-connecte #hdr-logout-btn{display:flex} }

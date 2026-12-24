@@ -189,6 +189,7 @@ function buildComptabilite(){
       '<button onclick="openComptaComptes()" style="padding:6px 10px;border-radius:8px;background:var(--bdr);color:var(--txt);font-size:11px;font-weight:700;border:none;cursor:pointer">📑 Comptes annuels</button>'+
       '<button onclick="openComptaVirement()" style="padding:6px 10px;border-radius:8px;background:var(--bdr);color:var(--txt);font-size:11px;font-weight:700;border:none;cursor:pointer">↔ Virement entre comptes</button>'+
       '<button onclick="openComptaPlan()" style="padding:6px 10px;border-radius:8px;background:var(--bdr);color:var(--txt);font-size:11px;font-weight:700;border:none;cursor:pointer">⚙️ Plan comptable</button>'+
+      '<button onclick="comptaRecus()" style="padding:6px 10px;border-radius:8px;background:var(--bdr);color:var(--txt);font-size:11px;font-weight:700;border:none;cursor:pointer">🧾 Reçu fiscal</button>'+
     '</span>'+
   '</div>';
 
@@ -286,7 +287,24 @@ function comptaJustifClear(){
   var f=document.getElementById("cl-justif-file"); if(f) f.value="";
   var prev=document.getElementById("cl-justif-preview"); if(prev) prev.textContent="Aucun justificatif joint";
 }
+// Reçus fiscaux : la liste des dons déjà saisis, ou un nouveau don.
+function comptaRecus(){
+  if(!hasPremium()){ askComptaVerrouillee(); return; }
+  var s=gmSheet("Reçu fiscal (CERFA)");
+  var bouton=function(txt,kind,fn){ var b=gmBtn(txt,kind,function(){ s.modal.remove(); fn(); }); b.style.cssText+=";width:100%;margin-bottom:8px"; s.body.appendChild(b); return b; };
+  bouton("+ Nouveau don","primary",function(){
+    showAddComptaLine(); window.GM_CERFA_APRES=true; setComptaType("recette");
+    var cat=document.getElementById("cl-categorie"); if(cat) cat.value="Dons";
+  });
+  getComptabilite().filter(function(l){
+    return l.type==="recette"&&l.categorie==="Dons"&&!(typeof equipeProMode==="function"&&equipeProMode()==="societe"&&comptaSectionDe(l)==="pro");
+  }).sort(function(a,b){ return (a.date||"")<(b.date||"")?1:-1; }).forEach(function(l){
+    bouton((l.tiers||l.motif||"Don")+" · "+Number(l.montant).toFixed(2)+" € · "+String(l.date||"").split("-").reverse().join("/"),"soft",function(){ showAddComptaLine(l.id); openCerfaModal(); }).setAttribute("data-notr","");
+  });
+}
+
 function showAddComptaLine(editId){
+  window.GM_CERFA_APRES=false;
   if(editId&&typeof comptaVirementDe==="function"){ var vl=comptaVirementDe(editId); if(vl){ comptaVirementDetail(vl); return; } }
   comptaEditId=editId||null;
   var lines=getComptabilite();
@@ -381,6 +399,8 @@ function saveComptaLine(){
   saveComptabilite(lines);
   closeModal("modal-compta-line");
   buildComptabilite();
+  // Créé depuis « Reçu fiscal » : le reçu s'ouvre dans la foulée.
+  if(window.GM_CERFA_APRES){ window.GM_CERFA_APRES=false; if(data.id&&data.type==="recette"&&data.categorie==="Dons"){ showAddComptaLine(data.id); openCerfaModal(); } }
 }
 async function deleteComptaLine(){
   if(!comptaEditId)return;

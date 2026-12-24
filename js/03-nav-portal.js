@@ -57,6 +57,7 @@ function showScr(id){
  if(SCR_PUBLICS.indexOf(id)>=0){ gmModePublic(true); try{ gmPropulse(id); }catch(e){} }
  var horsClub=GM_SCR_HORS_CLUB.indexOf(id)>=0, etaitHors=document.documentElement.classList.contains("gm-horsclub");
  document.documentElement.classList.toggle("gm-horsclub", horsClub);
+ document.documentElement.classList.toggle("gm-connecte", !!window.ASMB_USER && id!=="auth" && SCR_PUBLICS.indexOf(id)<0);
  // Plateforme, connexion et choix du rôle n'appartiennent à aucun club : couleurs GM, pas celles du club du compte.
  if(horsClub!==etaitHors && typeof applyClubColor==="function") applyClubColor();
  document.querySelectorAll(".scr").forEach(function(s){s.classList.remove("on");});

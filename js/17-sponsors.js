@@ -71,6 +71,7 @@ function buildSponsors(){
 }
 
 function showAddSponsor(){
+  window.GM_FACT_APRES=false;
   sponsorEditId=null;
   sponsorLogoDataUrl=null;
   sponsorDocDataUrl=null;
@@ -214,6 +215,8 @@ function saveSponsor(){
   closeModal("modal-sponsor");
   buildSponsors();
   showToast("Sponsor enregistré !");
+  // Créé depuis « + Nouvelle facture » : la facture s'ouvre dans la foulée.
+  if(window.GM_FACT_APRES){ window.GM_FACT_APRES=false; if(data.id&&data.typePart!=="mecenat"){ showEditSponsor(data.id); openFactureModal(); } }
 }
 
 function deleteSponsor(){
@@ -413,10 +416,11 @@ function sponsorRecuFiscal(){
   var nom=(document.getElementById("sp-nom").value||"").trim(), mt=parseFloat(document.getElementById("sp-montant").value)||"";
   closeModal("modal-sponsor");
   showAddComptaLine();
+  window.GM_CERFA_APRES=true;
   setComptaType("recette");
   var cat=document.getElementById("cl-categorie"); if(cat) cat.value="Dons";
   document.getElementById("cl-montant").value=mt;
   document.getElementById("cl-tiers").value=nom;
   document.getElementById("cl-motif").value=gmT("Mécénat")+" "+nom;
-  askAlert(gmT("Vérifie la date et le moyen de paiement du don, enregistre la ligne, puis rouvre-la et touche « Générer le reçu fiscal »."));
+  askAlert(gmT("Vérifie la date et le moyen de paiement du don puis enregistre : le reçu fiscal s'ouvre ensuite."));
 }

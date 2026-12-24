@@ -112,6 +112,18 @@ function factAnnuler(id){
   });
 }
 
+// « + Nouvelle facture » : on choisit le sponsor (ou on le crée), la facture s'ouvre ensuite.
+function factNouvelle(){
+  var fermer=function(){ var f=document.getElementById("fact-sheet"); if(f) f.remove(); };
+  var neuf=function(){ showAddSponsor(); window.GM_FACT_APRES=true; };
+  var l=getSponsors().filter(function(x){ return x.typePart!=="mecenat"; });
+  if(!l.length){ fermer(); neuf(); return; }
+  var s=gmSheet("Facturer qui ?");
+  var choisir=function(txt,kind,fn){ var b=gmBtn(txt,kind,function(){ s.modal.remove(); fermer(); fn(); }); b.style.cssText+=";width:100%;margin-bottom:8px"; s.body.appendChild(b); return b; };
+  l.forEach(function(x){ choisir(x.nom,"soft",function(){ showEditSponsor(x.id); openFactureModal(); }).setAttribute("data-notr",""); });
+  choisir("+ Nouveau sponsor","primary",neuf);
+}
+
 // Écran « Factures » : totaux, filtres par statut, une carte par facture.
 function factOuvrir(){
   if(typeof hasPremium==="function"&&!hasPremium()){ askPremiumRequis("Factures sponsors & partenaires"); return; }
@@ -127,6 +139,8 @@ function factOuvrir(){
     tot.appendChild(d);
   });
   s.body.appendChild(tot);
+  var neuf=gmBtn("+ Nouvelle facture","primary",factNouvelle); neuf.id="fact-neuve"; neuf.style.cssText+=";width:100%;margin-bottom:10px";
+  s.body.appendChild(neuf);
   var chips=document.createElement("div"); chips.style.cssText="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none";
   [["","Toutes"],["attente","Envoyées"],["retard","En retard"],["payee","Payées"],["brouillon","À envoyer"]].forEach(function(c){
     var n=l.filter(function(f){ var st=factStatut(f); return st!=="annulee"&&(!c[0]||st===c[0]); }).length, on=FACT_FILTRE===c[0];
@@ -139,7 +153,7 @@ function factOuvrir(){
   var vues=l.filter(function(f){ var st=factStatut(f); return FACT_FILTRE?st===FACT_FILTRE:st!=="annulee"; });
   if(!vues.length){
     var v=document.createElement("div"); v.style.cssText="padding:18px 4px;text-align:center;font-size:12.5px;color:var(--mut);line-height:1.5";
-    v.textContent=l.length?"Aucune facture dans cette catégorie.":"Aucune facture pour l'instant. Ouvre la fiche d'un sponsor et choisis « Générer une facture » : elle apparaîtra ici.";
+    v.textContent=l.length?"Aucune facture dans cette catégorie.":"Aucune facture pour l'instant.";
     s.body.appendChild(v);
   }
   vues.forEach(function(f){

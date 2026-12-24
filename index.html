@@ -162,6 +162,7 @@ window.gmReprise=reprise;})();
   <button class="theme-btn" id="hdr-gm-btn" onclick="showPlateformeHome()" title="Plateforme General Manager" style="display:none;font-weight:900;font-size:12px"></button>
   <button class="theme-btn" id="hdr-profile-btn" onclick="switchProfile()" title="Changer de profil" style="display:none">&#128100;</button>
   <button class="theme-btn" id="hdr-settings-btn" onclick="openParametres()" title="Paramètres" style="display:none">&#9881;</button>
+  <button class="theme-btn" id="hdr-logout-btn" onclick="authConfirmLogout()" title="Se déconnecter" aria-label="Se déconnecter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button>
   <div id="hlogo" style="flex-shrink:0"></div>
 </header>
 <div id="offline-banner" style="display:none;background:#E8670A;color:#fff;font-size:11px;font-weight:600;text-align:center;padding:6px 12px">Mode hors-ligne · Vous consultez les dernières données chargées</div>
@@ -650,7 +651,7 @@ window.gmReprise=reprise;})();
         </div>
         <div id="cerfa-blocked-box" style="display:none">
           <div style="font-size:13px;color:var(--txt);line-height:1.5;margin-bottom:14px">Les informations légales du club ne sont pas encore renseignées (ou les reçus fiscaux ne sont pas activés pour ce club). Elles sont nécessaires pour générer un reçu valide.</div>
-          <button onclick="closeModal('modal-cerfa');closeModal('modal-compta-line');navTo('parametres')" style="width:100%;padding:13px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:13px;font-weight:700;border:none;cursor:pointer">Compléter les informations du club</button>
+          <button onclick="closeModal('modal-cerfa');closeModal('modal-compta-line');paramsOuvrirGroupe('factures','cerfa')" style="width:100%;padding:13px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:13px;font-weight:700;border:none;cursor:pointer">Compléter les informations du club</button>
         </div>
         <div id="cerfa-form-box" style="display:none">
           <div class="form-group"><label class="form-label">Type de donateur</label>
@@ -775,6 +776,8 @@ window.gmReprise=reprise;})();
           <div style="font-size:15px;font-weight:800;color:var(--txt)" id="sp-modal-title">Nouveau sponsor</div>
           <button onclick="closeModal('modal-sponsor')" style="width:28px;height:28px;border-radius:50%;background:var(--bdr);border:none;cursor:pointer;font-size:14px;color:var(--mut)">✕</button>
         </div>
+        <button id="sp-cerfa-btn" onclick="sponsorRecuFiscal()" style="display:none;width:100%;padding:11px;border-radius:var(--rx);background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg);font-size:13px;font-weight:700;border:none;cursor:pointer;margin-top:8px">🧾 Reçu fiscal du don (CERFA)</button>
+        <button id="sp-facture-btn" onclick="openFactureModal()" style="display:none;width:100%;padding:11px;border-radius:var(--rx);background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg);font-size:13px;font-weight:700;border:none;cursor:pointer;margin-top:8px">🧾 Générer une facture</button>
         <div class="form-group"><label class="form-label">Nom du sponsor / partenaire</label><input class="form-input" id="sp-nom" placeholder=""></div>
         <div class="form-group"><label class="form-label">Statut</label>
           <select class="form-input" id="sp-statut">
@@ -821,8 +824,6 @@ window.gmReprise=reprise;})();
         <div class="form-group"><label class="form-label">Notes (optionnel)</label><textarea class="form-input" id="sp-notes" rows="3"></textarea></div>
         <button id="sp-save-btn" onclick="saveSponsor()" style="width:100%;padding:13px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:14px;font-weight:700;border:none;cursor:pointer;margin-top:4px">Enregistrer</button>
         <button id="sp-convention-btn" onclick="sponsorConventionPdf()" style="display:none;width:100%;padding:11px;border-radius:var(--rx);background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg);font-size:13px;font-weight:700;border:none;cursor:pointer;margin-top:8px">📄 Convention de partenariat (PDF)</button>
-        <button id="sp-cerfa-btn" onclick="sponsorRecuFiscal()" style="display:none;width:100%;padding:11px;border-radius:var(--rx);background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg);font-size:13px;font-weight:700;border:none;cursor:pointer;margin-top:8px">🧾 Reçu fiscal du don (CERFA)</button>
-        <button id="sp-facture-btn" onclick="openFactureModal()" style="display:none;width:100%;padding:11px;border-radius:var(--rx);background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg);font-size:13px;font-weight:700;border:none;cursor:pointer;margin-top:8px">🧾 Générer une facture</button>
         <button id="sp-delete-btn" onclick="deleteSponsor()" style="display:none;width:100%;padding:11px;border-radius:var(--rx);background:rgba(192,57,43,.1);color:var(--red);font-size:13px;font-weight:700;border:none;cursor:pointer;margin-top:8px">Supprimer ce sponsor</button>
       </div>
     </div>
@@ -835,7 +836,7 @@ window.gmReprise=reprise;})();
         </div>
         <div id="facture-blocked-box" style="display:none">
           <div style="font-size:13px;color:var(--txt);line-height:1.5;margin-bottom:14px">L'adresse du club n'est pas encore renseignée dans Paramètres > Facturation. C'est nécessaire pour générer une facture valide.</div>
-          <button onclick="closeModal('modal-facture');closeModal('modal-sponsor');navTo('parametres')" style="width:100%;padding:13px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:13px;font-weight:700;border:none;cursor:pointer">Compléter les informations du club</button>
+          <button onclick="closeModal('modal-facture');closeModal('modal-sponsor');paramsOuvrirGroupe('factures','facturation')" style="width:100%;padding:13px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:13px;font-weight:700;border:none;cursor:pointer">Compléter les informations du club</button>
         </div>
         <div id="facture-form-box" style="display:none">
           <div class="form-group"><label class="form-label">Désignation de la prestation</label><textarea class="form-input" id="fact-designation" rows="2" placeholder=""></textarea></div>
