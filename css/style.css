@@ -388,7 +388,7 @@ html.gm-desk.gm-desk-mini.gm-chat2 #chat-mention-list{left:424px!important}
 /* Version ordinateur : accueil du dirigeant (js/03c-bureau-accueil.js) */
 #desk-home{display:none}
 html.gm-desk #desk-home{display:block;padding:30px 32px 48px}
-html.gm-desk #scr-portal>*:not(#desk-home){display:none!important}
+html.gm-desk #scr-portal>*:not(#desk-home):not(#portal-limite){display:none!important}
 html.gm-desk .main>#scr-portal.on{max-width:1360px}
 .dk-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:22px}
 .dk-head h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.5px;color:var(--txt)}

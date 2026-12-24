@@ -524,14 +524,13 @@ function bandeauLimiteAccueil(){
   var b=document.getElementById("portal-limite"); if(b) b.remove();
   if(typeof isLimite!=="function" || !isLimite() || isSuperAdmin() ) return;
   b=document.createElement("div"); b.id="portal-limite";
-  b.style.cssText="margin:10px 12px 0;background:#8a4500;color:#fff;border-radius:var(--rs);padding:12px 14px";
+  b.style.cssText="margin:10px 12px;background:#8a4500;color:#fff;border-radius:var(--rs);padding:12px 14px";
   var gel=(typeof aboGelActif==="function")&&aboGelActif();
   var motif=(window.CURRENT_CLUB&&window.CURRENT_CLUB.suspendMotif)||"";
   b.innerHTML=gel
     ?'<div style="font-size:13px;font-weight:800">⏸ Abonnement gelé jusqu\'au '+aboDateTxt(gel.fin)+'</div><div style="font-size:11px;line-height:1.4;margin-top:2px">Accès limité : consultation seule. Vos données sont conservées.</div>'
     :'<div style="font-size:13px;font-weight:800">🔒 Accès limité</div><div style="font-size:11px;line-height:1.4;margin-top:2px">Consultation seule. Vos données sont conservées. Contactez-nous pour réactiver le club.'+(motif?'<br><i>Motif : '+authEsc(motif)+'</i>':'')+'</div>';
-  var h=document.getElementById("desk-home");
-  if(h&&h.parentNode===scr) scr.insertBefore(b,h.nextSibling); else scr.insertBefore(b,scr.firstChild);
+  scr.insertBefore(b,scr.firstChild); // tout en haut, téléphone et ordinateur (exclu du masquage de .gm-desk, css/style.css)
 }
 // Boutons Annuaire / Galerie / Calendrier de l'accueil : remis dans l'ordre gardé.
 function gmOrdreLiens(){
