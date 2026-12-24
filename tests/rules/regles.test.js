@@ -257,7 +257,7 @@ describe("Fiche du club (clubs/{id})", () => {
     const fin = Date.now() + 60 * 86400000;
     const gel = { aboGels: [{ debut: Date.now(), fin, mois: 2, par: "dirA" }], aboGelFin: fin, aboNotif: { t: "gel", le: Date.now(), vu: false, detail: "2 mois" } };
     await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A"), gel));
-    await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A"), { aboGelFin: 0, aboNotif: { t: "relance", le: Date.now(), vu: false } }));
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A"), { aboGels: [{ ...gel.aboGels[0], relanceLe: Date.now() }], aboGelFin: 0, aboNotif: { t: "relance", le: Date.now(), vu: false } }));
     await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A"), { aboResiliation: { le: Date.now(), par: "dirA", motif: "", effet: null }, aboNotif: { t: "resiliation", le: Date.now(), vu: false } }));
     await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A"), { aboResiliation: null, aboNotif: { t: "annulation", le: Date.now(), vu: false } }));
     await assertFails(updateDoc(doc(await as("coachA"), "clubs/A"), gel));
@@ -2398,5 +2398,102 @@ describe("Galerie et demandes pour rejoindre une équipe (1.79.2)", () => {
     await assertFails(deleteDoc(doc(db, "clubs/A/joinRequests/j2")));
     await assertSucceeds(getDocs(collection(await as("coachA"), "clubs/A/joinRequests")));
     await assertSucceeds(updateDoc(doc(await as("coachA"), "clubs/A/joinRequests/j1"), { status: "accepted" }));
+  });
+});
+
+// ── Packs et accès limité : le serveur refuse ce que l'appli refuse déjà ─────
+describe("Packs côté serveur (2.18.3)", () => {
+  const ecrit = async (club, chemin, d) => setDoc(doc(await as("dir" + club), "clubs/" + club + "/" + chemin), d);
+  const page = (c, plus) => ({ clubId: c, eventId: "e9", actif: true, nb: 0, tarifs: [{ nom: "Adulte", prix: 5 }], ...plus });
+
+  it("accès limité (pack limité, gel, essai fini) : consultation seule, sauf les licences", async () => {
+    for (const c of ["L", "G", "E"]) {
+      for (const col of ["teams", "events", "championnats", "equipes3x3", "evaluations", "match_stats", "stats_joueurs", "annuaire", "inventaire", "sponsors", "sponsor_formules"])
+        await assertFails(ecrit(c, col + "/x1", { id: "x1", nom: "Test" }));
+    }
+    // Sans réglage de la plateforme, les licences restent ouvertes.
+    for (const c of ["G", "E"]) for (const col of ["licences", "players", "roster"]) await assertSucceeds(ecrit(c, col + "/x1", { id: "x1", nom: "Test" }));
+    await assertFails(ecrit("L", "licences/x1", { id: "x1" })); // modulesLimites du club L : rien d'ouvert
+  });
+  it("accès limité : on lit et on supprime toujours ses données", async () => {
+    await (await getEnv()).withSecurityRulesDisabled((x) => setDoc(doc(x.firestore(), "clubs/E/teams/t1"), { id: "t1" }));
+    const db = await as("dirE");
+    await assertSucceeds(getDoc(doc(db, "clubs/E/teams/t1")));
+    await assertSucceeds(deleteDoc(doc(db, "clubs/E/teams/t1")));
+  });
+  it("club qui paie, essai en cours, essai fini depuis moins d'un jour : rien n'est bloqué", async () => {
+    for (const c of ["A", "T", "M"]) {
+      for (const col of ["teams", "events", "licences", "players", "match_stats", "inventaire", "sponsors", "factures", "comptabilite", "budgetPrev", "compta_reglages", "facturation_compteur"])
+        await assertSucceeds(ecrit(c, col + "/x1", { id: "x1", nom: "Test" }));
+      await assertSucceeds(setDoc(doc(await as("dir" + c), "evt_pages/" + c + "__e9"), page(c, { parJour: true, helloasso: "https://www.helloasso.com/x", tarifs: [1, 2, 3] })));
+    }
+  });
+  it("Standard : le quotidien marche, la compta visible, les factures et le budget sont refusés", async () => {
+    for (const col of ["teams", "events", "licences", "players", "roster", "championnats", "match_stats", "inventaire", "sponsors", "sponsor_formules"])
+      await assertSucceeds(ecrit("B", col + "/x1", { id: "x1", nom: "Test" }));
+    for (const col of ["factures", "budgetPrev", "compta_reglages", "facturation_compteur"]) await assertFails(ecrit("B", col + "/x1", { id: "x1" }));
+    await assertFails(ecrit("B", "comptabilite/c1", { id: "c1", montant: 10 }));
+    await assertSucceeds(ecrit("B", "comptabilite/c2", { id: "c2", montant: 10, horsPremium: true }));
+    await assertFails(updateDoc(doc(await as("dirB"), "clubs/B/comptabilite/c2"), { horsPremium: false }));
+    await assertSucceeds(updateDoc(doc(await as("dirB"), "clubs/B/comptabilite/c2"), { montant: 12 }));
+  });
+  it("Standard : lignes d'avant le changement de pack corrigées et supprimées sans blocage", async () => {
+    await (await getEnv()).withSecurityRulesDisabled((x) => setDoc(doc(x.firestore(), "clubs/B/comptabilite/v1"), { id: "v1", montant: 5 }));
+    const db = await as("dirB");
+    await assertSucceeds(setDoc(doc(db, "clubs/B/comptabilite/v1"), { id: "v1", montant: 6, piece: "2026-1" }));
+    await assertSucceeds(deleteDoc(doc(db, "clubs/B/comptabilite/v1")));
+  });
+  it("Standard : billetterie simple oui ; jours au choix, HelloAsso et 3 tarifs non", async () => {
+    const db = await as("dirB"), r = doc(db, "evt_pages/B__e9");
+    await assertFails(setDoc(r, page("B", { parJour: true })));
+    await assertFails(setDoc(r, page("B", { helloasso: "https://www.helloasso.com/x" })));
+    await assertFails(setDoc(r, page("B", { tarifs: [1, 2, 3] })));
+    await assertSucceeds(setDoc(r, page("B", { helloasso: "", parJour: false })));
+    await assertFails(updateDoc(r, { parJour: true }));
+    await assertSucceeds(updateDoc(r, { actif: false }));
+    // Page réglée du temps du Premium : elle reste modifiable telle quelle.
+    await (await getEnv()).withSecurityRulesDisabled((x) => setDoc(doc(x.firestore(), "evt_pages/B__e10"), { ...page("B", { parJour: true, tarifs: [1, 2, 3], helloasso: "https://www.helloasso.com/x" }), eventId: "e10" }));
+    await assertSucceeds(updateDoc(doc(db, "evt_pages/B__e10"), { actif: false }));
+  });
+  it("Standard : pas de Jour J du tournoi", async () => {
+    const m = (c) => ({ clubId: c, eventId: "t9", matchId: "m1", statut: "prevu", sa: 0, sb: 0 });
+    await assertFails(setDoc(doc(await as("dirB"), "trn_matchs/ABCDEF"), m("B")));
+    await assertSucceeds(setDoc(doc(await as("dirA"), "trn_matchs/ABCDEG"), m("A")));
+    const pin = (c) => ({ clubId: c, eventId: "t9", pin: "1234", actif: true, le: Date.now() });
+    await assertFails(setDoc(doc(await as("dirB"), "trn_pins/B__t9"), pin("B")));
+  });
+  it("limite de licences atteinte : plus de nouveau joueur cette saison, le reste continue", async () => {
+    await (await getEnv()).withSecurityRulesDisabled((x) => Promise.all([updateDoc(doc(x.firestore(), "clubs/B"), { licencesPlein: "2026-2027" }), setDoc(doc(x.firestore(), "clubs/B/licences/l1"), { id: "l1", saison: "2026-2027" })]));
+    await assertFails(ecrit("B", "licences/n1", { id: "n1", saison: "2026-2027" }));
+    await assertFails(ecrit("B", "licences/n2", { id: "n2" }));
+    await assertSucceeds(ecrit("B", "licences/n3", { id: "n3", saison: "2026-2027", role: "coach" }));
+    await assertSucceeds(ecrit("B", "licences/n4", { id: "n4", saison: "2027-2028" }));
+    await assertSucceeds(ecrit("B", "licences/l1", { id: "l1", saison: "2026-2027", statut: "validee" }));
+    await assertFails(updateDoc(doc(await as("dirB"), "clubs/B"), { licencesPlein: "" }));
+  });
+  it("gel : ni faux gel passé, ni gel trop long, ni historique réécrit", async () => {
+    const now = Date.now(), J = 86400000, r = doc(await as("dirA"), "clubs/A");
+    const g = (debut, fin) => ({ debut, fin, mois: 1, par: "dirA" });
+    await assertFails(updateDoc(r, { aboGels: [g(now - 60 * J, now + 30 * J)], aboGelFin: now + 30 * J }));
+    await assertFails(updateDoc(r, { aboGels: [g(now, now + 200 * J)], aboGelFin: now + 200 * J }));
+    await assertFails(updateDoc(r, { aboGels: [g(now, now + 30 * J)], aboGelFin: 0 }));
+    await assertFails(updateDoc(r, { aboGels: [g(now, now + 30 * J), g(now, now + 30 * J)], aboGelFin: now + 30 * J }));
+    await assertFails(updateDoc(r, { aboGelFin: now + 30 * J }));
+    await assertSucceeds(updateDoc(r, { aboGels: [g(now, now + 30 * J)], aboGelFin: now + 30 * J }));
+    await assertFails(updateDoc(r, { aboGelFin: 0 }));
+    await assertFails(updateDoc(r, { aboGels: [], aboGelFin: 0 }));
+    await assertSucceeds(updateDoc(r, { aboGels: [{ ...g(now, now + 30 * J), relanceLe: now }], aboGelFin: 0 }));
+    // Deuxième gel : le premier ne bouge plus.
+    await assertFails(updateDoc(r, { aboGels: [{ ...g(now, now + 60 * J), relanceLe: now }, g(now, now + 30 * J)], aboGelFin: now + 30 * J }));
+    await assertSucceeds(updateDoc(r, { aboGels: [{ ...g(now, now + 30 * J), relanceLe: now }, g(now, now + 30 * J)], aboGelFin: now + 30 * J }));
+  });
+  it("indépendant : en Standard, les pass oui ; paiements suivis et reçus non", async () => {
+    await (await getEnv()).withSecurityRulesDisabled((x) => updateDoc(doc(x.firestore(), "clubs/I"), { plan: "standard" }));
+    const db = await as("dirI"), l = (plus) => ({ type: "seance", uid: "cliI", compte: "cliI", date: "2026-10-20", montant: 20, statut: "du", libelle: "Séance", ...plus });
+    await assertFails(setDoc(doc(db, "clubs/I/indep_lignes/z1"), l()));
+    await assertSucceeds(setDoc(doc(db, "clubs/I/indep_lignes/z2"), l({ montant: 0, statut: "pass" })));
+    await assertSucceeds(setDoc(doc(db, "clubs/I/indep_lignes/z3"), l({ type: "pass", statut: "paye", mode: "", datePaiement: "2026-10-20", usages: [] })));
+    await assertSucceeds(updateDoc(doc(db, "clubs/I/indep_lignes/z3"), { usages: ["cr1_2026-10-20"] }));
+    await assertFails(updateDoc(doc(db, "clubs/I/indep_lignes/z3"), { recuNum: "2026-001" }));
   });
 });

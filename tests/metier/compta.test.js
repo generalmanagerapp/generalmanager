@@ -218,3 +218,18 @@ describe("Rapprochement bancaire", () => {
     assert.equal(c.comptaMoyenDepuisLibelle("PRLV SEPA"), "Virement");
   });
 });
+
+describe("Hors Premium : toute ligne nouvelle est cachée, quel que soit l'écran", () => {
+  const essai = (prem) => {
+    let envoye = null;
+    const c = charger(["js/15-compta-inventaire.js"], { fsWriteCollection(n, l) { envoye = l; }, hasPremium: () => prem });
+    c.localStorage.setItem("asmb_comptabilite", JSON.stringify([{ id: "v1", montant: 5 }]));
+    c.saveComptabilite([{ id: "v1", montant: 6 }, { id: "n1", montant: 7 }]);
+    return J(envoye);
+  };
+  it("Standard : la nouvelle est marquée, l'ancienne garde sa marque", () => {
+    const [v, n] = essai(false);
+    assert.equal(v.horsPremium, undefined); assert.equal(n.horsPremium, true);
+  });
+  it("Premium : rien n'est marqué", () => assert.ok(essai(true).every((l) => !l.horsPremium)));
+});
