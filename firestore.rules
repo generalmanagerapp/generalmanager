@@ -1129,15 +1129,33 @@ service cloud.firestore {
       // Un message dit vrai sur son auteur : heure du serveur, libellé du compte (jamais « Dirigeant » choisi), pas de
       // numéro de téléphone, fichier joint enregistré dans le message (jamais une adresse extérieure). Une convocation
       // ou un appel à bénévoles vient de l'encadrement.
+      function badgeOk(d) {
+        return d.get('badge', null) == null || (d.badge is map && d.badge.get('code', '') != ''
+          && (d.badge.code == me().get('badge', '')
+              || (d.badge.code == 'dirigeant' && hasRole('dirigeant')) || (d.badge.code == 'coach' && hasRole('coach'))));
+      }
       function msgOk(d) {
         return d.ts == request.time
           && d.get('pseudo', '') is string && d.get('pseudo', '').size() <= 80
           && d.get('senderPhone', null) in [null, telCompte()] // ancienne version de l'appli : le sien seulement (effacé la nuit)
-          && (d.get('badge', null) == null || (d.badge is map && d.badge.get('code', '') != ''
-              && (d.badge.code == me().get('badge', '')
-                  || (d.badge.code == 'dirigeant' && hasRole('dirigeant')) || (d.badge.code == 'coach' && hasRole('coach')))))
+          && badgeOk(d)
           && (d.get('mediaUrl', null) == null || (d.mediaUrl is string && d.mediaUrl.matches('^data:[a-z]+/.*')))
           && (!(d.get('type', '') in ['convocation', 'appel']) || hasRole('dirigeant') || hasRole('coach') || hasRole('bureau'));
+      }
+      // Message programmé : texte seul, au moins 15 min à l'avance (marge d'une minute), un an au plus.
+      function programmeOk(d) {
+        return d.keys().hasOnly(['senderUid', 'pseudo', 'badge', 'text', 'replyTo', 'envoiAt'])
+          && d.senderUid == request.auth.uid
+          && d.text is string && d.text.size() > 0 && d.text.size() <= 4000
+          && d.get('pseudo', '') is string && d.get('pseudo', '').size() <= 80
+          && d.envoiAt is timestamp && d.envoiAt > request.time + duration.value(14, 'm')
+          && d.envoiAt < request.time + duration.value(366, 'd');
+      }
+      function programmeModifOk() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'envoiAt'])
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000
+          && request.resource.data.envoiAt is timestamp && request.resource.data.envoiAt > request.time + duration.value(14, 'm')
+          && request.resource.data.envoiAt < request.time + duration.value(366, 'd');
       }
       function canalReserveOk(clubId, chanId, ch) {
         return (telCompte() != '' && telCompte() in ch.get('tels', [])) || canalDeMonEquipe(clubId, chanId);
@@ -1205,6 +1223,14 @@ service cloud.firestore {
           allow update: if member(clubId) && (dirigeant(clubId) || canalAdmin(clubId, chanId) || auteurPeut() || champsPartages())
             && (evtCanal(clubId, chanId) ? (staff(clubId) || evtEcriture(clubId, chanId)) : canalAcces(clubId, chanId));
           allow delete: if dirigeant(clubId) || canalAdmin(clubId, chanId);
+        }
+        // Messages programmés : chacun les siens ; envoyés par la fonction messagesProgrammes, qui revérifie les droits.
+        match /programmes/{pid} {
+          allow read, delete: if member(clubId) && resource.data.get('senderUid', '') == request.auth.uid;
+          allow create: if member(clubId) && programmeOk(request.resource.data) && badgeOk(request.resource.data)
+            && moduleOuvert(clubId, 'messagerie') && !evtCanal(clubId, chanId) && canalAcces(clubId, chanId)
+            && (!enfantSeul() || canalDeMonEquipe(clubId, chanId));
+          allow update: if member(clubId) && resource.data.get('senderUid', '') == request.auth.uid && programmeModifOk();
         }
         // Lu par (coches bleues) : chacun ne note que sa propre lecture.
         match /reads/{uid} {
@@ -1475,6 +1501,11 @@ service cloud.firestore {
           allow read: if dansLaDiscussion();
           allow create: if dansLaDiscussion() && request.resource.data.get('senderUid', null) == request.auth.uid;
           allow update: if dansLaDiscussion() && (auteurPeut() || champsPartages());
+        }
+        match /programmes/{pid} {
+          allow read, delete: if member(clubId) && resource.data.get('senderUid', '') == request.auth.uid;
+          allow create: if dansLaDiscussion() && programmeOk(request.resource.data) && badgeOk(request.resource.data);
+          allow update: if dansLaDiscussion() && resource.data.get('senderUid', '') == request.auth.uid && programmeModifOk();
         }
         match /reads/{uid} {
           allow read: if dansLaDiscussion();

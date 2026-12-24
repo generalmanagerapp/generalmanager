@@ -250,6 +250,7 @@ function listenMessages(channelId, prevLastRead){
   chatStopConvocWatchers();
   var msgsEl=document.getElementById("chat-messages");
   if(!msgsEl) return;
+  if(typeof progEcouter==="function") progEcouter(convColl(),channelId);
   msgsEl.innerHTML="";
   chatNewCount=0;
   var nb=document.getElementById("chat-new-btn"); if(nb) nb.style.display="none";

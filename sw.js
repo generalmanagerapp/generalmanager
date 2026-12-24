@@ -186,6 +186,7 @@ const PRECACHE = [
   './js/15j-documents-signer.js',
   './js/16-communaute.js',
   './js/16b-messagerie.js',
+  './js/16c-programmes.js',
   './js/17-poles.js',
   './js/17b-poles-joueurs.js',
   './js/17c-poles-fiche.js',

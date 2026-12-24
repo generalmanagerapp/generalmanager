@@ -693,6 +693,7 @@ exports.onCompteModifie = onDocumentUpdated("users/{uid}", async (event) => {
 // Chaque nuit : une discussion privée n'est effacée pour de bon que si TOUS ses
 // participants l'ont « supprimée » (masquée) et que son dernier message a plus de
 // 12 mois. Tant qu'un participant la garde, rien n'est supprimé.
+const { peutEncoreEcrire } = require("./programmes");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 // ── Tournoi : « ton match dans 10 min » ───────────────────────────────────────
 // Toutes les 5 minutes, pour les appareils qui suivent une équipe (trn_rappels, écrit par trnPublic) :
@@ -3087,4 +3088,55 @@ exports.onClubSupprime = onDocumentDeleted({ document: "clubs/{clubId}", timeout
     }
   }
   console.log("onClubSupprime", id);
+});
+
+// ── Messages programmés ──────────────────────────────────────────
+// Une fiche par message à envoyer dans la collection `messages_programmes` (fermée aux appareils), pour ne
+// parcourir que ce qui est dû. À l'heure dite : droits revérifiés, message créé, programmation effacée.
+async function programmeIndex(event, coll) {
+  const { clubId, convId, id } = event.params;
+  const ref = db.collection("messages_programmes").doc([clubId, coll, convId, id].join("__"));
+  const d = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
+  if (!d || d.refus || !d.envoiAt) return ref.delete();
+  return ref.set({ clubId, coll, convId, id, envoiAt: d.envoiAt });
+}
+exports.onProgrammeCanal = onDocumentWritten("clubs/{clubId}/channels/{convId}/programmes/{id}", (e) => programmeIndex(e, "channels"));
+exports.onProgrammeDm = onDocumentWritten("clubs/{clubId}/dms/{convId}/programmes/{id}", (e) => programmeIndex(e, "dms"));
+
+async function programmeEnvoyer({ clubId, coll, convId, id }) {
+  const club = db.collection("clubs").doc(clubId), convRef = club.collection(coll).doc(convId);
+  const progRef = convRef.collection("programmes").doc(id);
+  const texte = await db.runTransaction(async (tx) => {
+    const p = await tx.get(progRef);
+    if (!p.exists || p.get("refus") || p.get("envoiAt").toMillis() > Date.now()) return null;
+    const d = p.data(), uid = String(d.senderUid || "");
+    let u = await tx.get(db.collection("users").doc(uid));
+    if (!u.exists || u.get("clubId") !== clubId) u = await tx.get(db.collection("users").doc(uid + "__" + clubId));
+    const conv = await tx.get(convRef), fiche = await tx.get(club);
+    let equipe = null;
+    if (coll === "channels" && conv.exists) equipe = await tx.get(club.collection("teams").doc(String(conv.get("teamId") || convId)));
+    const ok = peutEncoreEcrire({ coll, convId, uid, compte: u.exists && u.get("clubId") === clubId ? u.data() : null,
+      club: fiche.data() || {}, conv: conv.exists ? conv.data() : null, equipe: equipe && equipe.exists ? equipe.data() : null,
+      equipeExiste: !!(equipe && equipe.exists && equipe.id === convId), maintenant: Date.now() });
+    if (!ok) { tx.update(progRef, { refus: true }); return null; }
+    const msg = { text: d.text, pseudo: d.pseudo || "", senderUid: uid, badge: d.badge || null,
+      ts: FieldValue.serverTimestamp(), likeUsers: [], heartUsers: [] };
+    if (d.replyTo) msg.replyTo = d.replyTo;
+    tx.create(convRef.collection("messages").doc("prog_" + id), msg);
+    tx.delete(progRef);
+    return d.text;
+  });
+  if (texte && coll === "dms") await convRef.set({ lastMsg: String(texte).slice(0, 80), lastTs: FieldValue.serverTimestamp() }, { merge: true });
+}
+
+exports.messagesProgrammes = onSchedule({ schedule: "every 1 minutes", timeZone: "Europe/Paris", memory: "256MiB", maxInstances: 1 }, async () => {
+  const dus = await db.collection("messages_programmes").where("envoiAt", "<=", new Date()).limit(100).get();
+  for (const d of dus.docs) {
+    try {
+      await programmeEnvoyer(d.data());
+      // Fiche restée sans message derrière (conversation effacée…) : rangée. Une nouvelle heure l'aura réécrite.
+      const reste = await d.ref.get();
+      if (reste.exists && reste.get("envoiAt").toMillis() <= Date.now()) await d.ref.delete();
+    } catch (e) { console.error("messagesProgrammes", d.id, e && e.message); }
+  }
 });

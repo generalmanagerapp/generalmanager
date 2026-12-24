@@ -2497,3 +2497,28 @@ describe("Packs côté serveur (2.18.3)", () => {
     await assertFails(updateDoc(doc(db, "clubs/I/indep_lignes/z3"), { recuNum: "2026-001" }));
   });
 });
+
+describe("Messages programmés", () => {
+  const dans = (min) => Timestamp.fromMillis(Date.now() + min * 60000);
+  const prog = (uid, plus) => ({ senderUid: uid, pseudo: "P", text: "Rappel", envoiAt: dans(60), ...plus });
+  it("on programme pour soi, 15 minutes à l'avance ; personne d'autre ne lit", async () => {
+    const db = await as("parentA"), col = "clubs/A/dms/dirA__parentA/programmes";
+    await assertSucceeds(setDoc(doc(db, col, "p1"), prog("parentA")));
+    await assertFails(setDoc(doc(db, col, "p2"), prog("dirA")));
+    await assertFails(setDoc(doc(db, col, "p3"), prog("parentA", { envoiAt: dans(5) })));
+    await assertFails(setDoc(doc(db, col, "p4"), prog("parentA", { ts: Timestamp.now() })));
+    await assertSucceeds(getDocs(query(collection(db, col), where("senderUid", "==", "parentA"))));
+    await assertFails(getDoc(doc(await as("dirA"), col, "p1")));
+    await assertSucceeds(updateDoc(doc(db, col, "p1"), { envoiAt: dans(120), text: "Autre" }));
+    await assertFails(updateDoc(doc(db, col, "p1"), { envoiAt: dans(2) }));
+    await assertFails(updateDoc(doc(db, col, "p1"), { senderUid: "dirA" }));
+    await assertFails(setDoc(doc(await as("coachA"), col, "p5"), prog("coachA")));
+    await assertSucceeds(deleteDoc(doc(db, col, "p1")));
+  });
+  it("canal : mêmes droits que pour écrire ; la file d'envoi est fermée", async () => {
+    await assertSucceeds(setDoc(doc(await as("parentA"), "clubs/A/channels/general/programmes/q1"), prog("parentA")));
+    await assertFails(setDoc(doc(await as("dirB"), "clubs/A/channels/general/programmes/q2"), prog("dirB")));
+    await assertFails(getDoc(doc(await as("dirA"), "messages_programmes/x")));
+    await assertFails(setDoc(doc(await as("dirA"), "messages_programmes/x"), { envoiAt: dans(1) }));
+  });
+});

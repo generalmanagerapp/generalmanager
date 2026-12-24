@@ -779,11 +779,6 @@ function chatMembresCanal(chArg){
     });
     return h;
   }
-  function ontEcrit(){
-    var p=(typeof channelKnownPseudos!=="undefined"?channelKnownPseudos:[]).filter(Boolean);
-    return p.length?'<div style="font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--mut);margin:14px 0 6px">Ont déjà écrit ici</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+
-      p.map(function(x){ return '<span style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px;background:var(--bdr);color:var(--txt2)">'+authEsc(x)+'</span>'; }).join("")+'</div>':"";
-  }
   var staffVue=(typeof isStaffUser==="function"&&isStaffUser());
   if(!staffVue){
     // Famille / joueur : pas d'accès à la liste des comptes du club.
@@ -793,7 +788,7 @@ function chatMembresCanal(chArg){
       ch.members.forEach(function(m){ var lab=typeof m==="string"?null:m.label; par.Membres.push({nom:lab||"Membre",moi:(typeof myPhone!=="undefined"&&myPhone&&(typeof m==="string"?m:m.phone)===myPhone)}); });
       h=groupes(par)+'<div style="font-size:12px;color:var(--mut);margin-top:8px">+ les dirigeants du club</div>';
     } else h='<div style="font-size:13px;color:var(--txt);line-height:1.5">Dirigeants, coachs, familles et joueurs du club.</div>';
-    zone.innerHTML=h+ontEcrit();
+    zone.innerHTML=h;
     return;
   }
   var noms=(typeof dmNameForPhone==="function")?dmNameForPhone():{};
@@ -819,7 +814,7 @@ function chatMembresCanal(chArg){
     });
     // Numéros autorisés qui n'ont pas encore de compte dans l'appli.
     Object.keys(tels).forEach(function(t){ if(!t) return; (par["Pas encore de compte"]=par["Pas encore de compte"]||[]).push({nom:(typeof tels[t]==="string"?tels[t]:noms[t])||t,info:t}); });
-    zone.innerHTML='<div style="font-size:13px;font-weight:800;color:var(--txt)">'+total+' compte'+(total>1?"s":"")+' ont accès</div>'+groupes(par)+ontEcrit()+
+    zone.innerHTML='<div style="font-size:13px;font-weight:800;color:var(--txt)">'+total+' compte'+(total>1?"s":"")+' ont accès</div>'+groupes(par)+
       (peutNommer?'<div style="font-size:11.5px;color:var(--mut);margin-top:10px">Un admin peut supprimer les messages des autres et épingler. Les dirigeants le sont toujours.</div>':'')+
       (restreint&&localStorage.getItem("asmb_profile")==="dirigeant"?'<div style="font-size:11.5px;color:var(--mut);margin-top:10px">Ajouter ou retirer des membres : Admin › Communauté › ce canal.</div>':'');
     zone.querySelectorAll("button[data-adm]").forEach(function(btn){
@@ -834,7 +829,7 @@ function chatMembresCanal(chArg){
         }).catch(function(){ btn.disabled=false; askAlert("Impossible pour le moment. Vérifiez votre connexion."); });
       });
     });
-  }).catch(function(e){ zone.innerHTML='<div style="color:var(--red);font-size:12.5px">Liste indisponible ('+authEsc((e&&e.code)||"réseau")+').</div>'+ontEcrit(); });
+  }).catch(function(e){ zone.innerHTML='<div style="color:var(--red);font-size:12.5px">Liste indisponible ('+authEsc((e&&e.code)||"réseau")+').</div>'; });
 }
 
 // ── INDICATEUR "EN TRAIN D'ECRIRE" ──────────────────────────────
