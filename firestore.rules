@@ -1369,18 +1369,18 @@ service cloud.firestore {
         allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'sponsors')) && moduleOuvert(clubId, 'sponsors');
         allow delete: if dirigeant(clubId) || hasPermission(clubId, 'sponsors');
       }
-      // Tableau des factures sponsors (statut, paiement) : même droit que les sponsors.
+      // Factures du club (statut, paiement) : même droit que la comptabilité.
       match /factures/{id} {
-        allow read: if readDirigeant(clubId) || hasPermission(clubId, 'sponsors');
-        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'sponsors')) && premium(clubId);
-        allow delete: if dirigeant(clubId) || hasPermission(clubId, 'sponsors');
+        allow read: if readDirigeant(clubId) || hasPermission(clubId, 'comptabilite');
+        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'comptabilite')) && premium(clubId);
+        allow delete: if dirigeant(clubId) || hasPermission(clubId, 'comptabilite');
       }
-      // Compteur de numérotation des factures sponsors : à part de la fiche
+      // Compteur de numérotation des factures : à part de la fiche
       // club (réservée au dirigeant) pour qu'un trésorier/bureau délégué sur
-      // Sponsors puisse réserver un numéro sans toucher au doc clubs/{clubId}.
+      // la compta puisse réserver un numéro sans toucher au doc clubs/{clubId}.
       match /facturation_compteur/{id} {
-        allow read, delete: if dirigeant(clubId) || hasPermission(clubId, 'sponsors');
-        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'sponsors')) && premium(clubId);
+        allow read, delete: if dirigeant(clubId) || hasPermission(clubId, 'comptabilite');
+        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'comptabilite')) && premium(clubId);
       }
       // Plan comptable du club (exercice, comptes par catégorie) : même droit
       // que la compta, pour que le trésorier délégué puisse le régler.

@@ -225,9 +225,9 @@ function initFirestoreSync(){
   // écriture locale n'a eu lieu. Même règle que côté Firestore (hasPermission).
   var fsUser=window.ASMB_USER, fsRoles=(fsUser&&fsUser.roles)||[], fsPerms=(fsUser&&fsUser.permissions)||{};
   var fsIsDirigeant=fsRoles.indexOf("dirigeant")>=0;
-  if(fsIsDirigeant || fsPerms.comptabilite) fsStartSync("comptabilite","asmb_comptabilite");
+  if(fsIsDirigeant || fsPerms.comptabilite) { fsStartSync("comptabilite","asmb_comptabilite"); fsStartSync("factures","asmb_factures"); }
   if(fsIsDirigeant || fsPerms.inventaire) fsStartSync("inventaire","asmb_inventaire");
-  if(fsIsDirigeant || fsPerms.sponsors){ fsStartSync("sponsors","asmb_sponsors"); fsStartSync("factures","asmb_factures"); fsStartSync("sponsor_formules","asmb_sponsor_formules"); }
+  if(fsIsDirigeant || fsPerms.sponsors){ fsStartSync("sponsors","asmb_sponsors"); fsStartSync("sponsor_formules","asmb_sponsor_formules"); }
   fetchCycleOverridesFromCloud();
   if(typeof fetchAnimAttachmentsFromCloud==="function") fetchAnimAttachmentsFromCloud();
   if(window.fbGetDoc){

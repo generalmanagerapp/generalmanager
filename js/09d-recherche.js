@@ -108,11 +108,11 @@ function rechIndex(){
         go:function(){ openNotesFrais(); }});
     });
   }
-  if(rechPerm("sponsors")&&(typeof hasPremium!=="function"||hasPremium())&&typeof getFactures==="function"){
+  if(rechPerm("comptabilite")&&(typeof hasPremium!=="function"||hasPremium())&&typeof getFactures==="function"){
     getFactures().forEach(function(f){
       l.push({grp:"factures", titre:(f.numero?gmT("Facture")+" "+f.numero:gmT("Facture"))+(f.client?" · "+f.client:""), sous:[f.date?gmDateCourte(f.date):"",typeof factStatut==="function"&&typeof FACT_STATUTS!=="undefined"&&FACT_STATUTS[factStatut(f)]?gmT(FACT_STATUTS[factStatut(f)][0]):""].filter(Boolean).join(" · "),
         droite:typeof factEur==="function"?factEur(f.montantTtc):"", cherche:[f.numero,f.client,String(f.montantTtc||"")].join(" "), tri:-Date.parse(f.date||"2000-01-01"),
-        go:function(){ openAdminModule("sponsors"); if(typeof factOuvrir==="function") factOuvrir(); }});
+        go:function(){ openAdminModule("comptabilite"); if(typeof factOuvrir==="function") factOuvrir(); }});
     });
   }
   if(rechPerm("inventaire")){

@@ -35,13 +35,18 @@ describe("Statut affiché d'une facture (factStatut)", () => {
 
 describe("Marquer payée / remettre en attente", () => {
   it("payée : une recette Sponsors/Partenaires du bon montant arrive en comptabilité", async () => {
-    const c = app([fac()]);
+    const c = app([fac({ sponsorId: "s1" })]);
     await c.factPayer("f1"); await tick();
     const { liste, compta } = c.__etat();
     assert.equal(liste[0].statut, "payee");
     assert.equal(compta.length, 1);
     assert.equal(compta[0].type, "recette"); assert.equal(compta[0].montant, 250);
     assert.equal(compta[0].categorie, "Sponsors/Partenaires"); assert.equal(compta[0].reference, "FAC-00001");
+  });
+  it("client qui n'est pas un sponsor : la recette va dans « Autre »", async () => {
+    const c = app([fac({ sponsorId: null })]);
+    await c.factPayer("f1"); await tick();
+    assert.equal(c.__etat().compta[0].categorie, "Autre");
   });
   it("payée deux fois : toujours une seule ligne de comptabilité", async () => {
     const c = app([fac()]);

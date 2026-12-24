@@ -193,10 +193,10 @@ describe("Rôles à l'intérieur d'un club", () => {
     await assertFails(getDoc(doc(await as("tresorierA"), "clubs/A/sponsor_formules/or")));
     await assertFails(setDoc(doc(await as("parentA"), "clubs/A/sponsor_formules/x"), { nom: "x" }));
   });
-  it("factures sponsors : dirigeant oui, trésorier sans accès sponsors et parent non", async () => {
+  it("factures : dirigeant et trésorier (accès compta) oui, parent non", async () => {
     await assertSucceeds(setDoc(doc(await as("dirA"), "clubs/A/factures/f1"), { numero: "F-2026-001", statut: "brouillon" }));
     await assertSucceeds(getDoc(doc(await as("dirA"), "clubs/A/factures/f1")));
-    await assertFails(getDoc(doc(await as("tresorierA"), "clubs/A/factures/f1")));
+    await assertSucceeds(getDoc(doc(await as("tresorierA"), "clubs/A/factures/f1")));
     await assertFails(setDoc(doc(await as("parentA"), "clubs/A/factures/f2"), { numero: "x" }));
   });
   it("plan comptable : dirigeant et trésorier le règlent, coach et parent n'y ont pas accès", async () => {

@@ -397,7 +397,7 @@ function enregistrerInfosFacturation(){
       showToast("Informations de facturation enregistrées !");
     }).catch(function(e){ askAlert("Erreur : "+((e&&e.code)||e)); });
 }
-// Utilisé par 17-sponsors.js : renvoie les infos de facturation si
+// Utilisé par 17b-factures.js : renvoie les infos de facturation si
 // l'adresse (minimum légal) est renseignée, sinon null (bloque la génération).
 function clubFacturationInfos(){
   var f=(window.CURRENT_CLUB && window.CURRENT_CLUB.facturation)||null;
@@ -522,7 +522,7 @@ function paramsResume(id){
   if(id==="indispos") return (typeof indispResume==="function")?indispResume():"";
   if(id==="plus") return (typeof plusResume==="function")?plusResume():"";
   if(id==="argent") return "Dossier d'inscription · paiement · Pass'Sport · relances";
-  if(id==="factures") return "Factures sponsors · reçus fiscaux (CERFA)";
+  if(id==="factures") return "Factures · reçus fiscaux (CERFA)";
   if(id==="abonnement"){
     var c2=window.CURRENT_CLUB||{}, pk=(typeof aboPackTxt==="function")?aboPackTxt(c2):{nom:""};
     var g=(typeof aboGelActif==="function")&&aboGelActif(c2);

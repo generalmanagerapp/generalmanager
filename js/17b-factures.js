@@ -1,5 +1,5 @@
-// ── Tableau des factures (sponsors & partenaires) ───────────────────────────
-// Chaque facture générée depuis la fiche d'un sponsor est gardée dans clubs/{id}/factures :
+// ── Factures (module Comptabilité) ──────────────────────────────────────────
+// Sponsors ou autre client. Chaque facture générée est gardée dans clubs/{id}/factures :
 // statuts brouillon (« à envoyer ») → envoyée → payée (ou annulée). « Payée » crée la ligne de comptabilité.
 // Aucun e-mail ne part tout seul : mailto: pré-rempli, le PDF se joint à la main.
 function getFactures(){ try{ return JSON.parse(localStorage.getItem("asmb_factures")||"[]"); }catch(e){ return []; } }
@@ -69,10 +69,10 @@ function factEnvoyer(id, relance, sg){
   var bonjour="Bonjour"+(f.contactNom?" "+f.contactNom:"")+",\n\n";
   var corps=relance
     ? bonjour+"Sauf erreur de notre part, la facture n° "+f.numero+" du "+factFr(f.date)+" ("+factEur(f.montantTtc)+") n'a pas encore été réglée. Elle était à régler avant le "+factFr(f.echeance)+".\n\nMerci de nous indiquer si le paiement est en cours.\n\nCordialement,\n"+club
-    : bonjour+"Veuillez trouver ci-joint la facture n° "+f.numero+" ("+factEur(f.montantTtc)+"), à régler avant le "+factFr(f.echeance)+".\n\nMerci pour votre soutien.\n\nCordialement,\n"+club;
+    : bonjour+"Veuillez trouver ci-joint la facture n° "+f.numero+" ("+factEur(f.montantTtc)+"), à régler avant le "+factFr(f.echeance)+".\n\n"+(f.sponsorId?"Merci pour votre soutien.":"Merci.")+"\n\nCordialement,\n"+club;
   var sujet=(relance?"Relance facture ":"Facture ")+f.numero+" – "+club;
   if(!relance) factTelechargerPdf(f,null,sg);
-  if(!f.contactEmail) askAlert("Pas d'adresse e-mail sur la fiche du sponsor : ajoute-la, ou envoie le PDF autrement.");
+  if(!f.contactEmail) askAlert("Pas d'adresse e-mail sur cette facture : envoie le PDF autrement.");
   if(f.statut==="brouillon") factMaj(id,{statut:"envoyee", envoyeeLe:factAujourdhui()});
   if(relance) factMaj(id,{relanceLe:factAujourdhui()});
   window.location.href="mailto:"+encodeURIComponent(f.contactEmail||"")+"?subject="+encodeURIComponent(sujet)+"&body="+encodeURIComponent(corps);
@@ -85,7 +85,7 @@ function factPayer(id){
     if(!ok) return;
     var cid="fact"+f.id, compta=getComptabilite();
     if(!compta.some(function(l){ return l.id===cid; })){
-      compta.push({id:cid, date:factAujourdhui(), montant:Number(f.montantTtc), type:"recette", categorie:"Sponsors/Partenaires",
+      compta.push({id:cid, date:factAujourdhui(), montant:Number(f.montantTtc), type:"recette", categorie:f.sponsorId?"Sponsors/Partenaires":"Autre",
         motif:"Facture n° "+f.numero+" — "+f.client, tiers:f.client, moyen:"Virement", reference:f.numero});
       saveComptabilite(compta);
     }
@@ -112,21 +112,79 @@ function factAnnuler(id){
   });
 }
 
-// « + Nouvelle facture » : on choisit le sponsor (ou on le crée), la facture s'ouvre ensuite.
+// « + Nouvelle facture » : un sponsor (ses coordonnées sont reprises) ou un autre client.
+var FACT_SPONSOR=null;
 function factNouvelle(){
-  var fermer=function(){ var f=document.getElementById("fact-sheet"); if(f) f.remove(); };
-  var neuf=function(){ showAddSponsor(); window.GM_FACT_APRES=true; };
-  var l=getSponsors().filter(function(x){ return x.typePart!=="mecenat"; });
-  if(!l.length){ fermer(); neuf(); return; }
+  var l=(typeof getSponsors==="function"?getSponsors():[]).filter(function(x){ return x.typePart!=="mecenat"; });
+  if(!l.length){ openFactureModal(); return; }
   var s=gmSheet("Facturer qui ?");
-  var choisir=function(txt,kind,fn){ var b=gmBtn(txt,kind,function(){ s.modal.remove(); fermer(); fn(); }); b.style.cssText+=";width:100%;margin-bottom:8px"; s.body.appendChild(b); return b; };
-  l.forEach(function(x){ choisir(x.nom,"soft",function(){ showEditSponsor(x.id); openFactureModal(); }).setAttribute("data-notr",""); });
-  choisir("+ Nouveau sponsor","primary",neuf);
+  var choisir=function(txt,kind,fn){ var b=gmBtn(txt,kind,function(){ s.modal.remove(); fn(); }); b.style.cssText+=";width:100%;margin-bottom:8px"; s.body.appendChild(b); return b; };
+  l.forEach(function(x){ choisir(x.nom,"soft",function(){ openFactureModal(x.id); }).setAttribute("data-notr",""); });
+  choisir("+ Autre client","primary",function(){ openFactureModal(); });
+}
+
+function openFactureModal(sponsorId){
+  if(typeof hasPremium==="function"&&!hasPremium()){ askPremiumRequis("Factures"); return; }
+  var f=document.getElementById("fact-sheet"); if(f) f.remove();
+  var sp=sponsorId?getSponsors().find(function(x){ return x.id===sponsorId; }):null;
+  FACT_SPONSOR=sp?sp.id:null;
+  var ok=!!((typeof clubFacturationInfos==="function")?clubFacturationInfos():null);
+  document.getElementById("facture-blocked-box").style.display=ok?"none":"block";
+  document.getElementById("facture-form-box").style.display=ok?"block":"none";
+  if(ok){
+    document.getElementById("fact-client").value=sp?sp.nom||"":"";
+    document.getElementById("fact-contact").value=sp?sp.contactNom||"":"";
+    document.getElementById("fact-email").value=sp?sp.contactEmail||"":"";
+    document.getElementById("fact-designation").value="";
+    document.getElementById("fact-montant-ht").value="";
+    updateFactureApercu();
+    loadFactureCounter(function(){}); // préchauffe le cache pour que le clic sur "Télécharger" soit instantané
+  }
+  document.getElementById("modal-facture").style.display="flex";
+}
+function updateFactureApercu(){
+  var apercuEl=document.getElementById("facture-apercu"); if(!apercuEl) return;
+  var factInfos=(typeof clubFacturationInfos==="function")?clubFacturationInfos():null;
+  var ht=parseFloat((document.getElementById("fact-montant-ht")||{}).value)||0;
+  if(!ht){ apercuEl.textContent=""; return; }
+  if(factInfos && factInfos.tvaActive){
+    var taux=factInfos.tvaTaux||20;
+    var tva=ht*taux/100;
+    apercuEl.textContent="TVA ("+taux+"%) : "+tva.toFixed(2)+" € — Total TTC : "+(ht+tva).toFixed(2)+" €";
+  } else {
+    apercuEl.textContent="TVA non applicable, article 293 B du CGI — Total : "+ht.toFixed(2)+" €";
+  }
+}
+function genererFacturePdf(){
+  if(typeof window.jspdf==="undefined"){ askAlert("Chargement du générateur PDF, réessayez dans quelques secondes"); return; }
+  var factInfos=(typeof clubFacturationInfos==="function")?clubFacturationInfos():null;
+  if(!factInfos){ askAlert("Informations de facturation manquantes."); return; }
+  var val=function(id){ return ((document.getElementById(id)||{}).value||"").trim(); };
+  var client=val("fact-client"), designation=val("fact-designation"), montantHt=parseFloat(val("fact-montant-ht"));
+  if(!client){ askAlert("Le nom du client est obligatoire"); return; }
+  if(!designation){ askAlert("La désignation de la prestation est obligatoire"); return; }
+  if(!montantHt||montantHt<=0){ askAlert("Montant invalide"); return; }
+  var tvaActive=!!factInfos.tvaActive;
+  var tauxTva=factInfos.tvaTaux||20;
+  var montantTva=tvaActive?montantHt*tauxTva/100:0;
+  var contactNom=val("fact-contact"), contactEmail=val("fact-email"), sponsorId=FACT_SPONSOR;
+  reserverNumeroFacture(function(numero){
+    var auj=new Date(), ech=new Date(auj.getTime()+30*86400000);
+    var iso=function(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); };
+    var rec={id:"f"+Date.now().toString(36), numero:numero, sponsorId:sponsorId, client:client, contactNom:contactNom, contactEmail:contactEmail,
+      date:iso(auj), echeance:iso(ech), designation:designation, montantHt:montantHt, tvaActive:tvaActive, tauxTva:tauxTva,
+      montantTva:montantTva, montantTtc:montantHt+montantTva, statut:"brouillon"};
+    var fl=getFactures(); fl.push(rec); saveFactures(fl);
+    closeModal("modal-facture");
+    showToast("Facture "+numero+" générée !");
+    factTelechargerPdf(rec, factInfos);
+    factOuvrir();
+  });
 }
 
 // Écran « Factures » : totaux, filtres par statut, une carte par facture.
 function factOuvrir(){
-  if(typeof hasPremium==="function"&&!hasPremium()){ askPremiumRequis("Factures sponsors & partenaires"); return; }
+  if(typeof hasPremium==="function"&&!hasPremium()){ askPremiumRequis("Factures"); return; }
   var ancien=document.getElementById("fact-sheet"); if(ancien) ancien.remove();
   var s=gmSheet("Factures"); s.modal.id="fact-sheet";
   var l=getFactures().slice().sort(function(a,b){ return a.numero<b.numero?1:-1; });

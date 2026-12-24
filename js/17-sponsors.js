@@ -77,7 +77,6 @@ function buildSponsors(){
 }
 
 function showAddSponsor(){
-  window.GM_FACT_APRES=false;
   sponsorEditId=null;
   sponsorLogoDataUrl=null;
   sponsorDocDataUrl=null;
@@ -97,7 +96,6 @@ function showAddSponsor(){
   document.getElementById("sp-logo-file").value="";
   document.getElementById("sp-doc-file").value="";
   var delBtn=document.getElementById("sp-delete-btn"); if(delBtn) delBtn.style.display="none";
-  var factBtn=document.getElementById("sp-facture-btn"); if(factBtn) factBtn.style.display="none";
   var histBox=document.getElementById("sp-historique"); if(histBox) histBox.style.display="none";
   crmRemplir(null);
   document.getElementById("sp-type").value="sponsoring";
@@ -224,8 +222,6 @@ function saveSponsor(){
   closeModal("modal-sponsor");
   buildSponsors();
   showToast("Sponsor enregistré !");
-  // Créé depuis « + Nouvelle facture » : la facture s'ouvre dans la foulée.
-  if(window.GM_FACT_APRES){ window.GM_FACT_APRES=false; if(data.id&&data.typePart!=="mecenat"){ showEditSponsor(data.id); openFactureModal(); } }
 }
 
 function deleteSponsor(){
@@ -283,70 +279,6 @@ function reserverNumeroFacture(cb){
   });
 }
 
-function openFactureModal(){
-  if(typeof hasPremium==="function"&&!hasPremium()){askPremiumRequis("Factures sponsors & partenaires");return;}
-  if(!sponsorEditId){askAlert("Enregistrez d'abord le sponsor avant de générer une facture.");return;}
-  var factInfos=(typeof clubFacturationInfos==="function")?clubFacturationInfos():null;
-  var blockedBox=document.getElementById("facture-blocked-box");
-  var formBox=document.getElementById("facture-form-box");
-  if(!factInfos){
-    if(blockedBox)blockedBox.style.display="block";
-    if(formBox)formBox.style.display="none";
-  } else {
-    if(blockedBox)blockedBox.style.display="none";
-    if(formBox)formBox.style.display="block";
-    document.getElementById("fact-designation").value="";
-    document.getElementById("fact-montant-ht").value="";
-    updateFactureApercu();
-    loadFactureCounter(function(){}); // préchauffe le cache pour que le clic sur "Télécharger" soit instantané
-  }
-  document.getElementById("modal-facture").style.display="flex";
-}
-function updateFactureApercu(){
-  var apercuEl=document.getElementById("facture-apercu"); if(!apercuEl) return;
-  var factInfos=(typeof clubFacturationInfos==="function")?clubFacturationInfos():null;
-  var ht=parseFloat((document.getElementById("fact-montant-ht")||{}).value)||0;
-  if(!ht){ apercuEl.textContent=""; return; }
-  if(factInfos && factInfos.tvaActive){
-    var taux=factInfos.tvaTaux||20;
-    var tva=ht*taux/100;
-    apercuEl.textContent="TVA ("+taux+"%) : "+tva.toFixed(2)+" € — Total TTC : "+(ht+tva).toFixed(2)+" €";
-  } else {
-    apercuEl.textContent="TVA non applicable, article 293 B du CGI — Total : "+ht.toFixed(2)+" €";
-  }
-}
-
-function genererFacturePdf(){
-  if(typeof window.jspdf==="undefined"){askAlert("Chargement du générateur PDF, réessayez dans quelques secondes");return;}
-  var factInfos=(typeof clubFacturationInfos==="function")?clubFacturationInfos():null;
-  if(!factInfos){askAlert("Informations de facturation manquantes.");return;}
-  var s=getSponsors().find(function(x){return x.id===sponsorEditId;});
-  if(!s){askAlert("Sponsor introuvable.");return;}
-  var designation=((document.getElementById("fact-designation")||{}).value||"").trim();
-  var montantHt=parseFloat((document.getElementById("fact-montant-ht")||{}).value);
-  if(!designation){askAlert("La désignation de la prestation est obligatoire");return;}
-  if(!montantHt||montantHt<=0){askAlert("Montant invalide");return;}
-
-  var tvaActive=!!factInfos.tvaActive;
-  var tauxTva=factInfos.tvaTaux||20;
-  var montantTva=tvaActive?montantHt*tauxTva/100:0;
-  var montantTtc=montantHt+montantTva;
-
-  reserverNumeroFacture(function(numero){
-    var auj=new Date(), ech=new Date(auj.getTime()+30*86400000);
-    var iso=function(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); };
-    var rec={id:"f"+Date.now().toString(36), numero:numero, sponsorId:s.id, client:s.nom||"", contactNom:s.contactNom||"", contactEmail:s.contactEmail||"",
-      date:iso(auj), echeance:iso(ech), designation:designation, montantHt:montantHt, tvaActive:tvaActive, tauxTva:tauxTva,
-      montantTva:montantTva, montantTtc:montantTtc, statut:"brouillon"};
-    // La facture est gardée : elle apparaît dans le tableau « Factures » (js/17b-factures.js).
-    if(typeof saveFactures==="function"){ var fl=getFactures(); fl.push(rec); saveFactures(fl); }
-    if(typeof factTelechargerPdf==="function") factTelechargerPdf(rec, factInfos);
-    closeModal("modal-facture");
-    showToast("Facture "+numero+" générée !");
-  });
-}
-
-
 // ═══ CONVENTION DE PARTENARIAT (sponsoring ou mécénat) ═══════════════
 // La fiche sponsor porte le type (sponsoring → facture ; mécénat → reçu fiscal CERFA),
 // la formule choisie et les contreparties. Le PDF de convention se génère depuis la
@@ -374,7 +306,6 @@ function sponsorFormuleChoisie(sel){
 // Boutons selon le type : facture (sponsoring) ou reçu fiscal (mécénat), seulement sur une fiche enregistrée.
 function sponsorTypeMaj(){
   var mec=document.getElementById("sp-type").value==="mecenat", edit=!!sponsorEditId;
-  var f=document.getElementById("sp-facture-btn"); if(f) f.style.display=edit&&!mec?"block":"none";
   var c=document.getElementById("sp-cerfa-btn"); if(c) c.style.display=edit&&mec?"block":"none";
   var v=document.getElementById("sp-convention-btn"); if(v) v.style.display=edit?"block":"none";
 }

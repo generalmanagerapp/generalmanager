@@ -58,6 +58,7 @@ var VISITES={
   ],
   comptabilite:[
     {sel:"button[onclick='showAddComptaLine()']", t:"Ajouter une ligne", d:"Une recette ou une dépense : date, montant, catégorie et moyen de paiement."},
+    {sel:"button[onclick='factOuvrir()']", t:"Les factures", d:"Faites une facture et suivez qui a payé : le paiement s'ajoute à la comptabilité."},
     {sel:"button[onclick='comptaTicketNouveau()']", t:"Photo d'un ticket", d:"Prenez le ticket de caisse en photo : la dépense se remplit toute seule."},
     {sel:"#compta-filters", t:"Les filtres", d:"Choisissez l'exercice, la période, la catégorie ou le compte."},
     {sel:"#compta-totals", t:"Les totaux", d:"Recettes, dépenses et solde selon vos filtres, avec les graphiques, le budget et le bilan d'AG."}
@@ -70,8 +71,7 @@ var VISITES={
   ],
   sponsors:[
     {sel:"button[onclick='showAddSponsor()']", t:"Ajouter un partenaire", d:"Un prospect ou un sponsor : contact, montant et contreparties."},
-    {sel:"#sp-tab-tous", par:1, t:"Suivre les statuts", d:"Prospects, actifs, expirés : voyez où en est chaque partenaire."},
-    {sel:"button[onclick='factOuvrir()']", t:"Factures et reçus", d:"Faites la facture d'un sponsor ou le reçu fiscal d'un mécène."}
+    {sel:"#sp-tab-tous", par:1, t:"Suivre les statuts", d:"Prospects, actifs, expirés : voyez où en est chaque partenaire."}
   ],
   documents:[
     {sel:"button[onclick='showAddDoc()']", t:"Ajouter un document", d:"Règlement, autorisation, formulaire : déposez un fichier pour le partager avec les familles."},
