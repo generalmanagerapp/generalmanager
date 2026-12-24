@@ -1263,3 +1263,6 @@ html[data-visual-theme="carnet"]:not([data-theme="dark"]) [style*="color:var(--l
 /* Déconnexion dans l'en-tête : écran large seulement, une fois connecté (sur téléphone : Paramètres › Mon compte). */
 #hdr-logout-btn{display:none}
 @media (min-width:768px){ html.gm-connecte #hdr-logout-btn{display:flex} }
+
+/* Toucher un élément cliquable ne doit pas surligner un mot (recherche « toucher » d'Android). */
+button,summary,[role="button"],div[onclick],span[onclick],#update-banner{-webkit-user-select:none;user-select:none}
