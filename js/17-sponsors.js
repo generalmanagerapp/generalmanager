@@ -12,7 +12,7 @@ var sponsorDocDataUrl=null;
 
 function setSponsorTab(tab){
   SP_TAB=tab;
-  ["tous","prospect","actif","expire"].forEach(function(t){
+  ["tous","relancer","encours","actif","anciens"].forEach(function(t){
     var b=document.getElementById("sp-tab-"+t);
     if(b) b.classList.toggle("on",t===tab);
   });
@@ -21,30 +21,36 @@ function setSponsorTab(tab){
 
 function sponsorFilteredList(){
   var all=getSponsors();
-  if(SP_TAB!=="tous") all=all.filter(function(s){return s.statut===SP_TAB;});
+  var jour=crmIso(new Date());
+  if(SP_TAB==="relancer") all=all.filter(function(s){return !!crmARelancer(s,jour);});
+  else if(SP_TAB==="encours") all=all.filter(function(s){return SP_ETAPES_EN_COURS.indexOf(s.statut)>=0;});
+  else if(SP_TAB==="anciens") all=all.filter(function(s){return s.statut==="expire"||s.statut==="refuse";});
+  else if(SP_TAB!=="tous") all=all.filter(function(s){return s.statut===SP_TAB;});
   var q=((document.getElementById("sp-search")||{}).value||"").trim().toLowerCase();
   if(q) all=all.filter(function(s){return (s.nom||"").toLowerCase().indexOf(q)>=0;});
   all.sort(function(a,b){return (a.nom||"").localeCompare(b.nom||"");});
   return all;
 }
 
-var SP_STATUT_LABEL={prospect:"Prospect",actif:"Actif",expire:"Expiré"};
-var SP_STATUT_COLOR={prospect:"#E8670A",actif:"var(--grn)",expire:"var(--mut)"};
+var SP_STATUT_LABEL={prospect:"À contacter",contacte:"Contacté",interesse:"Intéressé",actif:"Signé",refuse:"Refusé",expire:"Ancien"};
+var SP_STATUT_COLOR={prospect:"#E8670A",contacte:"#1565C0",interesse:"#6A1B9A",actif:"var(--grn)",refuse:"#C0392B",expire:"var(--mut)"};
 
 function buildSponsors(){
   var all=getSponsors();
   var countEl=document.getElementById("sp-count");
   if(countEl) countEl.textContent=all.length+" sponsor"+(all.length>1?"s":"");
   var list=sponsorFilteredList();
+  var nb=all.filter(function(s){return !!crmARelancer(s,crmIso(new Date()));}).length;
+  var onglet=document.getElementById("sp-nb-relance"); if(onglet) onglet.textContent=nb?" ("+nb+")":"";
   var el=document.getElementById("sp-list");if(!el)return;
   el.innerHTML="";
   if(!list.length){
     el.innerHTML=gmVide({icone:"sponsor",titre:"Aucun sponsor",texte:"Suivez vos partenaires : contact, montant, contreparties promises et relances à faire.",bouton:{label:"+ Ajouter un sponsor",action:"showAddSponsor()"}});
     return;
   }
-  var today=new Date().toISOString().slice(0,10);
+  var today=crmIso(new Date());
   list.forEach(function(s){
-    var relanceDue=s.relance && s.relance<=today;
+    var relanceDue=crmARelancer(s,today);
     var card=document.createElement("div");
     card.style.cssText="margin:0 12px 8px;background:var(--card);border:1px solid var(--bdr);border-left:4px solid "+(SP_STATUT_COLOR[s.statut]||"var(--bdr)")+";border-radius:var(--rs);padding:12px;cursor:pointer";
     card.addEventListener("click",function(){showEditSponsor(s.id);});
@@ -63,7 +69,7 @@ function buildSponsors(){
     if(relanceDue){
       var alertBox=document.createElement("div");
       alertBox.style.cssText="margin-top:8px;padding:6px 10px;background:rgba(232,103,10,.1);border-radius:8px;font-size:11px;color:#E8670A;font-weight:700";
-      alertBox.textContent="⏰ Relance à faire ("+s.relance.split("-").reverse().join("/")+")";
+      alertBox.textContent=relanceDue==="fin"?"Convention à renouveler ("+crmDate(s.dateFin)+")":"Relance à faire ("+crmDate(s.relance)+")";
       card.appendChild(alertBox);
     }
     el.appendChild(card);
@@ -93,6 +99,7 @@ function showAddSponsor(){
   var delBtn=document.getElementById("sp-delete-btn"); if(delBtn) delBtn.style.display="none";
   var factBtn=document.getElementById("sp-facture-btn"); if(factBtn) factBtn.style.display="none";
   var histBox=document.getElementById("sp-historique"); if(histBox) histBox.style.display="none";
+  crmRemplir(null);
   document.getElementById("sp-type").value="sponsoring";
   document.getElementById("sp-contreparties").value="";
   sponsorFormulesRemplir("");
@@ -152,6 +159,7 @@ function showEditSponsor(id){
   sponsorFormulesRemplir(s.formule||"");
   sponsorTypeMaj();
   renderSponsorHistorique(s.nom);
+  crmRemplir(id);
   document.getElementById("modal-sponsor").style.display="flex";
 }
 
@@ -206,8 +214,9 @@ function saveSponsor(){
   };
   if(sponsorEditId){
     var idx=list.findIndex(function(x){return x.id===sponsorEditId;});
-    if(idx>=0) list[idx]=Object.assign({id:sponsorEditId},data);
+    if(idx>=0) list[idx]=Object.assign({},list[idx],crmPreparer(list[idx],data));
   } else {
+    data=crmPreparer(null,data);
     data.id=Date.now().toString();
     list.push(data);
   }

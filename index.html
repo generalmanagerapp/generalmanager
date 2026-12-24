@@ -762,9 +762,10 @@ window.gmReprise=reprise;})();
     </div>
     <div style="display:flex;gap:8px;padding:10px 12px 0;flex-wrap:wrap">
       <button id="sp-tab-tous" class="cat-filter on" onclick="setSponsorTab('tous')">Tous</button>
-      <button id="sp-tab-prospect" class="cat-filter" onclick="setSponsorTab('prospect')">🔎 Prospects</button>
-      <button id="sp-tab-actif" class="cat-filter" onclick="setSponsorTab('actif')">✅ Actifs</button>
-      <button id="sp-tab-expire" class="cat-filter" onclick="setSponsorTab('expire')">⏳ Expirés</button>
+      <button id="sp-tab-relancer" class="cat-filter" onclick="setSponsorTab('relancer')">À relancer<span id="sp-nb-relance"></span></button>
+      <button id="sp-tab-encours" class="cat-filter" onclick="setSponsorTab('encours')">En cours</button>
+      <button id="sp-tab-actif" class="cat-filter" onclick="setSponsorTab('actif')">Signés</button>
+      <button id="sp-tab-anciens" class="cat-filter" onclick="setSponsorTab('anciens')">Anciens et refus</button>
     </div>
     <div style="padding:10px 12px 0"><input id="sp-search" type="search" placeholder="Rechercher un sponsor..." oninput="buildSponsors()" style="width:100%;padding:10px 12px;border-radius:var(--rx);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-size:13px;box-sizing:border-box"></div>
     <div id="sp-list" style="padding:10px 0 80px"></div>
@@ -781,11 +782,15 @@ window.gmReprise=reprise;})();
         <div class="form-group"><label class="form-label">Nom du sponsor / partenaire</label><input class="form-input" id="sp-nom" placeholder=""></div>
         <div class="form-group"><label class="form-label">Statut</label>
           <select class="form-input" id="sp-statut">
-            <option value="prospect">Prospect</option>
-            <option value="actif">Actif</option>
-            <option value="expire">Expiré</option>
+            <option value="prospect">À contacter</option>
+            <option value="contacte">Contacté</option>
+            <option value="interesse">Intéressé</option>
+            <option value="actif">Signé</option>
+            <option value="refuse">Refusé</option>
+            <option value="expire">Ancien</option>
           </select>
         </div>
+        <div id="sp-crm" style="display:none;margin-bottom:14px"></div>
         <div style="display:flex;gap:10px">
           <div class="form-group" style="flex:1"><label class="form-label">Contact (nom)</label><input class="form-input" id="sp-contact-nom" placeholder="Nom du contact"></div>
           <div class="form-group" style="flex:1"><label class="form-label">Téléphone</label><input class="form-input" id="sp-contact-tel" type="tel" placeholder="0612345678"></div>
@@ -2223,6 +2228,7 @@ window.gmReprise=reprise;})();
 <script src="js/16c-programmes.js"></script>
 <script src="js/17-sponsors.js"></script>
 <script src="js/17b-factures.js"></script>
+<script src="js/17c-crm.js"></script>
 <script src="js/17c-convention.js"></script>
 <script src="js/17-poles.js"></script>
 <script src="js/17b-poles-joueurs.js"></script>
