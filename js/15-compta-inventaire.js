@@ -13,6 +13,11 @@ function comptaBrut(){try{return JSON.parse(localStorage.getItem("asmb_comptabil
 function getComptabiliteTout(){ return comptaBrut(); }
 function getComptabilite(){ return comptaBrut().filter(function(l){ return !(l&&l.virement); }); }
 function comptaEcrire(c){
+  // Hors Premium, toute ligne nouvelle est cachée (horsPremium), quel que soit l'écran qui l'écrit : le serveur refuse les autres.
+  if(typeof hasPremium==="function"&&!hasPremium()){
+    var deja={}; comptaBrut().forEach(function(l){ deja[String(l.id)]=1; });
+    (c||[]).forEach(function(l){ if(l&&l.id!=null&&!deja[String(l.id)]&&!l.horsPremium) l.horsPremium=true; });
+  }
   // N° de pièce donné à chaque nouvelle ligne, quelle que soit son origine (js/15b-compta-plan.js).
   if(typeof comptaNumeroter==="function"){ comptaDedoublonnerPieces(c); comptaNumeroter(c); }
   localStorage.setItem("asmb_comptabilite",JSON.stringify(c));fsWriteCollection("comptabilite",c);

@@ -1828,6 +1828,13 @@ async function comptageClubs() {
           maj.statsAlerte = { saison, palier };
         }
       }
+      // Limite du pack atteinte (300 en Standard, 60 en offre gratuite) : les règles refusent les nouvelles licences de joueur
+      // de la saison (l'appli le fait déjà ; ceci ferme l'écriture directe). Levé dès que le compte redescend ou passe en Premium.
+      const max = club.plan === "standard" ? 300 : club.plan === "gratuit" ? GRATUIT_LIMITE : 0, plein = max && st.licences >= max ? saison : "";
+      if ((club.licencesPlein || "") !== plein) {
+        maj.licencesPlein = plein || FieldValue.delete();
+        if (plein && club.plan === "standard") await alerteSuperAdmin("Club Standard à la limite", (club.name || c.id) + " : " + st.licences + "/300 licences");
+      }
       await c.ref.set(maj, { merge: true });
       fait++;
     } catch (e) { console.error("comptageClub", c.id, e); }

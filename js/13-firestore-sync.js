@@ -125,6 +125,7 @@ function fsStartSyncEvaluations(){
 }
 function fsWriteEvaluations(obj){
   if(!window.fbDb || !window.fbSetDoc) return;
+  if(typeof limiteEcritureAutorisee==="function" && !limiteEcritureAutorisee("evaluations")) return; // accès limité : consultation seule
   obj=obj||{};
   Object.keys(obj).forEach(function(evId){
     var s=JSON.stringify(obj[evId]);

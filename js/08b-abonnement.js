@@ -133,7 +133,7 @@ function aboGeler(){
     var fin=finD.getTime();
     aboDoubleConfirmation("Geler l'abonnement de "+(c.name||"votre club")+" pendant "+choix+" mois, jusqu'au "+aboDateTxt(fin)+" ?\n\nLe club passera en accès limité dès maintenant.","Geler l'abonnement","GELER","Geler").then(function(ok){
       if(!ok) return;
-      var gels=(c.aboGels||[]).slice(-20).concat([{debut:debut,fin:fin,mois:choix,par:aboPar()}]);
+      var gels=(c.aboGels||[]).concat([{debut:debut,fin:fin,mois:choix,par:aboPar()}]);
       aboEcrire({aboGels:gels,aboGelFin:fin,aboNotif:aboNotif("gel",choix+" mois, jusqu'au "+aboDateTxt(fin))},"Abonnement gelé jusqu'au "+aboDateTxt(fin))
         .then(function(){ s.modal.remove(); }).catch(function(){});
     });

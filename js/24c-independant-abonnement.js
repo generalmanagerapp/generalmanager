@@ -105,7 +105,7 @@ function indAboGeler(){
     var debut=Date.now(), d=new Date(debut); d.setMonth(d.getMonth()+choix); var fin=d.getTime();
     aboDoubleConfirmation("Geler ton abonnement pendant "+choix+" mois, jusqu'au "+aboDateTxt(fin)+" ?","Geler l'abonnement","GELER","Geler").then(function(ok){
       if(!ok) return;
-      var c=IND.club||{}, gels=(c.aboGels||[]).slice(-20).concat([{debut:debut,fin:fin,mois:choix,par:IND.uid}]);
+      var c=IND.club||{}, gels=(c.aboGels||[]).concat([{debut:debut,fin:fin,mois:choix,par:IND.uid}]);
       indAboEcrire({aboGels:gels,aboGelFin:fin,aboNotif:aboNotif("gel",choix+" mois, jusqu'au "+aboDateTxt(fin))},"Abonnement gelé jusqu'au "+aboDateTxt(fin))
         .then(function(){ s.modal.remove(); }).catch(function(){});
     });

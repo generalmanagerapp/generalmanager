@@ -35,6 +35,11 @@ export async function seed() {
     await set("clubs/L", { name: "Club L", status: "active", plan: "limite", modulesLimites: { buvette: false } });
     await set("clubs/G", { name: "Club G", status: "active", plan: "standard", aboGelFin: Date.now() + 30 * 86400000 });
     await set("clubs/asmb", { name: "ASMB", status: "active" });
+    // Essais : T en cours, E fini depuis 3 jours, M fini depuis quelques heures (marge d'un jour).
+    await set("clubs/T", { name: "Club T", status: "active", plan: "trial", trialEndsAt: futur() });
+    await set("clubs/E", { name: "Club E", status: "active", plan: "trial", trialEndsAt: Timestamp.fromMillis(Date.now() - 3 * 86400000) });
+    await set("clubs/M", { name: "Club M", status: "active", plan: "trial", trialEndsAt: Timestamp.fromMillis(Date.now() - 5 * 3600000) });
+    for (const k of ["G", "T", "E", "M"]) await set("users/dir" + k, { clubId: k, roles: ["dirigeant"] });
     // Indépendant (micro-entreprise) : son compte « dirigeant » et deux clients.
     await set("clubs/I", { name: "KS Training", type: "independant", status: "active", plan: "trial" });
     await set("users/dirI", { clubId: "I", roles: ["dirigeant"] });
