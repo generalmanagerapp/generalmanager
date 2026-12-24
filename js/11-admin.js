@@ -1034,10 +1034,11 @@ function renderAccesList(list,users,phoneToName){
             return askConfirm("Vous quittez votre rôle de dirigeant : vous n'aurez plus accès à la gestion du club. Continuer ?",{danger:true,confirmText:"Quitter mon rôle"}).then(function(ok){ if(!ok) throw "annule"; return autre; });
           })
         : Promise.resolve(null);
+      var sesEquipes=[];
       avant.then(function(autre){
         // Plus coach : plus d'équipe, donc retiré des canaux réservés de ses équipes.
-      var sesEquipes=state.roles.indexOf("coach")>=0?state.teams:[];
-      var maj={roles:state.roles,linkedTeamIds:sesEquipes,permissions:state.permissions};
+        sesEquipes=state.roles.indexOf("coach")>=0?state.teams:[];
+        var maj={roles:state.roles,linkedTeamIds:sesEquipes,permissions:state.permissions};
         if(autre) maj.remplacePar=autre;
         return window.fbUpdateDoc(window.fbDoc(window.fbDb,"users",u._uid),maj);
       }).then(function(){
