@@ -62,7 +62,7 @@ function docsFichierEnB64(file){
     r.readAsDataURL(file);
   });
 }
-async function docsAjouter(files, categorie, publie){
+async function docsAjouter(files, categorie, publie, plus){
   if(!files||!files.length) return;
   if(typeof isLimite==="function" && isLimite()){ askAlert("Accès limité : consultation seule, tu ne peux pas ajouter de document."); return; }
   if(!window.fbReady||!window.fbSetDoc){ askAlert("Connexion en cours, réessaie dans un instant."); return; }
@@ -79,6 +79,7 @@ async function docsAjouter(files, categorie, publie){
       var fiche={id:id,name:f.name,type:docsTypeDe(f.name,f.type),mime:f.type||"application/octet-stream",
         size:docsTaille(f.size),octets:f.size,parts:parts.length,category:categorie||"autre",publie:!!publie,
         date:new Date().toLocaleDateString("fr-FR"),ts:Date.now()};
+      if(plus) Object.assign(fiche,plus);
       await window.fbSetDoc(window.fbDoc(window.fbDb,"club_docs",id),fiche);
       // La synchro a souvent déjà ajouté la fiche pendant l'envoi : ne pas l'afficher deux fois.
       var cur=getClubDocs().filter(function(x){return x.id!==id;}); cur.push(fiche); localStorage.setItem(DOCS_CLE,JSON.stringify(cur));
@@ -89,6 +90,24 @@ async function docsAjouter(files, categorie, publie){
   if(ok){ showToast(ok+" document"+(ok>1?"s":"")+" ajouté"+(ok>1?"s":"")+(publie?" et publié aux parents":"")); }
   if(typeof buildDocs==="function") buildDocs();
   if(typeof buildAdminHome==="function") buildAdminHome();
+  return ok;
+}
+// La version signée prend la place de l'original (même catégorie, même publication). L'original n'est effacé
+// qu'une fois la version signée bien envoyée.
+async function docsRemplacerParSigne(ancien, fichier){
+  var d=getClubDocs().filter(function(x){return x.id===ancien.id;})[0]||ancien;
+  if(!(await docsAjouter([fichier], d.category||"autre", !!d.publie, {signe:true}))) return;
+  try{
+    await docsEffacer(d);
+    if(typeof buildDocs==="function") buildDocs();
+    if(typeof buildAdminHome==="function") buildAdminHome();
+    showToast("Document signé : il remplace l'original");
+  }catch(e){ askAlert("La version signée est rangée, mais l'original n'a pas pu être effacé ("+((e&&e.code)||"erreur")+")."); }
+}
+async function docsEffacer(d){
+  for(var n=0;n<(d.parts||1);n++) await window.fbDeleteDoc(window.fbDoc(window.fbDb,"club_docs_parts",d.id+"_"+n));
+  await window.fbDeleteDoc(window.fbDoc(window.fbDb,"club_docs",d.id));
+  localStorage.setItem(DOCS_CLE,JSON.stringify(getClubDocs().filter(function(x){return x.id!==d.id;})));
 }
 function docsBasculerPublication(id){
   if(typeof isLimite==="function" && isLimite()){ askAlert("Accès limité : consultation seule."); return; }
@@ -110,9 +129,7 @@ function docsSupprimer(id){
   askConfirm("Supprimer « "+d.name+" » ? Les parents ne pourront plus l'ouvrir.",{danger:true,confirmText:"Supprimer"}).then(async function(ok){
     if(!ok) return;
     try{
-      for(var n=0;n<(d.parts||1);n++) await window.fbDeleteDoc(window.fbDoc(window.fbDb,"club_docs_parts",id+"_"+n));
-      await window.fbDeleteDoc(window.fbDoc(window.fbDb,"club_docs",id));
-      localStorage.setItem(DOCS_CLE,JSON.stringify(getClubDocs().filter(function(x){return x.id!==id;})));
+      await docsEffacer(d);
       buildDocs(); if(typeof buildAdminHome==="function") buildAdminHome();
       showToast("Document supprimé");
     }catch(e){ askAlert("Erreur : "+((e&&e.code)||e)); }
@@ -176,7 +193,7 @@ function docsParentsDessiner(){
     var cat=d.category||"autre";
     h+="<button onclick=\"docsOuvrir('"+gmJs(d.id)+"')\" style=\"display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:12px 14px;cursor:pointer;color:var(--txt);width:100%;min-height:60px\">"
       +"<span style=\"font-size:26px\">"+(icones[d.type]||"📄")+"</span><span style=\"flex:1;min-width:0\"><span style=\"display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis\">"+authEsc(d.name)+"</span>"
-      +"<span style=\"display:block;font-size:11px;color:var(--mut);margin-top:2px\">"+authEsc(DOC_CAT_LABELS[cat]||"Autre")+" · "+authEsc(d.size||"")+" · "+authEsc(d.date||"")+"</span></span>"
+      +"<span style=\"display:block;font-size:11px;color:var(--mut);margin-top:2px\">"+(d.signe?"✓ <span>Signé</span> · ":"")+authEsc(DOC_CAT_LABELS[cat]||"Autre")+" · "+authEsc(d.size||"")+" · "+authEsc(d.date||"")+"</span></span>"
       +"<span style=\"font-size:12px;font-weight:700;color:var(--dkg)\">Ouvrir</span></button>";
   });
   o.innerHTML=h+"</div>";

@@ -37,7 +37,7 @@ function sigPdfCadre(vue,pose){
   var pt=vue.convertToPdfPoint(pose.x*vue.width,(pose.y+pose.h)*vue.height);
   return {x:pt[0],y:pt[1],width:pose.w*vue.width,height:pose.h*vue.height,angle:((vue.rotation||0)%360+360)%360};
 }
-function docsNomSigne(nom){ return String(nom||"document").replace(/\.[A-Za-z0-9]{1,5}$/,"").slice(0,80)+" signé.pdf"; }
+function docsNomSigne(nom){ return String(nom||"document").replace(/\.[A-Za-z0-9]{1,5}$/,"").replace(/( signé)+$/,"").slice(0,80)+" signé.pdf"; }
 
 // ── Ouverture ─────────────────────────────────────────────────────
 function docsSigner(id){
@@ -228,7 +228,14 @@ async function docsSignerEcran(octets,d,sg,initiales){
   ajouts.appendChild(gmBtn("+ Nom et date","soft",function(){ ajouter("texte"); }));
   fin.appendChild(gmBtn("Télécharger","primary",function(){ produire(docsPartagerFichier); }));
   if(docsGestionnaire()) fin.appendChild(gmBtn("Ranger dans les documents","soft",function(){
-    produire(function(f){ docsSignerFermer(); return docsAjouter([f],d.category||"autre",false); });
+    produire(function(f){
+      // Dans la liste, le document garde son nom (en .pdf) : l'étiquette « Signé » le distingue.
+      var range=new File([f],String(d.name||"document").replace(/\.[A-Za-z0-9]{1,5}$/,"")+".pdf",{type:"application/pdf"});
+      return askConfirm("La version signée va remplacer l'original, qui sera effacé de l'appli."+(d.publie?" Les parents verront la version signée.":""),{title:"Ranger dans les documents",confirmText:"Remplacer"}).then(function(ok){
+        if(!ok) return;
+        docsSignerFermer(); return docsRemplacerParSigne(d,range);
+      });
+    });
   }));
   num=pdf.numPages;
   await dessiner(); ajouter("signature");

@@ -38,5 +38,6 @@ describe("Signer un document", () => {
   it("nom de la copie", () => {
     assert.equal(c.docsNomSigne("Statuts ASMB.pdf"), "Statuts ASMB signé.pdf");
     assert.equal(c.docsNomSigne("photo.JPEG"), "photo signé.pdf");
+    assert.equal(c.docsNomSigne("Statuts ASMB signé.pdf"), "Statuts ASMB signé.pdf");
   });
 });
