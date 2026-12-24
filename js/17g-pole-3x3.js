@@ -462,7 +462,6 @@ function f3Rendre(){
   var h='<div id="f3-onglets" role="tablist" style="padding:12px 12px 8px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--bdr)">'+tabs.map(function(t){ var on=F3_ETAT.tab===t[0]; return '<button type="button" role="tab" aria-selected="'+on+'" class="cat-filter'+(on?" on":"")+'" data-f3="onglet" data-v="'+t[0]+'">'+t[1]+'</button>'; }).join("")+'</div><div id="f3-corps" style="padding:12px 12px 90px">'+
     (F3_ETAT.tab==="serie"?f3HtmlSerie(staff):F3_ETAT.tab==="equipes"?f3HtmlEquipes(staff):F3_ETAT.tab==="resultats"?f3HtmlResultats(staff,evs,auj):f3HtmlAgenda(staff,avenir))+'</div>';
   el.innerHTML=h; el.onclick=f3Clic;
-  if(F3_ETAT.tab==="equipes"&&typeof poleRendreEquipe==="function"){ var av=document.getElementById("f3-pole"); if(av) poleRendreEquipe("3x3",av); }
   if(F3_ETAT.tab==="resultats"&&staff) f3CompleterPodiums(evs,auj);
 }
 function f3Btn(act,id,txt,doux,plus){ return '<button type="button" class="comp-btn'+(doux?" comp-btn-doux":"")+'" data-f3="'+authEsc(act)+'" data-id="'+authEsc(id||"")+'"'+(plus?' data-v="'+authEsc(plus)+'"':'')+'>'+authEsc(txt)+'</button>'; }
@@ -514,7 +513,7 @@ function f3HtmlEquipes(staff){
     :gmVide({icone:"equipe",titre:"Aucune équipe 3x3",texte:"Une équipe garde 4 à 7 joueurs pour la saison. À chaque tournoi, vous en convoquez 4.",bouton:staff?{label:"Créer une équipe",action:"f3EquipeEditer('')"}:null});
   var old=typeof getPoleData==="function"?getPoleData("3x3").filter(function(x){ return x.type==="equipe"; }):[];
   if(old.length&&staff) h+='<div class="comp-sec" style="margin:18px 0 8px">Anciennes équipes notées à la main</div>'+old.map(function(x){ return '<div style="font-size:13px;color:var(--txt2);padding:6px 0" data-notr>'+authEsc(x.nom||"")+'</div>'; }).join("");
-  return h+'<div id="f3-pole"></div>';
+  return h;
 }
 function f3HtmlResultats(staff,evs,auj){
   var l=evs.filter(function(e){ return e.date<auj||((e.f3.podium||[]).length)||e.f3.place; }).sort(function(a,b){ return b.date.localeCompare(a.date); }).slice(0,60);
