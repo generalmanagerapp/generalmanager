@@ -33,3 +33,16 @@ test("bilan jour par jour", () => {
   assert.equal(g.coachResume(b), "1 jour oui · 1 non · 1 sans réponse");
   assert.equal(g.coachResume({ oui: ["a", "b", "c"], non: [], sans: ["d"] }), "3 jours oui · 1 sans réponse");
 });
+
+test("coachs : qui a répondu reste suivi, même retiré de la liste demandée", () => {
+  const e = { ...stage, coachsDemandes: [{ uid: "c2", nom: "B" }] };
+  const l = g.coachSuivis(e, { "s1|c1|2099-02-27": "oui", "autre|c3|2099-02-27": "oui" });
+  assert.deepEqual(Array.from(l, (c) => c.uid), ["c2", "c1"]);
+  assert.equal(g.coachNom({ uid: "c1", nom: "" }, [{ uid: "c1", nom: "Sans nom", email: "a@b.fr" }]), "a@b.fr");
+});
+test("coachs : la carte se replie quand tous les jours sont répondus", () => {
+  const reps = {};
+  g.coachJours(stage).forEach((j) => { reps["s1|c1|" + j] = "non"; });
+  assert.equal(g.coachToutRepondu(stage, "c1", "2099-02-01", reps), true);
+  assert.equal(g.coachToutRepondu(stage, "c2", "2099-02-01", reps), false);
+});

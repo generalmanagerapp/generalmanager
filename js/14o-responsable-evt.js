@@ -175,6 +175,18 @@ function coachBoutonRep(eid,jour,statut,actif){
   return '<button type="button" aria-pressed="'+(actif?"true":"false")+'" onclick="coachRepondre(\''+gmJs(eid)+'\',[\''+gmJs(jour)+'\'],\''+statut+'\')" style="min-width:52px;min-height:40px;border-radius:var(--rx);font:inherit;font-size:13px;font-weight:800;cursor:pointer;border:1.5px solid '+(actif?c:"var(--bdr)")+';background:'+(actif?c:"var(--card)")+';color:'+(actif?"#fff":c)+'">'+(oui?"✓":"✗")+'</button>';
 }
 // Bandeau d'accueil « Le club te demande » (même principe que respBandeau).
+// Une fois tous les jours répondus, le stage tient sur une ligne ; on la touche pour changer.
+var COACH_DEPLIE={};
+function coachToutRepondu(e,uid,auj,reps){
+  var jours=coachJours(e).filter(function(j){ return j>=auj; });
+  return jours.length>0&&jours.every(function(j){ var r=reps[e.id+"|"+uid+"|"+j]; return r==="oui"||r==="non"; });
+}
+function coachDeplier(eid){ COACH_DEPLIE[eid]=!COACH_DEPLIE[eid]; coachBandeaux(); }
+function coachLigneRepondu(e){
+  return '<button type="button" onclick="coachDeplier(\''+gmJs(e.id)+'\')" style="display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin-top:4px;background:none;border:none;padding:0;font:inherit;text-align:left;cursor:pointer;color:var(--txt)">'+
+    '<span data-notr style="flex:1;min-width:0;font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(e.titre||"")+'</span>'+
+    '<span style="font-size:11.5px;font-weight:800;color:#1F8A4C">✓ Répondu</span><span style="font-size:11.5px;font-weight:800;color:var(--dkg)">Modifier</span></button>';
+}
 function coachBandeau(refId,marge){
   var ref=document.getElementById(refId); if(!ref||!ref.parentNode) return;
   var id="coach-dem-"+refId, box=document.getElementById(id), uid=coachMoi(), auj=respJourLocal();
@@ -187,8 +199,12 @@ function coachBandeau(refId,marge){
     ref.parentNode.insertBefore(box,avant);
   }
   box.style.cssText="margin:"+(marge||"0 0 14px")+";padding:14px 16px;border-radius:var(--rs);background:color-mix(in srgb, var(--dkg) 10%, var(--card));border:1.5px solid var(--dkg)";
-  box.innerHTML='<div style="font-size:11px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:var(--dkg);margin-bottom:6px">Seras-tu présent au stage ?</div>'+
-    ms.map(function(e){ return coachBlocStage(e,uid,auj); }).join("");
+  var aRepondre=ms.some(function(e){ return !coachToutRepondu(e,uid,auj,COACH_REP); });
+  box.innerHTML=(aRepondre?'<div style="font-size:11px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:var(--dkg);margin-bottom:6px">Seras-tu présent au stage ?</div>':'')+
+    ms.map(function(e){
+      if(!coachToutRepondu(e,uid,auj,COACH_REP)) return coachBlocStage(e,uid,auj);
+      return coachLigneRepondu(e)+(COACH_DEPLIE[e.id]?coachBlocStage(e,uid,auj):"");
+    }).join("");
 }
 function coachBlocStage(e,uid,auj){
       var jours=coachJours(e).filter(function(j){ return j>=auj; });
@@ -200,10 +216,105 @@ function coachBlocStage(e,uid,auj){
         (jours.length>1?'<button type="button" onclick="coachTousLesJours(\''+gmJs(e.id)+'\',\'oui\')" style="margin-top:8px;padding:9px 14px;border-radius:20px;background:var(--dkg);color:#fff;font-size:12px;font-weight:800;border:none;cursor:pointer">✓ Présent tous les jours</button>':'')+
         '</div>';
 }
+// ── Suivi sur l'accueil du dirigeant ou du responsable du stage ───────
+// Les personnes demandées, plus toutes celles qui ont répondu (même retirées de la liste depuis).
+function coachSuivis(e,reps){
+  var l=(e.coachsDemandes||[]).map(function(c){ return {uid:c.uid,nom:c.nom}; }), vu={};
+  l.forEach(function(c){ vu[c.uid]=1; });
+  var jours=coachJours(e);
+  Object.keys(reps).forEach(function(k){
+    var p=k.split("|"); if(p[0]!==String(e.id)||vu[p[1]]||jours.indexOf(p[2])<0) return;
+    vu[p[1]]=1; l.push({uid:p[1],nom:""});
+  });
+  return l;
+}
+// Nom d'une personne : son compte, sinon celui noté dans la demande, sinon son e-mail.
+// L'e-mail n'est jamais enregistré dans l'événement, que tout le club lit.
+function coachNom(c,comptes){
+  var k=(comptes||[]).filter(function(x){ return x.uid===c.uid; })[0];
+  if(k&&k.nom&&k.nom!=="Sans nom") return k.nom;
+  if(c.nom&&c.nom!=="Sans nom"&&c.nom!=="Coach") return c.nom;
+  return (k&&k.email)||"Coach";
+}
+function coachEtat(e,uid){
+  var b=coachBilan(e,uid,COACH_REP), n=coachJours(e).length;
+  return b.sans.length===n?["Pas de réponse","var(--mut)"]
+    :b.oui.length===n?["✓ Présent","#1F8A4C"]
+    :b.non.length===n?["✗ Absent","#C0392B"]:[coachResume(b),"#B45309"];
+}
+function coachJoursPuces(e,uid){
+  var det=document.createElement("div"); det.style.cssText="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px";
+  coachJours(e).forEach(function(j){
+    var st=COACH_REP[e.id+"|"+uid+"|"+j], p=document.createElement("span");
+    p.style.cssText="font-size:10.5px;font-weight:800;border-radius:8px;padding:3px 7px;"+(st==="oui"?"background:rgba(31,138,76,.14);color:#1F8A4C":st==="non"?"background:rgba(192,57,43,.12);color:#C0392B":"background:var(--bdr);color:var(--mut)");
+    p.textContent=(st==="oui"?"✓ ":st==="non"?"✗ ":"? ")+coachJourTxt(j); det.appendChild(p);
+  });
+  return det;
+}
+var COACH_CHARGE={}, COACH_COMPTES=[];
+function coachASuivre(){
+  var auj=respJourLocal();
+  return (typeof getEvents==="function"?getEvents():[]).filter(function(e){
+    return coachPeutDemander(e)&&!e.cancelled&&e.statut!=="annule"&&e.statut!=="attente"&&e.date&&(e.dateFin&&e.dateFin>e.date?e.dateFin:e.date)>=auj&&(e.coachsDemandes||[]).length;
+  });
+}
+function coachSuivi(refId,marge){
+  var ref=document.getElementById(refId); if(!ref||!ref.parentNode) return;
+  var id="coach-suivi-"+refId, box=document.getElementById(id), evs=coachASuivre();
+  if(!evs.length){ if(box) box.remove(); return; }
+  if(!box){
+    box=document.createElement("div"); box.id=id;
+    var avant=ref.previousElementSibling; if(!(avant&&avant.classList&&avant.classList.contains("sec"))) avant=ref;
+    ref.parentNode.insertBefore(box,avant);
+  }
+  box.style.cssText="margin:"+(marge||"0 0 14px");
+  box.innerHTML="";
+  evs.forEach(function(e){
+    var gens=coachSuivis(e,COACH_REP), n=gens.filter(function(c){ return coachBilan(e,c.uid,COACH_REP).sans.length<coachJours(e).length; }).length;
+    var cle="suivi-"+e.id, ouvert=!!COACH_DEPLIE[cle];
+    var carte=gmCard(); carte.style.padding="4px 14px"; carte.style.marginBottom="8px";
+    var tete=document.createElement("button"); tete.type="button"; tete.setAttribute("aria-expanded",ouvert?"true":"false");
+    tete.style.cssText="display:flex;align-items:center;gap:10px;width:100%;min-height:48px;background:none;border:none;padding:4px 0;font:inherit;text-align:left;cursor:pointer;color:var(--txt)";
+    tete.innerHTML='<span style="flex:1;min-width:0"><span style="display:block;font-size:13.5px;font-weight:800">Réponses des coachs</span><span data-notr style="display:block;font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(e.titre||"")+'</span></span>'+
+      '<span data-notr style="font-size:14px;font-weight:900;color:var(--dkg)">'+n+' / '+gens.length+'</span><span aria-hidden="true" style="color:var(--mut)">'+(ouvert?"⌄":"›")+'</span>';
+    tete.addEventListener("click",function(){ coachDeplier(cle); });
+    carte.appendChild(tete);
+    if(ouvert){
+      gens.forEach(function(c){
+        var etat=coachEtat(e,c.uid), l=document.createElement("div"); l.style.cssText="border-top:1px solid var(--bdr);padding:8px 0";
+        var h=document.createElement("div"); h.style.cssText="display:flex;align-items:center;gap:8px";
+        var nom=document.createElement("div"); nom.style.cssText="flex:1;min-width:0;font-size:13px;font-weight:800;color:var(--txt);overflow:hidden;text-overflow:ellipsis"; nom.textContent=coachNom(c,COACH_COMPTES); nom.setAttribute("data-notr","");
+        var t=document.createElement("div"); t.style.cssText="font-size:11.5px;font-weight:800;color:"+etat[1]; t.textContent=etat[0];
+        h.appendChild(nom); h.appendChild(t);
+        var compte=COACH_COMPTES.filter(function(x){ return x.uid===c.uid; })[0];
+        if(coachBilan(e,c.uid,COACH_REP).sans.length&&compte&&compte.phone&&c.uid!==coachMoi()){
+          var sms=gmBtn("📱 SMS","soft",function(){ coachSms(e,compte); }); sms.style.flex="0 0 auto"; h.appendChild(sms);
+        }
+        l.appendChild(h);
+        if(coachJours(e).length>1&&coachBilan(e,c.uid,COACH_REP).sans.length<coachJours(e).length) l.appendChild(coachJoursPuces(e,c.uid));
+        carte.appendChild(l);
+      });
+      var g=gmBtn("Choisir à qui demander","soft",function(){ coachOuvrir(e.id); }); g.style.margin="4px 0 10px"; carte.appendChild(g);
+    }
+    box.appendChild(carte);
+  });
+}
+function coachSuiviCharger(peindre){
+  // Au plus une lecture toutes les 30 s par stage.
+  var t=Date.now(), a=coachASuivre().filter(function(e){ return t-(COACH_CHARGE[e.id]||0)>30000; });
+  if(!a.length||!window.fbGetDocs||!window.CURRENT_CLUB_ID) return;
+  a.forEach(function(e){ COACH_CHARGE[e.id]=t; });
+  Promise.all([benChargerComptes()].concat(a.map(function(e){ return coachCharger("eventId",e.id); }))).then(function(r){ COACH_COMPTES=r[0]||[]; peindre(); });
+}
 function coachBandeaux(){
   var uid=coachMoi(), cle=(window.CURRENT_CLUB_ID||"")+"|"+uid;
-  function peindre(){ coachBandeau("dashboard-dirigeant","12px 12px 14px"); coachBandeau("coach-matchday-banner","12px 12px 0"); coachFeuillePeindre(); }
+  function peindre(){
+    coachBandeau("dashboard-dirigeant","12px 12px 14px"); coachBandeau("coach-matchday-banner","12px 12px 0");
+    coachSuivi("dashboard-dirigeant","12px 12px 14px"); coachSuivi("coach-matchday-banner","12px 12px 0");
+    coachFeuillePeindre();
+  }
   peindre();
+  coachSuiviCharger(peindre);
   if(!uid||COACH_REP_MOI===cle||!window.fbGetDocs||!window.CURRENT_CLUB_ID) return;
   if(!coachMesDemandes(getEvents(),uid,respJourLocal()).length) return;
   COACH_REP_MOI=cle;
@@ -278,15 +389,13 @@ function coachOuvrir(eid){
   function rendre(comptes){
     var ev=getEvents().find(function(x){ return x.id===eid; })||e, dem=ev.coachsDemandes||[];
     liste.innerHTML="";
-    var jours=coachJours(ev);
-    dem.forEach(function(c){
-      var b=coachBilan(ev,c.uid,COACH_REP);
-      var etat=b.sans.length===jours.length?["Pas de réponse","var(--mut)"]
-        :b.oui.length===jours.length?["✓ Présent","#1F8A4C"]
-        :b.non.length===jours.length?["✗ Absent","#C0392B"]:[coachResume(b),"#B45309"];
+    var jours=coachJours(ev), gens=coachSuivis(ev,COACH_REP);
+    COACH_COMPTES=comptes;
+    gens.forEach(function(c){
+      var b=coachBilan(ev,c.uid,COACH_REP), etat=coachEtat(ev,c.uid);
       var d=gmCard(); d.style.padding="10px 12px"; d.style.marginBottom="6px";
       var h=document.createElement("div"); h.style.cssText="display:flex;align-items:center;gap:8px";
-      var n=document.createElement("div"); n.style.cssText="flex:1;min-width:0;font-size:13.5px;font-weight:800;color:var(--txt)"; n.textContent=c.nom; n.setAttribute("data-notr","");
+      var n=document.createElement("div"); n.style.cssText="flex:1;min-width:0;font-size:13.5px;font-weight:800;color:var(--txt);overflow:hidden;text-overflow:ellipsis"; n.textContent=coachNom(c,comptes); n.setAttribute("data-notr","");
       var t=document.createElement("div"); t.style.cssText="font-size:11.5px;font-weight:800;color:"+etat[1]; t.textContent=etat[0];
       h.appendChild(n); h.appendChild(t);
       var compte=comptes.filter(function(x){ return x.uid===c.uid; })[0];
@@ -294,38 +403,31 @@ function coachOuvrir(eid){
         var sms=gmBtn("📱 SMS","soft",function(){ coachSms(ev,compte); }); sms.style.flex="0 0 auto"; h.appendChild(sms);
       }
       d.appendChild(h);
-      if(jours.length>1&&b.sans.length<jours.length){
-        var det=document.createElement("div"); det.style.cssText="display:flex;flex-wrap:wrap;gap:5px;margin-top:7px";
-        jours.forEach(function(j){
-          var st=COACH_REP[ev.id+"|"+c.uid+"|"+j], p=document.createElement("span");
-          p.style.cssText="font-size:10.5px;font-weight:800;border-radius:8px;padding:3px 7px;"+(st==="oui"?"background:rgba(31,138,76,.14);color:#1F8A4C":st==="non"?"background:rgba(192,57,43,.12);color:#C0392B":"background:var(--bdr);color:var(--mut)");
-          p.textContent=(st==="oui"?"✓ ":st==="non"?"✗ ":"? ")+coachJourTxt(j); det.appendChild(p);
-        });
-        d.appendChild(det);
-      }
+      if(jours.length>1&&b.sans.length<jours.length) d.appendChild(coachJoursPuces(ev,c.uid));
       liste.appendChild(d);
     });
-    if(dem.length){
+    if(gens.length){
       var tot=document.createElement("div"); tot.style.cssText="font-size:12px;color:var(--txt2);font-weight:700;margin:6px 0 2px;line-height:1.6";
       jours.forEach(function(j){
-        var n=dem.filter(function(c){ return COACH_REP[ev.id+"|"+c.uid+"|"+j]==="oui"; }).length;
-        var l=document.createElement("div"); l.textContent=coachJourTxt(j)+" : "+n+" / "+dem.length+" présent(s)"; tot.appendChild(l);
+        var n=gens.filter(function(c){ return COACH_REP[ev.id+"|"+c.uid+"|"+j]==="oui"; }).length;
+        var l=document.createElement("div"); l.textContent=coachJourTxt(j)+" : "+n+" / "+gens.length+" présent(s)"; tot.appendChild(l);
       });
       liste.appendChild(tot);
     }
     gmSection(liste,"À qui demander ?");
-    var staff=comptes.filter(function(c){ return (c.roles||[]).some(function(r){ return r==="coach"||r==="dirigeant"; }); });
+    var staff=comptes.filter(function(c){ return (c.roles||[]).indexOf("coach")>=0||dem.some(function(d){ return d.uid===c.uid; }); });
     if(!staff.length){ var v=document.createElement("div"); v.style.cssText="font-size:12.5px;color:var(--mut)"; v.textContent="Aucun compte coach dans le club."; liste.appendChild(v); return; }
     var cases=staff.map(function(c){
       var lab=document.createElement("label"); lab.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 2px;font-size:13.5px;font-weight:700;color:var(--txt);cursor:pointer";
       var cb=document.createElement("input"); cb.type="checkbox"; cb.value=c.uid; cb.style.cssText="width:19px;height:19px;accent-color:var(--dkg)";
-      cb.checked=dem.some(function(d){ return d.uid===c.uid; });
-      var sp=document.createElement("span"); sp.textContent=c.nom; sp.setAttribute("data-notr","");
+      // Qui a déjà répondu reste coché : un seul « Demander » le remet dans la liste.
+      cb.checked=gens.some(function(d){ return d.uid===c.uid; });
+      var sp=document.createElement("span"); sp.textContent=coachNom(c,comptes); sp.setAttribute("data-notr","");
       lab.appendChild(cb); lab.appendChild(sp); liste.appendChild(lab);
       return {cb:cb,c:c};
     });
     function demander(){
-      var choix=cases.filter(function(x){ return x.cb.checked; }).map(function(x){ return {uid:x.c.uid,nom:String(x.c.nom||"").slice(0,60)}; });
+      var choix=cases.filter(function(x){ return x.cb.checked; }).map(function(x){ return {uid:x.c.uid,nom:String(x.c.nom&&x.c.nom!=="Sans nom"?x.c.nom:"Coach").slice(0,60)}; });
       var evs=getEvents(), i=evs.findIndex(function(x){ return x.id===eid; }); if(i<0) return null;
       evs[i].coachsDemandes=choix; saveEvents(evs);
       showToast(choix.length?"Demande envoyée":"Demande retirée");

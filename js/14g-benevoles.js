@@ -49,7 +49,7 @@ function benChargerComptes(){
       var nom=vrai||u.email||u.phone||"Compte";
       var label=nom+(vrai&&u.email?" ("+u.email+")":"")+(n.de?" · parent de "+n.de:"")+(roles.length?" · "+roles.join(", "):"");
       var mob=tel0||tel||String(u.mobile||"").replace(/[^+0-9]/g,"").replace(/^\+33/,"0");
-      out.push({uid:gmUidDoc(d), roles:u.roles||[], label:label, nom:vrai||"Sans nom", phone:mob, prenom:vrai?String(u.prenom||vrai.split(" ")[0]):""});
+      out.push({uid:gmUidDoc(d), roles:u.roles||[], label:label, nom:vrai||"Sans nom", email:u.email||"", phone:mob, prenom:vrai?String(u.prenom||vrai.split(" ")[0]):""});
     });
     out.sort(function(a,b){ return a.label.localeCompare(b.label,"fr"); });
     BEN_COMPTES=out; return out;
