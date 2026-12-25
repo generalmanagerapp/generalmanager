@@ -683,7 +683,11 @@ function openAccesCoach(){
   var list=document.createElement("div");
   list.style.cssText="overflow-y:auto;flex:1";
   list.innerHTML='<div style="text-align:center;color:var(--mut);padding:24px;font-size:12px">Chargement…</div>';
-  inner.appendChild(hdr);inner.appendChild(note);inner.appendChild(searchWrap);inner.appendChild(list);
+  var filtres=document.createElement("div");
+  filtres.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px";
+  var fiche=document.createElement("div");
+  fiche.style.cssText="overflow-y:auto;flex:1;display:none";
+  inner.appendChild(hdr);inner.appendChild(searchWrap);inner.appendChild(filtres);inner.appendChild(list);inner.appendChild(fiche);
   modal.appendChild(inner);
   modal.addEventListener("click",function(){modal.remove();});
   document.body.appendChild(modal);
@@ -700,32 +704,58 @@ function openAccesCoach(){
     });
   });
 
-  var allUsers=[];
-  function renderDefaultView(){
-    var configured=allUsers.filter(function(u){return (u.roles||[]).length>0;});
-    if(!configured.length){
-      list.innerHTML='<div style="text-align:center;color:var(--mut);padding:24px;font-size:12px">Aucun compte configuré pour le moment. Recherchez un licencié ci-dessus pour lui attribuer un rôle.</div>';
-      return;
-    }
-    renderAccesList(list,configured);
-  }
-  searchInp.addEventListener("input",function(){
-    var q=searchInp.value.trim().toLowerCase();
-    if(q.length<2){ renderDefaultView(); return; }
-    var matches=allUsers.filter(function(u){
-      var name=(phoneToName[(u.phone||"").replace(/\s+/g,"")]||"").toLowerCase();
-      return (u.email||"").toLowerCase().indexOf(q)>=0 || (u.phone||"").indexOf(q)>=0 || name.indexOf(q)>=0;
+  var allUsers=[], filtre="encadrement", positionListe=0;
+  function ouvrir(u){
+    positionListe=list.scrollTop;
+    searchWrap.style.display=filtres.style.display=list.style.display="none";
+    fiche.style.display="block"; fiche.scrollTop=0;
+    var retour=document.createElement("button"); retour.type="button"; retour.textContent="‹ Retour";
+    retour.style.cssText="background:none;border:none;padding:4px 0;min-height:36px;font:inherit;font-size:13px;font-weight:800;color:var(--dkg);cursor:pointer";
+    var zone=document.createElement("div");
+    fiche.innerHTML=""; fiche.appendChild(retour); fiche.appendChild(zone); fiche.appendChild(note);
+    var modifie=renderAccesFiche(zone,u,allUsers,phoneToName,fermer);
+    retour.addEventListener("click",function(e){
+      e.stopPropagation();
+      if(!modifie()){ fermer(); return; }
+      askConfirm("Quitter sans enregistrer les changements ?",{confirmText:"Quitter"}).then(function(ok){ if(ok) fermer(); });
     });
-    if(!matches.length){
-      list.innerHTML='<div style="text-align:center;color:var(--mut);padding:24px;font-size:12px">Aucun compte trouvé.</div>';
+  }
+  function fermer(){
+    fiche.style.display="none"; fiche.innerHTML="";
+    searchWrap.style.display=""; filtres.style.display="flex"; list.style.display="";
+    renderVue(); list.scrollTop=positionListe;
+  }
+  function vide(texte){ list.innerHTML='<div style="text-align:center;color:var(--mut);padding:24px;font-size:12px"></div>'; list.firstChild.textContent=texte; }
+  function renderVue(){
+    var q=searchInp.value.trim().toLowerCase();
+    filtres.innerHTML="";
+    if(q.length>=2){
+      var trouves=allUsers.filter(function(u){
+        var fichier=phoneToName[(u.phone||"").replace(/\s+/g,"")]||"";
+        return (compteNom(u)+" "+fichier+" "+(u.email||"")+" "+(u.phone||"")).toLowerCase().indexOf(q)>=0;
+      });
+      if(!trouves.length){ vide("Aucun compte trouvé."); return; }
+      renderAccesList(list,trouves,phoneToName,ouvrir);
       return;
     }
-    renderAccesList(list,matches,phoneToName);
-  });
+    ACCES_FILTRES.forEach(function(f){
+      var n=allUsers.filter(f.garde).length, on=filtre===f.id;
+      var c=document.createElement("button"); c.type="button";
+      c.className="cat-filter"+(on?" on":"");
+      c.textContent=f.nom;
+      var nb=document.createElement("span"); nb.textContent=" "+n; c.appendChild(nb);
+      c.addEventListener("click",function(e){ e.stopPropagation(); filtre=f.id; renderVue(); list.scrollTop=0; });
+      filtres.appendChild(c);
+    });
+    var vus=allUsers.filter(ACCES_FILTRES.filter(function(f){ return f.id===filtre; })[0].garde);
+    if(!vus.length){ vide("Personne ici. Cherchez un nom ci-dessus pour lui donner un rôle."); return; }
+    renderAccesList(list,vus,phoneToName,ouvrir);
+  }
+  searchInp.addEventListener("input",renderVue);
   // Multi-club : uniquement les comptes du club actif (requête aussi exigée par les règles de sécurité)
   window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"users"), window.fbWhere("clubId","==",window.CURRENT_CLUB_ID))).then(function(snap){
     snap.forEach(function(d){var v=d.data();v._uid=d.id;allUsers.push(v);});
-    renderDefaultView();
+    renderVue();
   }).catch(function(e){list.innerHTML='<div style="color:var(--red);padding:20px;text-align:center">Erreur : '+(authEsc((e&&e.code)||e))+'</div>';});
 }
 // Ajoute/retire le coach des canaux liés à ses équipes selon son affectation actuelle
@@ -757,10 +787,40 @@ function syncCoachChannels(u, newTeamIds){
 function accesFondateurIci(uid){
   return uid===BOOTSTRAP_DIRIGEANT_UID && window.CURRENT_CLUB_ID===BOOTSTRAP_CLUB_ID;
 }
-function renderAccesList(list,users,phoneToName){
-  phoneToName=phoneToName||{};
+function accesA(u,roles){ return (u.roles||[]).some(function(r){ return roles.indexOf(r)>=0; }); }
+var ACCES_FILTRES=[
+  {id:"encadrement",nom:"Encadrement",garde:function(u){ return accesA(u,["dirigeant","coach","bureau"])||!!u.titre; }},
+  {id:"bureau",nom:"Bureau",garde:function(u){ return accesA(u,["bureau"])||!!u.titre; }},
+  {id:"benevoles",nom:"Bénévoles",garde:function(u){ return accesA(u,["benevole"]); }},
+  {id:"familles",nom:"Familles",garde:function(u){ return accesA(u,["parent","joueur"]); }}
+];
+function accesNom(u,phoneToName){ return compteNom(u)||phoneToName[(u.phone||"").replace(/\s+/g,"")]||u.email||u.phone||u._uid; }
+// Ligne sous le nom : profil, rôles, équipes du coach.
+function accesResume(u,teams){
+  var roles=(u.roles||[]).filter(function(r){ return !(u.titre&&r==="bureau"); }).map(roleLabel);
+  if(bureauProfilLabel(u.titre)) roles.unshift(bureauProfilLabel(u.titre));
+  var eq=accesA(u,["coach"])?teams.filter(function(t){ return (u.linkedTeamIds||[]).indexOf(t.id)>=0; }).map(function(t){ return t.name; }):[];
+  return (roles.join(" · ")||"Aucun rôle")+(eq.length?" · "+eq.join(", "):"");
+}
+function renderAccesList(list,users,phoneToName,ouvrir){
+  var teams=getTeams();
   list.innerHTML="";
-  if(!users.length){list.innerHTML='<div style="color:var(--mut);padding:24px;text-align:center">Aucun compte enregistré</div>';return;}
+  users.slice().sort(function(a,b){ return String(accesNom(a,phoneToName)).localeCompare(String(accesNom(b,phoneToName)),"fr"); }).forEach(function(u){
+    var nom=String(accesNom(u,phoneToName));
+    var ligne=document.createElement("button"); ligne.type="button"; ligne.className="acces-ligne";
+    ligne.style.cssText="display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:9px 10px;margin-bottom:6px;font:inherit;cursor:pointer";
+    ligne.innerHTML='<span style="width:34px;height:34px;border-radius:50%;background:var(--bdr);color:var(--txt2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0">'+authEsc(nom.split(/\s+/).slice(0,2).map(function(m){ return m.charAt(0); }).join("").toUpperCase())+'</span>'+
+      '<span style="flex:1;min-width:0"><span data-notr style="display:block;font-size:13.5px;font-weight:700;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(nom)+'</span>'+
+      '<span style="display:block;font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(accesResume(u,teams))+'</span></span>'+
+      '<span aria-hidden="true" style="color:var(--mut);font-size:18px">›</span>';
+    ligne.addEventListener("click",function(e){ e.stopPropagation(); ouvrir(u); });
+    list.appendChild(ligne);
+  });
+}
+// Fiche d'une personne. Rend une fonction : « y a-t-il des changements non enregistrés ? »
+function renderAccesFiche(list,u,users,phoneToName,retirer){
+  list.innerHTML="";
+  var modifie=function(){ return false; };
   var teams=getTeams();
   // Le titre (trésorier/secrétaire) est exclusif et s'écrit tout de suite,
   // à part des autres champs (qui eux restent en brouillon jusqu'à "Enregistrer").
@@ -806,9 +866,19 @@ function renderAccesList(list,users,phoneToName){
       });
     } else go();
   }
-  users.forEach(function(u){
+  [u].forEach(function(u){
     var card=document.createElement("div");
     card.style.cssText="background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;margin-bottom:10px";
+    // Numéro, joueur majeur, retrait de l'accès : rangés dans « Plus » pour éviter les fausses manips.
+    var plusBox=document.createElement("div"); plusBox.style.cssText="display:none;padding-top:10px";
+    function volet(texte,boite){
+      var b=document.createElement("button"); b.type="button";
+      b.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;background:none;border:none;border-top:1px solid var(--bdr);padding:8px 0;font:inherit;font-size:12.5px;font-weight:800;color:var(--txt);cursor:pointer;text-align:left";
+      var t=document.createElement("span"), f=document.createElement("span"); t.textContent=texte; f.textContent="›"; f.style.color="var(--mut)";
+      b.appendChild(t); b.appendChild(f);
+      b.addEventListener("click",function(e){ e.stopPropagation(); var o=boite.style.display==="none"; boite.style.display=o?"block":"none"; f.textContent=o?"⌄":"›"; });
+      b.libelle=t; return b;
+    }
     var name=phoneToName[(u.phone||"").replace(/\s+/g,"")];
     var head=document.createElement("div");
     head.style.cssText="font-size:13px;font-weight:800;color:var(--txt)";
@@ -846,7 +916,7 @@ function renderAccesList(list,users,phoneToName){
         }).catch(function(e){ askAlert("Erreur : "+((e&&e.code)||e)); });
       });
     });
-    card.appendChild(telBtn);
+    plusBox.appendChild(telBtn);
     var state={roles:(u.roles||[]).slice(),teams:(u.linkedTeamIds||[]).slice(),titre:u.titre||null,permissions:Object.assign({},u.permissions||{})};
     var teamBox=document.createElement("div");
     var roleWrap=document.createElement("div");
@@ -872,6 +942,7 @@ function renderAccesList(list,users,phoneToName){
       roleWrap.appendChild(chip);
     });
     card.appendChild(roleWrap);
+    card.appendChild(teamBox);
     // Bénévole avec compte : le dirigeant choisit les canaux de la Communauté qu'il voit.
     if((u.roles||[]).indexOf("benevole")>=0 && typeof benevCanauxModifier==="function"){
       var canBtn=document.createElement("button"); canBtn.type="button"; canBtn.textContent="💬 Canaux de la Communauté";
@@ -893,7 +964,7 @@ function renderAccesList(list,users,phoneToName){
           window.fbUpdateDoc(window.fbDoc(window.fbDb,"users",u._uid),{majeur:vers}).then(function(){ u.majeur=vers; paintMaj(); showToast(vers?"Compte passé en joueur majeur.":"Compte remis en joueur mineur."); }).catch(function(er){ askAlert("Erreur : "+((er&&er.code)||er)); });
         });
       });
-      card.appendChild(majBtn);
+      plusBox.appendChild(majBtn);
     }
     // ── Bloc "Accès bureau" : regroupe titre + permissions + suggestion.
     // Réservé aux comptes coach et/ou "bureau" — jamais à un simple parent,
@@ -968,22 +1039,30 @@ function renderAccesList(list,users,phoneToName){
     bureauBox.appendChild(titreWrap);
     var titreAide=document.createElement("div");
     titreAide.style.cssText="font-size:10.5px;color:var(--mut);margin:-6px 0 12px;line-height:1.4";
-    titreAide.textContent="Un profil coche des accès de départ. Ajustez-les case par case ci-dessous, puis « Enregistrer ».";
+    titreAide.textContent="Un profil coche des accès de départ. Ajustez-les si besoin, puis « Enregistrer ».";
     bureauBox.appendChild(titreAide);
     // ── Cases à cocher, module par module. Seules Comptabilité et Inventaire
     // sont vraiment bloquées côté règles Firestore pour un non-dirigeant ;
     // les autres cases pilotent uniquement ce qui s'affiche dans l'appli. ──
     var permChecks={};
+    var permBox=document.createElement("div"); permBox.style.display="none";
+    var permBtn=volet("",permBox);
+    function compter(){
+      var n=BUREAU_GRANTABLE.filter(function(id){ return state.permissions[id]; }).length;
+      permBtn.libelle.textContent="Personnaliser les accès ("+n+")";
+    }
     function paintPerms(){
       BUREAU_GRANTABLE.forEach(function(id){if(permChecks[id])permChecks[id].checked=!!state.permissions[id];});
+      compter();
     }
+    bureauBox.appendChild(permBtn); bureauBox.appendChild(permBox); compter();
     BUREAU_GROUPS.forEach(function(group){
       var ids=group.ids.filter(function(id){return BUREAU_GRANTABLE.indexOf(id)>=0;});
       if(!ids.length) return;
       var permTl=document.createElement("div");
       permTl.style.cssText="font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;margin:10px 0 6px";
       permTl.textContent=group.label;
-      bureauBox.appendChild(permTl);
+      permBox.appendChild(permTl);
       var permWrap=document.createElement("div");
       ids.forEach(function(id){
         var lbl=document.createElement("label");
@@ -991,11 +1070,11 @@ function renderAccesList(list,users,phoneToName){
         var chk=document.createElement("input");chk.type="checkbox";chk.checked=!!state.permissions[id];
         chk.style.cssText="width:16px;height:16px;accent-color:var(--dkg)";
         permChecks[id]=chk;
-        chk.addEventListener("change",function(){state.permissions[id]=chk.checked;updateSuggestion();});
+        chk.addEventListener("change",function(){state.permissions[id]=chk.checked;updateSuggestion();compter();});
         lbl.appendChild(chk);lbl.appendChild(document.createTextNode(BUREAU_GRANTABLE_LABELS[id]));
         permWrap.appendChild(lbl);
       });
-      bureauBox.appendChild(permWrap);
+      permBox.appendChild(permWrap);
     });
     card.appendChild(bureauBox);
     updateSuggestion();
@@ -1005,19 +1084,18 @@ function renderAccesList(list,users,phoneToName){
     tl.textContent="Équipes du coach";
     teamBox.appendChild(tl);
     if(!teams.length){var no=document.createElement("div");no.style.cssText="font-size:11px;color:var(--mut)";no.textContent="Aucune équipe";teamBox.appendChild(no);}
+    var teamWrap=document.createElement("div"); teamWrap.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
     teams.forEach(function(t){
-      var lbl=document.createElement("label");
-      lbl.style.cssText="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px;color:var(--txt);cursor:pointer";
-      var chk=document.createElement("input");chk.type="checkbox";chk.checked=state.teams.indexOf(t.id)>=0;
-      chk.style.cssText="width:16px;height:16px;accent-color:var(--dkg)";
-      chk.addEventListener("change",function(){var i=state.teams.indexOf(t.id);if(chk.checked){if(i<0)state.teams.push(t.id);}else if(i>=0)state.teams.splice(i,1);});
-      lbl.appendChild(chk);lbl.appendChild(document.createTextNode(t.name));
-      teamBox.appendChild(lbl);
+      var chip=document.createElement("button"); chip.type="button"; chip.setAttribute("data-notr",""); chip.textContent=t.name;
+      function paint(){ var on=state.teams.indexOf(t.id)>=0; chip.style.cssText="padding:6px 12px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;border:1.5px solid "+(on?"var(--dkg)":"var(--bdr)")+";background:"+(on?"var(--dkg)":"transparent")+";color:"+(on?"#fff":"var(--mut)"); chip.setAttribute("aria-pressed",on?"true":"false"); }
+      paint();
+      chip.addEventListener("click",function(e){ e.stopPropagation(); var i=state.teams.indexOf(t.id); if(i<0) state.teams.push(t.id); else state.teams.splice(i,1); paint(); });
+      teamWrap.appendChild(chip);
     });
-    card.appendChild(teamBox);
+    teamBox.appendChild(teamWrap);
     var save=document.createElement("button");
     save.textContent="Enregistrer";
-    save.style.cssText="padding:8px 16px;border-radius:20px;background:var(--dkg);color:#fff;font-size:11px;font-weight:700;border:none;cursor:pointer";
+    save.style.cssText="width:100%;min-height:46px;margin-top:10px;border-radius:12px;background:var(--dkg);color:#fff;font-size:13px;font-weight:800;border:none;cursor:pointer";
     save.addEventListener("click",function(e){
       e.stopPropagation();
       // Le titre se sauvegarde déjà tout seul (voir setTitreImmediate) : on ne
@@ -1047,9 +1125,17 @@ function renderAccesList(list,users,phoneToName){
         save.textContent="\u2713 Enregistré";
         sub.textContent=subTxt(state.roles);
         u.permissions=Object.assign({},state.permissions);
+        u.roles=state.roles.slice(); u.linkedTeamIds=sesEquipes.slice();
         setTimeout(function(){save.textContent="Enregistrer";},1500);
       }).catch(function(err){ if(err==="annule"){ save.textContent="Enregistrer"; state.roles.indexOf("dirigeant")<0&&state.roles.push("dirigeant"); return; } save.textContent="Erreur";askAlert((err&&err.code)||err);});
     });
+    modifie=function(){
+      var t=function(a){ return (a||[]).slice().sort().join(); };
+      return t(state.roles)!==t(u.roles)||(state.roles.indexOf("coach")>=0&&t(state.teams)!==t(u.linkedTeamIds))||
+        BUREAU_GRANTABLE.some(function(id){ return !!state.permissions[id]!==!!(u.permissions||{})[id]; });
+    };
+    card.appendChild(volet("Plus (numéro, retirer l'accès)",plusBox));
+    card.appendChild(plusBox);
     card.appendChild(save);
     // Retirer l'accès : supprime la fiche d'accès du club. Le e-mail reste connu de
     // Firebase (un compte de connexion ne s'efface pas depuis l'appli), mais la personne
@@ -1060,21 +1146,22 @@ function renderAccesList(list,users,phoneToName){
     if(!estMoi && u._uid!==BOOTSTRAP_DIRIGEANT_UID){
       var del=document.createElement("button"); del.type="button";
       del.textContent="Retirer l'accès";
-      del.style.cssText="margin-left:8px;padding:8px 14px;border-radius:20px;background:rgba(192,57,43,.1);color:var(--red);font-size:11px;font-weight:700;border:none;cursor:pointer";
+      del.style.cssText="display:block;width:100%;min-height:44px;border-radius:12px;background:rgba(192,57,43,.1);color:var(--red);font-size:11px;font-weight:700;border:none;cursor:pointer";
       del.addEventListener("click",function(e){
         e.stopPropagation();
         askConfirm("Retirer l'accès de "+nameFor(u)+(estDir?" (dirigeant)":"")+" ? Cette personne ne pourra plus entrer dans le club. Pour lui redonner un accès avec la même adresse e-mail, créez-lui une nouvelle invitation : elle choisira « J'ai déjà un compte ».",{danger:true,confirmText:"Retirer l'accès"}).then(function(ok){
           if(!ok) return;
           del.disabled=true;
           window.fbDeleteDoc(window.fbDoc(window.fbDb,"users",u._uid)).then(function(){
-            card.remove(); showToast("Accès retiré");
+            var i=users.indexOf(u); if(i>=0) users.splice(i,1); showToast("Accès retiré"); retirer();
           }).catch(function(err){ del.disabled=false; askAlert("Impossible : "+((err&&err.code)||err)); });
         });
       });
-      card.appendChild(del);
+      plusBox.appendChild(del);
     }
     list.appendChild(card);
   });
+  return function(){ return modifie(); };
 }
 
 // ── FICHES D'INSCRIPTION RECUES (deposees via le lien public) ──────
