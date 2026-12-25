@@ -31,7 +31,7 @@ var ROOTS=["portal","benevole-home","plan","admin-login","inscription","communau
 // billet, entrée bénévole, séance d'essai) : AUCUN élément de l'appli du club
 // n'y apparaît (ni barre du bas, ni en-tête, ni bouton retour). Sinon un visiteur
 // se retrouve dans l'espace du club en touchant « Accueil ».
-var SCR_PUBLICS=["evt","billet","entree","essai","trn","plateau","marque","trnequipe","indep"];
+var SCR_PUBLICS=["vitrine","evt","billet","entree","essai","trn","plateau","marque","trnequipe","indep"];
 // Écrans qui ne sont pas dans un club : jamais de menu latéral du club.
 var GM_SCR_HORS_CLUB=["plateforme","auth","role-select"];
 function gmModePublic(on){
@@ -41,7 +41,7 @@ function gmModePublic(on){
 }
 // « Propulsé par General Manager » : petite ligne en bas des écrans publics (vus par les autres clubs
 // et le public), lien vers le site d'accueil avec l'origine (?src=), relevée dans la demande d'essai.
-var GM_PROPULSE_SRC={evt:"inscription",billet:"billet",essai:"essai",trn:"tournoi",plateau:"plateau",trnequipe:"equipe"};
+var GM_PROPULSE_SRC={vitrine:"inscription",evt:"inscription",billet:"billet",essai:"essai",trn:"tournoi",plateau:"plateau",trnequipe:"equipe"};
 var GM_PROPULSE_URL="https://accueil.generalmanagerapp.fr/";
 function gmPropulse(id){
   var src=GM_PROPULSE_SRC[id]; if(!src) return;

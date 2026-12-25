@@ -646,7 +646,7 @@ function openAdminModule(id){
   else if(id==="documents")buildDocs();
   else if(id==="comptabilite")buildComptabilite();
   else if(id==="inventaire")buildInventaire();
-  else if(id==="sponsors")buildSponsors();
+  else if(id==="sponsors"){ buildSponsors(); if(typeof pclubDemandes==="function") pclubDemandes(); }
   showScr(m.scr);
 }
 

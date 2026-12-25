@@ -182,6 +182,7 @@ function initProfile(){
   if(urlParams.has("plateau") && typeof showPlateauPublic==="function"){ showPlateauPublic(urlParams.get("plateau")); return; }
   if(urlParams.has("trn") && typeof showTrnPublic==="function"){ showTrnPublic(urlParams.get("trn")); return; }
   if(urlParams.has("evt") && typeof showEvtPublic==="function"){ showEvtPublic(urlParams.get("evt")); return; }
+  if(urlParams.has("vitrine") && typeof showClubPublic==="function"){ showClubPublic(urlParams.get("vitrine")); return; }
   if(urlParams.has("essai") && typeof showEssaiPublic==="function"){ showEssaiPublic(urlParams.get("essai")); return; }
   if(urlParams.has("inscription")){
     stack=["inscription"];

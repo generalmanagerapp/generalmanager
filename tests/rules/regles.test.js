@@ -2598,3 +2598,31 @@ describe("facture de licence", () => {
     await assertFails(setDoc(doc(await as("dirA"), "clubs/A/factures_lic/l1"), { ...fac, sig: { img: "", cachet: "" } }));
   });
 });
+
+describe("Page du club et demandes de partenariat", () => {
+  const demande = () => ({ entreprise: "Garage Dupont", nom: "Jean Dupont", tel: "0612345678", offre: "Or", message: "", statut: "nouvelle", at: serverTimestamp() });
+  const ouvrir = (data) => env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), "club_pages", "A"), data); });
+  it("seul le dirigeant écrit la page, tout le monde la lit par son lien", async () => {
+    await assertSucceeds(setDoc(doc(await as("dirA"), "club_pages", "A"), { actif: true, partenaires: true }));
+    await assertSucceeds(getDoc(doc(await as(null), "club_pages", "A")));
+    await assertFails(setDoc(doc(await as("coachA"), "club_pages", "A"), { actif: true }));
+    await assertFails(setDoc(doc(await as(null), "club_pages", "A"), { actif: true }));
+  });
+  it("un visiteur dépose une demande quand le club la propose, et ne peut pas la relire", async () => {
+    await ouvrir({ actif: true, partenaires: true });
+    const db = await as(null);
+    await assertSucceeds(addDoc(collection(db, "clubs", "A", "demandes_partenaire"), demande()));
+    await assertFails(addDoc(collection(db, "clubs", "A", "demandes_partenaire"), { ...demande(), statut: "actif" }));
+    await assertFails(addDoc(collection(db, "clubs", "A", "demandes_partenaire"), { ...demande(), tel: "abc" }));
+    await assertFails(addDoc(collection(db, "clubs", "A", "demandes_partenaire"), { ...demande(), montant: 5 }));
+    await assertFails(getDocs(collection(db, "clubs", "A", "demandes_partenaire")));
+    await assertSucceeds(getDocs(collection(await as("dirA"), "clubs", "A", "demandes_partenaire")));
+    await assertFails(getDocs(collection(await as("parentA"), "clubs", "A", "demandes_partenaire")));
+  });
+  it("pas de demande si la page est fermée ou sans « Devenir partenaire »", async () => {
+    await ouvrir({ actif: true, partenaires: false });
+    await assertFails(addDoc(collection(await as(null), "clubs", "A", "demandes_partenaire"), demande()));
+    await ouvrir({ actif: false, partenaires: true });
+    await assertFails(addDoc(collection(await as(null), "clubs", "A", "demandes_partenaire"), demande()));
+  });
+});

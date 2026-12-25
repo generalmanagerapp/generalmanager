@@ -101,6 +101,7 @@ const PRECACHE = [
   './js/17-sponsors.js',
   './js/17b-factures.js',
   './js/17c-crm.js',
+  './js/17j-page-club.js',
   './js/17c-convention.js',
   './js/20c-pf-compta.js',
   './js/25-demo.js',

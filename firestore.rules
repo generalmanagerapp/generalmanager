@@ -868,6 +868,13 @@ service cloud.firestore {
     // Lisible par tous via son lien (pas de listing) ; seul le dirigeant la publie.
     // Contient uniquement ce que le club choisit d'afficher (nom, logo, couleurs,
     // réseaux, équipes et créneaux) : aucune donnée de membre.
+    // Page publique du club (?vitrine=clubId) : ce que le dirigeant choisit d'y recopier.
+    match /club_pages/{clubId} {
+      allow get: if true;
+      allow create, update: if dirigeant(clubId) || superAdmin();
+      allow delete: if dirigeant(clubId) || purgeWindow(clubId);
+    }
+
     match /essai_pages/{clubId} {
       allow get: if true;
       allow create, update: if dirigeant(clubId) || superAdmin();
@@ -1982,6 +1989,23 @@ service cloud.firestore {
       match /docs_club/{id} {
         allow read: if readStaff(clubId);
         allow write: if dirigeant(clubId);
+      }
+
+      // Demande de partenariat, déposée sans compte depuis la page du club, seulement quand
+      // le dirigeant la propose. Lecture : dirigeant et accès « sponsors ».
+      match /demandes_partenaire/{id} {
+        allow create: if clubStatus(clubId) == 'active'
+          && get(/databases/$(database)/documents/club_pages/$(clubId)).data.get('actif', false) == true
+          && get(/databases/$(database)/documents/club_pages/$(clubId)).data.get('partenaires', false) == true
+          && request.resource.data.keys().hasOnly(['entreprise','nom','tel','offre','message','statut','at'])
+          && request.resource.data.entreprise is string && request.resource.data.entreprise.size() >= 2 && request.resource.data.entreprise.size() <= 60
+          && request.resource.data.nom is string && request.resource.data.nom.size() >= 2 && request.resource.data.nom.size() <= 60
+          && request.resource.data.tel is string && request.resource.data.tel.matches('^[+]?[0-9]{9,15}$')
+          && request.resource.data.offre is string && request.resource.data.offre.size() <= 40
+          && request.resource.data.message is string && request.resource.data.message.size() <= 300
+          && request.resource.data.statut == 'nouvelle'
+          && request.resource.data.at == request.time;
+        allow read, delete: if readDirigeant(clubId) || hasPermission(clubId, 'sponsors');
       }
 
       // Demande de séance d'essai, déposée sans compte depuis la page publique

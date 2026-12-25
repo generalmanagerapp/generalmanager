@@ -559,6 +559,7 @@ function saveEvents(e){
   localStorage.setItem("asmb_events",JSON.stringify(e));
   fsWriteCollection("events",e);
   if(typeof essaiMajSeances==="function") essaiMajSeances();
+  if(typeof pclubMaj==="function") pclubMaj();
 }
 
 function fetchEventsFromCloud(){

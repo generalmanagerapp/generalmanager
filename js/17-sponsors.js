@@ -3,7 +3,7 @@
 // Firestore via fsWriteCollection("sponsors", ...), accès dirigeant ou
 // bureau/coach avec permissions.sponsors=true (voir firestore.rules).
 function getSponsors(){try{return JSON.parse(localStorage.getItem("asmb_sponsors")||"[]");}catch(e){return [];}}
-function saveSponsors(list){localStorage.setItem("asmb_sponsors",JSON.stringify(list));fsWriteCollection("sponsors",list);}
+function saveSponsors(list){localStorage.setItem("asmb_sponsors",JSON.stringify(list));fsWriteCollection("sponsors",list); if(typeof pclubMaj==="function") pclubMaj();}
 
 var SP_TAB="tous";
 var sponsorEditId=null;
@@ -285,7 +285,7 @@ function reserverNumeroFacture(cb){
 // fiche (proposition pour un prospect, à signer ensuite). Formules du club :
 // clubs/{clubId}/sponsor_formules (même droit que les sponsors).
 function getSponsorFormules(){ try{ var l=JSON.parse(localStorage.getItem("asmb_sponsor_formules")||"null"); return Array.isArray(l)?l:null; }catch(e){ return null; } }
-function saveSponsorFormules(l){ localStorage.setItem("asmb_sponsor_formules",JSON.stringify(l)); fsWriteCollection("sponsor_formules",l); }
+function saveSponsorFormules(l){ localStorage.setItem("asmb_sponsor_formules",JSON.stringify(l)); fsWriteCollection("sponsor_formules",l); if(typeof pclubMaj==="function") pclubMaj(); }
 function sponsorFormulesRemplir(choisie){
   var sel=document.getElementById("sp-formule"); if(!sel) return;
   var l=sponsorFormulesListe();

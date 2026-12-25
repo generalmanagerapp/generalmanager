@@ -627,6 +627,7 @@ function initAuthGate(){
   if(urlParams.has("plateau")){ showPlateauPublic(urlParams.get("plateau")); return; } // plateau baby : inscription des clubs, page publique, pas d'auth
   if(urlParams.has("trn")){ showTrnPublic(urlParams.get("trn")); return; } // planning d'un tournoi : page publique, pas d'auth
   if(urlParams.has("evt")){ showEvtPublic(urlParams.get("evt")); return; } // inscription à un événement : page publique, pas d'auth
+  if(urlParams.has("vitrine")){ showClubPublic(urlParams.get("vitrine")); return; } // page du club : page publique, pas d'auth
   if(urlParams.has("essai")){ showEssaiPublic(urlParams.get("essai")); return; } // séance d'essai : page publique, pas d'auth
   if(!window.fbAuthReady || !window.fbAuth){
     // Firebase pas prêt : on retente brièvement, sinon fallback ancien comportement

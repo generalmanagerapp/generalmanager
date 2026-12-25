@@ -193,7 +193,7 @@ function gm3Remplir(){
   }
   club.appendChild(gm3Titre("Gérer le club"));
   club.appendChild(gm3Tuiles([["carte","Licences",getLicences().length+" <span>fiches</span>",mod("licences")],["users","Équipes",String(getTeams().length),mod("equipes")],["user","Joueurs",String(n),mod("inscriptions")],["cal","Planning","",mod("planning")],
-    ["fichier","Documents","",mod("documents")],["tasse","Buvette & stock","",mod("inventaire")],["etoile","Sponsors",String(getSponsors().length),mod("sponsors")],["invit","Accès & invitations","",mod("invitations")]]));
+    ["fichier","Documents","",mod("documents")],["tasse","Buvette & stock","",mod("inventaire")],["etoile","Sponsors",String(getSponsors().length),mod("sponsors")],["invit","Accès & invitations","",mod("invitations")],["users","Page du club","",function(){ pclubOuvrir(); }]]));
   gm3Pastille(t.length);
   // ── Page Gestion ──
   compta.innerHTML="";
