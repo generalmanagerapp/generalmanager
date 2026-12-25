@@ -810,7 +810,9 @@ service cloud.firestore {
         return d.keys().hasOnly(['clubId','eventId','presenceId','resId','choix','jeton','at'])
           && d.keys().hasAll(['clubId','eventId','presenceId','resId','choix','jeton','at'])
           && d.clubId is string && d.eventId is string && d.presenceId is string && d.resId is string
-          && id == d.presenceId + '__' + d.resId && d.choix in ['pour', 'contre', 'abst']
+          && id == d.presenceId + '__' + d.resId
+          // « c0 », « c0.c3 » : candidats choisis dans une élection (10 au plus).
+          && d.choix is string && d.choix.matches('^(pour|contre|abst|c1?[0-9]([.]c1?[0-9]){0,9})$')
           && page.data.get('voteOuvert', null) == d.resId && page.data.get('cloture', false) != true
           && pres.data.clubId == d.clubId && pres.data.eventId == d.eventId && pres.data.jeton == d.jeton
           && d.at == request.time;

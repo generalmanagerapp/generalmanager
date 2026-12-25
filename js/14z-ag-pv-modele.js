@@ -59,6 +59,7 @@ function pvNet(d){
 function pvDateFr(iso){ var m=String(iso||"").match(/^(\d{4})-(\d{2})-(\d{2})$/); return m?m[3]+"/"+m[2]+"/"+m[1]:""; }
 function pvHeures(e){ return String((e&&e.heure)||"").match(/\d{1,2}h\d{0,2}/g)||[]; }
 function pvVoteLigne(o){
+  if(o.election) return "Vote : "+agResultatTxt(o)+".";
   return "Vote : "+o.pour+" pour, "+o.contre+" contre, "+o.abst+" abstention"+(o.abst>1?"s":"")+"."+(o.exprimes?(o.adoptee?" Adoptée.":" Rejetée."):"");
 }
 
@@ -67,7 +68,7 @@ function pvModele(e,cfg){
   var h=pvHeures(e), date=pvDateFr(e&&e.date), lieu=String((e&&e.lieu)||"").trim();
   var fin=cfg.heureFin?cfg.heureFin.replace(":","h"):(h.length>1?h[h.length-1]:"20h00");
   var S=function(id,titre,texte,plus){ return Object.assign({id:id,t:"sec",titre:titre,runs:pvRuns(texte),al:"",vu:false,auto:false},plus||{}); };
-  var odj=["Rapport moral","Rapport financier"].concat(cfg.resolutions.map(function(r){ return String(r.texte).replace(/\s+/g," ").slice(0,120); })).concat(["Élection du bureau","Projets de la saison prochaine","Questions diverses"]);
+  var odj=(cfg.points&&cfg.points.length)?cfg.points:["Rapport moral","Rapport financier"].concat(cfg.resolutions.map(function(r){ return String(r.texte).replace(/\s+/g," ").slice(0,120); })).concat(["Élection du bureau","Projets de la saison prochaine","Questions diverses"]);
   return [
     S("ouv","Ouverture de la séance","La séance est ouverte"+(date?" le "+date:"")+" à "+(h[0]||"18h00")+(lieu?", "+lieu:"")+".",{fixe:true}),
     S("pres","Président de séance","",{fixe:true}),
@@ -96,7 +97,7 @@ function pvDonnees(e,cfg,presences,votes){
   }
   cfg.resolutions.forEach(function(r){
     var o=agResultat(r,votes||[],presences||[],cfg.majorite);
-    if(o.pour+o.contre+o.abst>0) a["res_"+String(r.id).replace(/[^A-Za-z0-9_-]/g,"")]=r.texte+"\n"+pvVoteLigne(o);
+    if(o.election?o.liste.some(function(c){ return c.voix>0; }):o.pour+o.contre+o.abst>0) a["res_"+String(r.id).replace(/[^A-Za-z0-9_-]/g,"")]=r.texte+"\n"+pvVoteLigne(o);
   });
   return a;
 }

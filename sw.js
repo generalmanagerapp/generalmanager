@@ -164,6 +164,7 @@ const PRECACHE = [
   './js/14u-affiche-match.js',
   './js/14y-affiche-libre.js',
   './js/14z-ag.js',
+  './js/14z-ag-diapo.js',
   './js/14z-ag-pv-modele.js',
   './js/14z-ag-pv.js',
   './js/14v-composition.js',

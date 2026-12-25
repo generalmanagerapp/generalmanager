@@ -18,7 +18,7 @@
 
 var AG_CHOIX={pour:"Pour",contre:"Contre",abst:"Abstention"};
 // Majorité requise, calculée sur les suffrages exprimés (pour + contre, abstentions écartées).
-var AG_MAJ={"simple":{lib:"Majorité simple (plus de pour que de contre)",num:1,den:2,strict:true},"2/3":{lib:"Majorité des 2/3",num:2,den:3},"3/4":{lib:"Majorité des 3/4",num:3,den:4}};
+var AG_MAJ={"simple":{lib:"Majorité simple (plus de pour que de contre)",num:1,den:2,strict:true},"2/3":{lib:"Majorité des 2/3",num:2,den:3},"3/4":{lib:"Majorité des 3/4",num:3,den:4},"absolue":{lib:"Majorité absolue (plus de la moitié des présents et représentés)",abs:true}};
 function agMajLib(m){ return (AG_MAJ[m]||AG_MAJ.simple).lib; }
 function agPageId(eid){ return window.CURRENT_CLUB_ID+"__"+String(eid); }
 function agLien(eid,tablette,code){ return "https://generalmanagerapp.fr/?ag="+encodeURIComponent(agPageId(eid))+(tablette?"&t=1"+(code?"&c="+encodeURIComponent(code):""):""); }
@@ -46,6 +46,7 @@ function agCfg(e){
   var nature=a.nature==="extraordinaire"?"extraordinaire":"ordinaire";
   return {nature:nature, majorite:AG_MAJ[a.majorite]?a.majorite:(nature==="extraordinaire"?"2/3":"simple"), quorumOn:a.quorumOn===true, heureMasquee:a.heureMasquee===true, heureFin:/^\d{2}:\d{2}$/.test(a.heureFin||"")?a.heureFin:"", membres:Math.max(0,parseInt(a.membres,10)||0),
     quorum:Math.max(0,Math.min(100,a.quorum!=null?parseInt(a.quorum,10)||0:25)), maxPouvoirs:Math.max(0,Math.min(10,a.maxPouvoirs!=null?parseInt(a.maxPouvoirs,10)||0:2)),
+    points:(a.points||[]).map(function(t){ return String(t||"").trim().slice(0,120); }).filter(Boolean).slice(0,30),
     resolutions:(a.resolutions||[]).filter(function(r){ return r&&r.id&&r.texte; }).slice(0,30)};
 }
 function agSauver(eid,maj){
@@ -62,13 +63,48 @@ function agQuorum(presences,cfg){
 // Résultat d'une résolution : votes électroniques pondérés + vote à main levée saisi par le staff.
 function agResultat(res,votes,presences,majorite){
   var poids={}; presences.forEach(function(p){ poids[p._id]=agVoix(p); });
+  if(res.candidats&&res.candidats.length) return agElection(res,votes,poids);
   var o={pour:0,contre:0,abst:0};
   votes.forEach(function(v){ if(v.resId===res.id&&o[v.choix]!=null&&poids[v.presenceId]) o[v.choix]+=poids[v.presenceId]; });
   var m=res.mainLevee||{}; ["pour","contre","abst"].forEach(function(k){ o[k]+=Math.max(0,parseInt(m[k],10)||0); });
   o.exprimes=o.pour+o.contre;
-  var M=AG_MAJ[majorite]||AG_MAJ.simple;
-  o.adoptee=o.exprimes>0&&(M.strict?o.pour*M.den>o.exprimes*M.num:o.pour*M.den>=o.exprimes*M.num);
+  var M=AG_MAJ[res.majorite]||AG_MAJ[majorite]||AG_MAJ.simple;
+  if(M.abs){
+    // Base : toutes les voix présentes et représentées, qu'elles aient voté ou non.
+    var base=Math.max(presences.reduce(function(t,p){ return t+agVoix(p); },0),o.pour+o.contre+o.abst);
+    o.adoptee=base>0&&o.pour*2>base;
+  } else o.adoptee=o.exprimes>0&&(M.strict?o.pour*M.den>o.exprimes*M.num:o.pour*M.den>=o.exprimes*M.num);
   return o;
+}
+// Élection à la majorité relative : les « sieges » premiers sont élus ; une égalité à la dernière place ne départage personne.
+function agElection(res,votes,poids){
+  var sieges=Math.max(1,parseInt(res.sieges,10)||1), n=res.candidats.map(function(){ return 0; }), votants=0;
+  votes.forEach(function(v){
+    if(v.resId!==res.id||!poids[v.presenceId]) return;
+    var vus={}, pris=0;
+    String(v.choix).split(".").forEach(function(c){
+      var m=c.match(/^c(\d{1,2})$/); if(!m||+m[1]>=n.length||vus[c]||pris>=sieges) return;
+      vus[c]=true; pris++; n[+m[1]]+=poids[v.presenceId];
+    });
+    votants+=poids[v.presenceId];
+  });
+  var mv=(res.mainLevee||{}).voix||[]; n=n.map(function(x,i){ return x+Math.max(0,parseInt(mv[i],10)||0); });
+  var tri=n.slice().sort(function(a,b){ return b-a; }), seuil=tri[Math.min(sieges,tri.length)-1], suivant=tri.length>sieges?tri[sieges]:-1;
+  var egalite=seuil>0&&suivant===seuil;
+  return {election:true, sieges:sieges, votants:votants, egalite:egalite,
+    liste:res.candidats.map(function(nom,i){ return {nom:nom, voix:n[i], elu:n[i]>0&&(egalite?n[i]>seuil:n[i]>=seuil)}; }).sort(function(a,b){ return b.voix-a.voix; })};
+}
+// Résultat en une ligne de texte (PDF, PV).
+function agResultatTxt(o){
+  if(o.election) return o.liste.map(function(c){ return c.nom+" : "+c.voix+(c.elu?" (élu)":""); }).join(" - ")+(o.egalite?" - égalité à départager":"");
+  return "Pour "+o.pour+" - Contre "+o.contre+" - Abstention "+o.abst+(o.exprimes?" - "+(o.adoptee?"adoptée":"rejetée"):"");
+}
+
+function agResultatHtml(o){
+  if(o.election) return o.liste.map(function(c){ return '<div style="display:flex;gap:8px;font-size:13px;font-weight:800;color:var(--txt);padding:3px 0"><span style="flex:1;min-width:0" data-notr>'+authEsc(c.nom)+'</span>'+(c.elu?'<span style="color:var(--grn)">Élu</span>':'')+'<span>'+c.voix+'</span></div>'; }).join("")+
+    (o.egalite?'<div style="font-size:12px;font-weight:800;color:#E8670A">Égalité : à départager</div>':'');
+  return '<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:800"><span style="color:var(--grn)">Pour '+o.pour+'</span><span style="color:var(--red)">Contre '+o.contre+'</span><span style="color:var(--mut)">Abstention '+o.abst+'</span>'+
+    (o.exprimes?'<span style="margin-left:auto;color:'+(o.adoptee?"var(--grn)":"var(--red)")+'">'+(o.adoptee?"Adoptée":"Rejetée")+'</span>':'')+'</div>';
 }
 
 // ── Carte du Planning ───────────────────────────────────────────────
@@ -97,7 +133,9 @@ function agPublier(eid,maj){
   var c=agCfg(e), club=window.CURRENT_CLUB||{};
   var page=Object.assign({clubId:window.CURRENT_CLUB_ID, eventId:String(eid), titre:String(e.titre||"Assemblée générale").slice(0,100), nature:c.nature,
     date:e.date||"", heure:e.heure||"", lieu:String(e.lieu||"").slice(0,120), nom:club.name||"", logo:club.logo||null, couleur:club.couleur||null, couleur2:club.couleur2||null,
-    maxPouvoirs:c.maxPouvoirs, resolutions:c.resolutions.map(function(r){ return {id:r.id,texte:String(r.texte).slice(0,400)}; }), finMs:agFinMs(e,c), majLe:Date.now()},maj||{});
+    maxPouvoirs:c.maxPouvoirs, points:c.points, resolutions:c.resolutions.map(function(r){ var o={id:r.id,texte:String(r.texte).slice(0,400),point:parseInt(r.point,10)||0};
+      if(r.candidats&&r.candidats.length){ o.candidats=r.candidats.slice(0,20).map(function(n){ return String(n).slice(0,60); }); o.sieges=Math.max(1,Math.min(10,parseInt(r.sieges,10)||1)); }
+      return o; }), finMs:agFinMs(e,c), majLe:Date.now()},maj||{});
   if(window.GM_DEMO||!window.fbSetDoc) return Promise.resolve(page);
   return window.fbSetDoc(window.fbDoc(window.fbDb,"ag_pages",agPageId(eid)),page,{merge:true}).then(function(){ return page; });
 }
@@ -176,6 +214,7 @@ function agOuvrir(eid){
       r.appendChild(gmBtn("Mode tablette","soft",function(){ if(!ouvert) return askAlert("Ouvrez d'abord l'émargement."); window.open(agLien(eid,true,codeVal),"_blank"); }));
       r.appendChild(gmBtn("QR code à l'entrée","soft",function(){ agPartager(eid); }));
     }
+    r.appendChild(gmBtn("Mode diapo (grand écran)","soft",function(){ agDiapo(eid,{presences:function(){ return presences; },votes:function(){ return votes; },page:function(){ return page; },code:function(){ return codeVal; }}); }));
     r.appendChild(gmBtn("PDF signé","soft",function(){ agPdf(eid,presences,votes,page); }));
     var r2=gmRow(zone); r2.style.marginTop="0";
     if(!clos){
@@ -221,14 +260,14 @@ function agOuvrir(eid){
     aide.textContent="Ouvrez le vote d'une résolution : les présents qui ont signé sur leur téléphone votent tout de suite (leurs pouvoirs comptent). Pour un vote à main levée, saisissez les nombres.";
     zone.appendChild(aide);
     var maj=document.createElement("div"); maj.style.cssText="font-size:12px;font-weight:800;color:var(--txt);margin-bottom:8px";
-    maj.textContent=agMajLib(c.majorite)+" · "+"calculée sur les suffrages exprimés (les abstentions ne comptent pas)."; zone.appendChild(maj);
+    maj.textContent="Par défaut : "+agMajLib(c.majorite)+". Les abstentions ne comptent pas, sauf en majorité absolue."; zone.appendChild(maj);
     c.resolutions.forEach(function(res,i){
       var o=agResultat(res,votes,presences,c.majorite), enCours=page.voteOuvert===res.id;
       var card=gmCard(); card.style.padding="12px";
-      card.innerHTML='<div style="font-size:11px;font-weight:900;color:var(--mut);text-transform:uppercase;letter-spacing:.5px">Résolution '+(i+1)+(enCours?' · <span style="color:#E8670A">vote en cours</span>':'')+'</div>'+
+      card.innerHTML='<div style="font-size:11px;font-weight:900;color:var(--mut);text-transform:uppercase;letter-spacing:.5px">'+(o.election?"Élection":"Résolution")+' '+(i+1)+(enCours?' · <span style="color:#E8670A">vote en cours</span>':'')+'</div>'+
         '<div style="font-size:13.5px;font-weight:700;color:var(--txt);margin:4px 0 8px;white-space:pre-line" data-notr>'+authEsc(res.texte)+'</div>'+
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:800"><span style="color:var(--grn)">Pour '+o.pour+'</span><span style="color:var(--red)">Contre '+o.contre+'</span><span style="color:var(--mut)">Abstention '+o.abst+'</span>'+
-        (o.exprimes?'<span style="margin-left:auto;color:'+(o.adoptee?"var(--grn)":"var(--red)")+'">'+(o.adoptee?"Adoptée":"Rejetée")+'</span>':'')+'</div>';
+        (!o.election&&res.majorite?'<div style="font-size:11.5px;color:var(--mut);margin-bottom:6px">'+authEsc(agMajLib(res.majorite))+'</div>':'')+
+        agResultatHtml(o);
       var r=gmRow(card); r.style.marginTop="8px";
       r.appendChild(gmBtn(enCours?"Fermer le vote":"Ouvrir le vote",enCours?"danger":"primary",function(){
         agPublier(eid,{voteOuvert:enCours?null:res.id}).then(function(){ if(window.GM_DEMO){ page.voteOuvert=enCours?null:res.id; rendre(); } }).catch(function(){ askAlert("Enregistrement impossible (connexion ?)."); });
@@ -262,17 +301,33 @@ function agOuvrir(eid){
     var iF=document.createElement("input"); iF.type="time"; iF.className="form-input"; iF.value=c.heureFin||agHeureFinDefaut(e)||"";
     var gF=document.createElement("div"); gF.style.cssText="margin-top:10px;max-width:260px"; gF.appendChild(champ("Fermeture automatique à (heure de fin)",iF)); zone.appendChild(gF);
     var fN=document.createElement("div"); fN.style.cssText="font-size:11.5px;color:var(--mut);margin:-4px 0 4px"; fN.textContent="Passée cette heure (le jour de l'AG), plus personne ne peut signer. Laissez vide pour ne pas fermer automatiquement."; zone.appendChild(fN);
+    var iO=document.createElement("textarea"); iO.className="form-input"; iO.rows=6; iO.maxLength=2000; iO.value=c.points.join("\n"); iO.placeholder="Rapport moral\nRapport financier\nÉlection du bureau\nQuestions diverses";
+    var gO=champ("Ordre du jour (un point par ligne)",iO); gO.style.marginTop="12px"; zone.appendChild(gO);
+    iO.addEventListener("change",function(){ peindreRes(); });
+    function lignes(){ return iO.value.split("\n").map(function(t){ return t.trim(); }).filter(Boolean).slice(0,30); }
     var tR=document.createElement("div"); tR.style.cssText="font-size:13px;font-weight:900;color:var(--txt);margin:12px 0 6px"; tR.textContent="Résolutions soumises au vote"; zone.appendChild(tR);
     var lst=document.createElement("div"); zone.appendChild(lst);
     var res=c.resolutions.map(function(r){ return Object.assign({},r); });
     function peindreRes(){
       lst.innerHTML="";
+      var liste=function(options,val,fn){ var el=document.createElement("select"); el.className="form-input"; el.style.marginTop="6px"; options.forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; el.appendChild(op); }); el.value=val; el.addEventListener("change",function(){ fn(el.value); }); return el; };
       res.forEach(function(r,i){
-        var row=document.createElement("div"); row.style.cssText="display:flex;gap:6px;align-items:flex-start;margin-bottom:6px";
+        var bloc=gmCard(); bloc.style.cssText+=";padding:10px;margin-bottom:8px";
+        var row=document.createElement("div"); row.style.cssText="display:flex;gap:6px;align-items:flex-start";
         var ta=document.createElement("textarea"); ta.className="form-input"; ta.rows=2; ta.maxLength=400; ta.value=r.texte; ta.placeholder="Ex. : Approbation des comptes de la saison 2025-2026"; ta.style.flex="1";
         ta.addEventListener("input",function(){ r.texte=ta.value; });
         var x2=gmBtn("✕","ghost",function(){ res.splice(i,1); peindreRes(); }); x2.style.flex="0 0 auto";
-        row.appendChild(ta); row.appendChild(x2); lst.appendChild(row);
+        row.appendChild(ta); row.appendChild(x2); bloc.appendChild(row);
+        var elec=!!r.candidats;
+        bloc.appendChild(liste([["vote","Vote Pour / Contre"],["election","Élection (candidats)"]],elec?"election":"vote",function(v){ if(v==="election"){ r.candidats=r.candidats||[]; r.sieges=r.sieges||1; } else { delete r.candidats; delete r.sieges; } delete r.mainLevee; peindreRes(); }));
+        if(elec){
+          var tc=document.createElement("textarea"); tc.className="form-input"; tc.rows=4; tc.style.marginTop="6px"; tc.value=r.candidats.join("\n"); tc.placeholder="Un candidat par ligne";
+          tc.addEventListener("input",function(){ r.candidats=tc.value.split("\n"); }); bloc.appendChild(tc);
+          bloc.appendChild(liste([1,2,3,4,5,6,7,8,9,10].map(function(n){ return [String(n),n+(n>1?" places à pourvoir":" place à pourvoir")]; }),String(r.sieges||1),function(v){ r.sieges=+v; }));
+        } else bloc.appendChild(liste([["","Majorité de l'AG"]].concat(Object.keys(AG_MAJ).map(function(k){ return [k,AG_MAJ[k].lib]; })),r.majorite||"",function(v){ r.majorite=v; }));
+        var pts=lignes();
+        if(pts.length) bloc.appendChild(liste([["0","Après l'ordre du jour"]].concat(pts.map(function(t,k){ return [String(k+1),"Point "+(k+1)+" : "+t]; })),String(r.point||0),function(v){ r.point=+v; }));
+        lst.appendChild(bloc);
       });
     }
     peindreRes();
@@ -280,8 +335,9 @@ function agOuvrir(eid){
     ra.appendChild(gmBtn("+ Ajouter une résolution","soft",function(){ res.push({id:"r"+Date.now().toString(36)+res.length,texte:""}); peindreRes(); }));
     var rs=gmRow(zone);
     rs.appendChild(gmBtn("Enregistrer","primary",function(){
-      var propres=res.map(function(r){ return Object.assign({},r,{texte:String(r.texte||"").trim().slice(0,400)}); }).filter(function(r){ return r.texte; });
-      agSauver(eid,{nature:selN.value,majorite:selM.value,quorumOn:qCase.checked,heureMasquee:hCase.checked,heureFin:iF.value||"",membres:Math.max(0,parseInt(iM.value,10)||0),quorum:Math.max(0,Math.min(100,parseInt(iQ.value,10)||0)),maxPouvoirs:Math.max(0,Math.min(10,parseInt(iP.value,10)||0)),resolutions:propres});
+      var propres=res.map(function(r){ var o=Object.assign({},r,{texte:String(r.texte||"").trim().slice(0,400)}); if(o.candidats) o.candidats=o.candidats.map(function(n){ return String(n).trim().slice(0,60); }).filter(Boolean).slice(0,20); return o; }).filter(function(r){ return r.texte; });
+      if(propres.some(function(r){ return r.candidats&&r.candidats.length<2; })) return askAlert("Une élection a besoin d'au moins 2 candidats.");
+      agSauver(eid,{points:lignes(),nature:selN.value,majorite:selM.value,quorumOn:qCase.checked,heureMasquee:hCase.checked,heureFin:iF.value||"",membres:Math.max(0,parseInt(iM.value,10)||0),quorum:Math.max(0,Math.min(100,parseInt(iQ.value,10)||0)),maxPouvoirs:Math.max(0,Math.min(10,parseInt(iP.value,10)||0)),resolutions:propres});
       agPublier(eid).catch(function(){});
       showToast("Réglages de l'AG enregistrés"); onglet="emarg"; rendre();
     }));
@@ -292,13 +348,16 @@ function agOuvrir(eid){
 function agMainLevee(eid,res,apres){
   var s=gmSheet("Main levée"), m=res.mainLevee||{}, ins={};
   var t=document.createElement("div"); t.style.cssText="font-size:12.5px;color:var(--txt2);margin-bottom:8px;white-space:pre-line"; t.setAttribute("data-notr",""); t.textContent=res.texte; s.body.appendChild(t);
-  ["pour","contre","abst"].forEach(function(k){
-    var g=document.createElement("div"); g.className="form-group"; var l=document.createElement("label"); l.className="form-label"; l.textContent=AG_CHOIX[k];
-    var i=document.createElement("input"); i.type="number"; i.min="0"; i.className="form-input"; i.value=m[k]||""; ins[k]=i; g.appendChild(l); g.appendChild(i); s.body.appendChild(g);
+  var elec=!!(res.candidats&&res.candidats.length);
+  (elec?res.candidats.map(function(n,i){ return [i,n,(m.voix||[])[i]]; }):["pour","contre","abst"].map(function(k){ return [k,AG_CHOIX[k],m[k]]; })).forEach(function(x){
+    var g=document.createElement("div"); g.className="form-group"; var l=document.createElement("label"); l.className="form-label"; l.textContent=x[1]; if(elec) l.setAttribute("data-notr","");
+    var i=document.createElement("input"); i.type="number"; i.min="0"; i.className="form-input"; i.value=x[2]||""; ins[x[0]]=i; g.appendChild(l); g.appendChild(i); s.body.appendChild(g);
   });
   gmRow(s.body).appendChild(gmBtn("Enregistrer","primary",function(){
     var e=getEvents().find(function(x){ return x.id===eid; }), c=agCfg(e);
-    var r2=c.resolutions.map(function(r){ return r.id===res.id?Object.assign({},r,{mainLevee:{pour:parseInt(ins.pour.value,10)||0,contre:parseInt(ins.contre.value,10)||0,abst:parseInt(ins.abst.value,10)||0}}):r; });
+    var n=function(k){ return Math.max(0,parseInt(ins[k].value,10)||0); };
+    var ml=elec?{voix:res.candidats.map(function(x,i){ return n(i); })}:{pour:n("pour"),contre:n("contre"),abst:n("abst")};
+    var r2=c.resolutions.map(function(r){ return r.id===res.id?Object.assign({},r,{mainLevee:ml}):r; });
     agSauver(eid,{resolutions:r2}); s.modal.remove(); if(apres) apres();
   }));
 }
@@ -343,13 +402,13 @@ function agPdf(eid,presences,votes,pg,sg){
   if(c.resolutions.length){
     if(y>230){ doc.addPage(); y=20; }
     doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.setTextColor.apply(doc,rgb); doc.text("Résultats des votes",14,y); y+=6;
-    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(100,100,100); doc.text(agMajLib(c.majorite)+", sur les suffrages exprimés.",14,y); y+=7;
+    doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(100,100,100); doc.text("Majorité par défaut : "+agMajLib(c.majorite)+". Élections à la majorité relative.",14,y); y+=7;
     c.resolutions.forEach(function(r,i){
       var o=agResultat(r,votes,presences,c.majorite);
       if(y>262){ doc.addPage(); y=20; }
       doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.setTextColor(20,20,20);
       var t=doc.splitTextToSize("Résolution "+(i+1)+" : "+r.texte,182); doc.text(t,14,y); y+=t.length*5;
-      doc.setFont("helvetica","normal"); doc.text("Pour "+o.pour+" - Contre "+o.contre+" - Abstention "+o.abst+(o.exprimes?" - "+(o.adoptee?"adoptée":"rejetée"):""),14,y); y+=8;
+      doc.setFont("helvetica","normal"); var rl=doc.splitTextToSize(agResultatTxt(o)+(!o.election&&r.majorite?" ("+agMajLib(r.majorite)+")":""),182); doc.text(rl,14,y); y+=rl.length*5+3;
     });
   }
   if(pg&&pg.cloture){
@@ -370,7 +429,7 @@ function showAgPublic(pid,tablette,dans){
   var el=dans||document.getElementById("evt-public-content"); if(!el) return;
   el.innerHTML='<div style="padding:40px 20px;text-align:center;color:var(--mut)">Chargement…</div>';
   var memo="gm_ag_"+pid, moi=null; try{ moi=JSON.parse(localStorage.getItem(memo)||"null"); }catch(x){}
-  var page=null, n=0, dejaVote={}, codeUrl="";
+  var page=null, n=0, dejaVote={}, codeUrl="", coches={};
   try{ if(tablette&&!dans) codeUrl=String(new URLSearchParams(location.search).get("c")||"").replace(/\D/g,"").slice(0,6); }catch(x){}
   if(codeUrl.length!==6) codeUrl="";
   try{ dejaVote=JSON.parse(localStorage.getItem(memo+"_v")||"{}")||{}; }catch(x){}
@@ -417,26 +476,55 @@ function showAgPublic(pid,tablette,dans){
       }).catch(function(){ btn.disabled=false; btn.textContent="Je signe la feuille de présence"; askAlert("Signature non enregistrée : vérifiez le code de séance et la connexion, ou l'émargement vient d'être fermé."); });
     });
   }
+  // Ordre du jour, avec le point en cours mis en avant.
+  function ordreDuJour(){
+    var pts=page.points||[]; if(!pts.length) return "";
+    return '<div style="margin-top:18px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--bdr);text-align:left"><div style="font-size:11px;font-weight:900;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Ordre du jour</div>'+
+      pts.map(function(t,i){ var ici=page.pointEnCours===i+1; return '<div style="display:flex;gap:8px;padding:7px 8px;border-radius:10px;font-size:14px;color:var(--txt);'+(ici?"background:color-mix(in srgb, #E8670A 16%, var(--card));font-weight:900":"")+'"><span>'+(i+1)+'.</span><span style="flex:1" data-notr>'+authEsc(t)+'</span></div>'; }).join("")+'</div>';
+  }
   // Après la signature (téléphone perso) : attend l'ouverture d'un vote et le propose.
   function suiteVote(){
     var r=page.voteOuvert&&(page.resolutions||[]).find(function(x){ return x.id===page.voteOuvert; });
     var h=entete()+'<div style="max-width:560px;margin:0 auto;padding:20px 16px 40px;text-align:center">'+
       '<div style="font-size:15px;font-weight:800;color:var(--grn)">✓ Présence signée : <span data-notr>'+authEsc(moi.nom)+'</span>'+((parseInt(moi.voix,10)||1)>1?' ('+(parseInt(moi.voix,10)||1)+' voix avec vos pouvoirs)':'')+'</div>';
+    var elec=!!(r&&r.candidats&&r.candidats.length), sieges=elec?(r.sieges||1):0;
     if(r&&!dejaVote[r.id]){
-      h+='<div style="margin-top:18px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--bdr);text-align:left"><div style="font-size:11px;font-weight:900;color:#E8670A;text-transform:uppercase">Vote en cours</div><div style="font-size:16px;font-weight:800;margin-top:4px;white-space:pre-line" data-notr>'+authEsc(r.texte)+'</div></div>'+
-        '<div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">'+
-        '<button data-v="pour" style="padding:18px;border-radius:14px;border:none;background:var(--grn);color:#fff;font-size:18px;font-weight:900;cursor:pointer">Pour</button>'+
+      h+='<div style="margin-top:18px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--bdr);text-align:left"><div style="font-size:11px;font-weight:900;color:#E8670A;text-transform:uppercase">Vote en cours</div><div style="font-size:16px;font-weight:800;margin-top:4px;white-space:pre-line" data-notr>'+authEsc(r.texte)+'</div></div>';
+      h+='<div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">';
+      if(elec){
+        h+='<div style="font-size:12.5px;color:var(--mut)">'+(sieges>1?"Choisissez jusqu'à "+sieges+" candidats.":"Choisissez un candidat.")+'</div>'+
+          r.candidats.map(function(n,i){ return '<label style="display:flex;align-items:center;gap:12px;padding:15px;border-radius:14px;border:1.5px solid var(--bdr);font-size:16px;font-weight:800;cursor:pointer"><input type="'+(sieges>1?"checkbox":"radio")+'" name="ag-cand" value="c'+i+'" style="width:22px;height:22px"><span data-notr>'+authEsc(n)+'</span></label>'; }).join("")+
+          '<button type="button" id="ag-voter" style="padding:18px;border-radius:14px;border:none;background:var(--dkg);color:#fff;font-size:18px;font-weight:900;cursor:pointer">Voter</button>'+
+          '<button data-v="abst" style="padding:14px;border-radius:14px;border:none;background:var(--bdr);color:var(--txt);font-size:15px;font-weight:900;cursor:pointer">Je ne vote pour personne</button>';
+      } else {
+        h+=        '<button data-v="pour" style="padding:18px;border-radius:14px;border:none;background:var(--grn);color:#fff;font-size:18px;font-weight:900;cursor:pointer">Pour</button>'+
         '<button data-v="contre" style="padding:18px;border-radius:14px;border:none;background:var(--red);color:#fff;font-size:18px;font-weight:900;cursor:pointer">Contre</button>'+
-        '<button data-v="abst" style="padding:18px;border-radius:14px;border:none;background:var(--bdr);color:var(--txt);font-size:18px;font-weight:900;cursor:pointer">Abstention</button></div>';
+        '<button data-v="abst" style="padding:18px;border-radius:14px;border:none;background:var(--bdr);color:var(--txt);font-size:18px;font-weight:900;cursor:pointer">Abstention</button>';
+      }
+      h+='</div>';
     } else h+='<div style="margin-top:16px;font-size:14px;color:var(--mut)">'+(r?"Votre vote est enregistré.":"Gardez cette page ouverte : les votes apparaîtront ici quand l'organisateur les ouvrira.")+'</div>';
-    el.innerHTML=h+'</div>';
-    el.querySelectorAll("button[data-v]").forEach(function(bt){ bt.addEventListener("click",function(){
-      var choix=bt.getAttribute("data-v");
-      el.querySelectorAll("button[data-v]").forEach(function(x){ x.disabled=true; });
+    el.innerHTML=h+ordreDuJour()+'</div>';
+    // Candidats déjà cochés : gardés si la page se redessine (changement de point à l'écran).
+    el.querySelectorAll('input[name="ag-cand"]').forEach(function(i){
+      i.checked=!!coches[r.id+i.value];
+      i.addEventListener("change",function(){
+        var pris=el.querySelectorAll('input[name="ag-cand"]:checked');
+        if(pris.length>sieges){ i.checked=false; askAlert("Vous pouvez choisir "+sieges+" candidats au maximum."); }
+        el.querySelectorAll('input[name="ag-cand"]').forEach(function(x){ coches[r.id+x.value]=x.checked; });
+      });
+    });
+    function envoyer(choix){
+      el.querySelectorAll("button[data-v],#ag-voter").forEach(function(x){ x.disabled=true; });
       window.fbSetDoc(window.fbDoc(window.fbDb,"ag_votes",moi.id+"__"+r.id),{clubId:page.clubId,eventId:page.eventId,presenceId:moi.id,resId:r.id,choix:choix,jeton:moi.jeton,at:window.fbServerTimestamp()}).then(function(){
         dejaVote[r.id]=choix; try{ localStorage.setItem(memo+"_v",JSON.stringify(dejaVote)); }catch(x){} suiteVote();
       }).catch(function(){ askAlert("Vote non enregistré : le vote est peut-être fermé, ou vous avez déjà voté."); suiteVote(); });
-    }); });
+    }
+    var bv=el.querySelector("#ag-voter"); if(bv) bv.addEventListener("click",function(){
+      var c=Array.prototype.map.call(el.querySelectorAll('input[name="ag-cand"]:checked'),function(x){ return x.value; });
+      if(!c.length) return askAlert("Choisissez un candidat.");
+      envoyer(c.join("."));
+    });
+    el.querySelectorAll("button[data-v]").forEach(function(bt){ bt.addEventListener("click",function(){ envoyer(bt.getAttribute("data-v")); }); });
   }
   (function attendre(){
     if(!window.fbGetDoc||!window.fbDb){ if(n++<60){ setTimeout(attendre,100); return; } el.innerHTML=essaiErreur("Connexion impossible. Réessayez dans un instant."); return; }

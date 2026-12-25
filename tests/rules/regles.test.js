@@ -2362,6 +2362,7 @@ describe("Assemblée générale (ag_pages / ag_presences / ag_votes)", () => {
     await assertSucceeds(updateDoc(doc(await as("dirA"), "ag_pages/A__ag1"), { voteOuvert: "r1" }));
     await assertFails(setDoc(doc(await as(null), "ag_votes/p1__r1"), vote({ jeton: "FAUXJETON1" })));
     await assertFails(setDoc(doc(await as(null), "ag_votes/p1__r2"), vote({ resId: "r2" })));
+    await assertFails(setDoc(doc(await as(null), "ag_votes/p1__r1"), vote({ choix: "n'importe" })));
     await assertFails(setDoc(doc(await as(null), "ag_votes/autre"), vote()));
     await assertSucceeds(setDoc(doc(await as(null), "ag_votes/p1__r1"), vote()));
     await assertFails(setDoc(doc(await as(null), "ag_votes/p1__r1"), vote({ choix: "contre" })));

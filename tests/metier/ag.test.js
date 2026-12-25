@@ -33,6 +33,22 @@ describe("Assemblée générale", () => {
     assert.equal(r(5, 2, "3/4"), false);
     assert.equal(r(0, 0, "simple"), false);
   });
+  it("majorité absolue : plus de la moitié des présents et représentés, et majorité propre à une résolution", () => {
+    const r = (pour, contre, extra) => c.agResultat(Object.assign({ id: "r1", majorite: "absolue" }, extra), [vote("p1", "pour")], P, "simple").adoptee;
+    assert.equal(r(), true);                                   // 3 voix sur 5
+    assert.equal(c.agResultat({ id: "r1", majorite: "absolue" }, [vote("p2", "pour")], P, "simple").adoptee, false);
+    assert.equal(c.agResultat({ id: "r1" }, [vote("p2", "pour")], P, "simple").adoptee, true);
+  });
+  it("élection à la majorité relative : pouvoirs comptés, main levée, égalité non départagée", () => {
+    const res = { id: "r1", candidats: ["Ana", "Ben", "Cléo"], sieges: 1 };
+    const o = c.agResultat(res, [vote("p1", "c1"), vote("p2", "c0"), vote("p3", "c0.c1")], P, "simple");
+    assert.equal(o.liste[0].nom, "Ben"); assert.equal(o.liste[0].voix, 3); assert.equal(o.liste[0].elu, true);
+    assert.equal(o.liste[1].voix, 2); assert.equal(o.liste[1].elu, false);   // un seul choix retenu par bulletin
+    const eg = c.agResultat(Object.assign({}, res, { mainLevee: { voix: [2, 2, 0] } }), [], P, "simple");
+    assert.equal(eg.egalite, true); assert.equal(eg.liste.filter((x) => x.elu).length, 0);
+    const deux = c.agResultat(Object.assign({}, res, { sieges: 2 }), [vote("p1", "c0.c2"), vote("p2", "c2")], P, "simple");
+    assert.deepEqual(deux.liste.filter((x) => x.elu).map((x) => x.nom), ["Cléo", "Ana"]);
+  });
   it("code de séance : 8 caractères sans confusion, affiché en 2 groupes ; anciens codes à 6 chiffres lisibles", () => {
     for (let k = 0; k < 50; k++) assert.match(c.agCodeNouveau(), /^[A-HJ-NP-Z2-9]{8}$/);
     assert.equal(c.agCodeTxt("ABCD2345"), "ABCD 2345");
