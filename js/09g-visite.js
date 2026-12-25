@@ -130,7 +130,7 @@ var VISITES={
 // Visites par profil (le profil actif, asmb_profile). Les écrans communs réutilisent celles du dirigeant.
 var VISITES_COACH={
   "coach-equipe":[
-    {sel:"#home-hero-coach", t:"Votre équipe", d:"Le nom de votre équipe et la date du jour. La roue ouvre vos réglages."},
+    {sel:"#home-hero-coach", t:"Votre équipe", d:"Votre équipe et son prochain rendez-vous. Vos réglages sont en haut de l'écran."},
     {sel:"#coach-convoc-zone", t:"La convocation", d:"Le prochain match : qui vient, qui est absent, qui n'a pas répondu. Vous pouvez la modifier ici."},
     {sel:"#coach-presence-summary", t:"Le prochain entraînement", d:"Les réponses de chaque joueur. Relancez d'un geste ceux qui n'ont pas répondu."},
     {sel:"#coach-eq-members", t:"Vos joueurs", d:"Numéro de maillot, licence et historique des présences de chaque joueur."},
@@ -156,7 +156,7 @@ var VISITES_COACH={
 };
 var VISITES_PARENT={
   "parent-home":[
-    {sel:"#home-hero-parent", t:"L'équipe de votre enfant", d:"Le prochain rendez-vous en grand. La roue, en haut à droite, ouvre vos réglages."},
+    {sel:"#home-hero-parent", t:"L'équipe de votre enfant", d:"Le prochain rendez-vous en grand. Vos réglages sont en haut de l'écran."},
     {sel:"#parent-summary-row", t:"En un coup d'œil", d:"Les matchs joués et l'état de la licence de votre enfant."},
     {sel:"#parent-next-event", t:"Le prochain événement", d:"Date, heure et lieu. Répondez « présent » ou « absent » pour prévenir le coach."},
     {sel:"button[onclick='exportSeasonIcs()']", t:"Dans votre agenda", d:"Ajoutez toute la saison à votre agenda téléphone en un geste."},

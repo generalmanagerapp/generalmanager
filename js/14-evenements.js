@@ -1431,9 +1431,14 @@ function shareCovoiturage(eventId){
 
 function showQrModal(kind){
   var base="https://generalmanagerapp.fr/";
-  var url=kind==="inscription"?base+"?inscription=1":base;
+  if(kind==="inscription"&&!showQrModal.pret){
+    inscPublierLien().then(function(){ showQrModal.pret=true; showQrModal(kind); showQrModal.pret=false; })
+      .catch(function(){ askAlert("Le lien d'inscription n'a pas pu être préparé. Vérifiez votre connexion et réessayez."); });
+    return;
+  }
+  var url=kind==="inscription"?inscLienClub():base;
   document.getElementById("qr-title").textContent=kind==="inscription"?"QR S'inscrire":"QR Rejoindre l'app";
-  document.getElementById("qr-sub").textContent=kind==="inscription"?"Ouvre directement la fiche d'inscription":"Ouvre l'application";
+  document.getElementById("qr-sub").textContent=kind==="inscription"?"La personne scanne, remplit sa fiche et vous la recevez dans « Fiches reçues ».":"Ouvre l'application";
   document.getElementById("qr-url").textContent=url;
   var box=document.getElementById("qr-canvas");
   box.innerHTML="";

@@ -27,6 +27,48 @@ function detecterHomonymes(){
   });
   return Object.keys(groupes).filter(function(k){return groupes[k].length>1;}).map(function(k){return groupes[k];});
 }
+// ── LIEN DU CLUB (QR « S'inscrire ») ──────────────────────────────
+// Un code fixe par club : la fiche s'ouvre vierge, sans code à demander, et arrive dans « Fiches reçues ». Mêmes contrôles serveur
+// que les autres codes (règle inscription_submissions). L'adresse porte l'id du club ; la fiche publique vérifie que le code est bien le sien.
+var INSC_CLUB=null;
+function inscCodeClub(clubId){ return "CLUB_"+String(clubId||""); }
+function inscEstCodeClub(code){ return /^CLUB_/.test(String(code||"")); }
+function inscEntreeClub(){
+  var coul={}; ["couleur","couleurBrute","couleur2","couleur2Brute"].forEach(function(k){ var v=(window.CURRENT_CLUB||{})[k]; if(typeof v==="string") coul[k]=v; });
+  return {licenceId:null, typeLicence:null, club:true, coul:coul, nom:typeof clubTitle==="function"?clubTitle():"", clubId:window.CURRENT_CLUB_ID||null,
+    aides:(typeof aidesPourCodes==="function"?aidesPourCodes():null), dossier:(typeof dossierPourCodes==="function"?dossierPourCodes():null)};
+}
+function inscLienClub(){ return "https://generalmanagerapp.fr/?inscription=1&club="+encodeURIComponent(window.CURRENT_CLUB_ID||""); }
+// Le QR n'est montré qu'une fois le code enregistré (sinon il mènerait à une page en erreur).
+function inscPublierLien(){
+  if(window.GM_DEMO) return Promise.resolve();
+  if(!window.CURRENT_CLUB_ID||!window.fbDb||!window.fbSetDoc) return Promise.reject(new Error("club"));
+  var c=inscCodeClub(window.CURRENT_CLUB_ID), d=inscEntreeClub();
+  return window.fbSetDoc(window.fbDoc(window.fbDb,"inscription_codes",c),d).then(function(){ INSCRIPTION_CODES_PREV[c]=JSON.stringify(d); });
+}
+// Page ouverte par le lien du club.
+var INSC_ESSAI=false;
+function inscOuvrirClub(el,clubId){
+  el.innerHTML='<div style="padding:48px 20px;text-align:center;color:var(--mut)">Chargement…</div>';
+  var code=inscCodeClub(clubId);
+  lookupInscriptionCode(code).then(function(res){
+    if(!res.found||res.clubId!==clubId){
+      el.innerHTML='<div style="padding:48px 20px;text-align:center;font-size:15px;font-weight:700;color:var(--txt);line-height:1.5">Ce lien d\'inscription n\'est plus valable. Demandez le nouveau QR code à votre club.</div>';
+      return;
+    }
+    INSC_CLUB=clubId; window.CURRENT_CLUB_ID=clubId; licCurrentCode=code; FICHE_AIDES=res.aides||null; FICHE_DOSSIER=res.dossier||null;
+    var titre=document.getElementById("insc-titre"); if(titre&&res.nom){ titre.setAttribute("data-notr",""); titre.textContent=res.nom; }
+    window.CURRENT_CLUB=Object.assign({},res.coul||{},{id:clubId,name:res.nom||""}); // la fiche prend la couleur du club (applyClubColor vérifie le format)
+    if(typeof applyClubColor==="function") applyClubColor();
+    var ferme=typeof dossierPeriode==="function"?dossierPeriode(FICHE_DOSSIER):"";
+    if(ferme){ el.innerHTML='<div style="padding:48px 20px;text-align:center;font-size:15px;font-weight:800;color:var(--txt)">'+authEsc(ferme)+'</div>'; return; }
+    // Page « Venir essayer » ouverte par le club : on la propose avant le choix de la licence.
+    INSC_ESSAI=false;
+    window.fbGetDoc(window.fbDoc(window.fbDb,"essai_pages",clubId)).then(function(snap){
+      var p=snap&&snap.exists()?snap.data():null; INSC_ESSAI=!!(p&&p.actif===true&&(p.equipes||[]).length);
+    }).catch(function(){}).then(function(){ renderLicenceChoice({code:code}); });
+  });
+}
 // ── INDEX DES CODES D'INSCRIPTION (lecture publique) ──────────────
 // Ne contient QUE : l'id interne de la licence + le type deja choisi.
 // Aucun nom, aucune adresse, aucun contact, aucun document. Sert uniquement
@@ -39,6 +81,7 @@ function syncInscriptionCodes(lics){
     if(!l||!l.code) return;
     entries[l.code]={licenceId:l.id||l.code, typeLicence:l.typeLicence||null, clubId:window.CURRENT_CLUB_ID||null, aides:(typeof aidesPourCodes==="function"?aidesPourCodes():null), dossier:(typeof dossierPourCodes==="function"?dossierPourCodes():null)};
   });
+  entries[inscCodeClub(window.CURRENT_CLUB_ID)]=inscEntreeClub();
   Object.keys(entries).forEach(function(code){
     var s=JSON.stringify(entries[code]);
     if(INSCRIPTION_CODES_PREV[code]!==s){
@@ -78,7 +121,7 @@ function lookupInscriptionCode(code, attempt){
   return window.fbGetDoc(window.fbDoc(window.fbDb,"inscription_codes",code)).then(function(snap){
     if(snap&&snap.exists()){
       var d=snap.data();
-      return {found:true, local:null, code:code, typeLicence:d.typeLicence||null, clubId:d.clubId||null, aides:d.aides||null, dossier:d.dossier||null};
+      return {found:true, local:null, code:code, typeLicence:d.typeLicence||null, clubId:d.clubId||null, nom:d.club===true?String(d.nom||"").slice(0,80):"", coul:d.coul||null, aides:d.aides||null, dossier:d.dossier||null};
     }
     return {found:false, code:code};
   }).catch(function(){ return {found:false, code:code}; });
@@ -1342,8 +1385,13 @@ function buildInscriptionPublic(){
   // Vérifier si code déjà renseigné
   licCurrentCode=null;
   // Le dirigeant n'a pas de code à taper : l'onglet lui montre ses inscriptions (sauf lien direct avec code).
-  var titre=document.getElementById("insc-titre");
-  if(localStorage.getItem("asmb_profile")==="dirigeant"&&!new URLSearchParams(location.search).get("code")){
+  var titre=document.getElementById("insc-titre"), adr=new URLSearchParams(location.search);
+  // Lien du club (QR) : la fiche vierge, pour tout le monde, même sur le téléphone d'un dirigeant connecté.
+  if(adr.has("inscription")&&adr.get("club")&&!adr.get("code")){
+    if(titre) titre.textContent="Inscription";
+    inscOuvrirClub(el,String(adr.get("club")).slice(0,60)); return;
+  }
+  if(localStorage.getItem("asmb_profile")==="dirigeant"&&!adr.has("inscription")){
     if(titre) titre.textContent="Inscriptions";
     inscDirigeantVue(el);
     return;
@@ -1464,13 +1512,23 @@ function renderLicenceChoice(lic){
   var el=document.getElementById("insc-public-content");if(!el)return;
   var backBtn=document.createElement("div");
   backBtn.style.cssText="padding:16px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:10px";
-  backBtn.innerHTML='<button onclick="buildInscriptionPublic()" style="width:30px;height:30px;border-radius:50%;background:var(--bdr);border:none;cursor:pointer;font-size:14px;color:var(--mut)">←</button><div><div style="font-size:14px;font-weight:800;color:var(--txt)">Choix de licence</div><div style="font-size:10px;color:var(--mut)">'+authEsc(lic.code)+'</div></div>';
+  if(inscEstCodeClub(lic.code)) backBtn.innerHTML='<div style="font-size:14px;font-weight:800;color:var(--txt)">Choix de licence</div>';
+  else backBtn.innerHTML='<button onclick="buildInscriptionPublic()" style="width:30px;height:30px;border-radius:50%;background:var(--bdr);border:none;cursor:pointer;font-size:14px;color:var(--mut)">←</button><div><div style="font-size:14px;font-weight:800;color:var(--txt)">Choix de licence</div><div style="font-size:10px;color:var(--mut)">'+authEsc(lic.code)+'</div></div>';
   el.innerHTML="";
   el.appendChild(backBtn);
 
   var wrap=document.createElement("div");
   wrap.style.cssText="padding:20px 16px";
   wrap.innerHTML='<div style="font-size:13px;color:var(--mut);text-align:center;margin-bottom:20px">Quel type de pratique vous correspond ?</div>';
+
+  if(INSC_ESSAI&&inscEstCodeClub(lic.code)){
+    var essai=document.createElement("button");
+    essai.type="button";
+    essai.style.cssText="display:flex;align-items:center;gap:12px;width:100%;text-align:start;margin-bottom:22px;background:var(--dkg);border:0;border-radius:var(--r);padding:18px 20px;cursor:pointer;color:#fff;font-family:inherit";
+    essai.innerHTML='<span style="flex:1"><span style="display:block;font-size:16px;font-weight:900;margin-bottom:4px">Demande d\'essai</span><span style="display:block;font-size:12px;line-height:1.5;opacity:.85">Venez essayer avant de vous inscrire : une séance gratuite, sans engagement.</span></span><span style="font-size:22px">›</span>';
+    essai.onclick=function(){ location.href=location.pathname+"?essai="+encodeURIComponent(INSC_CLUB); };
+    wrap.insertBefore(essai,wrap.firstChild);
+  }
 
   // Card Competition
   var cardComp=document.createElement("div");
@@ -1538,7 +1596,7 @@ function renderFicheForm(lic){
   el.innerHTML=
     '<div style="padding:16px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:10px">'+
       '<button onclick="renderLicenceChoice(getLicences().find(function(l){return l.code===licCurrentCode;})||{code:licCurrentCode})" style="width:30px;height:30px;border-radius:50%;background:var(--bdr);border:none;cursor:pointer;font-size:14px;color:var(--mut)">←</button>'+
-      '<div style="flex:1"><div style="font-size:14px;font-weight:800;color:var(--txt)">Ma fiche</div><div style="font-size:10px;color:var(--mut)">'+authEsc(lic.code)+'</div></div>'+
+      '<div style="flex:1"><div style="font-size:14px;font-weight:800;color:var(--txt)">Ma fiche</div><div style="font-size:10px;color:var(--mut)">'+(inscEstCodeClub(lic.code)?"":authEsc(lic.code))+'</div></div>'+
       (lic.typeLicence?'<div style="font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;color:#fff;background:'+(lic.typeLicence==="competition"?"#C0392B":"var(--ltg)")+'">'+( lic.typeLicence==="competition"?"Compétition":"Loisir")+'</div>':'')+
     '</div>'+
     '<div style="padding:16px;padding-bottom:80px">'+
@@ -1800,8 +1858,9 @@ function soumettreFiche(){
   if(!prenom||!nom||!naissance){askAlert("Prénom, nom et date de naissance sont obligatoires");return;}
   if(!ficheGenre){askAlert("Sélectionnez votre genre");return;}
   if(typeof evtNaissanceVerif==="function"){ var errN=evtNaissanceVerif(naissance); if(errN){ askAlert(errN); return; } }
-  if(!isStaffUser() && ficheBloquer(naissance)) return;
-  var ferme=typeof dossierPeriode==="function"&&!isStaffUser()?dossierPeriode(dossierFiche()):"";
+  if((INSC_CLUB||!isStaffUser()) && ficheBloquer(naissance)) return;
+  if(INSC_CLUB) window.CURRENT_CLUB_ID=INSC_CLUB; // la fiche va toujours au club du lien
+  var ferme=typeof dossierPeriode==="function"&&(INSC_CLUB||!isStaffUser())?dossierPeriode(dossierFiche()):"";
   if(ferme){ askAlert(ferme); return; }
   if(ficheSurclassement){
     var certDateVal=(document.getElementById("f-certDate")||{}).value||"";
@@ -1854,7 +1913,7 @@ function soumettreFiche(){
 
   function showSuccess(){
     var el=document.getElementById("insc-public-content");
-    if(el)el.innerHTML='<div style="padding:40px 20px;text-align:center"><div style="font-size:56px;margin-bottom:16px">✅</div><div style="font-size:18px;font-weight:800;color:var(--txt);margin-bottom:8px">Fiche envoyée !</div><div style="font-size:13px;color:var(--mut);margin-bottom:6px">Votre fiche a bien été transmise au club.</div><div style="font-size:12px;color:var(--mut);line-height:1.5;max-width:280px;margin:0 auto">Un responsable va la valider, puis vous envoiera un lien pour créer votre compte dans l\'application.</div></div>';
+    if(el)el.innerHTML='<div style="padding:40px 20px;text-align:center"><div style="font-size:56px;margin-bottom:16px">✅</div><div style="font-size:18px;font-weight:800;color:var(--txt);margin-bottom:8px">Fiche envoyée !</div><div style="font-size:13px;color:var(--mut);margin-bottom:6px">Votre fiche a bien été transmise au club.</div><div style="font-size:12px;color:var(--mut);line-height:1.5;max-width:280px;margin:0 auto">Un responsable va la valider, puis vous envoiera un lien pour créer votre compte dans l\'application.</div>'+(INSC_CLUB?'<button type="button" onclick="location.reload()" style="margin-top:20px;padding:13px 20px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:14px;font-weight:700;border:none;cursor:pointer">Inscrire une autre personne</button>':'')+'</div>';
   }
 
   if(idx>=0 && isStaffUser()){

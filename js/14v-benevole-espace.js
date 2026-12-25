@@ -158,12 +158,13 @@ function benevHomeBuild(){
   else h+='<div style="margin:0 16px;border-radius:var(--rs);background:var(--card);border:1px solid var(--bdr);overflow:hidden">'+dom.map(function(e,i){
     return '<div style="padding:10px 14px;'+(i?'border-top:1px solid var(--bdr);':'')+'"><div style="font-size:13px;font-weight:800;color:var(--txt)">'+authEsc((e.equipe?e.equipe+" · ":"")+(e.titre||"Match"))+'</div>'
       +'<div style="font-size:12px;color:var(--txt2)">'+authEsc(benJourTxt(e)+(e.heure?" à "+e.heure:""))+'</div></div>'; }).join("")+'</div>';
-  h+='<div class="sec" style="padding:14px 16px 6px">Outils</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 24px">'
+  h+='<div class="sec ben-outils" style="padding:14px 16px 6px">Outils</div><div class="ben-outils" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 24px">'
     +'<button type="button" onclick="location.href=location.origin+\'/buvette/\'" style="min-height:64px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font:inherit;font-weight:800;cursor:pointer">🥤 Caisse buvette</button>'
     +'<button type="button" onclick="benevOutilCode(\'Code de l\\\'entrée\',\'Code donné par le club\',function(c){ return location.origin+\'/?entree=\'+c; })" style="min-height:64px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font:inherit;font-weight:800;cursor:pointer">🎫 Scanner les billets</button></div>';
   h+='<div style="margin:0 16px 24px"><button type="button" id="push-toggle-btn" style="width:100%;min-height:48px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font:inherit;font-weight:800;cursor:pointer">🔔 Activer les notifications</button>'
     +'<div style="font-size:11.5px;color:var(--mut);margin-top:6px;line-height:1.45">Pour être prévenu dès que le club vous place sur une mission.</div></div>';
   el.innerHTML=h;
+  if(typeof gm3Tetes==="function") gm3Tetes();
   if(typeof refreshPushButton==="function") refreshPushButton();
 }
 function benevHome(){

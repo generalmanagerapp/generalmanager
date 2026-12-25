@@ -733,7 +733,7 @@ function buildDashboard(){
       '<div style="font-size:13px;font-weight:700;color:var(--txt)"><span data-noic>'+authEsc(ev.titre)+'</span></div>'+
       '<div style="font-size:11px;color:var(--mut);margin-top:2px">'+authEsc(evtPlageFr(ev))+'</div></div>'+(cl?'<div style="font-size:18px;color:var(--mut)">›</div>':'')+'</div>';
   });
-  if(upcoming){
+  if(upcoming&&!(typeof gm3Actif==="function"&&gm3Actif())){ // style 3.0 : déjà dans « À venir »
     var typeLabels={match:"Prochain match",entrainement:"Prochain entraînement",tournoi:"Prochain tournoi"};
     var upcomingLabel=typeLabels[upcoming.type]||"Prochain événement";
     var upDateFr=evtPlageFr(upcoming);

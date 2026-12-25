@@ -1221,6 +1221,29 @@ function ficheEcarts(a,b){
     .filter(function(c){ var x=String(a[c[0]]||"").replace(/[\s.\-]/g,"").toLowerCase(), y=String(b[c[0]]||"").replace(/[\s.\-]/g,"").toLowerCase(); return x&&x!==y; })
     .map(function(c){ return "• "+(typeof gmT==="function"?gmT(c[1]):c[1])+" : "+a[c[0]]+" → "+(b[c[0]]||"–"); });
 }
+// Fiche reçue par le QR du club : nouvelle licence « à valider ». Un doublon (même identité cette saison) est signalé avant.
+async function ficheLienImporter(it,fait){
+  if(it.status==="importee") return;
+  if(typeof verifierLimiteLicences==="function"&&!verifierLimiteLicences()) return;
+  var f=Object.assign({},it.fiche||{}); delete f.papier; delete f.chartePapier;
+  var lics=getLicences(), saison=getCurrentSeason();
+  var double=lics.find(function(l){ return l.fiche&&(!l.saison||l.saison>=saison)&&normNomPrenom(l.fiche.prenom)===normNomPrenom(f.prenom)&&normNomPrenom(l.fiche.nom)===normNomPrenom(f.nom)&&l.fiche.naissance===f.naissance; });
+  if(double&&!(await askConfirm("Cette personne a déjà une licence cette saison (code "+double.code+"). En créer une deuxième ?",{title:"Déjà inscrit ?",confirmText:"Créer quand même"}))) return;
+  var lic={id:Date.now().toString(),code:genCode(),email:f.emailLic||f.respEmail||"",nomDest:"",statut:"recue",createdAt:Date.now(),ouvertLe:null,fiche:f,categorie:null,typeLicence:it.typeLicence||null,saison:saison};
+  lics=getLicences(); lics.push(lic);
+  LIC_TEL_FIGE=true; var ok;
+  try{ ok=saveLicences(lics); } finally { LIC_TEL_FIGE=false; }
+  if(ok===false) return;
+  buildLicences();
+  window.fbUpdateDoc(window.fbDoc(window.fbDb,"inscription_submissions",it._id),{status:"importee"}).catch(function(){});
+  it.status="importee"; window.__fichesRecues=Math.max(0,(window.__fichesRecues||0)-1);
+  fait(); showToast("Licence créée : elle est à valider");
+}
+// Nombre de fiches pas encore importées, pour « À traiter ».
+function fichesRecuesCompter(){
+  if(!window.fbGetDocs||!window.CURRENT_CLUB_ID||window.GM_DEMO) return Promise.resolve(0);
+  return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"inscription_submissions"),window.fbWhere("status","==","nouvelle"))).then(function(snap){ return (window.__fichesRecues=snap.size||0); }).catch(function(){ return 0; });
+}
 function renderFichesRecues(list,items){
   list.innerHTML="";
   if(!items.length){list.innerHTML='<div style="color:var(--mut);padding:24px;text-align:center">Aucune fiche reçue pour le moment</div>';return;}
@@ -1243,6 +1266,7 @@ function renderFichesRecues(list,items){
     importBtn.textContent=it.status==="importee"?"Réimporter":"Importer dans la licence";
     importBtn.style.cssText="padding:7px 12px;border-radius:20px;background:var(--dkg);color:#fff;font-size:11px;font-weight:700;border:none;cursor:pointer";
     importBtn.addEventListener("click",async function(){
+      if(inscEstCodeClub(it.code)){ ficheLienImporter(it,function(){ card.style.opacity=".55"; importBtn.remove(); }); return; }
       var lics=getLicences();
       var idx=lics.findIndex(function(l){return l.code===it.code;});
       if(idx<0){askAlert("Aucune licence ne correspond au code "+it.code+".");return;}
@@ -1274,7 +1298,12 @@ function renderFichesRecues(list,items){
         window.fbDeleteDoc(window.fbDoc(window.fbDb,"inscription_submissions",it._id)).then(function(){card.remove();});
       });
     });
-    btnRow.appendChild(importBtn);btnRow.appendChild(delBtn);
+    if(inscEstCodeClub(it.code)){ // reçue par le QR du club : elle crée une nouvelle licence, une seule fois
+      importBtn.textContent="Créer la licence";
+      meta.textContent="QR du club"+(f.naissance?(" · né(e) le "+f.naissance):"")+(it.status==="importee"?" · déjà importée":"")+(it.horsDelai?" · reçue hors période d'inscription":"");
+    }
+    if(!(inscEstCodeClub(it.code)&&it.status==="importee")) btnRow.appendChild(importBtn);
+    btnRow.appendChild(delBtn);
     card.appendChild(name);card.appendChild(meta);card.appendChild(detail);card.appendChild(btnRow);
     list.appendChild(card);
   });

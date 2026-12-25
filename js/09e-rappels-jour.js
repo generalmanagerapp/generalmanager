@@ -21,6 +21,10 @@ function rjVerifier(id){
   if(id==="parent-home"&&typeof benevAppelParents==="function") setTimeout(benevAppelParents,1500); // un enfant s'est inscrit comme bénévole (js/14v)
   var p=localStorage.getItem("asmb_profile");
   var k=(id==="portal"&&p==="dirigeant")?"dir":(id==="parent-home"&&p==="parent")?"par":"";
+  // Fiches reçues par le QR : comptées toutes les 5 minutes au plus, pour « À traiter ».
+  if(k==="dir"&&typeof fichesRecuesCompter==="function"&&Date.now()-(window.__fichesVues||0)>300000){
+    window.__fichesVues=Date.now(); fichesRecuesCompter().then(function(n){ if(n&&typeof gm3Remplir==="function"&&gm3Actif()) gm3Remplir(); });
+  }
   if(!k||rjDejaVu(k)) return;
   clearTimeout(window.__rjT);
   if(k==="dir"&&typeof benevInvitesCharger==="function") benevInvitesCharger();
@@ -75,6 +79,7 @@ function rjTaches(){
       }});
     }
   }
+  if(window.__fichesRecues&&perm("licences")) t.push({ic:"📥",lib:"Fiches d'inscription reçues",n:window.__fichesRecues,go:function(){ openFichesRecues(); }});
   if(window.__invitesBenAttente) t.push({ic:"✉️",lib:"Invitations bénévoles sans réponse",n:window.__invitesBenAttente,go:function(){ if(typeof benevInvitesRelance==="function") benevInvitesRelance(); }});
   if(typeof benevAppelNouveaux==="function"&&perm("planning")){
     var nv=benevAppelNouveaux(), nn=nv.reduce(function(a,x){ return a+x.n; },0);

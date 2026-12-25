@@ -74,7 +74,7 @@ function gmDeskSync(){
   document.documentElement.classList.toggle("gm-desk", on);
   document.documentElement.classList.toggle("gm-desk-mini", on&&gmDeskPrefs().mini);
   gmDeskThemeApply();
-  if(typeof gm3Maj==="function"&&avant!==on){ gm3Maj(); document.documentElement.classList.toggle("gm3-accueil",gm3Actif()&&gm3EcranId()==="portal"); }
+  if(typeof gm3Maj==="function"&&gm3Actif()!==gm3Possible(gm3EcranId())) gm3Ecran(gm3EcranId());
   if(!on) document.documentElement.classList.remove("gm-chat2");
   if(avant!==on){
     var scr=document.querySelector(".scr.on"), f=scr&&GM_DESK_REDESSIN[scr.id.replace(/^scr-/,"")];

@@ -1462,7 +1462,7 @@ function evtCartesParent(){
   evs.sort(function(a,b){return a.date>b.date?1:-1;});
   var wrap=document.createElement("div"); wrap.style.marginBottom="12px";
   var t=document.createElement("div"); t.style.cssText="font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.6px;margin:0 2px 8px";
-  t.textContent="Inscriptions ouvertes";
+  t.textContent="Inscriptions ouvertes"; t.className="ins-titre";
   wrap.appendChild(t);
   evs.forEach(function(e){
     var d=document.createElement("div"); d.className="event-card"; d.style.borderLeft="4px solid "+eventTypeColor(e.type);

@@ -11,12 +11,12 @@ html[data-gm3] .hdr{background:transparent;border-bottom:0;padding-bottom:8px}
 html[data-gm3] .hbk,html[data-gm3] .theme-btn{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.17);color:#fff}
 html[data-gm3] .htit{font-size:20px;letter-spacing:-.3px;color:#fff}
 html[data-gm3] .hsub{font-size:12px;color:rgba(255,255,255,.75)}
-html[data-gm3].gm3-accueil .hdr>*:not(#gm3-av):not(#hdr-search-btn):not(#gm3-bell):not(#gm3-cal){display:none!important}
-html[data-gm3].gm3-accueil #gm3-bell,html[data-gm3].gm3-accueil #gm3-cal{display:flex}
-html[data-gm3].gm3-accueil #gm3-av{display:flex;position:relative;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.17);align-items:center;justify-content:center;flex:none;cursor:pointer}
+html[data-gm3].gm3-chez .hdr>*:not(.hinfo):not(#gm3-av):not(#hdr-search-btn):not(#gm3-bell):not(#gm3-cal){display:none!important}
+html[data-gm3].gm3-accueil #gm3-bell,html[data-gm3].gm3-chez #gm3-cal{display:flex}
+html[data-gm3].gm3-chez #gm3-av{display:flex;position:relative;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.17);align-items:center;justify-content:center;flex:none;cursor:pointer}
 html[data-gm3] #gm3-av>*{width:42px!important;height:42px!important;border-radius:50%!important;object-fit:cover;overflow:hidden}
-html[data-gm3].gm3-accueil #hdr-search-btn{flex:1;min-width:0;width:auto;border-radius:21px;justify-content:flex-start;gap:9px;padding:0 15px}
-html[data-gm3].gm3-accueil .gm3-rech{display:block;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-gm3].gm3-chez #hdr-search-btn{flex:1;min-width:0;width:auto;border-radius:21px;justify-content:flex-start;gap:9px;padding:0 15px}
+html[data-gm3].gm3-chez .gm3-rech{display:block;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[data-gm3] .gm3-point{position:relative}
 html[data-gm3] .gm3-point::after{content:"";position:absolute;top:1px;right:1px;width:11px;height:11px;border-radius:50%;background:#ff5a4d;border:2px solid var(--gm3-a)}
 
@@ -104,15 +104,15 @@ html[data-gm3] .scr.gm3-revient{animation:gm3-revient .22s ease-out}
 @media (prefers-reduced-motion:reduce){html[data-gm3] .scr{animation:none!important}}
 
 /* ── Pôles et écrans du dirigeant : un seul titre, en grand ── */
-html[data-gm3]:has(:is([id^="scr-pole-"],#scr-elite,#scr-admin,#scr-communaute,#scr-licences,#scr-comptabilite,#scr-parametres,#scr-admin-comm,#scr-documents,#scr-equipes,#scr-inscriptions,#scr-planning,#scr-inventaire,#scr-sponsors,#scr-papiers,#scr-licence-detail,#scr-annuaire,#scr-galerie).on) .hinfo{visibility:hidden}
+html[data-gm3]:has(:is([id^="scr-pole-"],#scr-elite,#scr-admin,#scr-communaute,#scr-licences,#scr-comptabilite,#scr-parametres,#scr-admin-comm,#scr-documents,#scr-equipes,#scr-inscriptions,#scr-planning,#scr-inventaire,#scr-sponsors,#scr-papiers,#scr-licence-detail,#scr-annuaire,#scr-galerie,#scr-parent-stats,#scr-parent-events).on) .hinfo{visibility:hidden}
 html[data-gm3] .scr[id^="scr-pole-"]>div:first-child{justify-content:center!important;text-align:center;border:0!important;padding:0 16px 18px!important}
 html[data-gm3] .scr[id^="scr-pole-"]>div:first-child [style*="font-size:16px"],html[data-gm3] #scr-elite>.hero>div:last-child{font-size:34px!important;letter-spacing:-1px;line-height:1.1}
 html[data-gm3] .scr[id^="scr-pole-"]>div:first-child [style*="font-size:11px"]{font-size:14px!important;margin-top:4px}
 html[data-gm3] #scr-elite>.hero{padding:0 16px 12px!important}
 html[data-gm3] #scr-elite>.hero>div:first-child{display:none}
-html[data-gm3] :is(#scr-admin,#scr-communaute,#scr-licences,#scr-comptabilite,#scr-parametres,#scr-admin-comm,#scr-documents,#scr-equipes,#scr-inscriptions,#scr-planning,#scr-inventaire,#scr-sponsors,#scr-papiers,#scr-licence-detail,#scr-annuaire,#scr-galerie)>div:first-child{border:0!important;padding:4px 18px 12px!important}
-html[data-gm3] :is(#scr-admin,#scr-communaute,#scr-licences,#scr-comptabilite,#scr-parametres,#scr-admin-comm,#scr-documents,#scr-equipes,#scr-inscriptions,#scr-planning,#scr-inventaire,#scr-sponsors,#scr-papiers,#scr-licence-detail,#scr-annuaire,#scr-galerie)>div:first-child :is([style*="font-size:16px"],[style*="font-size:18px"]){font-size:30px!important;letter-spacing:-.6px;line-height:1.15}
-html[data-gm3] :is(#scr-admin,#scr-communaute,#scr-licences,#scr-comptabilite,#scr-parametres,#scr-admin-comm,#scr-documents,#scr-equipes,#scr-inscriptions,#scr-planning,#scr-inventaire,#scr-sponsors,#scr-papiers,#scr-licence-detail,#scr-annuaire,#scr-galerie)>div:first-child [style*="font-size:11px"]:not(button){font-size:13px!important;color:rgba(255,255,255,.8)!important}
+html[data-gm3] :is(#scr-admin,#scr-communaute,#scr-licences,#scr-comptabilite,#scr-parametres,#scr-admin-comm,#scr-documents,#scr-equipes,#scr-inscriptions,#scr-planning,#scr-inventaire,#scr-sponsors,#scr-papiers,#scr-licence-detail,#scr-annuaire,#scr-galerie,#scr-parent-stats,#scr-parent-events)>div:first-child{border:0!important;padding:4px 18px 12px!important}
+html[data-gm3] :is(#scr-admin,#scr-communaute,#scr-licences,#scr-comptabilite,#scr-parametres,#scr-admin-comm,#scr-documents,#scr-equipes,#scr-inscriptions,#scr-planning,#scr-inventaire,#scr-sponsors,#scr-papiers,#scr-licence-detail,#scr-annuaire,#scr-galerie,#scr-parent-stats,#scr-parent-events)>div:first-child :is([style*="font-size:16px"],[style*="font-size:18px"]){font-size:30px!important;letter-spacing:-.6px;line-height:1.15}
+html[data-gm3] :is(#scr-admin,#scr-communaute,#scr-licences,#scr-comptabilite,#scr-parametres,#scr-admin-comm,#scr-documents,#scr-equipes,#scr-inscriptions,#scr-planning,#scr-inventaire,#scr-sponsors,#scr-papiers,#scr-licence-detail,#scr-annuaire,#scr-galerie,#scr-parent-stats,#scr-parent-events)>div:first-child [style*="font-size:11px"]:not(button){font-size:13px!important;color:rgba(255,255,255,.8)!important}
 html[data-gm3] :is(#scr-admin,#scr-communaute)>.hero>div:first-child{display:none}
 html[data-gm3] .scr[id^="scr-pole-"]>div:nth-child(2),html[data-gm3] .comp-actions{border-bottom-color:transparent!important}
 
@@ -176,10 +176,10 @@ html[data-gm3] :is(#scr-licences,#scr-comptabilite,#scr-inscriptions,#scr-invent
 html[data-gm3] .scr>div:first-child button[style*="background:var(--dkg)"]{flex:none;white-space:nowrap;min-height:40px;border-radius:20px!important;font-size:13px!important}
 
 /* Listes : une seule carte, une ligne par élément */
-html[data-gm3] :is(#licenceList,#playerList,#teamList,#docList,#sp-list)>:is(.player-card,.team-card,.doc-card,div[style*="background: var(--card)"],div[style*="background:var(--card)"]){margin:0 16px!important;border:0!important;border-radius:0!important}
-html[data-gm3] :is(#licenceList,#playerList,#teamList,#docList,#sp-list)>:is(.player-card,.team-card,.doc-card,div[style*="background: var(--card)"],div[style*="background:var(--card)"]):is(:first-child,:not(.player-card,.team-card,.doc-card,[style*="var(--card)"])+*){border-radius:24px 24px 0 0!important}
-html[data-gm3] :is(#licenceList,#playerList,#teamList,#docList,#sp-list)>:is(.player-card,.team-card,.doc-card,div[style*="background: var(--card)"],div[style*="background:var(--card)"]):last-child{border-radius:0 0 24px 24px!important}
-html[data-gm3] :is(#licenceList,#playerList,#teamList,#docList,#sp-list)>:only-child{border-radius:24px!important}
+html[data-gm3] :is(#licenceList,#playerList,#teamList,#docList,#sp-list,#coach-eq-members,#parent-eq-members)>:is(.player-card,.team-card,.doc-card,div[style*="background: var(--card)"],div[style*="background:var(--card)"]){margin:0 16px!important;border:0!important;border-radius:0!important}
+html[data-gm3] :is(#licenceList,#playerList,#teamList,#docList,#sp-list,#coach-eq-members,#parent-eq-members)>:is(.player-card,.team-card,.doc-card,div[style*="background: var(--card)"],div[style*="background:var(--card)"]):is(:first-child,:not(.player-card,.team-card,.doc-card,[style*="var(--card)"])+*){border-radius:24px 24px 0 0!important}
+html[data-gm3] :is(#licenceList,#playerList,#teamList,#docList,#sp-list,#coach-eq-members,#parent-eq-members)>:is(.player-card,.team-card,.doc-card,div[style*="background: var(--card)"],div[style*="background:var(--card)"]):last-child{border-radius:0 0 24px 24px!important}
+html[data-gm3] :is(#licenceList,#playerList,#teamList,#docList,#sp-list,#coach-eq-members,#parent-eq-members)>:only-child{border-radius:24px!important}
 .gm3-jour{display:flex;justify-content:space-between;gap:10px;padding:14px 22px 8px;font-size:13px;font-weight:700;color:rgba(255,255,255,.85)}
 .gm3-jour span::first-letter{text-transform:uppercase}
 .gm3-jour em{font-style:normal;font-variant-numeric:tabular-nums}
@@ -187,13 +187,13 @@ html[data-gm3] :is(#licenceList,#playerList,#teamList,#docList,#sp-list)>:only-c
 html[data-gm3] #compta-list .gm3-verre{margin-bottom:6px}
 
 /* Planning et joueurs : les boutons s'ouvrent quand on touche la ligne */
-html[data-gm3] #planningList .event-card,html[data-gm3] #playerList .player-card{position:relative;cursor:pointer}
-html[data-gm3] #planningList .event-card:not(.gm3-deplie) button,html[data-gm3] #playerList .player-card:not(.gm3-deplie) button{display:none!important}
-html[data-gm3] #planningList .event-card:not(.gm3-deplie)::after,html[data-gm3] #playerList .player-card:not(.gm3-deplie)::after{content:"›";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:21px;opacity:.55}
-html[dir="rtl"][data-gm3] #planningList .event-card::after,html[dir="rtl"][data-gm3] #playerList .player-card::after{right:auto;left:16px;transform:translateY(-50%) scaleX(-1)}
-html[data-gm3] #playerList .player-card.gm3-deplie{flex-wrap:wrap;background:rgba(255,255,255,.17)}
-html[data-gm3] #playerList .player-card.gm3-deplie>div:last-child{flex:1 0 100%;flex-direction:row!important;gap:8px}
-html[data-gm3] #playerList .player-card button{flex:1;min-height:40px;border-radius:20px!important;font-size:13px!important}
+html[data-gm3] #planningList .event-card,html[data-gm3] :is(#playerList,#coach-eq-members) .player-card{position:relative;cursor:pointer}
+html[data-gm3] #planningList .event-card:not(.gm3-deplie) button,html[data-gm3] :is(#playerList,#coach-eq-members) .player-card:not(.gm3-deplie) button{display:none!important}
+html[data-gm3] #planningList .event-card:not(.gm3-deplie)::after,html[data-gm3] :is(#playerList,#coach-eq-members) .player-card:not(.gm3-deplie)::after{content:"›";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:21px;opacity:.55}
+html[dir="rtl"][data-gm3] #planningList .event-card::after,html[dir="rtl"][data-gm3] :is(#playerList,#coach-eq-members) .player-card::after{right:auto;left:16px;transform:translateY(-50%) scaleX(-1)}
+html[data-gm3] :is(#playerList,#coach-eq-members) .player-card.gm3-deplie{flex-wrap:wrap;background:rgba(255,255,255,.17)}
+html[data-gm3] :is(#playerList,#coach-eq-members) .player-card.gm3-deplie>div:last-child{flex:1 0 100%;flex-direction:row!important;gap:8px}
+html[data-gm3] :is(#playerList,#coach-eq-members) .player-card button{flex:1;min-height:40px;border-radius:20px!important;font-size:13px!important}
 html[data-gm3] #planningList .event-card.gm3-deplie button{min-height:38px;font-size:12.5px!important;padding:0 14px!important;border-radius:19px!important}
 
 /* Anciennes fenêtres (posées dans la page en style direct) : mêmes feuilles que les autres */
@@ -225,5 +225,103 @@ html[data-gm3] #compta-totals>div:nth-child(3) button{flex:none;min-height:38px;
 
 /* Recherche : même fond que le reste (elle s'ouvre par-dessus l'appli) */
 html[data-gm3] .rech-tete{background:var(--gm3-b);color:#fff}
-html[data-gm3] :is(#scr-annuaire,#scr-galerie)>div:first-child{border:0!important;padding:4px 18px 12px!important}
-html[data-gm3] :is(#scr-annuaire,#scr-galerie)>div:first-child [style*="font-size:1"]:not(button):first-child{font-size:30px!important;letter-spacing:-.6px;line-height:1.15}
+html[data-gm3] :is(#scr-annuaire,#scr-galerie,#scr-parent-stats,#scr-parent-events)>div:first-child{border:0!important;padding:4px 18px 12px!important}
+html[data-gm3] :is(#scr-annuaire,#scr-galerie,#scr-parent-stats,#scr-parent-events)>div:first-child [style*="font-size:1"]:not(button):first-child{font-size:30px!important;letter-spacing:-.6px;line-height:1.15}
+
+/* Les 3 pages : titres, tuiles et comptes */
+.gm3-titre{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 22px;font-size:17px;font-weight:800;letter-spacing:-.2px;color:#fff}
+.gm3-titre button{min-height:44px;padding:0 4px;border:0;background:none;color:var(--ltg);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.gm3-tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 16px 18px}
+.gm3-tuiles button{display:flex;align-items:center;gap:11px;min-height:66px;padding:10px 12px;border:0;border-radius:20px;background:rgba(255,255,255,.10);color:#fff;font:inherit;text-align:start;cursor:pointer}
+.gm3-tuiles .gm3-ri{width:38px;height:38px}
+.gm3-tuiles .gm3-tx b{font-size:14px;line-height:1.2}
+.gm3-comptes{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:0 16px;margin-bottom:10px}
+.gm3-comptes button{flex:1 0 auto;min-width:112px;padding:12px 14px;border:0;border-radius:20px;background:rgba(255,255,255,.10);color:#fff;font:inherit;text-align:start;cursor:pointer}
+.gm3-comptes small{display:block;font-size:12px;opacity:.82}.gm3-comptes b{font-size:15.5px;font-variant-numeric:tabular-nums}
+#gm3-club .gm3-gestes,#gm3-compta .gm3-gestes{padding:0 8px}
+#gm3-club .gm3-gestes button,#gm3-compta .gm3-gestes button{flex:1 1 0;width:auto;min-width:0;font-size:11.5px}
+html[data-gm3] #chiffresCles,html[data-gm3] #gm3-pages .sec.gm3-chiffres{display:none!important}
+html[data-gm3] #poleCards .cdsc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-gm3] #poleCards .cinfo{min-width:0}
+/* Le rond « + » reste sur la page des pôles : les pages Club et Compta ont déjà leurs gestes ronds. */
+html[data-gm3].gm3-accueil:is([data-gm3-page="1"],[data-gm3-page="2"]) #gm-plus-fab{display:none!important}
+
+/* ═══ Lot 3 : coach, parent, joueur, bénévole ═══ */
+.gm3-tete{display:none}
+html[data-gm3] .gm3-tete{display:block;text-align:center}
+html[data-gm3] .gm3-hote{padding:0!important;margin:0!important;background:none!important;overflow:visible!important}
+html[data-gm3] .gm3-hote>:not(.gm3-tete){display:none!important}
+.gm3-tete .gm3-hero{padding:14px 16px 18px}
+.gm3-tete .gm3-hero p{margin-bottom:6px;line-height:1.45}
+.gm3-tete .gm3-gestes{padding:0 8px}
+.gm3-tete .gm3-gestes button{flex:1 1 0;width:auto;min-width:0;font-size:11.5px}
+html[data-gm3].gm3-chez:has(#hdr-search-btn:not([style*="display:none"]):not([style*="display: none"])) .hdr>.hinfo{display:none}
+html[data-gm3].gm3-chez .hdr>.hinfo{flex:1;min-width:0}
+html[data-gm3].gm3-chez:has(#scr-benevole-home.on) #gm3-cal{display:none}
+/* Coach : la convocation et les réponses, puis les joueurs ; le « + » ferait doublon avec les gestes ronds */
+html[data-gm3] #scr-coach-equipe.on{display:flex;flex-direction:column}
+html[data-gm3] #scr-coach-equipe>*{flex:none}
+html[data-gm3] #scr-coach-equipe>.sec{order:1}
+html[data-gm3] #scr-coach-equipe>#coach-eq-members{order:2}
+html[data-gm3] #scr-coach-equipe>#coach-eq-members~div{order:3}
+html[data-gm3].gm3-chez:has(#scr-coach-equipe.on) #gm-plus-fab{display:none!important}
+html[data-gm3] .player-avatar[style*="background:var(--dkg)"]{background:rgba(255,255,255,.16)!important;color:#fff!important}
+/* Parent : le rendez-vous et sa réponse d'abord */
+html[data-gm3] #parent-team-chips{background:none!important;border:0!important;padding:0 16px 4px!important;justify-content:safe center}
+html[data-gm3] #scr-parent-home>div:last-child{display:flex;flex-direction:column}
+html[data-gm3] #scr-parent-home>div:last-child>*{order:3}
+html[data-gm3] #parent-matchday-banner{order:0!important}
+html[data-gm3] #parent-reinscription{order:0!important}
+html[data-gm3] #parent-next-event,html[data-gm3] #parent-next-event+div{order:1!important}
+html[data-gm3] #parent-next-event+div{margin-bottom:16px}
+html[data-gm3] #scr-parent-home>div:last-child>.sec:has(+#parent-next-event){display:none}
+html[data-gm3] #parent-next-event>div{border-left-width:1px!important}
+html[data-gm3] #scr-parent-home :is(button[onclick="docsParentsOuvrir()"],button[onclick="openAnnuaire()"],button[onclick="openGalerie()"],button[onclick="openCalendrier()"]){display:none}
+html[data-gm3] #scr-coach-equipe button[onclick="openCalendrier()"]{display:none}
+/* Réponse Présent / Absent : deux grands boutons en verre, le choix fait est rempli */
+html[data-gm3] .scr button[onclick^="repRepondre"],html[data-gm3] .scr button[onclick^="benevRepondre"]{min-height:46px!important;border-radius:23px!important}
+/* Joueur */
+html[data-gm3] #joueur-content{padding:0 16px 24px!important}
+html[data-gm3] #joueur-content .gm3-hote{margin:0 -16px 6px!important}
+html[data-gm3] #joueur-content :is([data-ma-carte],.empty-state,button[onclick="logoutUser()"]){display:none!important}
+html[data-gm3] .ben-outils{display:none!important}
+html[data-gm3] .ins-titre{margin:0 22px 8px!important}
+html[data-gm3] #benevole-home-body>div:last-child{margin-top:16px!important}
+
+/* Bandeau « mise à jour » : carte en verre, bouton blanc (avant : blanc sur blanc) */
+html[data-gm3] #update-banner{margin:0 16px 8px;padding:12px 14px!important;border-radius:20px;background:rgba(255,255,255,.16)!important;color:#fff!important}
+html[data-gm3] #update-banner button:not(#update-banner-btn){color:#fff!important}
+html[data-gm3] #update-banner-btn{background:#fff!important;color:#16203f!important;padding:7px 16px!important;font-size:12px!important}
+
+/* Coach : volets entraînement / match */
+.gm3-volets{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;align-items:flex-start}
+.gm3-volets::-webkit-scrollbar{display:none}
+.gm3-volet{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+.gm3-volet .gm3-hero{padding-bottom:12px}
+.gm3-comptage{display:flex;width:calc(100% - 32px);margin:0 16px 4px;padding:14px 4px;border:0;border-radius:24px;background:rgba(255,255,255,.10);color:#fff;font:inherit;cursor:pointer}
+.gm3-comptage span{flex:1;text-align:center}
+.gm3-comptage b{display:block;font-size:24px;font-weight:800}
+.gm3-comptage small{display:block;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;opacity:.75}
+.gm3-points{display:flex;justify-content:center;gap:6px;margin:8px 0 12px}
+.gm3-points i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.35);transition:width .2s}
+.gm3-points i.on{width:20px;background:#fff}
+.gm3-rep{display:none}
+html[data-gm3] .gm3-rep{display:block;margin-inline-start:auto;margin-inline-end:26px;font-size:17px;font-weight:800;color:#ffd59a}
+html[data-gm3] .gm3-rep.present{color:#8ff0c4}
+html[data-gm3] .gm3-rep.absent{color:#ffb3aa}
+html[data-gm3] .player-card.gm3-deplie .gm3-rep{display:none}
+html[data-gm3] #scr-coach-equipe>#coach-presence-summary{display:none}
+.gm3-sous{display:none}
+html[data-gm3] .gm3-sous{display:block}
+.gm3-volet>.gm3-comptage{margin-bottom:14px}
+html[data-gm3] #scr-coach-equipe>.gm3-sous{order:1;display:none}
+html[data-gm3] #scr-coach-equipe.gm3-v1>.gm3-sous{display:block}
+html[data-gm3] #scr-coach-equipe.gm3-v1>:is(.sec,#coach-eq-members,#coach-eq-members~div,#coach-convoc-zone){display:none!important}
+html[data-gm3] #scr-parent-home>div:last-child>.gm3-sous{order:2!important;margin:12px -16px}
+html[data-gm3] #scr-parent-home.gm3-v1>#parent-team-chips~div:last-child>:not(#parent-last-matches):not(#parent-stats):not(.sec){display:none!important}
+html[data-gm3] #scr-parent-home.gm3-v1 .sec:has(+#parent-next-event){display:none!important}
+html[data-gm3] #scr-parent-home:not(.gm3-v1) :is(#parent-last-matches,#parent-stats,.sec:has(+#parent-last-matches),.sec:has(+#parent-stats)){display:none!important}
+html[data-gm3] #joueur-content>.gm3-sous{margin:6px -16px 0}
+html[data-gm3] #parent-next-event+div{display:none}
+/* Fenêtres au milieu de l'écran (Information, confirmation, saisie) : fond plein, sinon on lit l'écran à travers */
+html[data-gm3] body>div:is(.alert-modal,.confirm-modal,.prompt-modal,[style*="position: fixed"][style*="align-items: center"])>div:is(.alert-modal>*,.confirm-modal>*,.prompt-modal>*,[style*="background: var(--card)"]){background:var(--gm3-b)!important;border:1px solid var(--bdr)}

@@ -1073,6 +1073,18 @@ describe("Fiches d'inscription publiques", () => {
   const majeur = { prenom: "Yanis", nom: "Ben", naissance: "1995-06-01", genre: "M", photo: PHOTO, adresse: "2 rue Haute, 42000 Saint-Étienne",
     telephone: "0611223344", emailLic: "yanis@exemple.fr", urgenceNom: "Sara Ben", urgenceTel: "0655443322" };
   const fiche = (extra = {}) => ({ code: "INSA", typeLicence: "Jeune", fiche: mineur, status: "nouvelle", ...extra });
+  it("lien du club (QR) : créé par le staff du club, fiche déposée sans compte, contrôlée comme les autres", async () => {
+    const lien = { licenceId: null, typeLicence: null, club: true, nom: "Club A", clubId: "A", aides: null, dossier: null };
+    await assertFails(setDoc(doc(await as(null), "inscription_codes/CLUB_A"), lien));
+    await assertFails(setDoc(doc(await as("parentA"), "inscription_codes/CLUB_A"), lien));
+    await assertSucceeds(setDoc(doc(await as("dirA"), "inscription_codes/CLUB_A"), lien));
+    const db = await as(null);
+    await assertSucceeds(getDoc(doc(db, "inscription_codes/CLUB_A")));
+    await assertSucceeds(setDoc(doc(db, "clubs/A/inscription_submissions/q1"), fiche({ code: "CLUB_A", typeLicence: "loisir" })));
+    await assertFails(setDoc(doc(db, "clubs/B/inscription_submissions/q2"), fiche({ code: "CLUB_A" })));
+    await assertFails(setDoc(doc(db, "clubs/A/inscription_submissions/q3"), fiche({ code: "CLUB_A", fiche: { ...mineur, photo: "" } })));
+    await assertFails(setDoc(doc(db, "clubs/A/licences/q4"), { code: "X", statut: "recue" }));
+  });
   it("dépôt possible avec le code du club, lecture réservée au staff", async () => {
     await assertSucceeds(setDoc(doc(await as(null), "clubs/A/inscription_submissions/f1"), fiche()));
     await assertFails(setDoc(doc(await as(null), "clubs/B/inscription_submissions/f2"), fiche()));

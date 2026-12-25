@@ -15,4 +15,8 @@
 - Un seul thème visuel (« on en met qu'un seul ») : les six autres et la barre latérale sont retirés. « Mode sombre » et « Ma couleur » restent.
 - Lot 1 : accueil et pôles du dirigeant. Lot 2 : reste des écrans du dirigeant. À faire : lot 3 (coach, parent, joueur, bénévole), lot 4 (connexion, pages publiques, ordinateur).
 - Fond : toujours la couleur du club (« met la couleur du club »), dans sa vraie teinte (un marine reste marine) ; plus de couleur par page ni par pôle.
-- À suivre : retravailler les 3 pages séparées (Pôles, Club, Compta) comme dans la maquette, avec les vraies fonctions de GM ; montrer avant de publier.
+- 3 pages du dirigeant : Pôles (prochain rendez-vous sous chaque pôle), Club, Gestion (« Gestion » et non « Compta », demande d'Ahmed), avec les vraies fonctions.
+- Lot 3 : coach, parent, joueur, bénévole (`GM3_CHEZ`, `gm3Tetes()`). Le haut de l'accueil = prochain rendez-vous en grand + gestes ronds ; le logo ouvre le profil. Ordinateur inchangé pour tous (`gm3Possible`). Reste le lot 4 : connexion, pages publiques, ordinateur.
+
+- 25/12 : la maquette Revolut sert de modèle écran par écran (coach, parent, joueur : deux volets à glisser ou réponses puis gestes), à la couleur du club.
+- 25/12, idées pour l'étape suivante (captures Revolut sur ordinateur) : page Gestion/compta avec des graphes comme « Outils d'analyse » ; un panneau dépliant « Toutes les rubriques » (comme « Toutes les applications »), qui peut aussi régler les entrées Admin éparpillées.

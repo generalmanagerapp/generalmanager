@@ -503,6 +503,7 @@ function buildJoueurScreen(player){
         '<div style="font-size:15px;font-weight:800;color:var(--txt);margin-top:4px"><span data-noic>'+authEsc(prochain.titre||"")+'</span></div>'+
         '<div style="font-size:12px;color:var(--mut);margin-top:2px">'+authEsc((typeof plJourCourt==="function"?plJourCourt(prochain.date):prochain.date)+(prochain.heure?" · "+prochain.heure:""))+'</div>'+rb+'</div>';
     }
+    if(typeof gm3Tetes==="function"){ GM3.joueur=player; setTimeout(gm3Tetes,0); }
     var exitBtn='<button onclick="logoutUser()" style="margin-top:24px;width:100%;padding:12px;border-radius:var(--rx);background:#C0392B;color:#fff;font-size:12px;font-weight:800;border:none;cursor:pointer"> Se déconnecter</button>';
 
     if(!todaysEvents.length){
@@ -1284,6 +1285,7 @@ function buildParentHome(){
   // Prochain événement
   var nextEv=getNextEventForTeam(activeTeam);
   maybeShowPwaHint();
+  if(typeof gm3Tetes==="function") gm3Tetes();
   var evEl=document.getElementById("parent-next-event");
   if(!nextEv){
     evEl.innerHTML='<div class="empty-state" style="padding:30px 20px"><div style="font-size:13px;font-weight:600">Aucun événement à venir</div></div>';
@@ -1323,7 +1325,7 @@ function buildParentHome(){
       var resCol=res==="V"?"var(--ltg)":(res==="D"?"#C0392B":"#E8670A");
       var div=document.createElement("div");
       div.style.cssText="background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px var(--shadow)";
-      div.innerHTML='<div style="width:30px;height:30px;border-radius:50%;background:'+resCol+';color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0">'+res+'</div><div style="flex:1"><div style="font-size:12px;font-weight:700;color:var(--txt)">'+authEsc(clubLabel())+' '+authEsc(m.score.asmb)+' - '+authEsc(m.score.adv)+' '+authEsc(m.score.adversaire)+'</div><div style="font-size:10px;color:var(--mut);margin-top:2px">'+authEsc(m.date)+'</div></div>';
+      div.innerHTML='<div style="width:30px;height:30px;border-radius:50%;background:'+resCol+';color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0">'+res+'</div><div style="flex:1"><div style="font-size:12px;font-weight:700;color:var(--txt)">'+authEsc(clubLabel())+' '+authEsc(m.score.asmb)+' - '+authEsc(m.score.adv)+' '+authEsc(m.score.adversaire)+'</div><div style="font-size:10px;color:var(--mut);margin-top:2px">'+authEsc(typeof gm3Actif==="function"&&gm3Actif()?plJourCourt(m.date):m.date)+'</div></div>';
       lmEl.appendChild(div);
     });
   }
@@ -1534,7 +1536,7 @@ function buildCoachEquipe(){
     }
   }
   if(typeof coachBandeaux==="function") coachBandeaux();
-  if(!team){document.getElementById("coach-eq-name").textContent="Aucune équipe";return;}
+  if(!team){document.getElementById("coach-eq-name").textContent="Aucune équipe"; if(typeof gm3Tetes==="function") gm3Tetes(); return;}
   var logoEl=document.getElementById("coach-eq-logo");
   if(logoEl)logoEl.innerHTML=clubLogoHtml(80);
   document.getElementById("coach-eq-cat").textContent=(clubLabel("")?clubLabel()+" · ":"")+team.cat;
@@ -1545,6 +1547,7 @@ function buildCoachEquipe(){
   if(typeof respBandeau==="function") respBandeau("coach-matchday-banner","12px 0 0");
   buildCoachDashboard(document.getElementById("coach-presence-summary"));
   if(typeof renderEssaisCoach==="function") renderEssaisCoach(team);
+  if(typeof gm3Tetes==="function") gm3Tetes();
 
   var players=(team.members&&team.members.length)?getPlayers().filter(function(p){return team.members.indexOf(p.id)>=0;}):getPlayers().filter(function(p){return p.cat===team.cat;});
   var el=document.getElementById("coach-eq-members");
@@ -1567,6 +1570,7 @@ function buildCoachEquipe(){
     var initials=(p.prenom||"?")[0].toUpperCase()+(p.nom||"?")[0].toUpperCase();
     var div=document.createElement("div");
     div.className="player-card";
+    div.dataset.pid=String(p.id);
     var numLic=numLicenceAffiche(p);
     var posteTxt=p.poste&&p.poste!=="---"?p.poste:"Poste non défini";
     var metaTxt=posteEligibleCoach?posteTxt:"";
@@ -1577,6 +1581,7 @@ function buildCoachEquipe(){
     div.innerHTML=joueurAvatarHtml(p,"var(--dkg)")+'<div class="player-info"><div class="player-name">'+authEsc(p.prenom)+" "+authEsc(p.nom)+(typeof annivGateau==="function"?annivGateau(p):"")+maillotBadge+'</div><div class="player-meta">'+authEsc(metaTxt)+'</div>'+(numLic?'<div class="player-meta" data-notr style="font-family:monospace;letter-spacing:.5px">'+authEsc(numLic)+'</div>':'')+'</div><div style="display:flex;flex-direction:column;gap:4px">'+maillotBtn+licenceBtn+historyBtn+'</div>';
     el.appendChild(div);
   });
+  if(typeof gm3Tetes==="function") gm3Tetes();
 }
 
 async function editPlayerMaillot(playerId){

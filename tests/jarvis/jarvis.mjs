@@ -390,12 +390,19 @@ async function profil(navigateur, base, nom, taille, libTaille) {
         if (!document.getElementById("pap-go").disabled) throw new Error("bouton de validation actif malgré les cases en jaune");
       });
     }
-    // Style 3.0 (js/03e-style3.js) : dirigeant sur téléphone seulement, trois pages, profil ; rien sur ordinateur ni chez les autres.
+    // Style 3.0 (js/03e-style3.js) : tous les profils sur téléphone (trois pages chez le dirigeant, prochain rendez-vous chez les autres), profil ; rien sur ordinateur.
     await action(page, journal, ou + " › style 3.0", async () => {
-      const voulu = localStorage.getItem("asmb_profile") === "dirigeant" && !document.documentElement.classList.contains("gm-desk");
+      const voulu = !matchMedia("(min-width: 1024px)").matches;
       if (localStorage.getItem("asmb_profile") === "dirigeant") window.navTo("portal");
       if (window.gm3Actif() !== voulu) throw new Error("style 3.0 " + (voulu ? "éteint" : "allumé"));
       if (!voulu) return;
+      if (localStorage.getItem("asmb_profile") !== "dirigeant") {
+        const h = document.querySelector(".gm3-hote > .gm3-tete");
+        const gestes = h ? h.closest(".scr").querySelectorAll(".gm3-gestes button, .gm3-sous .gm3-ligne").length : 0;
+        if (!h || !h.querySelector("h1").textContent.trim() || gestes < 3) throw new Error("haut de l'accueil vide");
+        window.gm3Profil();
+        return;
+      }
       const p = document.getElementById("gm3-pages");
       if (p.children.length !== 3 || !p.children[0].querySelector("#poleCards .card") || !p.children[1].querySelector("h1") || !p.children[2].querySelector("h1")) throw new Error("page de l'accueil vide");
       window.gm3Profil();
