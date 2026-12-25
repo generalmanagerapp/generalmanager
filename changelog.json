@@ -1,4 +1,5 @@
 [
+  {"v": "1798194529", "semver": "2.26.2", "titre": "Accès coach : le numéro sous le nom", "points": [{"roles": ["dirigeant"], "texte": "Accès coach : le numéro du coach s'affiche sous son nom, avec ✓ quand c'est lui qui l'a saisi."}]},
   {"v": "1798190261", "semver": "2.26.1", "titre": "Barre du bas plus transparente", "points": [{"roles": ["dirigeant", "bureau", "coach", "parent", "joueur", "benevole"], "texte": "On devine un peu la page derrière la barre du bas quand on fait défiler."}]},
   {"v": "1798189234", "semver": "2.26.0", "titre": "Barre du bas flottante", "points": [{"roles": ["dirigeant", "bureau", "coach", "parent", "joueur", "benevole"], "texte": "La barre du bas devient une pilule flottante, légèrement translucide : la page défile derrière."}]},
   {"v": "1798160666", "semver": "2.25.0", "titre": "Vrai plein écran sur Android", "points": [{"roles": ["dirigeant", "bureau", "coach", "parent", "joueur", "benevole"], "texte": "L'appli installée sur Android prend tout l'écran : l'heure et la batterie sont masquées (glissez depuis le haut pour les voir). Si rien ne change, supprimez l'icône et réinstallez l'appli."}]},

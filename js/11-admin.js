@@ -732,7 +732,7 @@ function openAccesCoach(){
     if(q.length>=2){
       var trouves=allUsers.filter(function(u){
         var fichier=phoneToName[(u.phone||"").replace(/\s+/g,"")]||"";
-        return (compteNom(u)+" "+fichier+" "+(u.email||"")+" "+(u.phone||"")).toLowerCase().indexOf(q)>=0;
+        return (compteNom(u)+" "+fichier+" "+(u.email||"")+" "+(u.phone||"")+" "+(u.mobile||"")).toLowerCase().indexOf(q)>=0;
       });
       if(!trouves.length){ vide("Aucun compte trouvé."); return; }
       renderAccesList(list,trouves,phoneToName,ouvrir);
@@ -802,6 +802,15 @@ function accesResume(u,teams){
   var eq=accesA(u,["coach"])?teams.filter(function(t){ return (u.linkedTeamIds||[]).indexOf(t.id)>=0; }).map(function(t){ return t.name; }):[];
   return (roles.join(" · ")||"Aucun rôle")+(eq.length?" · "+eq.join(", "):"");
 }
+// Numéro affiché dans Accès coach : celui posé par le club (phone), sinon celui que la personne a saisi
+// elle-même dans « Mon compte » (mobile, qu'elle seule peut écrire). ✓ = c'est le sien.
+function accesNumeroHtml(u){
+  var net=function(v){ return String(v||"").replace(/[^+0-9]/g,"").replace(/^\+33/,"0"); };
+  var num=u.phone||u.mobile||"";
+  if(!num) return "";
+  var saisi=!!u.mobile&&(!u.phone||net(u.phone)===net(u.mobile));
+  return '<span data-notr>'+authEsc(num)+'</span>'+(saisi?' <span class="acces-saisi" style="color:var(--grn);font-weight:900">✓</span>':'');
+}
 function renderAccesList(list,users,phoneToName,ouvrir){
   var teams=getTeams();
   list.innerHTML="";
@@ -811,7 +820,8 @@ function renderAccesList(list,users,phoneToName,ouvrir){
     ligne.style.cssText="display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:9px 10px;margin-bottom:6px;font:inherit;cursor:pointer";
     ligne.innerHTML='<span style="width:34px;height:34px;border-radius:50%;background:var(--bdr);color:var(--txt2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0">'+authEsc(nom.split(/\s+/).slice(0,2).map(function(m){ return m.charAt(0); }).join("").toUpperCase())+'</span>'+
       '<span style="flex:1;min-width:0"><span data-notr style="display:block;font-size:13.5px;font-weight:700;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(nom)+'</span>'+
-      '<span style="display:block;font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(accesResume(u,teams))+'</span></span>'+
+      '<span style="display:block;font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+authEsc(accesResume(u,teams))+'</span>'+
+      (accesA(u,["coach"])&&accesNumeroHtml(u)?'<span style="display:block;font-size:11.5px;color:var(--mut)">'+accesNumeroHtml(u)+'</span>':'')+'</span>'+
       '<span aria-hidden="true" style="color:var(--mut);font-size:18px">›</span>';
     ligne.addEventListener("click",function(e){ e.stopPropagation(); ouvrir(u); });
     list.appendChild(ligne);
@@ -893,8 +903,11 @@ function renderAccesFiche(list,u,users,phoneToName,retirer){
     }
     var sub=document.createElement("div");
     sub.style.cssText="font-size:11px;color:var(--mut);margin-bottom:10px";
-    function subTxt(roles){ return (u.phone||"")+((roles&&roles.length)?(" · "+roles.join(", ")):" · aucun rôle")+(bureauProfilLabel(u.titre)?" · "+bureauProfilLabel(u.titre):""); }
-    sub.textContent=subTxt(u.roles);
+    function subPeindre(roles){
+      var num=accesNumeroHtml(u);
+      sub.innerHTML=num+(num?" · ":"")+authEsc(((roles&&roles.length)?roles.join(", "):"aucun rôle")+(bureauProfilLabel(u.titre)?" · "+bureauProfilLabel(u.titre):""));
+    }
+    subPeindre(u.roles);
     card.appendChild(sub);
     // Le numéro rattache le compte aux enfants (rattachements/{tel}) : seul le
     // staff le change (firestore.rules), jamais le titulaire du compte.
@@ -912,7 +925,7 @@ function renderAccesFiche(list,u,users,phoneToName,retirer){
           u.phone=tel;
           // Même numéro sur la fiche d'inscription et dans les canaux.
           if(ancien&&tel&&typeof remplacerTelephoneClub==="function") remplacerTelephoneClub(ancien,tel,{skipUsers:true});
-          sub.textContent=subTxt(u.roles);
+          subPeindre(u.roles);
         }).catch(function(e){ askAlert("Erreur : "+((e&&e.code)||e)); });
       });
     });
@@ -1028,14 +1041,14 @@ function renderAccesFiche(list,u,users,phoneToName,retirer){
           if(ancien && BUREAU_TITRES[ancien]) BUREAU_TITRES[ancien].autoCheck.forEach(function(id){state.permissions[id]=false;});
           if(val && BUREAU_TITRES[val]) BUREAU_TITRES[val].autoCheck.forEach(function(id){state.permissions[id]=true;});
           paintPerms();
-          sub.textContent=subTxt(state.roles);
+          subPeindre(state.roles);
           paintTitre();updateSuggestion();
         });
       });
       titreWrap.appendChild(chip);
     });
     paintTitre();
-    titreRegistry[u._uid]={repaint:function(){state.titre=u.titre;sub.textContent=subTxt(state.roles);paintTitre();updateSuggestion();}};
+    titreRegistry[u._uid]={repaint:function(){state.titre=u.titre;subPeindre(state.roles);paintTitre();updateSuggestion();}};
     bureauBox.appendChild(titreWrap);
     var titreAide=document.createElement("div");
     titreAide.style.cssText="font-size:10.5px;color:var(--mut);margin:-6px 0 12px;line-height:1.4";
@@ -1123,7 +1136,7 @@ function renderAccesFiche(list,u,users,phoneToName,retirer){
         return syncCoachChannels(u,sesEquipes);
       }).then(function(){
         save.textContent="\u2713 Enregistré";
-        sub.textContent=subTxt(state.roles);
+        subPeindre(state.roles);
         u.permissions=Object.assign({},state.permissions);
         u.roles=state.roles.slice(); u.linkedTeamIds=sesEquipes.slice();
         setTimeout(function(){save.textContent="Enregistrer";},1500);
