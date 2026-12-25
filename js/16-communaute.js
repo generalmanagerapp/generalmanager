@@ -601,6 +601,7 @@ function buildCommunaute(){
     dmRenderList();
   });
   dmListen();
+  if(typeof sigEcouter==="function") sigEcouter();
 }
 
 function renderChannelList(channels){

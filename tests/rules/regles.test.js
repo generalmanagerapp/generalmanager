@@ -2626,3 +2626,24 @@ describe("Page du club et demandes de partenariat", () => {
     await assertFails(addDoc(collection(await as(null), "clubs", "A", "demandes_partenaire"), demande()));
   });
 });
+
+describe("Signalement d'un message", () => {
+  it("un membre envoie la référence seule, sous son nom ; seul le dirigeant lit", async () => {
+    const s = { convId: "c1", prive: false, msgId: "m1", motif: "", par: "parentA", at: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(await as("parentA"), "clubs/A/signalements/m1_parentA"), s));
+    await assertFails(setDoc(doc(await as("parentA"), "clubs/A/signalements/m2_parentA"), { ...s, msgId: "m2", texte: "faux" }));
+    await assertFails(setDoc(doc(await as("parentA"), "clubs/A/signalements/m3_dirA"), { ...s, msgId: "m3", par: "dirA" }));
+    await assertFails(getDoc(doc(await as("coachA"), "clubs/A/signalements/m1_parentA")));
+    await assertSucceeds(getDoc(doc(await as("dirA"), "clubs/A/signalements/m1_parentA")));
+  });
+});
+describe("Rappel de cotisation", () => {
+  it("envoi demandé par le dirigeant (ou accès Licences), jamais par les familles ni le coach seul", async () => {
+    const r = { type: "cotisation", items: [{ playerId: "1", prenom: "Lina", reste: 45 }], comment: "", par: "dirA", at: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(await as("dirA"), "clubs/A/rappels/r1"), r));
+    await assertFails(setDoc(doc(await as("parentA"), "clubs/A/rappels/r2"), { ...r, par: "parentA" }));
+    await assertFails(setDoc(doc(await as("coachA"), "clubs/A/rappels/r3"), { ...r, par: "coachA" }));
+    await assertFails(setDoc(doc(await as("dirA"), "clubs/A/rappels/r4"), { ...r, envoyes: 3 }));
+    await assertFails(getDoc(doc(await as("parentA"), "clubs/A/rappels/r1")));
+  });
+});

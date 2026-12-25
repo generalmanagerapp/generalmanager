@@ -112,6 +112,8 @@ const NOTIF_TXT = {
   "Inventaire": ["Inventory", "الجرد", "Inventario", "Inventario", "Inventar"],
   "Nouvelle phase trouvée": ["New phase found", "تم العثور على مرحلة جديدة", "Nueva fase encontrada", "Nuova fase trovata", "Neue Phase gefunden"],
   "à confirmer dans Compétition": ["to confirm in Competition", "بانتظار التأكيد في المنافسة", "por confirmar en Competición", "da confermare in Competizione", "in Wettbewerb bestätigen"],
+  "Message signalé": ["Message reported", "تم الإبلاغ عن رسالة", "Mensaje denunciado", "Messaggio segnalato", "Nachricht gemeldet"],
+  "Ouvrez Communauté pour le voir.": ["Open Community to see it.", "افتح المجتمع لرؤيتها.", "Abra Comunidad para verlo.", "Apri Comunità per vederlo.", "Öffnen Sie Community, um sie zu sehen."],
   "Parrainage : 1 mois offert": ["Referral: 1 free month", "الإحالة: شهر مجاني", "Padrinazgo: 1 mes gratis", "Presentazione: 1 mese gratis", "Empfehlung: 1 Gratismonat"],
   "vient de s'abonner : vous gagnez 1 mois offert sur votre abonnement.": ["has just subscribed: you earn 1 free month on your subscription.", "اشترك للتو: تربح شهراً مجانياً في اشتراكك.", "acaba de suscribirse: ganas 1 mes gratis en tu suscripción.", "si è appena abbonato: guadagni 1 mese gratis sul tuo abbonamento.", "hat gerade abonniert: du bekommst 1 Gratismonat auf dein Abo."]
 };
@@ -3236,4 +3238,59 @@ exports.messagesProgrammes = onSchedule({ schedule: "every 1 minutes", timeZone:
       if (reste.exists && reste.get("envoiAt").toMillis() <= Date.now()) await d.ref.delete();
     } catch (e) { console.error("messagesProgrammes", d.id, e && e.message); }
   }
+});
+
+// Le club rappelle les cotisations impayées : chaque famille concernée reçoit une notification.
+// Le résultat (envoyés, familles sans notification) est écrit sur la demande pour le club.
+const { rappelTexte } = require("./rappels");
+exports.onRappelClub = onDocumentCreated("clubs/{clubId}/rappels/{id}", async (event) => {
+  const r = event.data && event.data.data();
+  if (!r || r.type !== "cotisation" || !Array.isArray(r.items)) return;
+  const clubId = event.params.clubId, club = db.collection("clubs").doc(clubId);
+  const users = db.collection("users").where("clubId", "==", clubId);
+  const familles = new Map(), sans = [];
+  for (const it of r.items.slice(0, 200)) {
+    const pid = String((it && it.playerId) || ""); if (!pid) continue;
+    const comptes = new Map();
+    (await users.where("linkedPlayerIds", "array-contains", pid).get()).docs.forEach((d) => comptes.set(uidDe(d), d));
+    const tels = (await club.collection("rattachements").where("playerIds", "array-contains", pid).get()).docs;
+    for (const t of tels) (await users.where("phone", "==", t.id).get()).docs.forEach((d) => comptes.set(uidDe(d), d));
+    let joignable = false;
+    for (const [uid, d] of comptes) {
+      const sub = await club.collection("push_subscriptions").doc(uid).get();
+      if (!sub.exists || !sub.get("token")) continue;
+      joignable = true;
+      const f = familles.get(uid) || { lignes: [], langue: d.data().langue };
+      f.lignes.push(it); familles.set(uid, f);
+    }
+    if (!joignable) sans.push(String(it.prenom || "").slice(0, 30));
+  }
+  for (const [uid, f] of familles) await notifierCompte(clubId, uid, (l) => rappelTexte(l, f.lignes, r.comment), f.langue);
+  await event.data.ref.update({ envoyes: familles.size, sans }).catch(() => {});
+});
+
+// Signalement d'un message : le serveur recopie le texte et l'auteur depuis le vrai message (jamais depuis
+// l'envoi du membre), jette le signalement si la personne n'a pas pu voir le message, et prévient le dirigeant.
+exports.onSignalement = onDocumentCreated("clubs/{clubId}/signalements/{id}", async (event) => {
+  const s = event.data && event.data.data();
+  if (!s) return;
+  const clubId = event.params.clubId, club = db.collection("clubs").doc(clubId);
+  const id = (v) => String(v || "").replace(/\//g, "_") || "_";
+  const conv = club.collection(s.prive ? "dms" : "channels").doc(id(s.convId));
+  const [c, m, par] = await Promise.all([conv.get(), conv.collection("messages").doc(id(s.msgId)).get(), db.collection("users").doc(s.par).get()]);
+  if (!m.exists || (s.prive && !((c.get("memberUids") || []).includes(s.par)))) return event.data.ref.delete();
+  const texte = String(m.get("text") || m.get("question") || m.get("fileName") || "[média]").slice(0, 500);
+  const u = par.exists ? par.data() : {};
+  let auteur = String(m.get("pseudo") || "");
+  if (m.get("senderUid")) {
+    const a = await db.collection("users").doc(m.get("senderUid")).get();
+    const nom = a.exists ? [a.get("prenom"), a.get("nom")].filter(Boolean).join(" ") : "";
+    if (nom && nom !== auteur) auteur = auteur ? auteur + " (" + nom + ")" : nom;
+  }
+  await event.data.ref.update({
+    texte, auteur: auteur.slice(0, 80), canal: s.prive ? "Message privé" : String(c.get("name") || "").slice(0, 60),
+    parNom: String([u.prenom, u.nom].filter(Boolean).join(" ") || u.pseudo || u.email || "").slice(0, 80)
+  });
+  const dirs = await db.collection("users").where("clubId", "==", clubId).where("roles", "array-contains", "dirigeant").get();
+  for (const d of dirs.docs) await notifierCompte(clubId, uidDe(d), (l) => ({ titre: tn(l, "Message signalé"), corps: tn(l, "Ouvrez Communauté pour le voir.") }), d.get("langue"));
 });

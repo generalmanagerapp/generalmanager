@@ -42,6 +42,7 @@ vérifiez que ses dépendances sont dans un fichier au numéro inférieur.
 | `05-animations.js` | Moteur d'animation canvas des situations pédagogiques |
 | `06-licences.js` | Licences, codes d'inscription, lien du club (QR « S'inscrire », `CLUB_<id>`), fiche publique, paiement |
 | `17j-page-club.js` | Page publique du club (`?vitrine=clubId`, `club_pages`) : inscription, essai, matchs, événements, sponsors (ordre, taille), « Devenir partenaire » (`demandes_partenaire`) |
+| `06n-rappel-cotisation.js` | Rappel des cotisations impayées par notification (`clubs/{id}/rappels`, fonction `onRappelClub`) |
 | `06c-essais.js` | Séances d'essai : page publique « Venir essayer » (`?essai=clubId`, `essai_pages`), demandes (`essais`), réponse SMS, inscription, vue coach |
 | `06d-cheques.js` | Licences payées par chèque : 1 à 4 chèques (n°, banque, émetteur, date d'encaissement), « À déposer » → « Déposé », remise en banque avec bordereau PDF, recette en compta au dépôt ; paiement prévu choisi par la famille sur la fiche |
 | `06e-aides.js` | Aides Pass'Sport / Pass'Région : champs de la fiche publique (selon `clubs/{id}.aides`, recopié dans `inscription_codes`), aide = part du paiement (`lic.aides`), ligne compta avec le n°, liste des codes à saisir, alertes 10 j / 5 j avant le 31/12 |
@@ -127,6 +128,7 @@ vérifiez que ses dépendances sont dans un fichier au numéro inférieur.
 | `15f-projets.js` | Projets du club avec budget prévisionnel (Premium, en haut de « 📊 Budget » de la comptabilité) : charges, subventions (statuts de `BUDGET_SUBV_STATUTS`), autres financements ; acquis / en attente / à demander / reste à financer (`projetTotaux`), budget équilibré (`projetEquilibre`), PDF charges/produits pour les dossiers de subvention (`projetPdf`). Stocké dans `budgetPrev.projets` |
 | `16-communaute.js` | Canaux de discussion, messages, réactions, sondages |
 | `16b-messagerie.js` | Messagerie façon WhatsApp : affichage des messages, menu appui long, modif 2 min, suppression, coches de lecture, transfert, discussions privées (`dms`), convocations reliées aux présences (`checkins`) |
+| `16d-signalements.js` | Signaler un message au dirigeant (`clubs/{id}/signalements`, fonction `onSignalement`) |
 | `16c-programmes.js` | Messages programmés (appui long sur envoyer, 15 min minimum) ; envoi par la fonction `messagesProgrammes` |
 | `17-poles.js` | Pages génériques des pôles du club |
 | `17b-poles-joueurs.js` | Pôles : le dirigeant choisit les coachs de chaque pôle (`clubs/{id}.polesCoachs`), les coachs du pôle y mettent leurs joueurs avec 1-2 infos propres (`players/{id}.poles`) ; pastilles sur la fiche joueur, filtre par pôle dans Joueurs. Formation et Événements : coachs seulement |

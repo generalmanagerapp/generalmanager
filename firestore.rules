@@ -1411,6 +1411,31 @@ service cloud.firestore {
         allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'sponsors')) && moduleOuvert(clubId, 'sponsors');
         allow delete: if dirigeant(clubId) || hasPermission(clubId, 'sponsors');
       }
+      // Signalement d'un message : le membre n'envoie qu'une référence (la fonction onSignalement recopie le texte) ; lu par le dirigeant.
+      match /signalements/{id} {
+        allow create: if member(clubId)
+          && request.resource.data.keys().hasOnly(['convId','prive','msgId','motif','par','at'])
+          && request.resource.data.convId is string && request.resource.data.convId.size() <= 200
+          && request.resource.data.prive is bool
+          && request.resource.data.msgId is string && request.resource.data.msgId.size() <= 100
+          && request.resource.data.motif is string && request.resource.data.motif.size() <= 300
+          && request.resource.data.par == request.auth.uid
+          && id == request.resource.data.msgId + '_' + request.auth.uid
+          && request.resource.data.at == request.time;
+        allow read, delete: if dirigeant(clubId);
+      }
+      // Rappel de cotisation : le club demande l'envoi, la fonction onRappelClub notifie les familles.
+      match /rappels/{id} {
+        allow create: if (dirigeant(clubId) || hasPermission(clubId, 'licences')) && moduleOuvert(clubId, 'licences')
+          && request.resource.data.keys().hasOnly(['type','items','comment','par','at'])
+          && request.resource.data.type == 'cotisation'
+          && request.resource.data.items is list && request.resource.data.items.size() <= 200
+          && request.resource.data.comment is string && request.resource.data.comment.size() <= 120
+          && request.resource.data.par == request.auth.uid
+          && request.resource.data.at == request.time;
+        allow read: if readDirigeant(clubId) || hasPermission(clubId, 'licences');
+        allow delete: if dirigeant(clubId);
+      }
       // Factures du club (statut, paiement) : même droit que la comptabilité.
       match /factures/{id} {
         allow read: if readDirigeant(clubId) || hasPermission(clubId, 'comptabilite');

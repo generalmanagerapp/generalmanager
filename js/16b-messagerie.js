@@ -588,6 +588,7 @@ function chatOpenMenu(channelId,msgId,anchor){
       acts.push([pinned?"Désépingler":"Épingler","📌",function(){ togglePin(channelId,msgId); }]);
     }
   }
+  if(!msg.deleted&&!mine&&typeof sigSignaler==="function") acts.push(["Signaler","🚩",function(){ sigSignaler(channelId,msgId); }]);
   acts.push(["Supprimer pour moi","🙈",function(){ chatHideForMe(msgId); }]);
   if(!msg.deleted){
     if(mine) acts.push(["Supprimer pour tout le monde","🗑",function(){ deleteMessage(channelId,msgId,false); },true]);

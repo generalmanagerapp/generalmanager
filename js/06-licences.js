@@ -543,6 +543,7 @@ function buildLicences(){
       impayesBox.style.display="block";
       impayesBox.innerHTML='<button onclick="licShowImpayesOnly=!licShowImpayesOnly;buildLicences();" style="width:100%;padding:9px;border-radius:var(--rx);background:'+(licShowImpayesOnly?"var(--red)":"rgba(192,57,43,.1)")+';color:'+(licShowImpayesOnly?"#fff":"var(--red)")+';font-size:11px;font-weight:700;border:none;cursor:pointer;margin:0 12px 10px;width:calc(100% - 24px)">'+(licShowImpayesOnly?"← Voir toutes les fiches":"⚠ Voir les impayés ("+nbImpayes+")")+'</button>';
     } else { impayesBox.style.display="none"; impayesBox.innerHTML=""; }
+    if(nbImpayes>0&&typeof rcotBouton==="function") rcotBouton(impayesBox);
   }
   if(licShowImpayesOnly){
     lics=lics.filter(function(l){var s=licenceStatutPaiement(l);return (s==="impaye"||s==="partiel")||l.suspendue;});
