@@ -1274,3 +1274,26 @@ html.gm-plein #ms-overlay,html.gm-plein #ms-salle,html.gm-plein #ms-equipe,html.
 html.gm-plein [style*="position: fixed; inset: 0px"]{border-top:env(safe-area-inset-top,0px) solid transparent!important}
 html.gm-plein[data-visual-theme="bento"] .bnav{top:calc(90px + env(safe-area-inset-top,0px))}
 html.gm-plein[data-visual-theme="carnet"] .bnav{top:calc(130px + env(safe-area-inset-top,0px))}
+
+/* ═══ Barre du bas flottante (thèmes dont la barre est en bas ; Bento, Carnet, Feuille et Éditorial gardent la leur) ═══
+   Elle est posée par-dessus la page, qui défile derrière ; .main garde la place en bas pour que rien ne reste caché.
+   Sans :has (très vieux navigateur), la barre pleine d'avant reste. */
+@supports selector(:has(a)){
+html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk) .bnav{
+  position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:460px;margin:0 auto;z-index:60;
+  gap:2px;padding:5px;border:1px solid var(--bdr);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.18);
+  background:var(--sf);background:color-mix(in srgb,var(--sf) 76%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%)}
+html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk) .bnav .bni{
+  min-width:0;border-radius:999px;justify-content:center;padding:6px 2px 5px;transition:color .15s,background .2s}
+html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk) .bnav .bni::before{display:none}
+html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk) .bnav .bni.on{
+  background:color-mix(in srgb,var(--ltg) 16%,transparent)}
+html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk,.gm-saisie,.gm-public)
+  body:has(> #bnav-main:not([style*="display: none"])) > .main{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+/* Petit téléphone : la pilule prend presque toute la largeur pour que les cinq libellés tiennent */
+@media (max-width:360px){
+  html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk) .bnav{left:6px;right:6px;gap:0;padding:4px}
+  html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk) .bnav .bni{font-size:7.5px;padding-left:0;padding-right:0}
+}
+}

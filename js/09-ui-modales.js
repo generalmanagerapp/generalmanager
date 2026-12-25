@@ -174,7 +174,7 @@ function showToast(message){
   if(!TOAST_STACK_EL){
     TOAST_STACK_EL=document.createElement("div");
     TOAST_STACK_EL.id="toast-stack";
-    TOAST_STACK_EL.style.cssText="position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:600;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px";
+    TOAST_STACK_EL.style.cssText="position:fixed;left:0;right:0;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:600;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px";
     document.body.appendChild(TOAST_STACK_EL);
   }
   var t=document.createElement("div");
@@ -196,7 +196,7 @@ function showUndoToast(message,undoFn){
   if(!TOAST_STACK_EL){
     TOAST_STACK_EL=document.createElement("div");
     TOAST_STACK_EL.id="toast-stack";
-    TOAST_STACK_EL.style.cssText="position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:600;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px";
+    TOAST_STACK_EL.style.cssText="position:fixed;left:0;right:0;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:600;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px";
     document.body.appendChild(TOAST_STACK_EL);
   }
   var t=document.createElement("div");
