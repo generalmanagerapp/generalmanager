@@ -11,6 +11,49 @@ function deskCarte(titre, val, sous, onclick, ton){
     '<div class="dk-kpi-v"'+(ton?' style="color:'+authEsc(ton)+'"':'')+'>'+authEsc(String(val))+'</div>'+
     '<div class="dk-kpi-s">'+sous+'</div></button>';
 }
+// Calendrier du mois, sous les raccourcis. Un jour avec rendez-vous porte des points ; on le touche pour les lire.
+var DK_CAL={mois:0, jour:""};
+function deskIso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+// Rendez-vous par jour, un événement de plusieurs jours compté sur chacun. Fonction pure.
+function deskCalJours(events){
+  var m={};
+  (events||[]).forEach(function(e){
+    if(!e||e.cancelled||!e.date) return;
+    var d=new Date(e.date+"T12:00:00"), fin=(e.dateFin&&e.dateFin>e.date)?e.dateFin:e.date;
+    for(var i=0;i<62&&!isNaN(d);i++){
+      var j=deskIso(d); if(j>fin) break;
+      (m[j]=m[j]||[]).push(e); d.setDate(d.getDate()+1);
+    }
+  });
+  return m;
+}
+function deskCalHtml(events){
+  var auj=deskIso(new Date()), ref=new Date(); ref.setHours(12,0,0,0); ref.setDate(1); ref.setMonth(ref.getMonth()+DK_CAL.mois);
+  var an=ref.getFullYear(), mois=ref.getMonth(), nb=new Date(an,mois+1,0).getDate(), debut=(ref.getDay()+6)%7, jours=deskCalJours(events);
+  var choisi=DK_CAL.jour||(DK_CAL.mois===0?auj:"");
+  var h='<div class="dk-cal-tete"><h2>'+authEsc(ref.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}))+'</h2>'+
+    '<button type="button" aria-label="Mois précédent" onclick="deskCalMois(-1)">‹</button><button type="button" aria-label="Mois suivant" onclick="deskCalMois(1)">›</button></div><div class="dk-cal">';
+  ["L","M","M","J","V","S","D"].forEach(function(n){ h+='<span class="dk-cal-n" data-notr>'+n+'</span>'; });
+  for(var v=0;v<debut;v++) h+='<span></span>';
+  for(var i=1;i<=nb;i++){
+    var j=deskIso(new Date(an,mois,i,12)), l=jours[j]||[];
+    h+='<button type="button" class="dk-cal-j'+(j===auj?" auj":"")+(j===choisi?" choisi":"")+'" onclick="deskCalJour(\''+j+'\')"><span data-notr>'+i+'</span><i>'+
+      l.slice(0,3).map(function(e){ return '<b style="background:'+eventTypeColor(e.type)+'"></b>'; }).join("")+'</i></button>';
+  }
+  h+='</div>';
+  if(choisi){
+    var liste=(jours[choisi]||[]).slice().sort(function(a,b){ return String(a.heure||"").localeCompare(String(b.heure||"")); });
+    h+='<div class="dk-cal-liste">'+(liste.length?liste.map(function(e){
+      return '<button type="button" onclick="gmDeskOuvrir(\'planning\')"><span class="dk-tag" style="background:'+eventTypeColor(e.type)+'">'+authEsc(eventTypeLabel(e.type))+'</span><span data-notr>'+authEsc([e.titre,e.heure].filter(Boolean).join(" · "))+'</span></button>';
+    }).join(""):'<div class="dk-vide">Rien ce jour-là.</div>')+'</div>';
+  }
+  return h+'<button type="button" class="dk-lien" onclick="openCalendrier()">Calendrier complet →</button>';
+}
+function deskCalPeindre(){
+  var c=document.getElementById("dk-cal"); if(c) c.innerHTML=deskCalHtml((typeof getVisibleEvents==="function")?getVisibleEvents():[]);
+}
+function deskCalMois(n){ DK_CAL.mois+=n; DK_CAL.jour=""; deskCalPeindre(); }
+function deskCalJour(j){ DK_CAL.jour=j; deskCalPeindre(); }
 function renderDeskHome(){
   var box=document.getElementById("desk-home"); if(!box) return;
   if(!document.documentElement.classList.contains("gm-desk")){ box.innerHTML=""; return; }
@@ -92,13 +135,15 @@ function renderDeskHome(){
     '<button type="button" onclick="gmDeskOuvrir(\'formation\')">Formation</button>'+
   '</div></section>';
 
+  var cal='<section class="dk-card" id="dk-cal">'+deskCalHtml(events)+'</section>';
+
   var date=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   box.innerHTML=
     '<div class="dk-head"><div><h1>Accueil</h1><div class="dk-sub">'+authEsc(club)+' · saison '+authEsc(saison)+' · '+authEsc(date)+'</div></div>'+
       '<div class="dk-head-act"><button type="button" class="dk-cta" onclick="gmDeskOuvrir(\'planning\');setTimeout(function(){if(typeof showAddEvent===\'function\')showAddEvent();},50)">+ Événement</button>'+
       '<button type="button" class="dk-cta dk-cta-main" onclick="showNewLicence()">+ Fiche d\'inscription</button></div></div>'+
     '<div id="dk-pp"></div>'+k+
-    '<div class="dk-cols"><div class="dk-col-a">'+t+ev+rac+'</div><div class="dk-col-b">'+rv+'</div></div>';
+    '<div class="dk-cols"><div class="dk-col-a">'+t+ev+rac+cal+'</div><div class="dk-col-b">'+rv+'</div></div>';
 
   if(typeof ppAfficher==="function") ppAfficher();
   // Compteurs d'inscrits (lecture des pages publiques)

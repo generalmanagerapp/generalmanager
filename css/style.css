@@ -429,6 +429,20 @@ html.gm-desk .main>#scr-portal.on{max-width:1360px}
 .dk-rv-s{font-size:12px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dk-tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;color:#fff;margin-right:8px;vertical-align:1px}
 .dk-lien{all:unset;cursor:pointer;display:block;margin-top:12px;font-size:13px;font-weight:700;color:var(--dkg)}
+.dk-cal-tete{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.dk-cal-tete h2{flex:1;margin:0}
+.dk-cal-tete h2::first-letter{text-transform:uppercase}
+.dk-cal-tete button{width:32px;height:32px;border-radius:8px;border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:16px;cursor:pointer}
+.dk-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:430px}
+.dk-cal-n{text-align:center;font-size:11px;font-weight:700;color:var(--mut)}
+.dk-cal-j{height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:10px;border:1px solid transparent;background:none;color:var(--txt);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.dk-cal-j:hover{border-color:var(--bdr)}
+.dk-cal-j.auj{background:var(--bdr);font-weight:800}
+.dk-cal-j.choisi{border-color:var(--dkg)}
+.dk-cal-j i{display:flex;gap:2px;height:5px}
+.dk-cal-j b{width:5px;height:5px;border-radius:50%}
+.dk-cal-liste{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-width:430px}
+.dk-cal-liste button{display:flex;align-items:center;gap:8px;text-align:left;background:none;border:none;padding:4px 0;font:inherit;font-size:13px;color:var(--txt);cursor:pointer}
 .dk-rac{display:flex;flex-wrap:wrap;gap:8px}
 .dk-rac button{padding:10px 14px;border-radius:10px;border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:13px;font-weight:600;cursor:pointer}
 .dk-rac button:hover,.dk-cta:hover{border-color:var(--dkg)}

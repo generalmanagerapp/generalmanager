@@ -221,6 +221,8 @@ function visiteEcran(id){
   clearTimeout(VISITE_MINUTEUR);
   if(VISITE&&VISITE.id!==id) visiteFermer();
   if(!ok||window.__gmRobot||visiteDejaVue(id)) return;
+  // Ordinateur : la visite s'ouvre seule une fois en tout ; ensuite par le bouton « ? ».
+  if(document.documentElement.classList.contains("gm-desk")&&Object.keys(visiteVues()).length) return;
   // Après la fenêtre « À faire aujourd'hui » (RJ_DELAI, js/09e) ; puis l'écran doit rester libre 2 vérifications de suite.
   var d=Math.max(1300,((typeof RJ_DELAI==="number")?RJ_DELAI:0)+700);
   VISITE_MINUTEUR=setTimeout(function(){ visiteAuto(id,0,0); },d);
