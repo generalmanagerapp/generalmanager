@@ -2027,6 +2027,9 @@ service cloud.firestore {
           && request.resource.data.ts == request.time
           && request.resource.data.get('typeLicence', 'competition') in ['competition','loisir']
           && reinscFicheOk(request.resource.data.fiche)
+          // Dates d'inscription facultatives du dossier du club.
+          && request.time.toMillis() >= get(clubPath(clubId)).data.get('dossier', {}).get('dates', {}).get('duMs', 0)
+          && request.time.toMillis() <= get(clubPath(clubId)).data.get('dossier', {}).get('dates', {}).get('auMs', 9999999999999)
           && request.resource.data.playerId in
                get(/databases/$(database)/documents/clubs/$(clubId)/rattachements/$(me().get('phone',''))).data.get('playerIds', [])
           && get(/databases/$(database)/documents/clubs/$(clubId)/app_data/reinscriptions).data.get('ouvert', false) == true

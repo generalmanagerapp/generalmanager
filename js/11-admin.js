@@ -1233,7 +1233,7 @@ function renderFichesRecues(list,items){
     name.textContent=((f.prenom||"")+" "+(f.nom||"")).trim()||"(sans nom)";
     var meta=document.createElement("div");
     meta.style.cssText="font-size:11px;color:var(--mut);margin-bottom:8px";
-    meta.textContent="Code "+(it.code||"?")+(f.naissance?(" · né(e) le "+f.naissance):"")+(it.status==="importee"?" · déjà importée":"");
+    meta.textContent="Code "+(it.code||"?")+(f.naissance?(" · né(e) le "+f.naissance):"")+(it.status==="importee"?" · déjà importée":"")+(it.horsDelai?" · reçue hors période d'inscription":"");
     var detail=document.createElement("div");
     detail.style.cssText="font-size:11px;color:var(--txt2);line-height:1.5;margin-bottom:10px";
     detail.textContent=[f.telephone,f.emailLic,f.respNom?("Resp. "+f.respNom):""].filter(Boolean).join(" · ");

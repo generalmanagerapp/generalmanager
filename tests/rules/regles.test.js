@@ -1148,6 +1148,11 @@ describe("Réinscriptions en ligne", () => {
     delete d.fiche.photo;
     await assertFails(addDoc(collection(await as("parentA"), "clubs/A/reinscriptions"), d));
   });
+  it("après la date de clôture du club : refusée", async () => {
+    await ouvrir(true);
+    await updateDoc(doc(await as("dirA"), "clubs/A"), { dossier: { dates: { auMs: 1000 } } });
+    await assertFails(addDoc(collection(await as("parentA"), "clubs/A/reinscriptions"), demande("parentA", "p1", "2027-2028")));
+  });
   it("fermées : aucun parent ne peut réinscrire", async () => {
     await ouvrir(false);
     await assertFails(addDoc(collection(await as("parentA"), "clubs/A/reinscriptions"), demande("parentA", "p1", "2027-2028")));

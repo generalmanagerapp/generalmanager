@@ -1431,6 +1431,13 @@ async function validerCode(){
   FICHE_AIDES=res.aides||null;
   FICHE_DOSSIER=res.dossier||null;
 
+  var ferme=typeof dossierPeriode==="function"&&!isStaffUser()?dossierPeriode(FICHE_DOSSIER):"";
+  if(ferme){
+    var zone=document.getElementById("insc-public-content");
+    if(zone) zone.innerHTML='<div style="padding:48px 20px;text-align:center;font-size:15px;font-weight:800;color:var(--txt)">'+authEsc(ferme)+'</div>';
+    return;
+  }
+
   if(res.local){
     // Appareil du staff : on peut marquer l'ouverture et ecrire dans les licences
     var lics=getLicences();
@@ -1794,6 +1801,8 @@ function soumettreFiche(){
   if(!ficheGenre){askAlert("Sélectionnez votre genre");return;}
   if(typeof evtNaissanceVerif==="function"){ var errN=evtNaissanceVerif(naissance); if(errN){ askAlert(errN); return; } }
   if(!isStaffUser() && ficheBloquer(naissance)) return;
+  var ferme=typeof dossierPeriode==="function"&&!isStaffUser()?dossierPeriode(dossierFiche()):"";
+  if(ferme){ askAlert(ferme); return; }
   if(ficheSurclassement){
     var certDateVal=(document.getElementById("f-certDate")||{}).value||"";
     if(!ficheCertificat || !certDateVal){

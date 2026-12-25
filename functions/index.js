@@ -1509,6 +1509,16 @@ const NOTIF_BENEVOLE_TPL = {
   de: (p, j, h, t) => `Posten „${p}“${j ? " am " + j : ""}${h ? " um " + h : ""}: ${t}.`
 };
 
+// Fiche publique envoyée en dehors des dates d'inscription du club : gardée, mais signalée au club.
+// (La règle d'écriture est au bord de sa limite : le contrôle se fait ici.)
+exports.onInscriptionHorsDelai = onDocumentCreated("clubs/{clubId}/inscription_submissions/{id}", async (event) => {
+  if (!event.data) return;
+  const club = await db.collection("clubs").doc(event.params.clubId).get();
+  const d = (club.exists && club.get("dossier") && club.get("dossier").dates) || {};
+  const t = Date.now();
+  if ((d.duMs && t < d.duMs) || (d.auMs && t > d.auMs)) await event.data.ref.update({ horsDelai: true }).catch(() => {});
+});
+
 // Le club a validé le paiement : la famille est prévenue que la facture est prête.
 const NOTIF_FACTURE_TPL = {
   fr: (p, s) => `La facture ${s} de ${p} est disponible sur votre espace.`,

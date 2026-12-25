@@ -22,3 +22,4 @@
 - Décision d'Ahmed : la famille (parent d'un mineur, ou joueur majeur) retire sa facture elle-même. Grisée et en lecture seule tant que le club n'a pas enregistré le paiement (ni « acquittée », ni signature, ni cachet) ; ensuite acquittée, avec signature et cachet de qui a validé (s'il en a enregistré un dans Mon compte), et notification à la famille. Paiement partiel = reste grisée.
 - Copie publiée par le staff dans `factures_lic` (js/06m), les familles ne lisent jamais `licences`.
 - Photo obligatoire aussi à la réinscription (contrôlée par les règles). Tarif à choisir sur la fiche, ligne de l'année de naissance signalée.
+- Dates d'inscription facultatives (25/12, idée reprise d'AssoConnect) : `dossier.dates`. Page publique fermée hors dates ; fiche publique envoyée hors dates = gardée et marquée `horsDelai` (fonction, la règle est pleine) ; réinscription refusée par les règles.

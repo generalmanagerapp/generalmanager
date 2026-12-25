@@ -143,6 +143,8 @@ function renderReinscriptionParent(){
   var box=document.getElementById("parent-reinscription"); if(!box) return;
   box.innerHTML="";
   if(typeof isStaffUser==="function"&&isStaffUser()) return;
+  // Hors période d'inscription (dates facultatives du dossier) : pas de carte.
+  if(typeof dossierPeriode==="function"&&window.CURRENT_CLUB&&dossierPeriode(dossierClub())) return;
   var fiches=window.MES_FICHES||{};
   if(!Object.keys(fiches).length) return;
   if(!configReinscriptionFraiche()){

@@ -128,8 +128,13 @@ function dossierNormaliser(d){
   var b=dossierBase(); d=d||{};
   var s=function(v,n){ return String(v==null?"":v).slice(0,n); };
   var e=d.entete||{};
+  var jour=function(v){ return /^\d{4}-\d{2}-\d{2}$/.test(v||"")?v:""; }, du=jour((d.dates||{}).du), au=jour((d.dates||{}).au), dates={};
+  // Les millisecondes servent aux règles du serveur (clôture = fin de la journée).
+  if(du){ dates.du=du; dates.duMs=new Date(du+"T00:00:00").getTime(); }
+  if(au){ dates.au=au; dates.auMs=new Date(au+"T23:59:59").getTime(); }
   return {
     v:1,
+    dates:dates,
     entete:{adresse:s(e.adresse,160),telephone:s(e.telephone,30),email:s(e.email,80),web:s(e.web,80),rna:s(e.rna,30),siret:s(e.siret,30)},
     perso:(d.perso||[]).slice(0,20).map(function(p){ return {label:s(p.label,60),type:["texte","nombre","ouinon","choix","date"].indexOf(p.type)>=0?p.type:"texte",options:s(p.options,200),oblig:!!p.oblig}; }).filter(function(p){return p.label.trim();}),
     tarifs:{
@@ -146,7 +151,7 @@ function dossierNormaliser(d){
 // Version publique (recopiée dans inscription_codes) : sans l'en-tête (inutile au formulaire).
 function dossierPourCodes(){
   var d=dossierClub();
-  return {v:1,perso:d.perso,tarifs:d.tarifs,sante:d.sante,charte:d.charte,autorisations:d.autorisations};
+  return {v:1,dates:d.dates,perso:d.perso,tarifs:d.tarifs,sante:d.sante,charte:d.charte,autorisations:d.autorisations};
 }
 
 // ═══ ÉDITEUR (dirigeant) ═══════════════════════════════════════════
@@ -214,6 +219,11 @@ function dossierEditeur(){
     gmRow(body).appendChild(gmBtn("+ Ajouter un champ","soft",function(){ d.perso.push({label:"",type:"texte",oblig:false}); render(); }));
 
     // Tarifs
+    gmSection(body,"Période d'inscription (facultatif)","En dehors de ces dates, les fiches et réinscriptions en ligne sont fermées. Laissez vide pour ne pas limiter.");
+    if(!d.dates) d.dates={};
+    var per=document.createElement("div"); body.appendChild(per);
+    champ(per,"Ouverture",d.dates.du,function(v){d.dates.du=v;},{type:"date"});
+    champ(per,"Clôture (incluse)",d.dates.au,function(v){d.dates.au=v;},{type:"date"});
     gmSection(body,"Tarifs","Affichés sur la fiche et dans le PDF (pour information : le montant de chaque licence se règle toujours sur sa fiche).");
     var ct=gmCard(); body.appendChild(ct);
     function lignesPrix(liste,titre,ph){
@@ -304,6 +314,14 @@ function dossierEnregistrer(d,btn,sh){
 var FICHE_DOSSIER=null;   // dossier du club de la fiche en cours (public ou staff)
 var DOSSIER_QS={};        // réponses en cours (jamais envoyées une par une)
 function dossierFiche(){ return FICHE_DOSSIER?dossierNormaliser(FICHE_DOSSIER):(window.CURRENT_CLUB?dossierClub():null); }
+// Message à afficher si les inscriptions ne sont pas ouvertes aujourd'hui, sinon "".
+function dossierPeriode(d,maintenant){
+  var p=(d&&d.dates)||{}, t=maintenant||Date.now();
+  var fr=function(j){ return String(j).split("-").reverse().join("/"); };
+  if(p.duMs&&t<p.duMs) return "Les inscriptions ouvrent le "+fr(p.du)+".";
+  if(p.auMs&&t>p.auMs) return "Les inscriptions sont closes depuis le "+fr(p.au)+".";
+  return "";
+}
 function dossierTitre(t){ return '<div style="background:var(--bdr);height:1px;margin:16px 0"></div><div style="font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">'+authEsc(t)+'</div>'; }
 function dossierFicheHtml(f){
   var d=dossierFiche(); f=f||{}; DOSSIER_QS={};
