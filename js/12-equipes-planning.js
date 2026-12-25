@@ -558,6 +558,7 @@ function getEvents(){try{return JSON.parse(localStorage.getItem("asmb_events")||
 function saveEvents(e){
   localStorage.setItem("asmb_events",JSON.stringify(e));
   fsWriteCollection("events",e);
+  if(typeof essaiMajSeances==="function") essaiMajSeances();
 }
 
 function fetchEventsFromCloud(){

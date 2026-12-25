@@ -1217,6 +1217,10 @@ describe("Séances d'essai (page publique du club)", () => {
     await assertFails(addDoc(collection(db, "clubs/A/essais"), { ...demande(), naissance: "2035-05-04" }));
     await assertFails(addDoc(collection(db, "clubs/A/essais"), { ...demande(), naissance: "2016-02-31" }));
     await assertFails(addDoc(collection(db, "clubs/A/essais"), { ...demande(), naissance: "1900-01-01" }));
+    // Jour choisi par la famille sur la page (facultatif), au format attendu.
+    await assertSucceeds(addDoc(collection(db, "clubs/A/essais"), { ...demande(), seance: { date: "2027-01-06", heure: "18h00 - 19h30", lieu: "Gymnase" } }));
+    await assertFails(addDoc(collection(db, "clubs/A/essais"), { ...demande(), seance: { date: "demain", heure: "", lieu: "" } }));
+    await assertFails(addDoc(collection(db, "clubs/A/essais"), { ...demande(), seance: { date: "2027-01-06", heure: "", lieu: "", plan: "x" } }));
   });
   it("page fermée, absente ou club suspendu : refus", async () => {
     await setDoc(doc(await as("dirA"), "essai_pages/A"), page(false));

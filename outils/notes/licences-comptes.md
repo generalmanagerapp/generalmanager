@@ -23,3 +23,5 @@
 - Copie publiée par le staff dans `factures_lic` (js/06m), les familles ne lisent jamais `licences`.
 - Photo obligatoire aussi à la réinscription (contrôlée par les règles). Tarif à choisir sur la fiche, ligne de l'année de naissance signalée.
 - Dates d'inscription facultatives (25/12, idée reprise d'AssoConnect) : `dossier.dates`. Page publique fermée hors dates ; fiche publique envoyée hors dates = gardée et marquée `horsDelai` (fonction, la règle est pleine) ; réinscription refusée par les règles.
+
+- Séance d'essai (3.2.0, demande d'Ahmed du 25/12/2026) : la page publique montre les années de naissance par équipe et les prochains entraînements (`essai_pages.equipes[].seances`, recopiés du planning par l'appli du dirigeant, 8 semaines) ; la famille choisit un jour (`essais.seance`), le club confirme par SMS. Sans entraînement au planning : créneaux écrits et rappel par le club comme avant.

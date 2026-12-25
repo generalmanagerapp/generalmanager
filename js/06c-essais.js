@@ -28,6 +28,52 @@ function chargerEssaiPage(){
   }).catch(function(){ return null; });
 }
 
+// ── Dates d'entraînement publiées sur la page d'essai ──────────────
+// La page publique ne lit pas le planning : l'appli du dirigeant y recopie les séances des 8 prochaines semaines.
+function essaiJourLocal(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function essaiSeancesPubliees(nom){
+  var n=String(nom||"").trim().toUpperCase(), d=new Date(), auj=essaiJourLocal(d);
+  d.setDate(d.getDate()+56); var fin=essaiJourLocal(d);
+  return getEvents().filter(function(e){
+    return e.type==="entrainement"&&!e.cancelled&&e.statut!=="attente"&&e.date>auj&&e.date<=fin&&String(e.equipe||"").trim().toUpperCase()===n;
+  }).sort(function(a,b){ return (a.date+(a.heure||""))>(b.date+(b.heure||""))?1:-1; }).slice(0,16)
+    .map(function(e){ return {date:e.date,heure:String(e.heure||"").slice(0,30),lieu:String(e.lieu||"").slice(0,80)}; });
+}
+var ESSAI_MAJ_MINUTEUR=null;
+function essaiMajSeances(){
+  clearTimeout(ESSAI_MAJ_MINUTEUR);
+  ESSAI_MAJ_MINUTEUR=setTimeout(function(){
+    var u=window.ASMB_USER;
+    if(!u||(u.roles||[]).indexOf("dirigeant")<0||!ESSAI_PAGE||ESSAI_PAGE.actif!==true||!window.fbSetDoc) return;
+    if(!getEvents().length) return; // planning pas encore chargé : ne rien effacer
+    var noms={}; getTeams().forEach(function(t){ noms[String(t.id)]=t.name; });
+    var change=false;
+    var eq=(ESSAI_PAGE.equipes||[]).map(function(e){
+      var s=essaiSeancesPubliees(noms[e.id]||e.nom);
+      if(JSON.stringify(s)!==JSON.stringify(e.seances||[])) change=true;
+      return Object.assign({},e,{seances:s});
+    });
+    if(!change) return;
+    var page=Object.assign({},ESSAI_PAGE,{equipes:eq,majLe:Date.now()});
+    window.fbSetDoc(window.fbDoc(window.fbDb,"essai_pages",window.CURRENT_CLUB_ID),page).then(function(){ ESSAI_PAGE=page; }).catch(function(){});
+  },4000);
+}
+// Le planning peut changer depuis un autre appareil : on revérifie peu après l'ouverture, puis toutes les 10 minutes.
+function essaiVerifierSeances(){
+  var u=window.ASMB_USER;
+  if(window.GM_DEMO||!u||(u.roles||[]).indexOf("dirigeant")<0) return;
+  chargerEssaiPage().then(function(p){ if(p) essaiMajSeances(); });
+}
+if(typeof setInterval==="function"){ setTimeout(essaiVerifierSeances,20000); setInterval(essaiVerifierSeances,600000); }
+// Années de naissance d'une catégorie pour la saison en cours (mêmes âges que categorieFromNaissance).
+var ESSAI_AGES={"Micro":[2,3],"Baby basket":[4,6],"U7":[5,6],"U9":[7,8],"U11":[9,10],"U13":[11,12],"U15":[13,14],"U17":[15,16],"U18":[15,17],"U21":[18,20]};
+function essaiAnneesTxt(cat){
+  var n=new Date(), saison=n.getMonth()>=8?n.getFullYear():n.getFullYear()-1, a=ESSAI_AGES[cat];
+  if(a) return "Né(e)s de "+(saison-a[1])+" à "+(saison-a[0]);
+  if(cat==="Senior") return "Né(e)s en "+(saison-18)+" et avant";
+  return "";
+}
+
 // ── Bloc dans Licences (dirigeant et staff) ────────────────────────
 var ESSAIS_NOUVEAUX=0, ESSAIS_TS=0;
 function renderEssaisAdmin(){
@@ -45,6 +91,7 @@ function renderEssaisAdmin(){
       .catch(function(){});
   }
   var ouvert=ESSAI_PAGE.actif===true;
+  essaiMajSeances();
   if(!dir && !ouvert && !ESSAIS_NOUVEAUX){ box.innerHTML=""; return; }
   box.innerHTML=
     '<div style="margin:0 12px 10px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px 14px;box-shadow:0 2px 8px var(--shadow)">'+
@@ -106,7 +153,7 @@ function configurerEssais(){
   var row=gmRow(s.body);
   row.appendChild(gmBtn("Enregistrer","primary",function(b){
     var eq=lignes.filter(function(l){return l.cb.checked;}).map(function(l){
-      return {id:String(l.t.id), nom:String(l.t.name||"").slice(0,60), cat:String(l.t.cat||"").slice(0,20), creneaux:l.inp.value.trim().slice(0,120)};
+      return {id:String(l.t.id), nom:String(l.t.name||"").slice(0,60), cat:String(l.t.cat||"").slice(0,20), creneaux:l.inp.value.trim().slice(0,120), seances:essaiSeancesPubliees(l.t.name)};
     });
     if(cbA.checked && !eq.length){ askAlert("Cochez au moins une équipe."); return; }
     var c=window.CURRENT_CLUB||{};
@@ -180,7 +227,7 @@ function rendreListeEssais(list, items, sheet){
     card.appendChild(h); card.appendChild(d);
     if(it.seance&&it.seance.date){
       var se=document.createElement("div"); se.style.cssText="font-size:12px;color:var(--dkg);font-weight:700;margin-top:4px";
-      se.textContent="Séance : "+essaiDateTxt(it.seance.date)+(it.seance.heure?" · "+it.seance.heure:"");
+      se.textContent=(it.statut==="nouvelle"?"Jour demandé : ":"Séance : ")+essaiDateTxt(it.seance.date)+(it.seance.heure?" · "+it.seance.heure:"");
       card.appendChild(se);
     }
     if(it.message){
@@ -347,11 +394,13 @@ function essaiEntete(p){
     '<div style="font-size:20px;font-weight:900;line-height:1.15">'+authEsc(p.nom||"")+'</div></div></div>';
 }
 function rendreFormEssai(el,p){
-  var eqId=(p.equipes.length===1)?p.equipes[0].id:null;
+  var eqId=(p.equipes.length===1)?p.equipes[0].id:null, seance=null;
+  var aujourdhui=essaiJourLocal(new Date());
   el.innerHTML=essaiEntete(p)+
     '<div style="padding:16px 16px 40px">'+
-      '<div style="font-size:14px;color:var(--txt2);line-height:1.5;margin-bottom:14px">Une séance d\'essai gratuite, sans engagement. Laissez-nous vos coordonnées : le club vous recontacte par SMS pour fixer le jour.</div>'+
+      '<div style="font-size:14px;color:var(--txt2);line-height:1.5;margin-bottom:14px">Une séance d\'essai gratuite, sans engagement. Choisissez l\'équipe et un jour d\'entraînement : le club vous confirme par SMS.</div>'+
       '<div class="form-label" style="margin-bottom:8px">Équipe</div><div id="essai-eqs" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>'+
+      '<div id="essai-dates" style="margin-bottom:14px"></div>'+
       '<div class="form-group"><label class="form-label" for="essai-prenom">Prénom de l\'enfant (ou le vôtre)</label><input class="form-input" id="essai-prenom" maxlength="40" autocomplete="off"></div>'+
       '<div class="form-group"><label class="form-label" for="essai-naiss">Date de naissance</label><input class="form-input" id="essai-naiss" type="date"></div>'+
       '<div class="form-group"><label class="form-label" for="essai-parent">Votre nom</label><input class="form-input" id="essai-parent" maxlength="60" autocomplete="name"></div>'+
@@ -364,6 +413,23 @@ function rendreFormEssai(el,p){
       '<div style="margin-top:24px">'+clubLiensHtml()+'</div>'+
     '</div>';
   var box=document.getElementById("essai-eqs");
+  function datesDe(e){ return ((e&&e.seances)||[]).filter(function(x){ return x.date>aujourdhui; }).slice(0,6); }
+  function peindreDates(){
+    var z=document.getElementById("essai-dates"); if(!z) return;
+    z.innerHTML="";
+    var l=datesDe(p.equipes.find(function(e){ return e.id===eqId; }));
+    if(!l.length) return;
+    var t=document.createElement("div"); t.className="form-label"; t.style.marginBottom="8px"; t.textContent="Jour de l'essai"; z.appendChild(t);
+    var g=document.createElement("div"); g.style.cssText="display:flex;flex-direction:column;gap:6px"; z.appendChild(g);
+    l.forEach(function(x){
+      var on=seance&&seance.date===x.date&&seance.heure===x.heure;
+      var b=document.createElement("button"); b.type="button";
+      b.style.cssText="text-align:left;padding:11px 14px;min-height:44px;border-radius:var(--rs);cursor:pointer;font-size:14px;font-weight:700;border:2px solid "+(on?"var(--dkg)":"var(--bdr)")+";background:"+(on?"var(--dkg)":"var(--card)")+";color:"+(on?"#fff":"var(--txt)");
+      b.textContent=essaiDateTxt(x.date)+(x.heure?" · "+x.heure:"")+(x.lieu?" · "+x.lieu:"");
+      b.addEventListener("click",function(){ seance=x; peindreDates(); });
+      g.appendChild(b);
+    });
+  }
   function peindre(){
     box.innerHTML="";
     p.equipes.forEach(function(e){
@@ -372,10 +438,13 @@ function rendreFormEssai(el,p){
       b.style.cssText="text-align:left;padding:12px 14px;border-radius:var(--rs);cursor:pointer;border:2px solid "+(on?"var(--dkg)":"var(--bdr)")+";background:"+(on?"color-mix(in srgb, var(--dkg) 8%, var(--card))":"var(--card)")+";color:var(--txt)";
       var n=document.createElement("div"); n.style.cssText="font-size:14px;font-weight:800"; n.textContent=(on?"✓ ":"")+(e.nom||"");
       b.appendChild(n);
+      var an=essaiAnneesTxt(e.cat);
+      if(an){ var y=document.createElement("div"); y.style.cssText="font-size:12px;font-weight:700;color:var(--txt2);margin-top:2px"; y.textContent=an; b.appendChild(y); }
       if(e.creneaux){ var c=document.createElement("div"); c.style.cssText="font-size:12px;color:var(--mut);margin-top:2px"; c.textContent=e.creneaux; b.appendChild(c); }
-      b.addEventListener("click",function(){ eqId=e.id; peindre(); });
+      b.addEventListener("click",function(){ if(eqId!==e.id) seance=null; eqId=e.id; peindre(); });
       box.appendChild(b);
     });
+    peindreDates();
   }
   peindre();
   document.getElementById("essai-envoyer").addEventListener("click",function(){
@@ -385,26 +454,29 @@ function rendreFormEssai(el,p){
     var eq=p.equipes.find(function(e){return e.id===eqId;});
     var tel=v("essai-tel").replace(/[\s.\-()]/g,"");
     if(!eq) return askAlert("Choisissez une équipe.");
+    if(datesDe(eq).length&&!seance) return askAlert("Choisissez le jour de l'essai.");
     if(!v("essai-prenom")) return askAlert("Indiquez le prénom.");
     if(!/^\d{4}-\d{2}-\d{2}$/.test(v("essai-naiss"))) return askAlert("Indiquez la date de naissance.");
     if(typeof evtNaissanceVerif==="function"){ var errN=evtNaissanceVerif(v("essai-naiss")); if(errN) return askAlert(errN); }
     if(v("essai-parent").length<2) return askAlert("Indiquez votre nom.");
     if(!/^[+]?[0-9]{9,15}$/.test(tel)) return askAlert("Numéro de téléphone invalide.");
     btn.disabled=true; btn.textContent="Envoi…";
-    window.fbAddDoc(window.fbCollection(window.fbDb,"essais"),{
+    var demande={
       equipeId:String(eq.id), equipeNom:String(eq.nom||"").slice(0,60), prenom:v("essai-prenom").slice(0,40),
       naissance:v("essai-naiss"), parentNom:v("essai-parent").slice(0,60), tel:tel,
       message:v("essai-msg-f").slice(0,300), statut:"nouvelle", at:window.fbServerTimestamp()
-    }).then(function(){
-      el.innerHTML=essaiEntete(p)+essaiMerci(v("essai-parent"))+'<div style="padding:0 16px 24px">'+clubLiensHtml()+'</div>';
+    };
+    if(seance) demande.seance={date:seance.date,heure:seance.heure||"",lieu:seance.lieu||""};
+    window.fbAddDoc(window.fbCollection(window.fbDb,"essais"),demande).then(function(){
+      el.innerHTML=essaiEntete(p)+essaiMerci(v("essai-parent"),seance)+'<div style="padding:0 16px 24px">'+clubLiensHtml()+'</div>';
     }).catch(function(){
       btn.disabled=false; btn.textContent="Demander une séance d'essai";
       askAlert("L'envoi n'a pas fonctionné. Réessayez, ou contactez directement le club.");
     });
   });
 }
-function essaiMerci(nom){
+function essaiMerci(nom,seance){
   return '<div style="padding:36px 20px;text-align:center"><div style="font-size:44px;margin-bottom:10px">✅</div>'+
     '<div style="font-size:18px;font-weight:800;color:var(--txt);margin-bottom:8px">Demande envoyée'+(nom?", merci "+authEsc(String(nom).split(/\s+/)[0]):"")+' !</div>'+
-    '<div style="font-size:13px;color:var(--mut);line-height:1.5;max-width:300px;margin:0 auto">Le club vous recontacte par SMS pour vous donner le jour et l\'heure de la séance.</div></div>';
+    '<div style="font-size:13px;color:var(--mut);line-height:1.5;max-width:300px;margin:0 auto">'+(seance?'Jour demandé : <b>'+authEsc(essaiDateTxt(seance.date)+(seance.heure?" · "+seance.heure:""))+'</b><br>Le club vous confirme par SMS.':'Le club vous recontacte par SMS pour vous donner le jour et l\'heure de la séance.')+'</div></div>';
 }
