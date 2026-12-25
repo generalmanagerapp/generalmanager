@@ -10,7 +10,12 @@
 var INDISP_ECOUTE=null, INDISP_ECOUTE_M=null, INDISP_CLUB="";
 var INDISP_JOURS=["lun.","mar.","mer.","jeu.","ven.","sam.","dim."];   // index 0 = lundi ; getDay() : 0 = dimanche
 function indispRoles(){ return (window.ASMB_USER&&window.ASMB_USER.roles)||[]; }
-function indispStaff(){ var r=indispRoles(); return r.indexOf("dirigeant")>=0||r.indexOf("coach")>=0; }
+// Un coach ou dirigeant passé en vue parent, joueur ou bénévole voit ce que voit ce profil : pas les indisponibilités.
+function indispStaff(){
+  var vue=(typeof localStorage!=="undefined"&&localStorage.getItem("asmb_profile"))||"";
+  if(vue==="parent"||vue==="joueur"||vue==="benevole") return false;
+  var r=indispRoles(); return r.indexOf("dirigeant")>=0||r.indexOf("coach")>=0;
+}
 function indispDirigeant(){ return indispRoles().indexOf("dirigeant")>=0; }
 function indispMoi(){ return (window.ASMB_USER&&window.ASMB_USER.uid)||""; }
 function indispNomMoi(){

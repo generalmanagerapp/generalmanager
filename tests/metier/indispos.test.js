@@ -100,3 +100,12 @@ describe("Indisponibilités : créneaux horaires et calendrier", () => {
     assert.equal(typeof l, "function");
   });
 });
+
+describe("Indisponibilités : vue parent", () => {
+  it("un dirigeant passé en vue parent ne les voit pas", () => {
+    const c = app([ind()], [{ id: "t1", name: "U13" }]);
+    assert.equal(c.indispJourListe("2026-12-10", [ind()]).length, 1);
+    c.localStorage.setItem("asmb_profile", "parent");
+    assert.equal(c.indispJourListe("2026-12-10", [ind()]).length, 0);
+  });
+});

@@ -26,6 +26,8 @@ function chatIsMine(msg){
 var MSG_PARENT_SANS_NUMERO="Un parent a rejoint l'application sans renseigner son numéro de téléphone. Il n'a pas encore accès à la communauté.";
 function msgPourMoi(msg){
   if(!msg||(msg.pour!=="dirigeants"&&msg.text!==MSG_PARENT_SANS_NUMERO)) return true;
+  var vue=(typeof localStorage!=="undefined"&&localStorage.getItem("asmb_profile"))||"";
+  if(vue==="parent"||vue==="joueur"||vue==="benevole") return false; // vue famille : comme une famille
   var u=window.ASMB_USER||{}, r=u.roles||[];
   return r.indexOf("dirigeant")>=0||(u.titre==="secretaire"&&(r.indexOf("bureau")>=0||r.indexOf("coach")>=0));
 }
