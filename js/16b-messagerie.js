@@ -21,6 +21,13 @@ function chatIsMine(msg){
   if(msg.senderUid) return msg.senderUid===myUid();
   return msg.pseudo===(savedPseudo||"moi");
 }
+// Message du club réservé aux dirigeants (« un parent a rejoint sans numéro ») : les autres ne le voient pas.
+// La comparaison au texte couvre les messages postés avant le champ `pour`.
+var MSG_PARENT_SANS_NUMERO="Un parent a rejoint l'application sans renseigner son numéro de téléphone. Il n'a pas encore accès à la communauté.";
+function msgPourMoi(msg){
+  if(!msg||(msg.pour!=="dirigeants"&&msg.text!==MSG_PARENT_SANS_NUMERO)) return true;
+  return ((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")>=0;
+}
 function chatMsgTime(msg){
   return msg&&msg.ts&&msg.ts.toDate?msg.ts.toDate().getTime():Date.now();
 }
@@ -267,7 +274,7 @@ function listenMessages(channelId, prevLastRead){
       snap.docChanges().forEach(function(change){
         if(change.type!=="added") return;
         var m=change.doc.data();
-        if(chatIsMine(m)) return;
+        if(chatIsMine(m)||!msgPourMoi(m)) return;
         ajoutsAutres++;
         if(localStorage.getItem("asmb_notif")==="on"&&localStorage.getItem("asmb_notif_messages")!=="off"&&"Notification" in window&&Notification.permission==="granted"){
           var mentioned=m.text&&m.text.toLowerCase().indexOf("@"+myPseudoForMention)>=0;
@@ -290,7 +297,7 @@ function listenMessages(channelId, prevLastRead){
     var pinnedIds=(currentChannelData&&currentChannelData.pinnedMessageIds)||[];
     var pinnedMsgs=[];
     var hidden=chatHiddenIds();
-    var docs=[]; snap.forEach(function(d){ docs.push(d); });
+    var docs=[]; snap.forEach(function(d){ if(msgPourMoi(d.data())) docs.push(d); });
     var seen=[];
     docs.forEach(function(d){ var m=d.data(); if(m.pseudo&&seen.indexOf(m.pseudo)<0) seen.push(m.pseudo); });
     channelKnownPseudos=seen;

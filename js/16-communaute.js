@@ -1206,7 +1206,7 @@ function checkUnreadBadges(){
         ? window.fbQuery(window.fbCollection(window.fbDb,"channels",chId,"messages"),window.fbOrderBy("ts","desc"),window.fbLimit(30))
         : window.fbQuery(window.fbCollection(window.fbDb,"channels",chId,"messages"),window.fbOrderBy("ts"));
       window.fbGetDocs(qm).then(function(msnap){
-        var msgs=[];msnap.forEach(function(m){msgs.push(m.data());});
+        var msgs=[];msnap.forEach(function(m){ var x=m.data(); if(typeof msgPourMoi!=="function"||msgPourMoi(x)) msgs.push(x); });
         if(window.fbLimit) msgs.reverse();
         var last=msgs[msgs.length-1];
         if(last&&last.ts){

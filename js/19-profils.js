@@ -642,7 +642,7 @@ async function registerParentPhone(){
 function notifyPhoneSkipped(){
   if(!window.fbReady)return;
   window.fbAddDoc(window.fbCollection(window.fbDb,"channels","general","messages"),{
-    text:"Un parent a rejoint l'application sans renseigner son numéro de téléphone. Il n'a pas encore accès à la communauté.",
+    text:MSG_PARENT_SANS_NUMERO,pour:"dirigeants",
     pseudo:clubPseudo("Systeme"),senderUid:(window.ASMB_USER&&window.ASMB_USER.uid)||null,ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
   });
 }
