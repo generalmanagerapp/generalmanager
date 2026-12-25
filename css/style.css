@@ -1266,3 +1266,11 @@ html[data-visual-theme="carnet"]:not([data-theme="dark"]) [style*="color:var(--l
 
 /* Toucher un élément cliquable ne doit pas surligner un mot (recherche « toucher » d'Android). */
 button,summary,[role="button"],div[onclick],span[onclick],#update-banner{-webkit-user-select:none;user-select:none}
+
+/* Plein écran (appli installée) : rien sous la caméra. La bordure laisse voir le fond de l'élément et ne touche pas
+   à son padding ; elle vaut 0 sur un téléphone sans encoche. */
+html.gm-plein .hdr{padding-top:calc(11px + env(safe-area-inset-top,0px))}
+html.gm-plein #ms-overlay,html.gm-plein #ms-salle,html.gm-plein #ms-equipe,html.gm-plein #pv-ecran,
+html.gm-plein [style*="position: fixed; inset: 0px"]{border-top:env(safe-area-inset-top,0px) solid transparent!important}
+html.gm-plein[data-visual-theme="bento"] .bnav{top:calc(90px + env(safe-area-inset-top,0px))}
+html.gm-plein[data-visual-theme="carnet"] .bnav{top:calc(130px + env(safe-area-inset-top,0px))}

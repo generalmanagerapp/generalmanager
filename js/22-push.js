@@ -20,7 +20,7 @@ function pushIosAInstaller(){
   var ua=navigator.userAgent||"";
   var ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
   if(!ios) return false;
-  var installee=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
+  var installee=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
   return !installee;
 }
 try{ if(pushIosAInstaller()) document.documentElement.classList.add("gm-ios-web"); }catch(e){}

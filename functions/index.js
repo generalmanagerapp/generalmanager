@@ -218,7 +218,7 @@ exports.iconeClub = onRequest({ cors: true, memory: "256MiB" }, async (req, res)
       res.set("Cache-Control", "public, max-age=300");
       res.status(200).send(JSON.stringify({
         name: nom, short_name: nom.slice(0, 12), description: "Gestion de club sportif",
-        start_url: SITE_PUBLIC + "/index.html", scope: SITE_PUBLIC + "/", display: "standalone",
+        start_url: SITE_PUBLIC + "/index.html", scope: SITE_PUBLIC + "/", display: "fullscreen",
         background_color: "#f1f4f9", theme_color: /^#[0-9a-fA-F]{6}$/.test(d.couleur || "") ? d.couleur : "#1A2E5A",
         orientation: "portrait", icons
       }));

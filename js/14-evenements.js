@@ -1174,7 +1174,7 @@ window.addEventListener("beforeinstallprompt",function(ev){
 });
 
 function isStandalonePwa(){
-  return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+  return window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches||window.navigator.standalone===true;
 }
 
 function maybeShowPwaHint(){

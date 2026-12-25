@@ -20,6 +20,8 @@
 </script>
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content">
+<!-- Appli installée en plein écran (Android) : elle passe aussi derrière la caméra, puis css/style.css redescend le contenu. -->
+<script>try{if(matchMedia("(display-mode: fullscreen)").matches){var gmVp=document.querySelector('meta[name="viewport"]');gmVp.content+=",viewport-fit=cover";document.documentElement.classList.add("gm-plein")}}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0a0f1a">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">

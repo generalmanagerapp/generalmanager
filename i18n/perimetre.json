@@ -155,6 +155,8 @@
   "coach à",
   "derniers entraînements. Tout va bien ? N'hésitez pas à me prévenir en cas d'absence. Cordialement.",
   "(display-mode: standalone)",
+  "(display-mode: fullscreen)",
+  "(display-mode: standalone), (display-mode: fullscreen)",
   "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
   "ACTION:DISPLAY",
   "ASMB Basket",

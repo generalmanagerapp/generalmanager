@@ -131,7 +131,7 @@ var VAPID="BN47W4jilNVt6DpQF25IlUsIbgduMQFjO84WEN2LGbdjUY1uRaun3wpRzuuh2U6TUNCXD
 var FB_CONF={apiKey:"AIzaSyAv5azCx_NU0kgRflnFBetaqqWN7ahi8TQ",authDomain:"asmb-app.firebaseapp.com",projectId:"asmb-app",storageBucket:"asmb-app.firebasestorage.app",messagingSenderId:"786817375628",appId:"1:786817375628:web:3db013af1adab9e8ab8aa9"};
 var nBox=document.getElementById("notif"), nTxt=document.getElementById("notif-t"), nBtn=document.getElementById("notif-b");
 function ios(){ var ua=navigator.userAgent||""; return /iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1); }
-function installee(){ return navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches); }
+function installee(){ return navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches); }
 function chargerSdk(){
   if(window.firebase&&firebase.messaging) return Promise.resolve();
   function sc(u){ return new Promise(function(ok,ko){ var e=document.createElement("script"); e.src=u; e.onload=ok; e.onerror=ko; document.head.appendChild(e); }); }

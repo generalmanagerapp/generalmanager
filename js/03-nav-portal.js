@@ -195,7 +195,7 @@ function majIconeAppli(){
       var nom=clubLabel("")||"General Manager";
       var base=location.href.split("#")[0].split("?")[0].replace(/[^\/]*$/,"");
       var man={name:nom,short_name:nom.slice(0,12),description:"Gestion de club sportif",
-        start_url:base+"index.html",scope:base,display:"standalone",
+        start_url:base+"index.html",scope:base,display:"fullscreen",
         background_color:"#f1f4f9",theme_color:clubCouleur()||"#1A2E5A",orientation:"portrait",
         icons:[{src:i192,sizes:"192x192",type:"image/png",purpose:"any"},
                {src:i512,sizes:"512x512",type:"image/png",purpose:"any"}]};
@@ -957,7 +957,7 @@ if(window.addEventListener) window.addEventListener("popstate",function(){
 // doigt ; au-delà du seuil, on lâche = retour (mêmes règles que sur Android).
 function gmIosInstallee(){
   var ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-  var standalone=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
+  var standalone=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
   return ios&&standalone;
 }
 function gmGlisserRetour(){
