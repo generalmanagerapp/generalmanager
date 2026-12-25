@@ -35,7 +35,8 @@ function buildRealEventsList(){
   events.forEach(function(e){
     var d=document.createElement("div");d.className="event-card";
     var evCol=eventTypeColor(e.type);
-    var evDate=(e.dateFin&&e.dateFin!==e.date?(e.date+" → "+e.dateFin):e.date)+(e.heure?" · "+e.heure:"");
+    var evJour=(typeof gm3Actif==="function"&&gm3Actif()&&typeof plJourCourt==="function")?plJourCourt:String;
+    var evDate=(e.dateFin&&e.dateFin!==e.date?(evJour(e.date)+" → "+evJour(e.dateFin)):evJour(e.date))+(e.heure?" · "+e.heure:"");
     var evLieu=e.lieu?"<div style=\"font-size:11px;color:var(--mut);margin-top:2px\">📍 <span data-noic>"+authEsc(e.lieu)+"</span></div>"+(e.adresse?"<div style=\"font-size:11px;color:var(--mut);margin-top:1px;padding-left:16px\">"+authEsc(e.adresse)+"</div>":""):"";
     var evEquipe=e.equipe?"<div style=\"font-size:11px;color:var(--mut);margin-top:1px\">"+authEsc(e.equipe)+"</div>":"";
     var presenceCount=e.presences?Object.keys(e.presences).length:0;

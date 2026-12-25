@@ -4,71 +4,16 @@
 [data-theme="dark"]{--bg:#101014;--sf:#17171f;--card:#1c1c28;--bdr:#2a2a38;--mut:#8f93a8;--txt:#f0f0f5;--txt2:#c9c9d9;--ltg:#8f93fa;--shadow:rgba(0,0,0,.4)}
 
 /* ═══ Thèmes visuels (ensemble complet : couleurs + formes + navigation) ═══ */
-[data-visual-theme="classique"]{--bg:#f1f4f9;--sf:#ffffff;--card:#ffffff;--bdr:#ccd6e8;--mut:#536178;--txt:#1a2438;--txt2:#536178;--dkg:#1A2E5A;--ltg:#D4AF37;--shadow:rgba(0,0,0,.10);--r:18px;--rs:14px;--rx:12px;--hdrgrad:linear-gradient(135deg,#050b16,#10203d)}
-[data-theme="dark"][data-visual-theme="classique"]{--bg:#0b1220;--sf:#12192b;--card:#141d33;--bdr:#22304d;--mut:#8a97b3;--txt:#eef2fa;--txt2:#c6d0e6;--dkg:#3f5a99;--ltg:#D4AF37;--shadow:rgba(0,0,0,.4)}
-[data-visual-theme="epure"]{--bg:#fafafa;--sf:#fafafa;--card:#fafafa;--bdr:#e5e5e5;--mut:#8a8a8a;--txt:#111111;--txt2:#111111;--dkg:#111111;--ltg:#2563eb;--shadow:rgba(0,0,0,0);--r:0px;--rx:0px;--rs:0px;--hdrgrad:#111111}
-[data-theme="dark"][data-visual-theme="epure"]{--bg:#111111;--sf:#111111;--card:#111111;--bdr:#2a2a2a;--mut:#9a9a9a;--txt:#f5f5f5;--txt2:#f5f5f5;--dkg:#f5f5f5;--ltg:#5b8def;--shadow:rgba(0,0,0,0);--hdrgrad:#111111}
-[data-visual-theme="epure"] .hdr{border-bottom:1px solid var(--bdr);background:var(--sf)}
-[data-visual-theme="epure"] .htit,[data-visual-theme="epure"] .hsub{color:var(--txt)}
-[data-visual-theme="epure"] .hsub{color:var(--mut)}
-[data-visual-theme="epure"] .card{border-left:none;box-shadow:none}
-[data-visual-theme="epure"] .bni.on::before{top:auto;bottom:0}
-[data-visual-theme="epure"] .hbk,[data-visual-theme="epure"] .theme-btn{background:var(--bdr);color:var(--txt)}
 
-[data-visual-theme="bento"]{--bg:#1a1440;--sf:rgba(255,255,255,.1);--card:rgba(255,255,255,.1);--bdr:rgba(255,255,255,.22);--mut:rgba(255,255,255,.6);--txt:#ffffff;--txt2:rgba(255,255,255,.85);--dkg:#a855f7;--ltg:#38bdf8;--shadow:rgba(0,0,0,.35);--r:26px;--rs:20px;--rx:16px;--hdrgrad:linear-gradient(160deg,#3a2a6b,#1a1440 55%,#2a1b55)}
-[data-visual-theme="bento"] body{background:var(--hdrgrad)}
-[data-visual-theme="bento"] .card,[data-visual-theme="bento"] .cy-card,[data-visual-theme="bento"] .sea-card,[data-visual-theme="bento"] .obj-bx,[data-visual-theme="bento"] .prog-wrap,[data-visual-theme="bento"] .sit-card{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-left:none}
-[data-visual-theme="bento"] .bnav{position:fixed;flex-direction:column;justify-content:center;gap:22px;top:90px;right:12px;bottom:24px;left:auto;width:56px;border-radius:26px;border-top:none;background:rgba(255,255,255,.1);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);z-index:50;transition:width .2s ease;user-select:none;-webkit-user-select:none;cursor:pointer}
-[data-visual-theme="bento"] .bnav::before{content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);width:20px;height:3px;border-radius:2px;background:#fff;opacity:.3}
-[data-visual-theme="bento"] .bnav.expanded{width:172px;align-items:stretch;justify-content:center}
-[data-visual-theme="bento"] .bnav.expanded .bni{flex-direction:row;justify-content:flex-start;gap:12px;padding:9px 16px;font-size:11px;font-weight:700;text-transform:none}
-[data-visual-theme="bento"] .bni,[data-visual-theme="carnet"] .bni{font-size:0;height:34px}
-[data-visual-theme="bento"] .bni.on::before{display:none}
-/* Bento est déjà un thème sombre par nature : le bouton "mode sombre" n'a pas d'effet ici, c'est voulu */
-
-[data-visual-theme="feuille"]{--bg:#f4ead9;--sf:#fffdf7;--card:#fffdf7;--bdr:#1c1109;--mut:#6b5a42;--txt:#1c1109;--txt2:#1c1109;--dkg:#7a2e1d;--ltg:#f0a341;--shadow:rgba(0,0,0,0);--r:4px;--rs:4px;--rx:4px;--hdrgrad:#1c1109}
-[data-theme="dark"][data-visual-theme="feuille"]{--bg:#150e07;--sf:#1f1509;--card:#1f1509;--bdr:#3a2412;--mut:#c9b28c;--txt:#f4ead9;--txt2:#f4ead9;--dkg:#f0a341;--ltg:#f0a341;--shadow:rgba(0,0,0,.4);--hdrgrad:#000000}
-[data-visual-theme="feuille"] body,[data-visual-theme="feuille"] .htit,[data-visual-theme="feuille"] .hsub{font-family:"Courier New",Courier,monospace}
-[data-visual-theme="feuille"] .card,[data-visual-theme="feuille"] .cy-card,[data-visual-theme="feuille"] .sea-card,[data-visual-theme="feuille"] .obj-bx,[data-visual-theme="feuille"] .prog-wrap,[data-visual-theme="feuille"] .sit-card{border:2px solid var(--bdr);border-left:2px solid var(--bdr);box-shadow:none}
-[data-visual-theme="feuille"] .bnav{order:-2;border-top:none;border-bottom:3px solid var(--ltg);box-shadow:none}
-[data-visual-theme="feuille"] .bni.on{background:var(--ltg);color:var(--hdrgrad)}
-[data-visual-theme="feuille"] .bni.on::before{display:none}
-
-[data-visual-theme="carnet"]{--bg:#fdf6f0;--sf:#ffffff;--card:#ffffff;--bdr:transparent;--mut:#8b84a0;--txt:#4a4458;--txt2:#4a4458;--dkg:#d67aa0;--ltg:#6a93d6;--shadow:rgba(180,160,220,.25);--r:26px;--rs:22px;--rx:18px;--hdrgrad:transparent;--herograd:linear-gradient(135deg,#c4628c,#d67aa0 55%,#e08fb0)}
-[data-theme="dark"][data-visual-theme="carnet"]{--bg:#1a1522;--sf:#241d30;--card:#241d30;--bdr:#342a44;--mut:#a89bc0;--txt:#f5f0fa;--txt2:#d9cce8;--dkg:#e0a0c0;--ltg:#8fb3e8;--shadow:rgba(0,0,0,.4);--hdrgrad:#241d30}
-[data-theme="dark"][data-visual-theme="carnet"] body{background:var(--bg)}
-[data-theme="dark"][data-visual-theme="carnet"] .bnav{background:var(--sf)}
-[data-theme="dark"][data-visual-theme="carnet"] .hdr,[data-theme="dark"][data-visual-theme="carnet"] .htit{color:#f5f0fa}
-[data-theme="dark"][data-visual-theme="carnet"] .hsub{color:#a89bc0}
-[data-theme="dark"][data-visual-theme="carnet"] .hbk,[data-theme="dark"][data-visual-theme="carnet"] .theme-btn{background:rgba(255,255,255,.1);color:#f5f0fa}
-[data-visual-theme="carnet"] body{background:var(--carnet-body,linear-gradient(180deg,#fdf1f6,#f2f6fd 45%,#fdf6f0))}
-[data-visual-theme="carnet"] .hdr{color:#4a4458}
-[data-visual-theme="carnet"] .htit{color:#4a4458}
-[data-visual-theme="carnet"] .hsub{color:#8b84a0}
-[data-visual-theme="carnet"] .card{border:none;border-left:none}
-[data-visual-theme="carnet"] .hbk,[data-visual-theme="carnet"] .theme-btn{background:rgba(74,68,88,.1);color:#4a4458}
-[data-visual-theme="carnet"] .bnav{position:fixed;flex-direction:column;justify-content:center;gap:20px;top:130px;right:14px;bottom:90px;left:auto;width:44px;border-radius:22px;border-top:none;background:#ffffff;z-index:50;transition:width .2s ease;user-select:none;-webkit-user-select:none;cursor:pointer}
-[data-visual-theme="carnet"] .bnav::before{content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);width:20px;height:3px;border-radius:2px;background:#4a4458;opacity:.25}
-[data-visual-theme="carnet"] .bnav.expanded{width:160px;align-items:stretch;justify-content:center}
-[data-visual-theme="carnet"] .bnav.expanded .bni{flex-direction:row;justify-content:flex-start;gap:12px;padding:9px 14px;font-size:11px;font-weight:700;text-transform:none}
-[data-visual-theme="carnet"] .bni.on::before{display:none}
-
-[data-visual-theme="editorial"]{--bg:#fafafa;--sf:#ffffff;--card:#ffffff;--bdr:#eeeeee;--mut:#9a9a9a;--txt:#171717;--txt2:#171717;--dkg:#171717;--ltg:#ff5a36;--shadow:rgba(20,20,20,.1);--r:20px;--rs:20px;--rx:16px;--hdrgrad:#ff5a36}
-[data-theme="dark"][data-visual-theme="editorial"]{--bg:#0d0d0d;--sf:#171717;--card:#171717;--bdr:#2a2a2a;--mut:#8a8a8a;--txt:#f5f5f5;--txt2:#f5f5f5;--dkg:#e8502a;--ltg:#ff6b45;--shadow:rgba(0,0,0,.4);--hdrgrad:#cc4426}
-[data-visual-theme="editorial"] :is(.card,.admin-card){border-left:1px solid var(--bdr);border-top:4px solid var(--ltg)}
-[data-visual-theme="editorial"] .bnav{border-radius:30px;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:auto;padding:8px;background:#171717;border:none;box-shadow:0 10px 24px rgba(0,0,0,.25)}
-[data-visual-theme="editorial"] .bni{flex:0 0 auto;width:44px;height:34px;font-size:0;color:rgba(255,255,255,.5)}
-[data-visual-theme="editorial"] .bni.on{color:var(--ltg)}
-[data-visual-theme="editorial"] .bni.on::before{display:none}
 html,body{height:100%;overflow:hidden}
 body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;transition:background .25s,color .25s}
 .hdr{background:var(--hdrgrad);border-bottom:2px solid var(--ltg);padding:11px 16px 9px;display:flex;align-items:center;gap:10px;flex-shrink:0}
 /* Club en couleur claire (blanc compris) : en-tête de cette couleur, texte sombre (la couleur de remplacement graphite fait le reste) */
-html.gm-club-clair:not([data-theme="dark"]):not([data-visual-theme="epure"]):not([data-visual-theme="carnet"]):not([data-visual-theme="bento"]) .hdr{background:var(--club-fond,#fff);border-bottom:2px solid var(--bdr)}
-html.gm-club-clair:not([data-theme="dark"]):not([data-visual-theme="epure"]):not([data-visual-theme="carnet"]):not([data-visual-theme="bento"]) .htit{color:#14141f}
-html.gm-club-clair:not([data-theme="dark"]):not([data-visual-theme="epure"]):not([data-visual-theme="carnet"]):not([data-visual-theme="bento"]) .hsub{color:var(--club-sub,#5b6578)}
-html.gm-club-clair:not([data-theme="dark"]):not([data-visual-theme="epure"]):not([data-visual-theme="carnet"]):not([data-visual-theme="bento"]) .hbk,
-html.gm-club-clair:not([data-theme="dark"]):not([data-visual-theme="epure"]):not([data-visual-theme="carnet"]):not([data-visual-theme="bento"]) .theme-btn{background:rgba(0,0,0,.07);color:#14141f}
+html.gm-club-clair:not([data-theme="dark"]) .hdr{background:var(--club-fond,#fff);border-bottom:2px solid var(--bdr)}
+html.gm-club-clair:not([data-theme="dark"]) .htit{color:#14141f}
+html.gm-club-clair:not([data-theme="dark"]) .hsub{color:var(--club-sub,#5b6578)}
+html.gm-club-clair:not([data-theme="dark"]) .hbk,
+html.gm-club-clair:not([data-theme="dark"]) .theme-btn{background:rgba(0,0,0,.07);color:#14141f}
 /* Club en blanc + mode sombre : icônes de l'en-tête claires sur fond sombre */
 html.gm-club-clair[data-theme="dark"] .theme-btn,html.gm-club-clair[data-theme="dark"] .hbk{color:var(--txt)}
 .hbk{width:34px;height:34px;border-radius:var(--rx);background:rgba(255,255,255,.12);display:none;align-items:center;justify-content:center;cursor:pointer;border:none;color:#fff;font-size:18px;flex-shrink:0}
@@ -84,10 +29,7 @@ html.gm-club-clair[data-theme="dark"] .theme-btn,html.gm-club-clair[data-theme="
 .theme-btn{width:34px;height:34px;border-radius:var(--rx);background:rgba(255,255,255,.12);border:none;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
 .main{flex:1;overflow-y:auto}
 /* Thèmes à cartes arrondies : le bandeau d'accueil devient une carte arrondie, comme le reste */
-[data-visual-theme="bento"] .hero,[data-visual-theme="carnet"] .hero{margin:10px 12px 4px;border-radius:var(--r);border-bottom:none}
-[data-visual-theme="bento"] .main,[data-visual-theme="carnet"] .main{padding-right:64px;transition:padding-right .2s ease}
-html.bnav-expanded[data-visual-theme="bento"] .main{padding-right:180px}
-html.bnav-expanded[data-visual-theme="carnet"] .main{padding-right:168px}
+
 .scr{display:none;min-height:100%}.scr.on{display:block}
 #scr-chat.on{display:flex}
 .bnav{display:flex;background:var(--sf);border-top:1px solid var(--bdr);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px));flex-shrink:0;box-shadow:0 -4px 20px var(--shadow)}
@@ -99,9 +41,9 @@ html[dir="rtl"] .bnav{direction:ltr}
 .sec{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mut);padding:16px 16px 8px}
 .hero{background:var(--herograd,var(--hdrgrad));padding:24px 16px 20px;text-align:center;border-bottom:1px solid var(--bdr)}
 /* Club en blanc : le bandeau reste blanc, textes foncés (les couleurs en dur du bandeau sont écrasées) */
-html.gm-club-clair:not([data-theme="dark"]):not([data-visual-theme="bento"]) .hero{background:var(--club-fond,#fff) !important;border-bottom:2px solid var(--bdr)}
-html.gm-club-clair:not([data-theme="dark"]):not([data-visual-theme="bento"]) .hero *{color:#14141f !important;text-shadow:none !important}
-html.gm-club-clair:not([data-theme="dark"]):not([data-visual-theme="bento"]) .hero [style*="rgba(255,255,255,.5"],html.gm-club-clair:not([data-theme="dark"]):not([data-visual-theme="bento"]) .hero [style*="rgba(255,255,255,.6"],html.gm-club-clair:not([data-theme="dark"]):not([data-visual-theme="bento"]) .hero [style*="rgba(255,255,255,.7"]{color:var(--club-sub,#5b6578) !important}
+html.gm-club-clair:not([data-theme="dark"]) .hero{background:var(--club-fond,#fff) !important;border-bottom:2px solid var(--bdr)}
+html.gm-club-clair:not([data-theme="dark"]) .hero *{color:#14141f !important;text-shadow:none !important}
+html.gm-club-clair:not([data-theme="dark"]) .hero [style*="rgba(255,255,255,.5"],html.gm-club-clair:not([data-theme="dark"]) .hero [style*="rgba(255,255,255,.6"],html.gm-club-clair:not([data-theme="dark"]) .hero [style*="rgba(255,255,255,.7"]{color:var(--club-sub,#5b6578) !important}
 .card{margin:0 12px 10px;background:var(--card);border:1px solid var(--bdr);border-left:4px solid var(--dkg);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:transform .12s;box-shadow:0 2px 12px var(--shadow)}
 .card:active{transform:scale(.97)}.card.locked{opacity:.42;cursor:default}
 .ci{padding:16px;display:flex;align-items:center;gap:14px}
@@ -197,7 +139,6 @@ html.gm-club-clair:not([data-theme="dark"]):not([data-visual-theme="bento"]) .he
 html.gm-desk .gm-vide{padding:56px 22px;max-width:480px}
 .empty-state-icon{font-size:40px;margin-bottom:10px}
 
-
 /* ── CHAT ── */
 .msg-bubble{max-width:78%;padding:9px 13px;border-radius:18px;font-size:13px;line-height:1.45;position:relative;word-break:break-word;white-space:pre-line}
 #chat-messages.text-lg .msg-bubble{font-size:16px;line-height:1.5}
@@ -222,7 +163,6 @@ html.gm-desk .gm-vide{padding:56px 22px;max-width:480px}
 .w-cloud::after{content:"";position:absolute;width:26px;height:26px;background:#e8edf2;border-radius:50%;top:-10px;left:36px}
 .w-rain{position:absolute;width:2px;height:10px;background:#4a90d9;border-radius:2px;animation:rainFall 1s linear infinite}
 
-
 .msg-out{background:var(--dkg);color:#fff;border-radius:18px 18px 4px 18px;align-self:flex-end}
 .msg-in{background:var(--card);color:var(--txt);border-radius:18px 18px 18px 4px;align-self:flex-start;border:1px solid var(--bdr)}
 .msg-wrap{display:flex;flex-direction:column;gap:2px}
@@ -236,7 +176,6 @@ html.gm-desk .gm-vide{padding:56px 22px;max-width:480px}
 .ch-icon{width:44px;height:44px;border-radius:var(--rx);background:var(--dkg);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
 .ch-badge{min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px;flex-shrink:0}
 .msg-day{text-align:center;font-size:10px;color:var(--mut);margin:8px 0;font-weight:600}
-
 
 .member-card{margin:0 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px var(--shadow)}
 .member-avatar{width:36px;height:36px;border-radius:50%;background:var(--dkg);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
@@ -864,10 +803,10 @@ body:has(#scr-chat.on) #gm-demo-band,body:has(.gm-sheet) #gm-demo-band,body:has(
 .gm-plus-fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:95;width:58px;height:58px;border-radius:50%;border:0;background:var(--dkg);color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 html.gm-club-clair .gm-plus-fab{background:var(--club-fond,var(--dkg));color:#14141f}
 .gm-plus-fab.ouvert{background:#fff;color:var(--dkg);z-index:97}
-[data-visual-theme="bento"] .gm-plus-fab,[data-visual-theme="carnet"] .gm-plus-fab{right:84px;bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+
 body:has(#gm-demo-band) .gm-plus-fab{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
 .gm-plus-ov{position:fixed;inset:0;z-index:96;background:rgba(0,0,0,.55);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;padding:0 18px calc(156px + env(safe-area-inset-bottom,0px))}
-[data-visual-theme="bento"] .gm-plus-ov,[data-visual-theme="carnet"] .gm-plus-ov{padding-right:84px;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+
 body:has(#gm-demo-band) .gm-plus-ov{padding-bottom:calc(208px + env(safe-area-inset-bottom,0px))}
 .gm-plus-liste{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
 .gm-plus-geste{display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;cursor:pointer;font:inherit}
@@ -974,8 +913,7 @@ html[dir="rtl"] .gm-undo-barre{transform-origin:right center}
 #gm-visite .gv-btns button{flex:1;padding:11px;border-radius:14px;border:none;font-size:13px;font-weight:800;cursor:pointer}
 #gm-visite .gv-prec{background:var(--bg);color:var(--txt2)}
 #gm-visite .gv-suiv{background:var(--dkg);color:#fff}
-[data-visual-theme="bento"] #gm-visite .gv-bulle{background:#2a1f5c}
-[data-visual-theme="epure"] #gm-visite .gv-bulle,[data-visual-theme="feuille"] #gm-visite .gv-bulle{border:1.5px solid var(--txt)}
+
 html.gm-club-clair #gm-visite .gv-suiv{color:#fff}
 #gm-visite button:focus{outline:none}
 #gm-visite button:focus-visible{outline:2px solid var(--dkg);outline-offset:2px}
@@ -1159,69 +1097,19 @@ html:has(#scr-auth.on #auth-content.auth-salle) .hdr{display:none}
 /* Mode sombre : texte lisible sur les boutons clairs et pastilles qui utilisaient --dkg en texte (marine du club sur fond noir),
    et Épuré (--dkg blanc : bouton blanc, texte blanc). */
 [data-theme="dark"] .pp-pct,[data-theme="dark"] .pp-go.pp-clair{color:var(--txt)}
-[data-theme="dark"][data-visual-theme="epure"] .pp-go:not(.pp-clair),[data-theme="dark"][data-visual-theme="epure"] .gm-plus-fab{color:#111}
-[data-theme="dark"][data-visual-theme="feuille"] .pp-go:not(.pp-clair),[data-theme="dark"][data-visual-theme="carnet"] .pp-go:not(.pp-clair){color:#14141f}
-[data-theme="dark"][data-visual-theme="epure"] .gm-plus-fab.ouvert{background:#111;color:#f5f5f5}
 
-/* Rail de navigation déplaçable (Bento Glass, Carnet illustré) : html[data-rail="gauche"|"bas"], droite par défaut.
-   Réglage par appareil (gm_rail_pos, js/21-main.js), sélecteur sous le thème visuel dans Paramètres. */
-html[data-rail="gauche"][data-visual-theme="bento"] .bnav{left:12px;right:auto}
-html[data-rail="gauche"][data-visual-theme="carnet"] .bnav{left:14px;right:auto}
-html[data-rail="gauche"][data-visual-theme="bento"] .main,html[data-rail="gauche"][data-visual-theme="carnet"] .main{padding-right:0;padding-left:64px;transition:padding-left .2s ease}
-html.bnav-expanded[data-rail="gauche"][data-visual-theme="bento"] .main{padding-right:0;padding-left:180px}
-html.bnav-expanded[data-rail="gauche"][data-visual-theme="carnet"] .main{padding-right:0;padding-left:168px}
-html[data-rail="gauche"][data-visual-theme="bento"] .gm-plus-fab,html[data-rail="gauche"][data-visual-theme="carnet"] .gm-plus-fab{right:18px}
-html[data-rail="gauche"][data-visual-theme="bento"] .gm-plus-ov,html[data-rail="gauche"][data-visual-theme="carnet"] .gm-plus-ov{padding-right:18px}
-/* En bas : barre flottante horizontale, icônes + libellés, qui garde le verre (Bento) ou la pilule blanche (Carnet). */
-html[data-rail="bas"][data-visual-theme="bento"] .bnav,html[data-rail="bas"][data-visual-theme="carnet"] .bnav,
-html[data-rail="bas"][data-visual-theme="bento"] .bnav.expanded,html[data-rail="bas"][data-visual-theme="carnet"] .bnav.expanded{
-  flex-direction:row;justify-content:space-around;align-items:center;gap:0;top:auto;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:auto;height:62px;padding:0 6px;border-radius:24px;box-shadow:0 8px 24px var(--shadow)}
-html[data-rail="bas"][data-visual-theme="bento"] .bnav::before,html[data-rail="bas"][data-visual-theme="carnet"] .bnav::before{display:none}
-html[data-rail="bas"][data-visual-theme="bento"] .bni,html[data-rail="bas"][data-visual-theme="carnet"] .bni,
-html[data-rail="bas"][data-visual-theme="bento"] .bnav.expanded .bni,html[data-rail="bas"][data-visual-theme="carnet"] .bnav.expanded .bni{
-  flex-direction:column;justify-content:center;gap:2px;height:auto;padding:6px 2px;font-size:9px;font-weight:700;text-transform:none}
-html[data-rail="bas"][data-visual-theme="bento"] .main,html[data-rail="bas"][data-visual-theme="carnet"] .main,
-html.bnav-expanded[data-rail="bas"][data-visual-theme="bento"] .main,html.bnav-expanded[data-rail="bas"][data-visual-theme="carnet"] .main{padding-right:0;padding-left:0;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
-html[data-rail="bas"][data-visual-theme="bento"] .gm-plus-fab,html[data-rail="bas"][data-visual-theme="carnet"] .gm-plus-fab{right:18px;bottom:calc(86px + env(safe-area-inset-bottom,0px))}
-html[data-rail="bas"] body:has(#gm-demo-band) .gm-plus-fab{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
-html[data-rail="bas"][data-visual-theme="bento"] .gm-plus-ov,html[data-rail="bas"][data-visual-theme="carnet"] .gm-plus-ov{padding-right:18px;padding-bottom:calc(156px + env(safe-area-inset-bottom,0px))}
-.rail-pos{display:none;margin-top:12px}
-html[data-visual-theme="bento"] .rail-pos,html[data-visual-theme="carnet"] .rail-pos{display:block}
-.rail-pos-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
-.rail-pos-btns button{padding:9px 6px;border-radius:12px;border:2px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:12px;font-weight:700;cursor:pointer}
-.rail-pos-btns button.on{border-color:var(--dkg);color:var(--dkg)}
-[data-theme="dark"] .rail-pos-btns button.on{color:var(--txt)}
 /* Bandeau « J-3 avant… » : orange plus foncé en clair (contraste), orange clair en sombre. */
 #portal-countdown,#parent-countdown{color:#A84A06!important}
-[data-theme="dark"] #portal-countdown,[data-theme="dark"] #parent-countdown,[data-visual-theme="bento"] #portal-countdown,[data-visual-theme="bento"] #parent-countdown{color:#FFB070!important}
-/* Éditorial sombre : texte foncé sur les boutons orange. */
-[data-theme="dark"][data-visual-theme="editorial"] .pp-go:not(.pp-clair){color:#14141f}
+[data-theme="dark"] #portal-countdown,[data-theme="dark"] #parent-countdown{color:#FFB070!important}
 
-/* Épuré sombre : la couleur principale est blanche, donc tout bouton plein (fond --dkg, texte blanc) passe en texte noir.
-   Couvre les styles écrits dans le code (style="background:var(--dkg)…") et les classes du CSS. */
-[data-theme="dark"][data-visual-theme="epure"] [style*="background:var(--dkg)"]:not([style*="color:var(--dkg)"]),[data-theme="dark"][data-visual-theme="epure"] [style*="background: var(--dkg)"]:not([style*="color: var(--dkg)"]),[data-theme="dark"][data-visual-theme="epure"] .aplay,[data-theme="dark"][data-visual-theme="epure"] .cat-filter.on,[data-theme="dark"][data-visual-theme="epure"] .player-avatar,[data-theme="dark"][data-visual-theme="epure"] .doc-icon,[data-theme="dark"][data-visual-theme="epure"] .gm-vide-b,[data-theme="dark"][data-visual-theme="epure"] .msg-out,[data-theme="dark"][data-visual-theme="epure"] .member-avatar,[data-theme="dark"][data-visual-theme="epure"] .dk-cta-main,[data-theme="dark"][data-visual-theme="epure"] .dk-btn,[data-theme="dark"][data-visual-theme="epure"] .ms-hdr,[data-theme="dark"][data-visual-theme="epure"] .ms-btn.plein,[data-theme="dark"][data-visual-theme="epure"] .ms-j.sel,[data-theme="dark"][data-visual-theme="epure"] .sl-top,[data-theme="dark"][data-visual-theme="epure"] .rech-chip.on,[data-theme="dark"][data-visual-theme="epure"] #gm-visite .gv-suiv,[data-theme="dark"][data-visual-theme="epure"] .comp-btn,[data-theme="dark"][data-visual-theme="epure"] .comp-rang,[data-theme="dark"][data-visual-theme="epure"] .comp-ph.on,[data-theme="dark"][data-visual-theme="epure"] .pap-tab.on,[data-theme="dark"][data-visual-theme="epure"] .pap-btn,[data-theme="dark"][data-visual-theme="epure"] .pap-pill.on{color:#111!important}
-[data-theme="dark"][data-visual-theme="epure"] [style*="background:var(--dkg)"] *:not(input):not(select),[data-theme="dark"][data-visual-theme="epure"] [style*="background: var(--dkg)"] *:not(input):not(select){color:inherit}
-/* Mode sombre, tous thèmes : un texte écrit avec la couleur du club (style="color:var(--dkg)", boutons « soft », liens)
+/* Mode sombre : un texte écrit avec la couleur du club (style="color:var(--dkg)", boutons « soft », liens)
    devient une version éclaircie de la même teinte. Sinon un marine ou un vert foncé disparaît sur le fond noir. */
 [data-theme="dark"] [style*="color:var(--dkg)"]:not([style*="background:var(--dkg)"]):not([style*="background: var(--dkg)"]),
 [data-theme="dark"] [style*="color: var(--dkg)"]:not([style*="background:var(--dkg)"]):not([style*="background: var(--dkg)"]){color:color-mix(in srgb,var(--dkg) 45%,#fff)!important}
 [data-theme="dark"] .dk-rv-j,[data-theme="dark"] .dk-lien,[data-theme="dark"] .push-ios-hint,[data-theme="dark"] .ms-btn:not(.plein),[data-theme="dark"] .rech-tel,[data-theme="dark"] .comp-btn.comp-btn-doux{color:color-mix(in srgb,var(--dkg) 45%,#fff)!important}
-[data-theme="dark"][data-visual-theme="epure"] .comp-btn.comp-btn-lien{color:var(--mut)!important}
-/* Rouge des boutons « Annuler / Retirer » : plus clair sur fond sombre (mode sombre et Bento Glass). */
-html[data-theme="dark"],html[data-visual-theme="bento"]{--red:#FF7B6B}
-/* Bento Glass et Carnet sombre : l'accent (--ltg) est clair, le texte posé dessus passe en foncé. */
-[data-visual-theme="bento"] [style*="background:var(--ltg)"],[data-visual-theme="bento"] [style*="background: var(--ltg)"],
-[data-visual-theme="carnet"] [style*="background:var(--ltg)"],[data-visual-theme="carnet"] [style*="background: var(--ltg)"]{color:#14141f!important}
-/* Bento Glass (toujours sombre) : même éclaircissement du texte à la couleur du club qu'en mode sombre. */
-[data-visual-theme="bento"] [style*="color:var(--dkg)"]:not([style*="background:var(--dkg)"]):not([style*="background: var(--dkg)"]),
-[data-visual-theme="bento"] [style*="color: var(--dkg)"]:not([style*="background:var(--dkg)"]):not([style*="background: var(--dkg)"]){color:color-mix(in srgb,var(--dkg) 45%,#fff)!important}
-/* Feuille de match en clair : --bdr est l'encre (traits foncés). Un bouton ou une pastille posé sur « background:var(--bdr) »
-   devenait encre sur encre : fond teinté léger à la place. */
-html[data-visual-theme="feuille"]:not([data-theme="dark"]) button[style*="background:var(--bdr)"],html[data-visual-theme="feuille"]:not([data-theme="dark"]) button[style*="background: var(--bdr)"],
-html[data-visual-theme="feuille"]:not([data-theme="dark"]) span[style*="background:var(--bdr)"],html[data-visual-theme="feuille"]:not([data-theme="dark"]) span[style*="background: var(--bdr)"],
-html[data-visual-theme="feuille"]:not([data-theme="dark"]) a[style*="background:var(--bdr)"]{background:color-mix(in srgb,var(--bdr) 10%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bdr) 35%,transparent)}
-/* Carnet illustré en clair : l'accent pastel (--ltg) écrit sur blanc est trop pâle, version plus soutenue. */
-html[data-visual-theme="carnet"]:not([data-theme="dark"]) [style*="color:var(--ltg)"],html[data-visual-theme="carnet"]:not([data-theme="dark"]) [style*="color: var(--ltg)"]{color:color-mix(in srgb,var(--ltg) 50%,#000)!important}
+
+/* Rouge des boutons « Annuler / Retirer » : plus clair sur fond sombre (mode sombre). */
+html[data-theme="dark"]{--red:#FF7B6B}
 
 /* Accueil : cartes et boutons déplaçables par appui long (js/03d-accueil-ordre.js) */
 [data-ordre]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -1286,28 +1174,26 @@ button,summary,[role="button"],div[onclick],span[onclick],#update-banner{-webkit
 html.gm-plein .hdr{padding-top:calc(11px + env(safe-area-inset-top,0px))}
 html.gm-plein #ms-overlay,html.gm-plein #ms-salle,html.gm-plein #ms-equipe,html.gm-plein #pv-ecran,
 html.gm-plein [style*="position: fixed; inset: 0px"]{border-top:env(safe-area-inset-top,0px) solid transparent!important}
-html.gm-plein[data-visual-theme="bento"] .bnav{top:calc(90px + env(safe-area-inset-top,0px))}
-html.gm-plein[data-visual-theme="carnet"] .bnav{top:calc(130px + env(safe-area-inset-top,0px))}
 
-/* ═══ Barre du bas flottante (thèmes dont la barre est en bas ; Bento, Carnet, Feuille et Éditorial gardent la leur) ═══
+/* ═══ Barre du bas flottante (téléphone) ═══
    Elle est posée par-dessus la page, qui défile derrière ; .main garde la place en bas pour que rien ne reste caché.
    Sans :has (très vieux navigateur), la barre pleine d'avant reste. */
 @supports selector(:has(a)){
-html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk) .bnav{
+html:not(.gm-desk) .bnav{
   position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:460px;margin:0 auto;z-index:60;
   gap:2px;padding:5px;border:1px solid var(--bdr);border-radius:999px;box-shadow:0 8px 28px rgba(0,0,0,.18);
   background:var(--sf);background:color-mix(in srgb,var(--sf) 55%,transparent);
   -webkit-backdrop-filter:blur(7px) saturate(180%);backdrop-filter:blur(7px) saturate(180%)}
-html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk) .bnav .bni{
+html:not(.gm-desk) .bnav .bni{
   min-width:0;border-radius:999px;justify-content:center;padding:6px 2px 5px;transition:color .15s,background .2s}
-html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk) .bnav .bni::before{display:none}
-html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk) .bnav .bni.on{
+html:not(.gm-desk) .bnav .bni::before{display:none}
+html:not(.gm-desk) .bnav .bni.on{
   background:color-mix(in srgb,var(--ltg) 16%,transparent)}
-html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk,.gm-saisie,.gm-public)
+html:not(.gm-desk,.gm-saisie,.gm-public)
   body:has(> #bnav-main:not([style*="display: none"])) > .main{padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
 /* Petit téléphone : la pilule prend presque toute la largeur pour que les cinq libellés tiennent */
 @media (max-width:360px){
-  html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk) .bnav{left:6px;right:6px;gap:0;padding:4px}
-  html:not([data-visual-theme="bento"],[data-visual-theme="carnet"],[data-visual-theme="feuille"],[data-visual-theme="editorial"],.gm-desk) .bnav .bni{font-size:7.5px;padding-left:0;padding-right:0}
+  html:not(.gm-desk) .bnav{left:6px;right:6px;gap:0;padding:4px}
+  html:not(.gm-desk) .bnav .bni{font-size:7.5px;padding-left:0;padding-right:0}
 }
 }

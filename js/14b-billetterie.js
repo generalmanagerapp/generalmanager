@@ -1110,7 +1110,8 @@ function evtImageBillet(b,p,qrHost){
   var W=720,H=1100,cv=document.createElement("canvas"); cv.width=W; cv.height=H;
   var c=cv.getContext("2d"), rgb=(typeof clubPdfRgb==="function")?clubPdfRgb():[27,92,40];
   var coul="rgb("+rgb.join(",")+")";
-  try{ var v=getComputedStyle(document.documentElement).getPropertyValue("--dkg").trim(); if(v) coul=v; }catch(e){}
+  // Style 3.0 : --dkg est blanc (boutons), le billet garde la couleur du club.
+  try{ var v=getComputedStyle(document.documentElement).getPropertyValue("--dkg").trim(); if(v&&!(typeof gm3Actif==="function"&&gm3Actif())) coul=v; }catch(e){}
   function lignes(txt,maxW,max){
     var mots=String(txt||"").split(/\s+/), out=[], l="";
     mots.forEach(function(m){ var t=l?l+" "+m:m; if(c.measureText(t).width>maxW&&l){ out.push(l); l=m; } else l=t; });

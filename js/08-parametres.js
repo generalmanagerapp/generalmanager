@@ -14,8 +14,8 @@ function buildParametres(){
     }
   }
   var gd=document.getElementById("gp-dark");
-  if(gd)gd.checked=document.documentElement.getAttribute("data-theme")==="dark";
-  buildVisualThemePicker(); if(typeof gmDeskThemeBuild==="function") gmDeskThemeBuild();
+  if(gd)gd.checked=gmModeSombre();
+  if(typeof gmDeskThemeBuild==="function") gmDeskThemeBuild();
   if(typeof gmMaCouleurParams==="function") gmMaCouleurParams();
   buildPaletteClub();
   var toggle=document.getElementById("notif-toggle");
@@ -513,10 +513,8 @@ function paramsResume(id){
   var u=window.ASMB_USER||{}, c=window.CURRENT_CLUB||{};
   if(id==="compte") return (u.email||"Mon compte")+" · notifications";
   if(id==="apparence"){
-    var vt=document.documentElement.getAttribute("data-visual-theme")||"moderne";
-    var noms={moderne:"Moderne",classique:"Marine/doré",epure:"Épuré",bento:"Bento",feuille:"Feuille",carnet:"Carnet",editorial:"Éditorial"};
     var ln=(window.GM_LANGUES||[]).filter(function(l){return l.code===window.GM_LANG;})[0];
-    return (ln?ln.nom+" · ":"")+"Thème "+(noms[vt]||vt)+" · mode "+(document.documentElement.getAttribute("data-theme")==="dark"?"sombre":"clair");
+    return (ln?ln.nom+" · ":"")+"Mode "+(gmModeSombre()?"sombre":"clair");
   }
   if(id==="club") return "Logo · "+(clubCouleur()?(clubCouleur2()?"2 couleurs":"1 couleur"):"couleurs GM")+" · "+(clubLiens().length?clubLiens().length+" lien"+(clubLiens().length>1?"s":""):"réseaux")+" · QR codes";
   if(id==="indispos") return (typeof indispResume==="function")?indispResume():"";

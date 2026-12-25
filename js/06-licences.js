@@ -534,7 +534,7 @@ function buildLicences(){
     var catBadge=lic.categorie?'<span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:'+(CAT_COLS_LIC[lic.categorie]||"#1A2E5A")+'">'+authEsc(lic.categorie)+'</span>':'';
     // authEsc() sur la photo (attribut src) : une fiche d'inscription publique
     // (formulaire non authentifié) peut contenir n'importe quoi dans ce champ.
-    var photoHtml=lic.fiche&&lic.fiche.photo?'<img src="'+authEsc(lic.fiche.photo)+'" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex-shrink:0">':'<div style="width:42px;height:42px;border-radius:50%;background:var(--dkg);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0"></div>';
+    var photoHtml=lic.fiche&&lic.fiche.photo?'<img src="'+authEsc(lic.fiche.photo)+'" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex-shrink:0">':'<div style="width:42px;height:42px;border-radius:50%;background:var(--dkg);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex-shrink:0">'+(lic.fiche?authEsc(((lic.fiche.prenom||"")[0]||"")+((lic.fiche.nom||"")[0]||"")).toUpperCase():"")+'</div>';
     var nom=lic.fiche?authEsc(lic.fiche.prenom+" "+lic.fiche.nom):"Fiche en attente";
     var daysSince=(Date.now()-lic.createdAt)/86400000;
     var needsRelance=lic.statut==="envoyee"&&daysSince>=5;
@@ -682,7 +682,7 @@ function renderLicenceDetail(lic){
  ["Responsable légal 1",f.respNom+(f.respLien?" ("+f.respLien+")":"")],
  ["Tel resp. 1",f.respTel],
  ["Email resp. 1",f.respEmail],
- ["Responsable légal 2",f.resp2Nom+(f.resp2Lien?" ("+f.resp2Lien+")":"")],
+ ["Responsable légal 2",(f.resp2Nom||"")+(f.resp2Lien?" ("+f.resp2Lien+")":"")],
  ["Tel resp. 2",f.resp2Tel],
  ["Email resp. 2",f.resp2Email],
  ["Contact urgence",f.urgenceNom+(f.urgenceTel?" · "+f.urgenceTel:"")],

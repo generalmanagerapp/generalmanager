@@ -137,6 +137,7 @@ function buildComptabilite(){
     clearBtn.addEventListener("click",function(){comptaTypeVue="";COMPTA_FILTERS={du:"",au:"",categorie:"",moyen:"",pointe:"",compte:""};buildComptabilite();});
     fEl.appendChild(clearBtn);
   }
+  if(typeof gm3Actif==="function"&&gm3Actif()) gm3ComptaFiltres(fEl);
 
   // Datalists pour le formulaire (suggestions)
   var motifs=all.map(function(l){return l.motif;}).filter(Boolean);
@@ -198,6 +199,7 @@ function buildComptabilite(){
   if(comptaTypeVue) filtered=filtered.filter(function(l){ return !l.virement&&(l.type==="depense")===(comptaTypeVue==="depense"); });
   if(!filtered.length){listEl.innerHTML=gmVide({icone:"euro",titre:"Aucune ligne",texte:"Recettes et dépenses du club. Les licences, la buvette et les notes de frais s'écrivent ici toutes seules.",bouton:{label:"+ Ajouter une ligne",action:"showAddComptaLine()"}});return;}
   if(typeof gmDeskOn==="function"&&gmDeskOn()){ comptaTableau(listEl,filtered); return; }
+  if(typeof gm3Actif==="function"&&gm3Actif()){ gm3ComptaListe(listEl,filtered); return; }
   filtered.forEach(function(l){
     var row=document.createElement("div");
     row.style.cssText="margin:0 12px 8px;background:var(--card);border:1px solid var(--bdr);border-left:4px solid "+(l.type==="depense"?"var(--red)":"var(--grn)")+";border-radius:var(--rs);padding:12px;cursor:pointer";

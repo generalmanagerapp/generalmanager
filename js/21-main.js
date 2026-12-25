@@ -1,111 +1,17 @@
 /* ===== 21-main.js — Theme, initialisation et demarrage de l'application ===== */
 function toggleTheme(){
-  var dark=document.documentElement.getAttribute("data-theme")==="dark";
+  var dark=gmModeSombre();
   if(dark){document.documentElement.removeAttribute("data-theme");localStorage.setItem("asmb_theme","light");}
   else{document.documentElement.setAttribute("data-theme","dark");localStorage.setItem("asmb_theme","dark");}
   var pd=document.getElementById("pp-dark");if(pd)pd.checked=!dark;
   var gd=document.getElementById("gp-dark");if(gd)gd.checked=!dark;
+  if(typeof gm3Maj==="function") gm3Maj();
 }
+// Choix clair / sombre de la personne (le style 3.0 pose data-theme="dark" tout seul, js/03e-style3.js).
+function gmModeSombre(){ return localStorage.getItem("asmb_theme")==="dark"; }
 
-// ═══ Thème visuel (ensemble complet : couleurs + formes + nav) ════
-var VISUAL_THEMES={
-  moderne:{label:"Moderne",emoji:"🟣",desc:"Le thème par défaut de l'appli"},
-  classique:{label:"Classique",emoji:"🟡",desc:"Doré/marine, habillage d'origine"},
-  epure:{label:"Épuré",emoji:"⬜",desc:"Minimal, lignes fines, sans ombre"},
-  bento:{label:"Bento Glass",emoji:"🟪",desc:"Fond violet, cartes en verre, nav sur le côté"},
-  feuille:{label:"Feuille de match",emoji:"🟠",desc:"Look carnet/scoresheet, onglets en haut"},
-  carnet:{label:"Carnet illustré",emoji:"🌸",desc:"Pastel, cartes rondes, nav flottante"},
-  editorial:{label:"Éditorial",emoji:"🟧",desc:"Bloc couleur, gros chiffres, nav en pilule"}
-};
-function applyVisualTheme(t){
-  if(!VISUAL_THEMES[t]) t="moderne";
-  if(t==="moderne") document.documentElement.removeAttribute("data-visual-theme");
-  else document.documentElement.setAttribute("data-visual-theme",t);
-  localStorage.setItem("asmb_visual_theme",t);
-  document.querySelectorAll(".vt-swatch").forEach(function(el){
-    el.classList.toggle("on",el.getAttribute("data-vt")===t);
-  });
-}
-function buildVisualThemePicker(){
-  var box=document.getElementById("vt-picker");
-  if(!box) return;
-  var current=localStorage.getItem("asmb_visual_theme")||"moderne";
-  box.innerHTML="";
-  box.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px";
-  Object.keys(VISUAL_THEMES).forEach(function(key){
-    var th=VISUAL_THEMES[key];
-    var sw=document.createElement("div");
-    sw.className="vt-swatch"+(key===current?" on":"");
-    sw.setAttribute("data-vt",key);
-    sw.style.cssText="padding:10px;border-radius:12px;border:2px solid "+(key===current?"var(--dkg)":"var(--bdr)")+";background:var(--bg);cursor:pointer;display:flex;flex-direction:column;gap:2px";
-    sw.innerHTML='<div style="font-size:18px">'+th.emoji+'</div><div style="font-size:12px;font-weight:700;color:var(--txt)">'+authEsc(th.label)+'</div><div style="font-size:10px;color:var(--mut);line-height:1.3"><span data-noic>'+authEsc(th.desc)+'</span></div>';
-    sw.onclick=function(){
-      applyVisualTheme(key);
-      box.querySelectorAll(".vt-swatch").forEach(function(el){
-        el.style.borderColor=el.getAttribute("data-vt")===key?"var(--dkg)":"var(--bdr)";
-      });
-    };
-    box.appendChild(sw);
-  });
-}
-
-// Place du rail (Bento Glass, Carnet illustré) : droite (défaut), gauche ou bas. Par appareil.
-function setRailPos(p){
-  if(["droite","gauche","bas"].indexOf(p)<0) p="droite";
-  if(p==="droite") document.documentElement.removeAttribute("data-rail"); else document.documentElement.setAttribute("data-rail",p);
-  try{ localStorage.setItem("gm_rail_pos",p); }catch(e){}
-  document.querySelectorAll("#rail-pos button").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-rail")===p); });
-}
-(function(){ var p="droite"; try{ p=localStorage.getItem("gm_rail_pos")||"droite"; }catch(e){} setRailPos(p); }());
-// ═══ Barre de navigation en rail (Bento Glass, Carnet illustré) : ═
-// appui long dessus pour l'élargir/réduire (icônes seules <-> icônes + libellés)
-function toggleBnavExpanded(){
-  var bnav=document.getElementById("bnav-main");
-  if(!bnav) return;
-  var exp=bnav.classList.toggle("expanded");
-  document.documentElement.classList.toggle("bnav-expanded",exp);
-  localStorage.setItem("asmb_bnav_expanded",exp?"on":"off");
-  if(navigator.vibrate) navigator.vibrate(12);
-}
-(function(){
-  var bnav=document.getElementById("bnav-main");
-  if(!bnav) return;
-  if(localStorage.getItem("asmb_bnav_expanded")==="on"){
-    bnav.classList.add("expanded");
-    document.documentElement.classList.add("bnav-expanded");
-  }
-  var LONG_PRESS_MS=480, MOVE_TOL=10;
-  var pressTimer=null, longPressed=false, sx=0, sy=0;
-  function isRailTheme(){
-    var vt=document.documentElement.getAttribute("data-visual-theme");
-    return (vt==="bento"||vt==="carnet")&&document.documentElement.getAttribute("data-rail")!=="bas";
-  }
-  function down(e){
-    if(!isRailTheme()) return;
-    longPressed=false;
-    var pt=e.touches?e.touches[0]:e;
-    sx=pt.clientX; sy=pt.clientY;
-    pressTimer=setTimeout(function(){ longPressed=true; toggleBnavExpanded(); },LONG_PRESS_MS);
-  }
-  function move(e){
-    if(!pressTimer) return;
-    var pt=e.touches?e.touches[0]:e;
-    if(Math.abs(pt.clientX-sx)>MOVE_TOL||Math.abs(pt.clientY-sy)>MOVE_TOL){clearTimeout(pressTimer);pressTimer=null;}
-  }
-  function up(){ if(pressTimer){clearTimeout(pressTimer);pressTimer=null;} }
-  function clickCapture(e){
-    if(longPressed){ e.preventDefault(); e.stopPropagation(); longPressed=false; }
-  }
-  bnav.addEventListener("mousedown",down);
-  bnav.addEventListener("touchstart",down,{passive:true});
-  bnav.addEventListener("mousemove",move);
-  bnav.addEventListener("touchmove",move,{passive:true});
-  bnav.addEventListener("mouseup",up);
-  bnav.addEventListener("mouseleave",up);
-  bnav.addEventListener("touchend",up);
-  bnav.addEventListener("touchcancel",up);
-  bnav.addEventListener("click",clickCapture,true);
-}());
+// Un seul thème depuis la 3.0 : on oublie les choix de thème et de place de la barre gardés sur l'appareil.
+["asmb_visual_theme","gm_rail_pos","asmb_bnav_expanded"].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
 
 // ═══ INIT ════════════════════════════════════════════════════════
 // Les fenêtres (modal-*) sont écrites dans la zone qui défile (#main-scroll). Sur
@@ -119,7 +25,6 @@ function toggleBnavExpanded(){
   });
 }());
 (function(){var t=localStorage.getItem("asmb_theme");if(t==="dark"){document.documentElement.setAttribute("data-theme","dark");}}());
-(function(){var vt=localStorage.getItem("asmb_visual_theme");if(vt&&vt!=="moderne"&&VISUAL_THEMES[vt]){document.documentElement.setAttribute("data-visual-theme",vt);}}());
 
 // Demo : injecter une fiche de test si aucune n'existe
 (function(){
@@ -180,9 +85,9 @@ setTimeout(function(){
 },9000);
 
 // ═══ DETECTION NOUVELLE VERSION ═══════════════════════════════════
-var APP_VERSION="1798224036";
+var APP_VERSION="1798225090";
 // Numéro lisible (versionnage sémantique MAJEUR.MINEUR.CORRECTIF), affiché à l'écran ; APP_VERSION reste le jeton technique de mise à jour.
-var APP_SEMVER="2.32.1";
+var APP_SEMVER="3.0.0";
 (function(){ var e=document.getElementById("gm-semver"); if(e) e.textContent=APP_SEMVER; })();
 // Principe : la mise à jour se prépare et s'installe toute seule en arrière-plan, mais le
 // bandeau reste affiché jusqu'à ce que la personne l'ait vu (« Voir le contenu de la mise à
@@ -395,6 +300,7 @@ function refreshCurrentScreen(){
  var THRESHOLD=70;
 
  mainEl.addEventListener("touchstart",function(e){
+ if(typeof gm3Tirable==="function"&&gm3Actif()&&(gm3Tirable(e.target)||(e.target.closest("#gm3-pages>section")||mainEl).scrollTop>0)) return;
  if(mainEl.scrollTop<=0){
  startY=e.touches[0].clientY;
  pulling=true;triggered=false;

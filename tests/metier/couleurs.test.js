@@ -1,9 +1,9 @@
-// Couleurs du club dans tous les thèmes visuels (js/01-config.js, js/03-nav-portal.js).
+// Couleurs du club (js/01-config.js, js/03-nav-portal.js).
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { charger } from "./contexte.js";
 
-const THEMES = ["moderne", "classique", "epure", "bento", "feuille", "carnet", "editorial"];
+const THEMES = ["moderne"]; // un seul thème depuis la 3.0
 const c = charger(["js/01-config.js", "js/03-nav-portal.js"]);
 
 describe("Couleurs du club", () => {
@@ -16,12 +16,9 @@ describe("Couleurs du club", () => {
       }
     }
   });
-  it("la 2e couleur devient l'accent de chaque thème (y compris l'or du thème marine)", () => {
+  it("la 2e couleur devient l'accent", () => {
     const tv = c.clubThemeVars("#a5272f", "#1f844b");
-    for (const t of ["moderne", "classique", "epure", "editorial"]) assert.match(tv[t][0], /--ltg:#1f844b/, t);
-  });
-  it("sans 2e couleur, le thème marine garde son or", () => {
-    assert.doesNotMatch(c.clubThemeVars("#a5272f", null).classique[0], /--ltg/);
+    for (const t of THEMES) assert.match(tv[t][0], /--ltg:#1f844b/, t);
   });
   it("dégradé : de la 1re à la 2e couleur", () => {
     assert.equal(c.clubDegrade("#a5272f", "#1f844b"), "linear-gradient(135deg,#a5272f,#1f844b)");

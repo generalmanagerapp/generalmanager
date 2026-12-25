@@ -447,7 +447,7 @@ function openJoueurSettings(){
   document.body.appendChild(modal);
 
   var darkInp=document.getElementById("pj-dark");
-  darkInp.checked=document.documentElement.getAttribute("data-theme")==="dark";
+  darkInp.checked=gmModeSombre();
   darkInp.addEventListener("change",function(){ toggleTheme(); });
   document.getElementById("pj-close-btn").addEventListener("click",function(){modal.remove();});
   document.getElementById("pj-change-phone-btn").addEventListener("click",joueurChangePhone);

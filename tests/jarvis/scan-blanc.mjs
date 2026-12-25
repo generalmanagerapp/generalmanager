@@ -1,4 +1,4 @@
-// Scan « écrans blancs » : repasse tous les écrans de la démo dans tous les thèmes visuels (clair / sombre), en français,
+// Scan « écrans blancs » : repasse tous les écrans de la démo en clair et en sombre, en français,
 // anglais et arabe, avec un club à couleur claire, sur téléphone et ordinateur ; photographie chaque écran
 // (SCAN_SORTIE, défaut /tmp/scan) et note les textes quasi invisibles (contraste). L'analyse des images est faite par
 // tests/jarvis/scan-blanc.py. Lancement : SCAN_SHARD=0/2 node tests/jarvis/scan-blanc.mjs (2 processus en parallèle).
@@ -25,14 +25,14 @@ function serveur() {
     s.listen(0, "127.0.0.1", () => ok(s));
   });
 }
-const THEMES = ["moderne", "classique", "epure", "bento", "feuille", "carnet", "editorial"];
+const THEMES = ["moderne"]; // un seul thème depuis la 3.0
 const DESK = ["clair", "sombre", "parquet", "club", "tableau"];
 const combos = [];
 for (const t of THEMES) for (const m of ["clair", "sombre"]) {
   for (const r of ["dirigeant", "coach", "parent", "joueur"]) combos.push({ t, m, r, taille: "tel" });
   combos.push({ t, m, r: "dirigeant", taille: "ordi" });
 }
-for (const lang of ["ar", "en"]) for (const t of ["moderne", "bento", "epure"]) for (const m of ["clair", "sombre"])
+for (const lang of ["ar", "en"]) for (const t of THEMES) for (const m of ["clair", "sombre"])
   for (const r of ["dirigeant", "parent"]) combos.push({ t, m, r, taille: "tel", lang });
 for (const t of THEMES) for (const col of ["#FFE600", "#FFFFFF"]) for (const r of ["dirigeant", "parent"]) {
   combos.push({ t, m: "clair", r, taille: "tel", col }); if (r === "dirigeant") combos.push({ t, m: "clair", r, taille: "ordi", col });
@@ -87,7 +87,6 @@ for (const c of miens) {
   await ctx.route("**/firebasejs/**/*-compat.js", (r) => r.fulfill({ status: 200, contentType: "text/javascript", body: "self.firebase={};" }));
   await ctx.addInitScript((c) => {
     try {
-      localStorage.setItem("asmb_visual_theme", c.t);
       if (c.m === "sombre") localStorage.setItem("asmb_theme", "dark"); else localStorage.removeItem("asmb_theme");
       if (c.lang) { localStorage.setItem("gm_langue", c.lang); localStorage.setItem("gm_langue_choix", "1"); }
       if (c.desk) localStorage.setItem("gm_desk_theme", c.desk);

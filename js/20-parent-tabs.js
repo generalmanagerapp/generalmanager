@@ -310,7 +310,7 @@ function buildParentSettings(){
   var ph=document.getElementById("pp-phone");
   if(ph)ph.textContent=myPhone||"Non renseigné";
   var dk=document.getElementById("pp-dark");
-  if(dk)dk.checked=document.documentElement.getAttribute("data-theme")==="dark";
+  if(dk)dk.checked=gmModeSombre();
   var vv=document.getElementById("pp-version");
   if(vv)vv.textContent=APP_SEMVER;
   wireThemeAnimSettings("pp-");

@@ -74,7 +74,7 @@ function showScr(id){
    navKey=coachMap[id]||"c-equipe";
  } else {
    var map={"auth":"auth","role-select":"role-select","team-picker":"team-picker","parent-equipe":"portal","parent-events":"portal","parent-stats":"portal",portal:"portal",plan:"plan",elite:"plan",u13home:"plan",cycle:"plan",seance:"plan","communaute":"communaute","chat":"communaute","admin-comm":"admin","channel-detail":"admin","parametres":"admin","pole-elite":"portal","pole-competition":"portal","pole-3x3":"portal","pole-evenement":"portal","pole-entrainement":"portal","pole-basketpourtous":"portal","pole-basketsante":"portal","admin-login":"admin",admin:"admin",licences:"admin","licence-detail":"admin",inscriptions:"admin",equipes:"admin",planning:"admin",documents:"admin","live-eval":"admin",inscription:"inscription"};
-   navKey=map[id]||"portal";
+   navKey=map[id]||(typeof stack!=="undefined"&&stack.indexOf("admin")>=0?"admin":"portal");
  }
  var nb=navKey?document.getElementById("bni-"+navKey):null;
  if(nb)nb.classList.add("on");
@@ -88,6 +88,7 @@ function showScr(id){
  if(id==="portal"||id==="parent-home"||id==="coach-equipe"){
    setTimeout(maybeShowDailyThemeAnimation, 60);
  }
+ if(typeof gm3Ecran==="function") gm3Ecran(id);
  if(typeof gmDeskEcran==="function") gmDeskEcran(id);
  if(typeof rechMajBouton==="function") rechMajBouton(id);
  if(typeof mcMajEntete==="function") mcMajEntete(id);
@@ -264,41 +265,17 @@ function iconeReinstallerTuto(){
   box.appendChild(ok); modal.appendChild(box); document.body.appendChild(modal);
 }
 
-// Couleur du club : une feuille de style ajoutée après la principale. Chaque
-// thème visuel a son propre rôle pour ses variables : la couleur du club
-// remplace seulement la teinte de marque du thème, jamais ses neutres, ses
-// formes ni son fond de base. Ainsi Épuré reste noir et blanc avec un accent,
-// Éditorial garde son encre, Feuille son papier crème, etc.
+// Couleur du club : une feuille de style ajoutée après la principale. Elle remplace seulement la teinte de marque
+// de l'appli, jamais ses neutres ni ses formes.
 //   --dkg = couleur principale (boutons, sélection)   --ltg = accent
 //   --hdrgrad = fond de l'en-tête
-// Chaque entrée : [variables en clair, variables en mode sombre]. Les règles
-// "sombre" doivent exister même quand rien ne change, car les thèmes ont leurs
-// propres valeurs sombres qui, sinon, reprendraient le dessus.
+// Chaque entrée : [variables en clair, variables en mode sombre].
 function clubThemeVars(c,c2){
-  var cl=gmMix(c,0.42), h=gmHsl(c)[0], T=gmFromHsl;
-  var bentoBg=T(h,0.5,0.15);
-  // Couleur secondaire : elle prend la place de l'accent de chaque thème
-  // (l'or du thème marine, le bleu d'Épuré...) et termine les dégradés.
+  var cl=gmMix(c,0.42);
+  // Couleur secondaire : elle sert d'accent et termine les dégradés.
   var a=c2||c, aD=c2?gmMix(c2,0.42):cl, deg=clubDegrade(c,c2);
   return {
-    "moderne":[ "--dkg:"+c+";--ltg:"+a+";--hdrgrad:"+deg, "--dkg:"+c+";--ltg:"+aD+";--hdrgrad:"+deg ],
-    // Marine/doré : la couleur remplace le marine (boutons, en-tête, fonds et textes
-    // teintés) ; l'or reste la signature du thème, sauf si le club a une 2e couleur.
-    "classique":[ "--dkg:"+c+(c2?";--ltg:"+c2:"")+";--bg:"+T(h,0.25,0.96)+";--bdr:"+T(h,0.2,0.84)+";--txt:"+T(h,0.3,0.14)+";--txt2:"+T(h,0.12,0.4)+";--mut:"+T(h,0.12,0.4)+";--hdrgrad:linear-gradient(135deg,"+gmShade(c,0.9)+","+gmShade(c2||c,0.78)+")",
-                  "--dkg:"+gmMix(c,0.3)+(c2?";--ltg:"+gmMix(c2,0.3):"")+";--bg:"+T(h,0.3,0.08)+";--sf:"+T(h,0.28,0.11)+";--card:"+T(h,0.28,0.13)+";--bdr:"+T(h,0.25,0.2)+";--txt:"+T(h,0.3,0.95)+";--txt2:"+T(h,0.2,0.82)+";--mut:"+T(h,0.15,0.62)+";--hdrgrad:linear-gradient(135deg,"+gmShade(c,0.9)+","+gmShade(c2||c,0.78)+")" ],
-    // Minimal : barre du haut blanche, fond et cartes neutres ; la couleur du club fait les
-    // boutons, l'accent et le bandeau d'accueil (texte blanc dessus, comme les autres thèmes).
-    "epure":[ "--dkg:"+c+";--ltg:"+a+";--hdrgrad:"+c, "--ltg:"+aD+";--hdrgrad:"+c ],
-    // Verre sur fond sombre : fond (le body reprend --hdrgrad), en-tête et boutons teintés.
-    "bento":[ "--bg:"+bentoBg+";--dkg:"+gmMix(c,0.25)+";--ltg:"+gmMix(a,0.55)+";--hdrgrad:linear-gradient(160deg,"+T(h,0.43,0.27)+","+bentoBg+" 55%,"+(c2?gmShade(c2,0.55):T(h,0.52,0.22))+")", null ],
-    // Papier et encre : le papier crème, l'encre et l'en-tête prennent la teinte du club.
-    "feuille":[ "--dkg:"+c+";--ltg:"+gmMix(a,0.25)+";--hdrgrad:"+gmShade(c,0.82)+";--bg:"+T(h,0.4,0.91)+";--sf:"+T(h,0.4,0.985)+";--card:"+T(h,0.4,0.985)+";--bdr:"+T(h,0.5,0.08)+";--txt:"+T(h,0.5,0.08)+";--txt2:"+T(h,0.5,0.08)+";--mut:"+T(h,0.2,0.35),
-                "--dkg:"+cl+";--ltg:"+aD+";--bg:"+T(h,0.3,0.07)+";--sf:"+T(h,0.3,0.10)+";--card:"+T(h,0.3,0.10)+";--bdr:"+T(h,0.3,0.18)+";--txt:"+T(h,0.3,0.93)+";--txt2:"+T(h,0.3,0.93)+";--mut:"+T(h,0.2,0.7)+";--hdrgrad:"+T(h,0.3,0.05) ],
-    // Pastel : couleur et accent adoucis, fond dégradé teinté (clair) ou fonds sombres teintés.
-    "carnet":[ "--dkg:"+gmMix(c,0.4)+";--ltg:"+gmMix(a,0.5)+";--herograd:"+deg+";--carnet-body:linear-gradient(180deg,"+T(h,0.75,0.94)+","+(c2?gmMix(c2,0.9):T(h+25,0.6,0.955))+" 45%,#fdf6f0)",
-               "--dkg:"+gmMix(c,0.5)+";--ltg:"+gmMix(a,0.6)+";--bg:"+T(h,0.2,0.10)+";--sf:"+T(h,0.2,0.14)+";--card:"+T(h,0.2,0.14)+";--bdr:"+T(h,0.2,0.2)+";--hdrgrad:"+T(h,0.2,0.14) ],
-    // Bloc couleur : l'en-tête prend la couleur, l'accent la 2e couleur, l'encre reste.
-    "editorial":[ "--ltg:"+a+";--hdrgrad:"+c, "--ltg:"+aD+";--hdrgrad:"+c ]
+    "moderne":[ "--dkg:"+c+";--ltg:"+a+";--hdrgrad:"+deg, "--dkg:"+c+";--ltg:"+aD+";--hdrgrad:"+deg ]
   };
 }
 // Couleur personnelle (1.81.0, demande d'Ahmed) : users/{uid}.maCouleur, choisie par chaque compte dans ses Paramètres.
@@ -355,17 +332,18 @@ function applyClubColor(){
     if(fond) document.documentElement.style.setProperty("--club-sub",sub2); else document.documentElement.style.removeProperty("--club-sub");
     // Version teintée pour les thèmes ordinateur sombres (même idée que le mode sombre des thèmes).
     if(c) document.documentElement.style.setProperty("--club-dk",gmMix(c,0.3)); else document.documentElement.style.removeProperty("--club-dk");
-    if(!c){ if(old) old.remove(); return; }
+    if(!c){ if(old) old.remove(); if(typeof gm3Couleurs==="function") gm3Couleurs(); return; }
     var st=old||document.createElement("style");
     st.id="club-colors";
     var css="", tv=clubThemeVars(c,perso?c2p:((typeof clubCouleur2==="function")?clubCouleur2():null));
     Object.keys(tv).forEach(function(t){
-      var sel=(t==="moderne")?'html:not([data-visual-theme])':'html[data-visual-theme="'+t+'"]';
+      var sel='html:root';
       if(tv[t][0]) css+=sel+'{'+tv[t][0]+'}';
       if(tv[t][1]) css+=sel.replace('html','html[data-theme="dark"]')+'{'+tv[t][1]+'}';
     });
     st.textContent=css;
     if(!old) document.head.appendChild(st);
+    if(typeof gm3Couleurs==="function") gm3Couleurs();
   }catch(e){}
 }
 
@@ -562,6 +540,7 @@ function buildPortal(){
   if(typeof polesClubBouton==="function") polesClubBouton(el);
   buildDashboard();
   if(typeof renderDeskHome==="function") renderDeskHome();
+  if(typeof gm3Remplir==="function") gm3Remplir();
   if(typeof ppAfficher==="function") ppAfficher();
 }
 

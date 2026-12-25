@@ -390,6 +390,16 @@ async function profil(navigateur, base, nom, taille, libTaille) {
         if (!document.getElementById("pap-go").disabled) throw new Error("bouton de validation actif malgré les cases en jaune");
       });
     }
+    // Style 3.0 (js/03e-style3.js) : dirigeant sur téléphone seulement, trois pages, profil ; rien sur ordinateur ni chez les autres.
+    await action(page, journal, ou + " › style 3.0", async () => {
+      const voulu = localStorage.getItem("asmb_profile") === "dirigeant" && !document.documentElement.classList.contains("gm-desk");
+      if (localStorage.getItem("asmb_profile") === "dirigeant") window.navTo("portal");
+      if (window.gm3Actif() !== voulu) throw new Error("style 3.0 " + (voulu ? "éteint" : "allumé"));
+      if (!voulu) return;
+      const p = document.getElementById("gm3-pages");
+      if (p.children.length !== 3 || !p.children[0].querySelector("#poleCards .card") || !p.children[1].querySelector("h1") || !p.children[2].querySelector("h1")) throw new Error("page de l'accueil vide");
+      window.gm3Profil();
+    });
     // Carte joueur (js/06l-carte.js) : depuis l'accueil de la famille, ou depuis la fiche côté club.
     if (nom === "parent" || nom === "joueur" || nom === "dirigeant") await action(page, journal, ou + " › carte joueur", async () => {
       if (localStorage.getItem("asmb_profile") === "dirigeant") { window.ficheRapideOuvrir("demo-u13-j0"); document.getElementById("fr-carte").click(); }

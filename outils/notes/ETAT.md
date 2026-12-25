@@ -4,6 +4,11 @@ Version en ligne : **2.32.1** (réglages et CERFA dans la recherche). Avant : **
 
 > 22/12 soir : 2.7.0 poussée sur son accord (inscription 3x3 Series, anti-doublon, concours en direct, nouveau logo, règlement). Les fonctions et règles se déploient avec.
 
+## En attente de l'accord d'Ahmed
+
+- 3.0.0 (lots 1 et 2 du nouveau style, dirigeant sur téléphone) est en ligne. En cours : les 3 pages enrichies, à montrer avant de publier.
+- Proposé, pas codé : le QR « S'inscrire » doit porter le club et ouvrir la fiche vierge sans code (aujourd'hui la famille tombe sur la saisie d'un code, le dirigeant sur sa page Inscriptions). Prévoir un contrôle côté serveur.
+
 ## En attente
 
 - Club Test supprimé le 23/12 (données et code).

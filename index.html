@@ -31,6 +31,7 @@
 <!-- Compteur de visites anonyme (GoatCounter : sans cookie, sans donnée personnelle). Stats : generalmanagerapp.goatcounter.com -->
 <script data-goatcounter="https://generalmanagerapp.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/gm3.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap">
@@ -271,7 +272,7 @@ window.gmReprise=reprise;})();
     <div id="gm-premiers-pas" style="display:none;padding:12px 12px 0"></div>
     <div class="sec">Chiffres clés</div>
     <div id="dashboard-dirigeant" style="padding:0 12px 8px"></div>
-    <div class="sec">Poles du club</div>
+    <div class="sec">Pôles du club</div>
     <div id="poleCards" style="padding-bottom:8px"></div>
     <div id="portalLiens" style="text-align:center;padding-bottom:96px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
       <button data-ordre="annuaire" onclick="openAnnuaire()" style="padding:9px 18px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:600;border:none;cursor:pointer">Annuaire du club</button>
@@ -1448,7 +1449,7 @@ window.gmReprise=reprise;})();
  </div><div class="param-block" data-sec="avis"><div class="sec">Avis et suggestions</div>
  <div style="margin:0 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">
  <div style="font-size:12px;color:var(--mut);margin-bottom:10px">Une idée, un bug, une remarque sur l'appli ? Votre message arrive directement à l'équipe General Manager.</div>
- <textarea id="feedback-text" rows="3" placeholder="Écrire ici..." style="width:100%;padding:10px;border:1.5px solid var(--bdr);border-radius:var(--rs);font-size:13px;background:#fff;color:var(--txt);resize:vertical;font-family:inherit"></textarea>
+ <textarea id="feedback-text" rows="3" placeholder="Écrire ici..." style="width:100%;padding:10px;border:1.5px solid var(--bdr);border-radius:var(--rs);font-size:13px;background:var(--bg);color:var(--txt);resize:vertical;font-family:inherit"></textarea>
  <button id="feedback-send-btn" style="width:100%;margin-top:10px;padding:11px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:13px;font-weight:700;border:none;cursor:pointer">Envoyer</button>
  <div id="feedback-status" style="font-size:11px;color:var(--grn);margin-top:8px;display:none">Merci, votre message a bien été envoyé.</div>
  </div>
@@ -1477,13 +1478,9 @@ window.gmReprise=reprise;})();
  </label>
  </div>
  <div style="margin:10px 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">
- <div style="font-size:13px;font-weight:700;color:var(--txt);margin-bottom:2px">Thème visuel</div>
- <div style="font-size:11px;color:var(--mut);margin-bottom:10px">Change l'habillage complet de l'appli (couleurs, formes, navigation), pas juste la couleur</div>
- <div id="vt-picker"></div>
- <div style="font-size:13px;font-weight:700;color:var(--txt);margin:16px 0 2px">Ma couleur</div>
+ <div style="font-size:13px;font-weight:700;color:var(--txt);margin-bottom:2px">Ma couleur</div>
  <div style="font-size:11px;color:var(--mut);margin-bottom:10px">Pour vous seulement, sur tous vos appareils. Les autres membres gardent les couleurs du club.</div>
  <div class="gm-couleur-param"></div>
- <div class="rail-pos" id="rail-pos"><div style="font-size:12px;font-weight:700;color:var(--txt)">Barre de navigation</div><div style="font-size:11px;color:var(--mut);margin-top:2px">Où placer la barre des onglets. Réglage propre à cet appareil.</div><div class="rail-pos-btns"><button type="button" data-rail="droite" onclick="setRailPos('droite')">À droite</button><button type="button" data-rail="gauche" onclick="setRailPos('gauche')">À gauche</button><button type="button" data-rail="bas" onclick="setRailPos('bas')">En bas</button></div></div>
  </div>
 <div class="desk-only" style="margin:10px 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">
 <div style="font-size:13px;font-weight:700;color:var(--txt);margin-bottom:2px">Thème de la version ordinateur</div>
@@ -1877,7 +1874,7 @@ window.gmReprise=reprise;})();
       <div class="sec" style="padding:16px 0 8px">Avis et suggestions</div>
       <div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;padding:14px">
         <div style="font-size:12px;color:var(--mut);margin-bottom:10px">Une idée, un bug, une remarque ? Le message part directement à l'équipe General Manager.</div>
-        <textarea id="pp-feedback-text" rows="3" placeholder="Écrire ici..." style="width:100%;padding:10px;border:1.5px solid var(--bdr);border-radius:var(--rs);font-size:13px;background:#fff;color:var(--txt);resize:vertical;font-family:inherit"></textarea>
+        <textarea id="pp-feedback-text" rows="3" placeholder="Écrire ici..." style="width:100%;padding:10px;border:1.5px solid var(--bdr);border-radius:var(--rs);font-size:13px;background:var(--bg);color:var(--txt);resize:vertical;font-family:inherit"></textarea>
         <button id="pp-feedback-send-btn" style="width:100%;margin-top:10px;padding:11px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:13px;font-weight:700;border:none;cursor:pointer">Envoyer</button>
         <div id="pp-feedback-status" style="font-size:11px;color:var(--grn);margin-top:8px;display:none">Merci, votre message a bien été envoyé.</div>
       </div>
@@ -2144,6 +2141,7 @@ window.gmReprise=reprise;})();
 <script src="js/03c-icones.js"></script>
 <script src="js/03d-accueil-ordre.js"></script>
 <script src="js/03c-bureau-accueil.js"></script>
+<script src="js/03e-style3.js"></script>
 <script src="js/03d-premiers-pas.js"></script>
 <script src="js/04-formation-ui.js"></script>
 <script src="js/05-animations.js"></script>

@@ -1432,7 +1432,7 @@ function renderPlayers(){
     var status=p.licence==="ok"?'<span class="status-badge status-ok">Licence ✓</span>':p.licence==="attente"?'<span class="status-badge status-pending">En attente</span>':'<span class="status-badge status-no">Sans licence</span>';
     var genreBadge=p.genre==="F"?'<span class="status-badge" style="background:rgba(142,68,173,.12);color:#8E44AD;margin-left:5px">F</span>':p.genre==="M"?'<span class="status-badge" style="background:rgba(22,160,133,.12);color:#16A085;margin-left:5px">M</span>':'';
     var d=document.createElement("div");d.className="player-card";
-    var meta=authEsc(p.cat||"")+" · "+authEsc(p.naissance||"")+(posteDe(p)?" - "+authEsc(posteDe(p)):"");
+    var meta=authEsc(p.cat||"")+" · "+authEsc((p.naissance||"").split("-").reverse().join("/"))+(posteDe(p)?" - "+authEsc(posteDe(p)):"");
     var safeId=gmJs(String(p.id||""));
     var btns='<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">';
     btns+='<button onclick="showPresenceHistory(\''+safeId+'\')" style="padding:5px 10px;border-radius:var(--rx);background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg);font-size:10px;font-weight:600;border:none;cursor:pointer">Historique</button>';

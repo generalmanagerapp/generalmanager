@@ -9,6 +9,7 @@
   "js/06j-dossier.js",
     "js/06m-factures-adhesion.js",
     "js/06l-carte.js",
+    "js/03e-style3.js",
   "js/07-presences.js",
   "js/08-parametres.js",
   "js/08e-signature.js",
@@ -107,6 +108,7 @@
   "js/18e-majeur.js"
  ],
  "exclus": [
+  "transform .22s ease-out,opacity .22s ease-out",
   "Night Owls (Démo)",
   "Tournoi 3x3 d'automne (Démo)",
   "Tournoi 3x3 d'hiver (Démo)",
