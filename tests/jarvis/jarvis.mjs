@@ -390,6 +390,22 @@ async function profil(navigateur, base, nom, taille, libTaille) {
         if (!document.getElementById("pap-go").disabled) throw new Error("bouton de validation actif malgré les cases en jaune");
       });
     }
+    // Carte joueur (js/06l-carte.js) : depuis l'accueil de la famille, ou depuis la fiche côté club.
+    if (nom === "parent" || nom === "joueur" || nom === "dirigeant") await action(page, journal, ou + " › carte joueur", async () => {
+      if (localStorage.getItem("asmb_profile") === "dirigeant") { window.ficheRapideOuvrir("demo-u13-j0"); document.getElementById("fr-carte").click(); }
+      else {
+        const joueur = localStorage.getItem("asmb_profile") === "joueur";
+        if (joueur) window.navToJoueur("home"); else window.navToParent("home");
+        const ou = joueur ? "#joueur-content [data-ma-carte]" : "#parent-cartes button";
+        for (let i = 0; i < 60 && !document.querySelector(ou); i++) await new Promise((r) => setTimeout(r, 50));
+        const b = document.querySelector(ou);
+        if (!b) throw new Error("bouton de la carte absent de l'accueil");
+        b.click();
+      }
+      for (let i = 0; i < 40 && !document.querySelector(".gm-sheet [data-carte]"); i++) await new Promise((r) => setTimeout(r, 50));
+      if (!document.querySelector(".gm-sheet [data-carte]")) throw new Error("carte du joueur absente");
+      const f = document.getElementById("modal-fiche-view"); if (f) f.style.display = "none";
+    });
     if (nom === "dirigeant" || nom === "coach" || nom === "parent" || nom === "joueur") await visites(page, journal, ou, libTaille);
     // Fenêtres du jour : « À faire aujourd'hui » (dirigeant), « Match demain » (parent).
     await action(page, journal, ou + " › fenêtre du jour", () => {

@@ -936,6 +936,28 @@ service cloud.firestore {
         allow create, update: if staff(clubId) && moduleOuvert(clubId, 'licences');
         allow delete: if staff(clubId);
       }
+      // Carte joueur (js/06l-carte.js) : ce que la famille (ou le club) ajoute quand la fiche ne l'a pas.
+      // Lue et écrite par le staff et par le compte rattaché à CE joueur seulement.
+      function carteFamille(clubId, pid) { return member(clubId) && pid in me().get('linkedPlayerIds', []); }
+      match /cartes/{pid} {
+        allow read: if readStaff(clubId) || papSaisie(clubId) || carteFamille(clubId, pid);
+        allow create, update: if (papSaisie(clubId) || carteFamille(clubId, pid)) && moduleOuvert(clubId, 'licences')
+          && request.resource.data.keys().hasOnly(['photo', 'num', 'naissance', 'ffbb', 'maj'])
+          && (request.resource.data.get('photo', '') == '' || (request.resource.data.photo.size() < 200000
+              && request.resource.data.photo.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')))
+          && txtMax(request.resource.data, 'num', 20) && txtMax(request.resource.data, 'naissance', 10)
+          && txtMax(request.resource.data, 'ffbb', 80);
+        allow delete: if papSaisie(clubId);
+      }
+      // La licence FFBB jointe (photo ou PDF), à part : lue seulement quand on l'ouvre.
+      match /cartes_ffbb/{pid} {
+        allow read: if readStaff(clubId) || papSaisie(clubId) || carteFamille(clubId, pid);
+        allow create, update: if (papSaisie(clubId) || carteFamille(clubId, pid)) && moduleOuvert(clubId, 'licences')
+          && request.resource.data.keys().hasOnly(['data', 'maj'])
+          && request.resource.data.data is string && request.resource.data.data.size() < 950000
+          && request.resource.data.data.matches('^data:(image/jpeg|application/pdf);base64,[A-Za-z0-9+/=]+$');
+        allow delete: if papSaisie(clubId) || carteFamille(clubId, pid);
+      }
       match /roster/{id}       { allow read: if readMember(clubId) && !benevoleSeul(); allow create, update: if staff(clubId) && moduleOuvert(clubId, 'licences'); allow delete: if staff(clubId); }
 
       // Rattachement d'un numero a ses fiches joueur : un parent a ses enfants,

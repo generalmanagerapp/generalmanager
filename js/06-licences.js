@@ -1241,11 +1241,18 @@ function ficheRapideOuvrir(playerId){
       ligne("Responsable légal 1",avec(f.respNom,f.respTel))+ligne("Responsable légal 2",avec(f.resp2Nom,f.resp2Tel))+
       ligne("Contact urgence",avec(f.urgenceNom,f.urgenceTel))+ligne("Adresse",f.adresse);
   } else h+='<div style="font-size:12px;color:var(--mut);padding:10px 0">Aucune fiche licence pour cette personne.</div>';
+  h+='<button type="button" id="fr-carte" style="width:100%;padding:12px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer;margin-top:10px">🪪 Carte du joueur</button>';
   if(peut&&lic) h+='<button type="button" id="fr-ouvrir" style="width:100%;padding:12px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12px;font-weight:700;border:none;cursor:pointer;margin-top:10px">Ouvrir la fiche complète</button>';
   var box=document.getElementById("fiche-view-content"); box.innerHTML=h;
   var m=document.getElementById("modal-fiche-view"); m.style.zIndex=210; m.style.display="flex"; // au-dessus de la liste
   var ok=box.querySelector("#fr-ok");
   if(ok) ok.addEventListener("click",function(){ numLicenceEnregistrer(p.id,lic&&lic.code,box.querySelector("#fr-num").value); showToast("Numéro de licence enregistré"); });
+  if(peut&&!num) carteLireDoc("cartes",p.id).then(function(c){
+    var champ=box.querySelector("#fr-num"); if(!c||!c.num||!champ||champ.value) return;
+    champ.value=c.num;
+    champ.parentNode.insertAdjacentHTML("afterend",'<div style="font-size:11px;color:var(--mut);margin-bottom:8px">Saisi par la famille : vérifiez puis enregistrez.</div>');
+  });
+  var carte=box.querySelector("#fr-carte"); if(carte) carte.addEventListener("click",function(){ carteOuvrir(p.id); });
   var tout=box.querySelector("#fr-ouvrir");
   if(tout) tout.addEventListener("click",function(){ closeModal("modal-fiche-view"); closeModal("modal-licencies-list"); openLicenceDetail(lic.code); });
 }

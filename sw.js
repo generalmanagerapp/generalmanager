@@ -137,6 +137,7 @@ const PRECACHE = [
   './js/06i-trombi-pdf.js',
   './js/06j-dossier.js',
   './js/06k-papiers.js',
+  './js/06l-carte.js',
   './js/07-presences.js',
   './js/08-parametres.js',
   './js/08b-abonnement.js',

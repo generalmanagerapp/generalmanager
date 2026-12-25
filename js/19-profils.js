@@ -479,6 +479,10 @@ function buildJoueurScreen(player){
       '<div style="font-size:12px;color:var(--mut);margin-top:2px">'+authEsc(player.cat)+(authEsc(myTeams.length?" · "+myTeams.map(function(t){return t.name;}).join(" · "):""))+'</div>'+
     '</div>';
 
+    // Sa carte (js/06l-carte.js), si sa fiche est rattachée à ce compte.
+    if(typeof carteOuvrir==="function"&&((window.ASMB_USER&&window.ASMB_USER.linkedPlayerIds)||[]).indexOf(String(player.id))>=0)
+      html+='<button type="button" data-ma-carte onclick="carteOuvrir(\''+gmJs(player.id)+'\')" style="width:100%;padding:13px 14px;margin-bottom:18px;border-radius:var(--rs);background:var(--card);border:1px solid var(--bdr);color:var(--txt);font-size:13px;font-weight:800;cursor:pointer;text-align:left">🪪 Ma carte</button>';
+
     var mdMatch=getTodayMatchForTeams(myTeams.length?myTeams.map(function(t){return t.name;}):[player.cat]);
     if(mdMatch){
       var mdSeen=localStorage.getItem("asmb_md_seen_"+mdMatch.id)==="1";
@@ -625,18 +629,19 @@ function joueurSelfCheckin(playerId,eventId,status){
   }).catch(function(){askAlert("Erreur, réessayez");});
 }
 
-async function registerParentPhone(){
+function registerParentPhone(){
   if(myPhone){openTeamPicker(false);return;}
-  var phone=await askPrompt("Votre numéro de téléphone", {placeholder:"Le même que celui fourni au club", confirmText:"Rejoindre"});
-  if(!phone){
-    notifyPhoneSkipped();
-    openTeamPicker(false);
-    return;
-  }
-  phone=phone.trim().replace(/\s+/g,"");
-  myPhone=phone;
-  localStorage.setItem("asmb_phone",phone);
-  autoLinkParentToChannel(phone);
+  // Téléphone et e-mail (js/06l-carte.js) : sans enfant sur le compte, sa fiche est cherchée par l'e-mail confirmé.
+  parentRejoindre(function(phone){
+    if(phone){ myPhone=phone; localStorage.setItem("asmb_phone",phone); }
+    var suite=function(){
+      if(phone){ autoLinkParentToChannel(phone); return; }
+      notifyPhoneSkipped();
+      openTeamPicker(false);
+    };
+    if(((window.ASMB_USER&&window.ASMB_USER.linkedPlayerIds)||[]).length) suite();
+    else emailRattacher(suite);
+  });
 }
 
 function notifyPhoneSkipped(){
@@ -1231,6 +1236,7 @@ function buildParentHome(){
     '<div style="font-size:10px;color:var(--mut);margin-top:2px">Match'+(matchesPlayed>1?"s":"")+' joué'+(matchesPlayed>1?"s":"")+'</div>'+
   '</div>'+licBadge;
   if(typeof renderReinscriptionParent==="function") renderReinscriptionParent();
+  if(typeof carteAccueil==="function") carteAccueil();
   var lienEl=document.getElementById("parent-club-liens"); if(lienEl&&typeof clubLiensHtml==="function") lienEl.innerHTML=clubLiensHtml();
 
   // Chips : enfants (avatar) si rattachés, sinon équipes

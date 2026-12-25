@@ -8,7 +8,7 @@ const FICHIER = path.join(RACINE, "i18n/vocab-asmb.json");
 cp.execFileSync(process.execPath, [path.join(__dirname, "i18n.js"), "extraire"], { cwd: RACINE });
 const sources = JSON.parse(fs.readFileSync(path.join(RACINE, "i18n/_sources.json"), "utf8"));
 
-const GARDER = /numlicence|typelicence|n° de licence|N° de licence|numéro de licence|Code licence|Cotisations\/Licences|Affiliation\/Licences|licence officielle|licences fédérales|N° licence|Redevances/i;
+const GARDER = /numlicence|typelicence|n° de licence|N° de licence|numéro de licence|licence FFBB|Code licence|Cotisations\/Licences|Affiliation\/Licences|licence officielle|licences fédérales|N° licence|Redevances/i;
 const EXACT = { "Licences": "Adhérents", "Licences en attente": "Adhésions en attente", "Licences par catégorie": "Adhérents par catégorie", "Inscriptions & licences": "Inscriptions & adhérents" };
 const NE_PAS = new Set(["Licence"]);   // mot seul : peut être une catégorie de la compta (donnée)
 

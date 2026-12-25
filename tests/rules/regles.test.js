@@ -2522,3 +2522,37 @@ describe("Messages programmés", () => {
     await assertFails(setDoc(doc(await as("dirA"), "messages_programmes/x"), { envoiAt: dans(1) }));
   });
 });
+
+// ───────────────────────────────────────────────────────────────
+describe("Carte joueur (cartes, cartes_ffbb)", () => {
+  const rattacher = async () => (await getEnv()).withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), "users/parentA"), { linkedPlayerIds: ["p1"] });
+  });
+  const photo = "data:image/jpeg;base64,AAAA";
+  it("le parent rattaché complète et lit la carte de SON enfant seulement", async () => {
+    await rattacher();
+    const db = await as("parentA");
+    await assertSucceeds(setDoc(doc(db, "clubs/A/cartes/p1"), { photo, num: "BC123", naissance: "2014-03-02", maj: 1 }));
+    await assertSucceeds(setDoc(doc(db, "clubs/A/cartes/p1"), { ffbb: "pdf", maj: 2 }, { merge: true }));
+    await assertSucceeds(setDoc(doc(db, "clubs/A/cartes_ffbb/p1"), { data: "data:application/pdf;base64,AAAA", maj: 1 }));
+    await assertSucceeds(getDoc(doc(db, "clubs/A/cartes/p1")));
+    await assertSucceeds(getDoc(doc(db, "clubs/A/cartes_ffbb/p1")));
+    await assertFails(getDoc(doc(db, "clubs/A/cartes/p2")));
+    await assertFails(setDoc(doc(db, "clubs/A/cartes/p2"), { num: "X", maj: 1 }));
+    await assertFails(getDoc(doc(db, "clubs/A/cartes_ffbb/p2")));
+  });
+  it("refuse un champ inconnu, une photo qui n'est pas une image et un document d'un autre type", async () => {
+    await rattacher();
+    const db = await as("parentA");
+    await assertFails(setDoc(doc(db, "clubs/A/cartes/p1"), { licence: "ok" }));
+    await assertFails(setDoc(doc(db, "clubs/A/cartes/p1"), { photo: "https://exemple.fr/x.jpg" }));
+    await assertFails(setDoc(doc(db, "clubs/A/cartes_ffbb/p1"), { data: "data:text/html;base64,AAAA" }));
+  });
+  it("le staff lit et complète ; un parent non rattaché, un autre club et un visiteur ne voient rien", async () => {
+    await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/cartes/p1"), { photo, maj: 1 }));
+    await assertSucceeds(getDoc(doc(await as("dirA"), "clubs/A/cartes/p1")));
+    await assertFails(getDoc(doc(await as("parentA"), "clubs/A/cartes/p1")));
+    await assertFails(getDoc(doc(await as("dirB"), "clubs/A/cartes/p1")));
+    await assertFails(getDoc(doc(await as(null), "clubs/A/cartes/p1")));
+  });
+});

@@ -260,6 +260,7 @@ async function notifierExternes(clubId, channelId, ch, msg, fabrique) {
 }
 
 const { canalOuvert, canalNotifie, canalTels } = require("./canaux");
+const { joueursPourEmail } = require("./rattacher");
 async function canalPourTous(clubId, id) {
   const c = db.collection("clubs").doc(clubId), s = await c.collection("channels").doc(id).get();
   const ch = s.exists ? s.data() : {};
@@ -1896,6 +1897,10 @@ exports.corbeillePurge = onSchedule({ schedule: "every day 04:55", timeZone: "Eu
     try {
       const vieux = await c.ref.collection("corbeille").where("supprimeLe", "<", limite).limit(400).get();
       if (vieux.empty) continue;
+      // La carte d'un joueur (js/06l-carte.js) s'efface avec lui.
+      for (const d of vieux.docs.filter((x) => x.get("coll") === "players")) {
+        await Promise.all([c.ref.collection("cartes").doc(String(d.get("docId"))).delete(), c.ref.collection("cartes_ffbb").doc(String(d.get("docId"))).delete()]);
+      }
       const b = db.batch(); vieux.docs.forEach((d) => b.delete(d.ref)); await b.commit(); n += vieux.size;
     } catch (e) { console.error("corbeillePurge", c.id, e); }
   }
@@ -1927,10 +1932,11 @@ class ErreurClub extends Error { constructor(code) { super(code); this.code = co
 
 exports.clubCompte = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
   if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
-  let uid;
+  let uid, jetonLu;
   try {
     const jeton = String(req.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    uid = (await getAuth().verifyIdToken(jeton)).uid;
+    jetonLu = await getAuth().verifyIdToken(jeton);
+    uid = jetonLu.uid;
   } catch (e) { res.status(401).json({ erreur: "connexion" }); return; }
   const corps = req.body || {};
   const uRef = db.collection("users").doc(uid);
@@ -2004,6 +2010,23 @@ exports.clubCompte = onRequest({ cors: ["https://generalmanagerapp.fr", "https:/
         if (sA.exists) t.update(subA, { copieDe: cible });
       });
       res.json({ ok: true });
+      return;
+    }
+    if (corps.action === "rattacher") {
+      // Parent sans enfant sur son compte : l'e-mail CONFIRMÉ du compte est cherché sur les fiches validées de son club.
+      if (jetonLu.email_verified !== true || !jetonLu.email) throw new ErreurClub("email");
+      const uSnap = await uRef.get();
+      const u = uSnap.exists ? uSnap.data() : null;
+      if (!u || !u.clubId || (u.roles || []).includes("client")) throw new ErreurClub("compte");
+      const cRef = db.collection("clubs").doc(u.clubId), cSnap = await cRef.get();
+      if (!cSnap.exists || STATUTS_FERMES.includes(cSnap.get("status"))) throw new ErreurClub("club-ferme");
+      const champs = ["prenom", "nom", "naissance", "respEmail", "resp2Email", "emailLic"];
+      const [lics, joueurs] = await Promise.all([
+        cRef.collection("licences").select("statut", "role", ...champs.map((k) => "fiche." + k), ...champs.map((k) => "ficheValidee." + k)).get(),
+        cRef.collection("players").select("prenom", "nom", "naissance").get()]);
+      const enfants = joueursPourEmail(lics.docs.map((d) => d.data()), joueurs.docs.map((d) => Object.assign({}, d.data(), { id: d.id })), jetonLu.email);
+      if (enfants.length) await uRef.update({ linkedPlayerIds: FieldValue.arrayUnion(...enfants.map((p) => p.id)) });
+      res.json({ ok: true, enfants });
       return;
     }
     res.status(400).json({ erreur: "action" });

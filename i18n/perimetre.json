@@ -7,6 +7,7 @@
   "js/06b-reinscription.js",
   "js/06e-aides.js",
   "js/06j-dossier.js",
+    "js/06l-carte.js",
   "js/07-presences.js",
   "js/08-parametres.js",
   "js/08e-signature.js",
