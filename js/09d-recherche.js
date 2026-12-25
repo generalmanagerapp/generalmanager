@@ -136,6 +136,19 @@ function rechIndex(){
       l.push({grp:"ecrans", titre:gmT(m.name), sous:gmT(m.sub), cherche:m.name+" "+m.sub, titreTr:true, go:function(){ openAdminModule(m.id); }});
     });
   }
+  // Réglages (dirigeant) et reçus fiscaux : introuvables sans connaître le chemin.
+  if(p==="dirigeant"&&typeof PARAMS_GROUPES!=="undefined"){
+    PARAMS_GROUPES.forEach(function(g){
+      if(g.sa) return;
+      g.secs.forEach(function(k){
+        var n=PARAMS_SECTION_NAMES[k]; if(!n) return;
+        l.push({grp:"ecrans", titre:gmT(n), sous:gmT("Paramètres")+" · "+gmT(g.titre), cherche:n+" "+g.titre, titreTr:true, go:function(){ paramsOuvrirGroupe(g.id,k); }});
+      });
+    });
+  }
+  if(rechPerm("comptabilite")&&typeof comptaRecus==="function"){
+    l.push({grp:"ecrans", titre:gmT("Reçu fiscal (CERFA)"), sous:gmT("Dons"), cherche:"Reçu fiscal CERFA don 11580 mécénat", titreTr:true, go:function(){ openAdminModule("comptabilite"); comptaRecus(); }});
+  }
   return l;
 }
 function gmDateCourte(d){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||""); return m?m[3]+"/"+m[2]+"/"+m[1]:d; }
