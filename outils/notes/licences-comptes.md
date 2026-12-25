@@ -25,6 +25,7 @@
 - Dates d'inscription facultatives (25/12, idée reprise d'AssoConnect) : `dossier.dates`. Page publique fermée hors dates ; fiche publique envoyée hors dates = gardée et marquée `horsDelai` (fonction, la règle est pleine) ; réinscription refusée par les règles.
 
 - Séance d'essai (3.2.0, demande d'Ahmed du 25/12/2026) : la page publique montre les années de naissance par équipe et les prochains entraînements (`essai_pages.equipes[].seances`, recopiés du planning par l'appli du dirigeant, 8 semaines) ; la famille choisit un jour (`essais.seance`), le club confirme par SMS. Sans entraînement au planning : créneaux écrits et rappel par le club comme avant.
+- Séance d'essai : notification au coach de l'équipe (3.5.0, demande d'Ahmed du 25/12/2026), à la demande puis quand le club confirme ou change le jour (`onEssaiDemande`, functions/essais.js). Sans coach rattaché : le dirigeant. 10 par heure et par club (formulaire public). Prénom seul, jamais le téléphone.
 
 ## QR « S'inscrire » du club (25/12/2026)
 

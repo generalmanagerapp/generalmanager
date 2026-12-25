@@ -335,7 +335,7 @@ function inscrireDepuisEssai(it, fini){
   });
 }
 
-// ── Coach : essais prévus pour son équipe ───────────────────────────
+// ── Coach : essais demandés (à confirmer par le club) et prévus pour son équipe ───────────────────────────
 function renderEssaisCoach(team){
   var box=document.getElementById("coach-essais"); if(!box) return;
   box.innerHTML="";
@@ -343,17 +343,18 @@ function renderEssaisCoach(team){
   window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"essais"),window.fbWhere("equipeId","==",String(team.id))))
     .then(function(snap){
       var auj=new Date().toISOString().slice(0,10), l=[];
-      snap.forEach(function(d){ var v=d.data(); if(v.statut==="planifie"&&v.seance&&v.seance.date>=auj) l.push(v); });
+      snap.forEach(function(d){ var v=d.data(); if((v.statut==="planifie"&&v.seance&&v.seance.date>=auj)||(v.statut==="nouvelle"&&!(v.seance&&v.seance.date<auj))) l.push(v); });
       if(!l.length) return;
-      l.sort(function(a,b){ return a.seance.date>b.seance.date?1:-1; });
+      var cle=function(v){ return (v.seance&&v.seance.date)||"9999"; }; l.sort(function(a,b){ return cle(a)<cle(b)?-1:cle(a)>cle(b)?1:0; });
       var c=document.createElement("div");
       c.style.cssText="margin:0 12px 12px;background:var(--card);border:1px solid var(--bdr);border-left:4px solid var(--ltg);border-radius:var(--rs);padding:12px 14px";
       var t=document.createElement("div"); t.style.cssText="font-size:12px;font-weight:800;color:var(--txt);margin-bottom:6px";
-      t.textContent="Séances d'essai prévues ("+l.length+")";
+      t.textContent="Séances d'essai ("+l.length+")";
       c.appendChild(t);
       l.forEach(function(v){
         var r=document.createElement("div"); r.style.cssText="font-size:12px;color:var(--txt2);padding:3px 0";
-        r.textContent=(v.prenom||"")+(essaiAge(v.naissance)?" ("+essaiAge(v.naissance)+")":"")+" · "+essaiDateTxt(v.seance.date)+(v.seance.heure?" · "+v.seance.heure:"");
+        r.textContent=(v.prenom||"")+(essaiAge(v.naissance)?" ("+essaiAge(v.naissance)+")":"")+(v.seance?" · "+essaiDateTxt(v.seance.date)+(v.seance.heure?" · "+v.seance.heure:""):"");
+        if(v.statut==="nouvelle"){ var w=document.createElement("div"); w.style.cssText="font-size:11px;color:var(--mut)"; w.textContent="À confirmer par le club"; r.appendChild(w); }
         c.appendChild(r);
       });
       box.appendChild(c);

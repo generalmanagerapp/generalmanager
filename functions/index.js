@@ -1519,6 +1519,33 @@ exports.onInscriptionHorsDelai = onDocumentCreated("clubs/{clubId}/inscription_s
   if ((d.duMs && t < d.duMs) || (d.auMs && t > d.auMs)) await event.data.ref.update({ horsDelai: true }).catch(() => {});
 });
 
+// Séance d'essai demandée sur la page publique du club, puis confirmée par le club : le coach de l'équipe est prévenu
+// (le dirigeant si aucun coach n'est rattaché à l'équipe). 10 envois par heure et par club : le formulaire est public.
+const { essaiDestinataires, essaiTexte } = require("./essais");
+exports.onEssaiDemande = onDocumentWritten("clubs/{clubId}/essais/{id}", async (event) => {
+  const avant = event.data && event.data.before.data(), e = event.data && event.data.after.data();
+  if (!e || !e.equipeId) return;
+  const neuve = !avant && e.statut === "nouvelle";
+  const cle = (x) => (x && x.statut === "planifie" && x.seance ? x.seance.date + "|" + (x.seance.heure || "") : "");
+  const confirme = !!avant && !!cle(e) && cle(e) !== cle(avant);
+  if (!neuve && !confirme) return;
+  const clubId = event.params.clubId, club = db.collection("clubs").doc(clubId);
+  const eq = await club.collection("teams").doc(String(e.equipeId).replace(/\//g, "_")).get();
+  if (!eq.exists) return; // équipe inventée dans le formulaire
+  if (neuve) {
+    const ref = db.collection("presence_essais").doc("essai_" + clubId), t = Date.now();
+    const n = await db.runTransaction(async (tx) => {
+      const s = await tx.get(ref), d = s.exists && t - (s.get("depuis") || 0) < 3600000 ? s.data() : { n: 0, depuis: t };
+      tx.set(ref, { n: (d.n || 0) + 1, depuis: d.depuis, expire: new Date(t + 7200000) }); return (d.n || 0) + 1;
+    });
+    if (n > 10) return;
+  }
+  const deRole = (r) => db.collection("users").where("clubId", "==", clubId).where("roles", "array-contains", r).get();
+  const comptes = (await Promise.all([deRole("coach"), deRole("dirigeant")])).flatMap((sn) => sn.docs)
+    .map((d) => ({ uid: uidDe(d), roles: d.get("roles"), linkedTeamIds: d.get("linkedTeamIds") }));
+  for (const uid of essaiDestinataires(comptes, eq.id)) await notifierCompte(clubId, uid, (l) => essaiTexte(l, e, eq.get("name"), confirme));
+});
+
 // Le club a validé le paiement : la famille est prévenue que la facture est prête.
 const NOTIF_FACTURE_TPL = {
   fr: (p, s) => `La facture ${s} de ${p} est disponible sur votre espace.`,

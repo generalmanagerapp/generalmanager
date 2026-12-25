@@ -10,6 +10,6 @@ test("le code serveur se charge et garde ses fonctions", () => {
   try {
     const f = require("../../functions/index.js"), noms = Object.keys(f);
     assert.ok(noms.length > 20, noms.length + " fonctions");
-    for (const n of ["onCanalModifie", "canauxNuit", "onChannelMessage", "trnPublic", "evtJours"]) assert.ok(noms.includes(n), n);
+    for (const n of ["onCanalModifie", "canauxNuit", "onChannelMessage", "trnPublic", "evtJours", "onEssaiDemande"]) assert.ok(noms.includes(n), n);
   } finally { Module._load = avant; }
 });
