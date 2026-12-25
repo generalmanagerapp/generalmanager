@@ -21,12 +21,13 @@ function chatIsMine(msg){
   if(msg.senderUid) return msg.senderUid===myUid();
   return msg.pseudo===(savedPseudo||"moi");
 }
-// Message du club réservé aux dirigeants (« un parent a rejoint sans numéro ») : les autres ne le voient pas.
+// Message du club réservé aux dirigeants et à la secrétaire (« un parent a rejoint sans numéro ») : les autres ne le voient pas.
 // La comparaison au texte couvre les messages postés avant le champ `pour`.
 var MSG_PARENT_SANS_NUMERO="Un parent a rejoint l'application sans renseigner son numéro de téléphone. Il n'a pas encore accès à la communauté.";
 function msgPourMoi(msg){
   if(!msg||(msg.pour!=="dirigeants"&&msg.text!==MSG_PARENT_SANS_NUMERO)) return true;
-  return ((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")>=0;
+  var u=window.ASMB_USER||{}, r=u.roles||[];
+  return r.indexOf("dirigeant")>=0||(u.titre==="secretaire"&&(r.indexOf("bureau")>=0||r.indexOf("coach")>=0));
 }
 function chatMsgTime(msg){
   return msg&&msg.ts&&msg.ts.toDate?msg.ts.toDate().getTime():Date.now();

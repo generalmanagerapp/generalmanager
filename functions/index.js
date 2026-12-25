@@ -294,7 +294,7 @@ exports.onChannelMessage = onDocumentCreated(
     if (msg.type !== "media" && !texte) return;
     // Le canal « remonte » en tête de liste, avec l'aperçu du dernier message (comme WhatsApp).
     // Écrit ici (compte serveur) car une famille n'a pas le droit de modifier la fiche d'un canal.
-    const pourDirigeants = msg.pour === "dirigeants"; // message du club que seuls les dirigeants voient
+    const pourDirigeants = msg.pour === "dirigeants"; // message du club que seuls les dirigeants et la secrétaire voient
     try {
       const apercu = !pourDirigeants && await canalPourTous(clubId, channelId);
       await db.collection("clubs").doc(clubId).collection("channels").doc(channelId).set(pourDirigeants ? { lastTs: FieldValue.serverTimestamp() } : {
@@ -360,7 +360,8 @@ exports.onChannelMessage = onDocumentCreated(
 
     if (pourDirigeants) {
       const dirs = await db.collection("users").where("clubId", "==", clubId).where("roles", "array-contains", "dirigeant").get();
-      const ids = new Set(dirs.docs.map(uidDe));
+      const secr = await db.collection("users").where("clubId", "==", clubId).where("titre", "==", "secretaire").get();
+      const ids = new Set(dirs.docs.concat(secr.docs.filter((d) => (d.get("roles") || []).some((r) => r === "bureau" || r === "coach"))).map(uidDe));
       docs = docs.filter((d) => ids.has(uidDe(d)));
     }
 
