@@ -20,3 +20,5 @@
 
 - 25/12 : la maquette Revolut sert de modèle écran par écran (coach, parent, joueur : deux volets à glisser ou réponses puis gestes), à la couleur du club.
 - 25/12, idées pour l'étape suivante (captures Revolut sur ordinateur) : page Gestion/compta avec des graphes comme « Outils d'analyse » ; un panneau dépliant « Toutes les rubriques » (comme « Toutes les applications »), qui peut aussi régler les entrées Admin éparpillées.
+- Lot 4 (3.4.0, 25/12/2026), téléphone seul (moins de 1024 px), l'ordinateur ne change pas : connexion (`.auth-salle`, fin de css/gm3.css), pages publiques de l'appli (`gm3Public`, classe `gm3-public` : ni en-tête ni barre du bas), pages à part (js/00c-pub3.js + css/pub3.css). Buvette et discussion restent en marine GM : elles ne reçoivent pas la couleur du club. `tournoi-amitie/` et l'espace Indépendant inchangés.
+- Site de présentation (dépôt ecole-app/generalmanager-site) : même habillage dans `style3.css`, chargé par l'accueil et les 4 guides ; la vidéo garde son ancien style.

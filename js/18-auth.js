@@ -71,6 +71,8 @@ function authAppliquer(el){
   el.style.background=k.ink;
   el.style.setProperty("--a-c1",k.c1); el.style.setProperty("--a-ink",k.ink);
   el.style.setProperty("--a-btn",k.btn); el.style.setProperty("--a-btnt",k.btnt);
+  // Téléphone (3.4.0) : le même dégradé que l'appli (css/gm3.css).
+  if(typeof gm3Teintes==="function"){ var g=gm3Teintes(k.c1); ["a","b","c"].forEach(function(x,i){ el.style.setProperty("--g-"+x,g[i]); document.getElementById("scr-auth").style.setProperty("--g-"+x,g[i]); }); }
   var scr=document.getElementById("scr-auth"); if(scr) scr.style.setProperty("--a-ink-scr",k.ink);
   return k;
 }

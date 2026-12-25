@@ -1,0 +1,79 @@
+/* ===== Style 3.0 des pages publiques à part (tournoi, fil, bénévole, buvette) : téléphone et tablette seulement =====
+   Teintes du fond : js/00c-pub3.js. Chargé après le <style> de la page. */
+@media (max-width:1023px){
+html:root,html:root:not([data-theme="light"]),html:root[data-theme="dark"],html:root[data-theme="light"]{
+  --bg:transparent;--card:rgba(255,255,255,.11);--line:rgba(255,255,255,.14);--ink:#fff;--ink2:rgba(255,255,255,.88);--mut:rgba(255,255,255,.78);--chip:rgba(255,255,255,.15);--moi:rgba(255,255,255,.26);
+  --sf:rgba(255,255,255,.11);--bdr:rgba(255,255,255,.16);--txt:#fff;--txt2:rgba(255,255,255,.88);--dkg:#fff;--red:#ffb3aa;--grn:#16834f;--shadow:none;--hdrgrad:transparent;
+  --live:#ffb070;--ok:#8ff0c4;--or:#f4cf73;--r:22px;--rs:18px;--rx:18px;--f-disp:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--f-body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;background:var(--g-c)}
+html body{background:transparent;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,var(--g-a) 0%,var(--g-b) 45%,var(--g-c) 100%);pointer-events:none}
+html body button,html body input,html body select{font-family:inherit}
+html body :is(input,textarea)::placeholder{color:rgba(255,255,255,.66);opacity:1}
+html body select option{background:#fff;color:#16203f}
+
+/* En-têtes : le titre posé sur le fond */
+html body header,html body .hd{background:transparent;color:#fff}
+html body header h1{font-size:28px;font-weight:800;letter-spacing:-.6px}
+html body .hd::after{display:none}
+html body .hd h1{text-transform:none;letter-spacing:-.8px;line-height:1.06}
+html body .club{color:rgba(255,255,255,.88)}
+
+html body .gm-lang-flottant{background:rgba(0,0,0,.42)!important;border:0!important;box-shadow:none!important;color:#fff!important}
+html body .gm-lang-flottant select{color:#fff!important;background:transparent!important}
+html body .proc-cnt.ok{color:#8ff0c4}
+
+/* Tournoi */
+html body .tabs{gap:2px;padding:3px;border-radius:21px;background:rgba(0,0,0,.28)}
+html body .tab{flex:1 0 auto;height:36px;padding:0 13px;border:0;border-radius:18px;font-size:13.5px;letter-spacing:0;text-transform:none;opacity:1}
+html body .tab.on{background:#fff;color:#16203f}
+html body .tv-btn{border:0;background:rgba(255,255,255,.17);opacity:1;min-height:36px}
+html body .chip{min-height:36px;padding:7px 15px}
+html body :is(.chip.on,.star.on,.go a,.rk.q){background:#fff;color:#16203f;border-color:#fff}
+html body .go a{border-radius:24px}
+html body .go a.alt{background:rgba(255,255,255,.17);color:#fff}
+html body .sec{font-size:19px;letter-spacing:-.3px;text-transform:none}
+html body :is(.m,.cl,.team-hd,.tbtn,.pick,.champ){border-color:transparent}
+html body .m.live{border-color:var(--live)}
+html body .m.fav{background:rgba(255,255,255,.2)}
+html body .m-h{font-size:18px;letter-spacing:-.4px}
+html body .cl h3{letter-spacing:-.2px;text-transform:none}
+html body .tbl tr.me td{background:rgba(255,255,255,.14)}
+html body .next{background:rgba(255,255,255,.18);color:#fff}
+html body :is(.next .vs,.team-hd .nm,.champ b){text-transform:none;letter-spacing:-.5px}
+html body .pill.live{background:var(--live);color:#3a1a00}
+html body :is(.ff,.pill.abs){color:#ffb3aa}
+html body .carte{border:0}
+
+/* Bénévole et discussion */
+html body main .card{border:0;border-radius:24px;padding:18px}
+html body main .btns button{border:0;border-radius:24px;min-height:48px;background:rgba(255,255,255,.16);color:#fff}
+html body main .btns button.oui.on{background:#fff;color:#14603a}
+html body main .btns button.non.on{background:#fff;color:#a32b1e}
+html body main .fil{border-radius:24px;padding:14px;background:rgba(255,255,255,.16)}
+html body .b{border:0;border-radius:20px}
+html body .b .qui{color:rgba(255,255,255,.88)}
+html body form,html body .verrou,html body #notif{border:0;background:rgba(0,0,0,.22)}
+html body form #t{border:0;background:rgba(255,255,255,.16)}
+html body :is(form button,#notif button,.modal button){background:#fff!important;color:#16203f!important}
+html body .modal .bx{background:var(--g-b);border-radius:26px}
+
+/* Buvette */
+html body #gate{background:transparent}
+html body .gate-card{background:rgba(255,255,255,.12);box-shadow:none;border-radius:28px}
+html body :is(#gate-name,#gate-code,.add-row input){border:0;background:rgba(255,255,255,.14)}
+html body :is(#gate-btn,.pay-cb,.mini-btn:not(.sec)){background:#fff;color:#16203f;border-radius:26px;min-height:46px}
+html body .pay-btn{border-radius:26px;min-height:54px}
+html body #app-top{background:var(--g-a)}
+html body .tab-bar{margin:0 12px;padding:3px;border:0;border-radius:21px;background:var(--g-b);box-shadow:none}
+html body .tab-btn{border:0;border-radius:18px;color:#fff}
+html body .tab-btn.active{background:#fff;color:#16203f}
+html body :is(.prod-btn,.panier-wrap,.who-bar,.card){border-color:transparent;background:rgba(255,255,255,.11)}
+html body .panier-qty{background:rgba(255,255,255,.2)}
+html body .prod-stock.low{color:#ffc48a}
+html body .mini-btn.sec{background:rgba(255,255,255,.16);border:0;color:#fff}
+html body #modal .mcard{background:var(--g-b)}
+html body .pick button.on{border-color:#fff;background:#fff;color:#16203f}
+html body .sale-ok{color:#8ff0c4}
+}
+@media print{html body::before{display:none}html:root{--txt:#000;--mut:#444;--txt2:#222;--card:#fff;background:#fff}}

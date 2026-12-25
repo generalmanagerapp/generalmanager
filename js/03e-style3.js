@@ -1,8 +1,8 @@
 /* ===== 03e-style3.js — Nouveau style « 3.0 » (téléphone) =====
    html[data-gm3] allume le style (css/gm3.css) : fond en dégradé à la couleur du club, cartes en verre, accueil du
    dirigeant en 3 pages qu'on fait glisser (Pôles, Club, Gestion), ouverture en zoom, glisser vers le bas pour fermer.
-   Tous les profils, sur téléphone (les 3 pages : dirigeant seul). Jamais sur ordinateur (.gm-desk), ni sur les
-   pages publiques, ni sur la connexion. Le style est sombre : data-theme="dark" est posé tant qu'il est allumé, sans
+   Tous les profils et les pages publiques de l'appli (gm3Public), sur téléphone (les 3 pages : dirigeant seul). Jamais
+   sur ordinateur (.gm-desk). La connexion a son propre style (.auth-salle, css/gm3.css) ; tournoi, fil, bénévole et buvette : js/00c-pub3.js. Le style est sombre : data-theme="dark" est posé tant qu'il est allumé, sans
    toucher au choix de la personne (localStorage asmb_theme) ; son mode sombre donne la version nuit (data-gm3="nuit"). */
 var GM3={page:0, prof:0, touche:null, couleurs:null};
 var GM3_IC={
@@ -25,11 +25,15 @@ var GM3_IC={
 function gm3Svg(k){ return '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(GM3_IC[k]||(typeof PLUS_IC!=="undefined"&&PLUS_IC[k])||GM3_IC.chart)+'</svg>'; }
 var GM3_PROFILS=["dirigeant","coach","parent","joueur","benevole"];
 function gm3Actif(){ return document.documentElement.hasAttribute("data-gm3"); }
+// Pages ouvertes par un lien, sans compte (3.4.0) : même style, à la couleur du club qui a envoyé le lien.
+var GM3_PUBLICS=["evt","essai","billet","trn","plateau","trnequipe","marque","entree"];
+function gm3Public(id){ return /[?&]inscription=/.test(location.search)?id!=="auth":GM3_PUBLICS.indexOf(id)>=0; }
 function gm3Possible(id){
   var h=document.documentElement;
-  if(/[?&]inscription=/.test(location.search)) return false; // fiche publique
   if(typeof GM_DESK_MQ!=="undefined"&&GM_DESK_MQ&&GM_DESK_MQ.matches) return false; // ordinateur : inchangé, pour tous les profils
-  if(GM3_PROFILS.indexOf(localStorage.getItem("asmb_profile"))<0||h.classList.contains("gm-desk")||h.classList.contains("gm-public")) return false;
+  if(h.classList.contains("gm-desk")) return false;
+  if(gm3Public(id||gm3EcranId())||id==="role-select") return true;
+  if(GM3_PROFILS.indexOf(localStorage.getItem("asmb_profile"))<0||h.classList.contains("gm-public")) return false;
   var hors=(typeof GM_SCR_HORS_CLUB!=="undefined"?GM_SCR_HORS_CLUB:[]).concat(typeof SCR_PUBLICS!=="undefined"?SCR_PUBLICS:[],["club-suspendu"]);
   return !id||hors.indexOf(id)<0;
 }
@@ -41,13 +45,14 @@ function gm3Maj(id){
   var h=document.documentElement, on=gm3Possible(id||gm3EcranId()), sombre=localStorage.getItem("asmb_theme")==="dark";
   if(on){
     h.setAttribute("data-gm3",sombre?"nuit":"jour"); h.setAttribute("data-theme","dark");
-    gm3Entete(); if(gm3Dirigeant()) gm3Monter(); else gm3Demonter();
+    if(!gm3Public(id||gm3EcranId())) gm3Entete(); if(gm3Dirigeant()) gm3Monter(); else gm3Demonter();
   } else if(gm3Actif()){
     h.removeAttribute("data-gm3"); h.classList.remove("gm3-accueil","gm3-chez");
     ["--dkg","--ltg","--gm3-a","--gm3-b","--gm3-c"].forEach(function(v){ h.style.removeProperty(v); });
     if(!sombre) h.removeAttribute("data-theme");
     gm3Demonter();
   }
+  h.classList.toggle("gm3-public",on&&gm3Public(id||gm3EcranId())); // page ouverte par un lien : ni en-tête ni barre du bas
   if(on) gm3Couleurs();
   return on;
 }
@@ -59,9 +64,9 @@ function gm3Teintes(hex){
   return [gmEncreLisible(gmFromHsl(h,s,l)),gmFromHsl(h,s*0.95,Math.min(0.26,l*0.66)),gmFromHsl(h,s*0.9,0.09)];
 }
 function gm3CouleurClub(){
-  var perso=typeof gmMaCouleur==="function"?gmMaCouleur():null, c=perso||clubCouleur();
+  var perso=typeof gmMaCouleur==="function"&&!gm3Public(gm3EcranId())?gmMaCouleur():null, c=perso||clubCouleur();
   if(!perso&&window.CURRENT_CLUB&&/^#[0-9a-fA-F]{6}$/.test(window.CURRENT_CLUB.couleurBrute||"")) c=window.CURRENT_CLUB.couleurBrute;
-  return c||"#2f55c0";
+  return c||(typeof AUTH_GM!=="undefined"?AUTH_GM.c1:"#1A2E5A"); // aucun club : couleur de General Manager, comme la connexion
 }
 function gm3Couleurs(){
   if(!gm3Actif()) return;
