@@ -10,6 +10,31 @@ var FS_LSKEY={};
 // Collections lancées dont la première réponse n'est pas encore arrivée (écran de chargement, gmBootFin).
 var FS_ATTENTE={};
 function fsRecu(coll){ if(FS_ATTENTE[coll]){ delete FS_ATTENTE[coll]; gmBootVerifier(); } }
+// Comptes du club : une seule écoute gardée ouverte, pour que les écrans (Accès coach, messages, bénévoles…)
+// s'ouvrent tout de suite au lieu de redemander la liste au serveur à chaque fois. Rien n'est écrit sur l'appareil.
+var COMPTES_CLUB=null;
+function gmComptesDirect(){ return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"users"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID))); }
+function gmComptesClub(){
+  if(window.GM_DEMO||!window.fbOnSnapshot) return gmComptesDirect();
+  var cle=window.CURRENT_CLUB_ID+"|"+((window.ASMB_USER&&window.ASMB_USER.uid)||"");
+  if(COMPTES_CLUB&&COMPTES_CLUB.cle===cle) return COMPTES_CLUB.snap?Promise.resolve(COMPTES_CLUB.snap):COMPTES_CLUB.attente;
+  if(COMPTES_CLUB&&COMPTES_CLUB.stop) COMPTES_CLUB.stop();
+  var c=COMPTES_CLUB={cle:cle,snap:null,stop:null,attente:null};
+  c.attente=new Promise(function(ok,ko){
+    var dernier=null, fini=false;
+    function rendre(sn){ c.snap=sn; if(!fini){ fini=true; clearTimeout(secours); ok(sn); } }
+    // Hors ligne : la réponse du serveur n'arrive pas, on rend ce que l'appareil connaît (ou la lecture directe).
+    var secours=setTimeout(function(){ if(fini) return; if(dernier&&dernier.size){ fini=true; ok(dernier); } else gmComptesDirect().then(function(s){ if(!fini){ fini=true; ok(s); } }).catch(function(e){ fini=true; ko(e); }); },8000);
+    c.stop=window.fbOnSnapshot(window.fbQuery(window.fbCollection(window.fbDb,"users"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID)),{includeMetadataChanges:true},function(sn){
+      dernier=sn;
+      // Une réponse tirée du seul cache peut être partielle : on attend celle du serveur la première fois.
+      if(sn.metadata&&sn.metadata.fromCache&&!c.snap) return;
+      rendre(sn);
+    },function(e){ if(COMPTES_CLUB===c) COMPTES_CLUB=null; clearTimeout(secours); if(!fini){ fini=true; ko(e); } });
+  });
+  return c.attente;
+}
+
 function fsStartSync(coll, lsKey, requete){
   FS_LSKEY[coll]=lsKey;
   if(FS_UNSUB[coll] || !window.fbDb || !window.fbOnSnapshot) return;
@@ -196,6 +221,8 @@ function initFirestoreSync(){
   if(typeof isStaffUser==="function" && isStaffUser()) fsStartSync("players","asmb_players");
   else chargerMesRattachements();
   fsStartSync("teams","asmb_teams");
+  // Dirigeant : la liste des comptes est demandée d'avance, « Accès coach » s'ouvre alors sans attendre.
+  if(fsIsDirigeant && typeof setTimeout==="function") setTimeout(function(){ gmComptesClub().catch(function(){}); },4000);
   // Signature du président ou du secrétaire : lue d'avance pour que le partage du PDF reste immédiat.
   if(typeof sigCharger==="function") sigCharger().catch(function(){});
   // Reserve au staff : ces fiches contiennent des donnees de sante et des

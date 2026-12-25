@@ -18,7 +18,7 @@ function actCalculer(){
   if(roles.indexOf("dirigeant")<0 || !window.fbGetDocs || !window.fbQuery || !window.CURRENT_CLUB_ID) return Promise.resolve([]);
   var lics=(getLicences()||[]).filter(function(l){ return l&&l.fiche&&l.accesEnvoyeLe&&!l.accesActive; });
   if(!lics.length) return Promise.resolve([]);
-  return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"users"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID))).then(function(sn){
+  return gmComptesClub().then(function(sn){
     var tels={}; sn.forEach(function(d){ var t=actTel((d.data()||{}).phone||""); if(t) tels[t]=true; });
     var res=[];
     lics.forEach(function(l){

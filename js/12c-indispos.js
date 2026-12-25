@@ -298,7 +298,7 @@ function indispAjouter(apres){
   dessiner();
   // Dirigeant : la liste du staff vient des comptes du club.
   if(indispDirigeant()&&window.fbGetDocs&&window.fbQuery){
-    window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"users"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID))).then(function(snap){
+    gmComptesClub().then(function(snap){
       snap.forEach(function(d){
         var v=d.data()||{}, r=v.roles||[];
         if(d.id===indispMoi()||(r.indexOf("coach")<0&&r.indexOf("dirigeant")<0)) return;

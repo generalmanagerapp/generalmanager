@@ -17,7 +17,7 @@ function ppVerifierCoachs(){
   if(PP_COACHS_CLUB!==window.CURRENT_CLUB_ID){ PP_COACHS=null; PP_COACHS_CLUB=window.CURRENT_CLUB_ID||""; }
   if(PP_COACHS!==null||!window.fbGetDocs||!window.fbDb||!window.CURRENT_CLUB_ID) return;
   PP_COACHS=false;
-  window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"users"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID))).then(function(sn){
+  gmComptesClub().then(function(sn){
     var ok=false; sn.forEach(function(d){ var r=(d.data()||{}).roles||[]; if(r.indexOf("coach")>=0) ok=true; });
     PP_COACHS=ok; ppAfficher();
   }).catch(function(){});

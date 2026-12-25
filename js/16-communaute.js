@@ -794,7 +794,7 @@ function chatMembresCanal(chArg){
   var noms=(typeof dmNameForPhone==="function")?dmNameForPhone():{};
   var moi=(typeof myUid==="function")?myUid():null;
   var peutNommer=((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")>=0;
-  window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"users"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID))).then(function(snap){
+  gmComptesClub().then(function(snap){
     var par={}, total=0;
     var tels={}; (ch.members||[]).forEach(function(m){ var t=String(typeof m==="string"?m:m.phone).replace(/\s+/g,""); tels[t]=(typeof m==="string"?null:m.label)||true; });
     snap.forEach(function(d){

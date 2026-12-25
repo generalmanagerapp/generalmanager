@@ -224,7 +224,7 @@ function gm3Remplir(){
     })));
   }
   compta.appendChild(gm3Titre("Outils"));
-  compta.appendChild(gm3Tuiles([["chart","Budget","",puis(function(){ openBudgetPrev(); })],["fichier","Factures",String(getFactures().length),function(){ factOuvrir(); }],["banque","Relevé bancaire","",puis(function(){ openComptaReleve(); })],["recu","Notes de frais","",function(){ openNotesFrais(); }],
+  compta.appendChild(gm3Tuiles([["chart","Budget","",puis(function(){ openBudgetPrev(); })],["fichier","Factures",String(getFactures().filter(function(f){ return factStatut(f)!=="annulee"; }).length||""),function(){ factOuvrir(); }],["banque","Relevé bancaire","",puis(function(){ openComptaReleve(); })],["recu","Notes de frais","",function(){ openNotesFrais(); }],
     ["coeur","Reçu fiscal","",puis(function(){ comptaRecus(); })],["virement","Virement entre comptes","",puis(function(){ openComptaVirement(); })],["livre","Comptes annuels","",puis(function(){ openComptaComptes(); })],["livre","Bilan AG","",puis(function(){ openBilanAnnuel(); })]]));
 }
 

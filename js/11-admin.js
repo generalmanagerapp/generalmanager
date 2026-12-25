@@ -753,7 +753,7 @@ function openAccesCoach(){
   }
   searchInp.addEventListener("input",renderVue);
   // Multi-club : uniquement les comptes du club actif (requête aussi exigée par les règles de sécurité)
-  window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"users"), window.fbWhere("clubId","==",window.CURRENT_CLUB_ID))).then(function(snap){
+  gmComptesClub().then(function(snap){
     snap.forEach(function(d){var v=d.data();v._uid=d.id;allUsers.push(v);});
     renderVue();
   }).catch(function(e){list.innerHTML='<div style="color:var(--red);padding:20px;text-align:center">Erreur : '+(authEsc((e&&e.code)||e))+'</div>';});
@@ -1119,7 +1119,7 @@ function renderAccesFiche(list,u,users,phoneToName,retirer){
       // Un dirigeant ne quitte son rôle que si un autre dirigeant est déjà en place
       // (vérifié aussi par les règles, via remplacePar).
       var avant=seRetire
-        ? window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"users"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID))).then(function(sn){
+        ? gmComptesClub().then(function(sn){
             var autre=null; sn.forEach(function(d){ var v=d.data(); if(!autre&&d.id!==u._uid&&(v.roles||[]).indexOf("dirigeant")>=0) autre=d.id; });
             if(!autre){ askAlert("Nommez d'abord un autre dirigeant (cochez « Dirigeant » sur son compte et enregistrez). Vous pourrez ensuite quitter votre rôle."); throw "annule"; }
             return askConfirm("Vous quittez votre rôle de dirigeant : vous n'aurez plus accès à la gestion du club. Continuer ?",{danger:true,confirmText:"Quitter mon rôle"}).then(function(ok){ if(!ok) throw "annule"; return autre; });

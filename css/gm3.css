@@ -342,3 +342,5 @@ html[data-gm3] #insc-public-content div[data-type] :is([style*="rgba(255,100,100
 html[data-gm3] #insc-public-content div[data-type] [style*="text-transform:uppercase"]{background:#fff!important;color:#16203f!important;text-transform:none!important;letter-spacing:0!important;font-size:13px!important}
 html[data-gm3] #insc-public-content div[data-type] [style*="border-left:3px"]{background:rgba(255,255,255,.1)!important;border-left:0!important}
 html[data-gm3] #insc-public-content div[data-type] span[style*="font-weight:700"]{display:block;padding:15px;border-radius:26px;background:rgba(255,255,255,.2);color:#fff!important;font-size:15px!important;text-align:center}
+/* Le calendrier est en haut : plus de bouton « Calendrier » en bas des accueils. */
+html[data-gm3].gm3-chez :is(#portalLiens,#scr-parent-home,#scr-coach-equipe) button[onclick="openCalendrier()"]{display:none!important}

@@ -899,8 +899,7 @@ function dmStartPicker(){
   var s=document.getElementById("chat-sheet");
   s.innerHTML='<div style="font-size:15px;font-weight:800;color:var(--txt);margin-bottom:10px">Nouvelle discussion privée</div><div style="font-size:12px;color:var(--mut)">Chargement…</div>';
   s.style.display="block"; document.getElementById("chat-msg-overlay").style.display="block";
-  var q=window.fbQuery(window.fbCollection(window.fbDb,"users"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID));
-  window.fbGetDocs(q).then(function(snap){
+  gmComptesClub().then(function(snap){
     var names=dmNameForPhone(), me=myUid(), list=[];
     snap.forEach(function(d){
       var u=d.data()||{}; if(gmUidDoc(d)===me) return;

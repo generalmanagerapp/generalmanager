@@ -39,7 +39,7 @@ function benChargerComptes(){
     if(f.respTel) noms[net(f.respTel)]=noms[net(f.respTel)]||{nom:f.respNom||"",de:f.prenom||enfant};
     if(f.resp2Tel) noms[net(f.resp2Tel)]=noms[net(f.resp2Tel)]||{nom:f.resp2Nom||"",de:f.prenom||enfant};
   });
-  return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"users"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID))).then(function(sn){
+  return gmComptesClub().then(function(sn){
     var out=[];
     sn.forEach(function(d){
       var u=d.data()||{}, tel=String(u.phone||"").replace(/[^+0-9]/g,""), tel0=tel.replace(/^\+33/,"0"), n=noms[tel]||noms[tel0]||{};

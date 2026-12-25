@@ -101,7 +101,7 @@ function poleChoisirCoachs(poleId,apres){
     var n=((u.prenom||"")+" "+(u.nom||"")).trim()||u.displayName||noms[String(u.phone||"").replace(/\s+/g,"")];
     return n||String(u.email||"").split("@")[0]||u.phone||"Compte";
   }
-  window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"users"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID))).then(function(snap){
+  gmComptesClub().then(function(snap){
     var users=[]; snap.forEach(function(d){ var u=d.data(); u._uid=gmUidDoc(d); var r=u.roles||[]; if(r.indexOf("coach")>=0||r.indexOf("dirigeant")>=0) users.push(u); });
     users.sort(function(a,b){ return nomDe(a).localeCompare(nomDe(b)); });
     list.innerHTML="";
