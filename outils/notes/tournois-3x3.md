@@ -45,3 +45,8 @@
 ## 23/12/2026 — concours (demande d'Ahmed)
 - 1 contre 1 : premier à 3 points, réglable sur la carte du concours (`trn.duel.but`).
 - Concours à 3 points : +3 par panier, le plus de points en 1 minute (chrono sur « En direct » et grand écran, `TRN_TIR_SEC`).
+
+## 25/12/2026 — 3x3 Series : course à la finale, fiche d'équipe, relance (2.28.0, validé par Ahmed)
+- « À n pts du top 8 » (page en ligne et fiche) : écart avec le dernier qualifié, seulement quand les 8 places sont prises et la finale pas jouée. Les ex æquo au 8e rang sont tous qualifiés.
+- Fiche d'équipe (`serieFiche`, js/17i) : toucher une équipe au classement, page publique ou club ; image à partager. Nom d'équipe seulement, jamais de joueur.
+- Relance (`serieARelancer`, js/17f ; bouton sur le prochain stop, après un premier stop validé) : équipes venues et ni inscrites ni en demande ; pour la finale, les qualifiées. Numéro lu dans l'inscription d'un stop précédent, jamais copié dans la série. WhatsApp prérempli, rien ne part seul.

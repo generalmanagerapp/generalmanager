@@ -274,3 +274,25 @@ function serieRepublier(s){
   var ev=getEvents(), l=(s.stops||[]).map(function(x){ return ev.filter(function(e){ return e.id===x.eventId; })[0]; }).filter(function(e){ return e&&e.trn&&e.trn.publieLe; });
   return Promise.all(l.map(function(e){ return trnPublier(e.id).catch(function(){}); }));
 }
+
+// ── Relance : les équipes déjà venues qui ne sont pas encore inscrites au stop ──
+// inscrites = équipes du tournoi du stop + demandes reçues. Pour la finale : seulement les qualifiées.
+// Le numéro vient de l'inscription la plus récente à un stop précédent (l'événement, jamais la série).
+function serieARelancer(s,stopId,events,inscrites){
+  var cle=function(nom,g){ return serieNomCle(nom)+"|"+(g||""); }, genre=function(q){ var g=trnGenreCat(q.cat||""); return g==="F"||g==="M"?g:""; };
+  var deja={}; (inscrites||[]).forEach(function(q){ var g=genre(q); if(g) deja[cle(q.nom,g)]=1; else { deja[cle(q.nom,"F")]=1; deja[cle(q.nom,"M")]=1; deja[cle(q.nom,"")]=1; } });
+  var finale=serieFinaleId(s)===stopId, ok={};
+  if(finale) SERIE_GENRES.forEach(function(g){ serieQualif(s,g[0]).forEach(function(q){ if(q.q) ok[q.id]=1; }); });
+  var rang=serieRangStop(s,stopId), avant=(s.stops||[]).filter(function(x,i){ return i<rang; }).reverse();
+  return serieClassement(s).filter(function(x){ return x.detail.some(function(d){ return d.etat==="joue"; })&&(!finale||ok[x.id]); }).map(function(x){
+    var eq=(s.equipes||[]).filter(function(q){ return q.id===x.id; })[0]||{}, g=serieGenre(eq), tel="", contact="";
+    if(deja[cle(x.nom,g)]) return null;
+    avant.some(function(st){
+      var e=(events||[]).filter(function(z){ return z.id===st.eventId; })[0];
+      var q=((e&&e.trn&&e.trn.equipes)||[]).filter(function(z){ return z.tel&&serieNomCle(z.nom)===serieNomCle(x.nom)&&(!g||!genre(z)||genre(z)===g); })[0];
+      if(q){ tel=q.tel; contact=q.contact||""; }
+      return !!q;
+    });
+    return {id:x.id,nom:x.nom,genre:g,tel:tel,contact:contact,finale:finale};
+  }).filter(Boolean).sort(function(a,b){ return String(a.nom).localeCompare(String(b.nom)); });
+}

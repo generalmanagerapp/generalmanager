@@ -44,3 +44,33 @@ test("réinscription : ni licence ni profil FIBA gardés sur le téléphone", ()
   const n = g.trnEquipeNet({ nom: "A", tel: "0600000000", joueurs: [{ n: "4", p: "Lina", l: "BC123456", f: "https://play.fiba3x3.com/x" }] });
   assert.equal(JSON.stringify(n.joueurs), JSON.stringify([{ n: "4", p: "Lina" }]));
 });
+
+test("course à la finale : l'écart avec le 8e, et le détail stop par stop", () => {
+  const d = g.seriePageDonnees([serie], [], "2027-04-01")[0], l = d.cls[0].l, de = n => l.filter(x => x.n === n)[0];
+  assert.equal(de("Equipe 0").m, 0, "qualifiée : pas d'écart");
+  const coupe = Math.min(...l.filter(x => x.q).map(x => x.t));
+  assert.equal(de("Equipe 9").m, coupe, "aucun point : il lui manque tout le total du 8e");
+  assert.equal(de("Equipe 0").d.length, 1);
+  assert.equal(de("Equipe 0").d[0].p, 1);
+  assert.equal(de("Equipe 9").d[0].p, -1, "absente au stop");
+});
+
+test("écart au top 8 : rien tant que les places ne sont pas prises", () => {
+  const peu = Object.assign({}, serie, { equipes: equipes.slice(0, 5) });
+  assert.ok(g.seriePageDonnees([peu], [], "2027-04-01")[0].cls[0].l.every(x => x.m === 0));
+});
+
+test("relance : les équipes déjà venues et pas encore inscrites, avec le numéro du stop précédent", () => {
+  const s = Object.assign({}, serie, { stops: [{ id: "a", nom: "Stop 1", date: "2027-03-27", eventId: "e1" }, { id: "b", nom: "Stop 2", date: "2027-05-08", eventId: "e2" }, { id: "c", nom: "Finale", date: "2027-06-19", eventId: "" }] });
+  const events = [{ id: "e1", trn: { equipes: [{ nom: "Équipe 1", cat: "U18 F", tel: "0611111111", contact: "Sam" }, { nom: "Equipe 1", cat: "U18 M", tel: "0699999999" }] } }];
+  const l = g.serieARelancer(s, "b", events, [{ nom: "equipe 0", cat: "U18 F" }]);
+  assert.ok(!l.some(x => x.nom === "Equipe 0"), "déjà inscrite");
+  assert.ok(!l.some(x => x.nom === "Equipe 9"), "jamais venue");
+  const un = l.filter(x => x.nom === "Equipe 1")[0];
+  assert.equal(un.tel, "0611111111", "le numéro de la bonne catégorie");
+  assert.equal(un.contact, "Sam");
+  assert.equal(l.filter(x => x.nom === "Equipe 2")[0].tel, "");
+  const fin = g.serieARelancer(s, "c", events, []);
+  assert.ok(fin.length > 0 && fin.every(x => x.finale), "pour la finale : les qualifiées seulement");
+  assert.ok(!fin.some(x => x.nom === "Equipe 9"));
+});
