@@ -2601,7 +2601,7 @@ describe("facture de licence", () => {
 
 describe("Page du club et demandes de partenariat", () => {
   const demande = () => ({ entreprise: "Garage Dupont", nom: "Jean Dupont", tel: "0612345678", offre: "Or", message: "", statut: "nouvelle", at: serverTimestamp() });
-  const ouvrir = (data) => env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), "club_pages", "A"), data); });
+  const ouvrir = async (data) => (await getEnv()).withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), "club_pages", "A"), data); });
   it("seul le dirigeant écrit la page, tout le monde la lit par son lien", async () => {
     await assertSucceeds(setDoc(doc(await as("dirA"), "club_pages", "A"), { actif: true, partenaires: true }));
     await assertSucceeds(getDoc(doc(await as(null), "club_pages", "A")));
