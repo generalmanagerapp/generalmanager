@@ -2,7 +2,7 @@
    html[data-gm3] allume le style (css/gm3.css) : fond en dégradé à la couleur du club, cartes en verre, accueil du
    dirigeant en 3 pages qu'on fait glisser (Pôles, Club, Gestion), ouverture en zoom, glisser vers le bas pour fermer.
    Tous les profils et les pages publiques de l'appli (gm3Public), sur téléphone (les 3 pages : dirigeant seul). Jamais
-   sur ordinateur (.gm-desk). La connexion a son propre style (.auth-salle, css/gm3.css) ; tournoi, fil, bénévole et buvette : js/00c-pub3.js. Le style est sombre : data-theme="dark" est posé tant qu'il est allumé, sans
+   sur ordinateur (.gm-desk). La connexion garde son propre style (.auth-salle, css/style.css) ; tournoi, fil, bénévole et buvette : js/00c-pub3.js. Le style est sombre : data-theme="dark" est posé tant qu'il est allumé, sans
    toucher au choix de la personne (localStorage asmb_theme) ; son mode sombre donne la version nuit (data-gm3="nuit"). */
 var GM3={page:0, prof:0, touche:null, couleurs:null};
 var GM3_IC={
