@@ -16,3 +16,9 @@
 - La fiche du club l'emporte sur la carte. La photo de la carte ne va **jamais** au trombinoscope (autorisation photo à part).
 - Rattachement : seulement l'e-mail **du compte**, confirmé, comparé aux fiches **validées** (jamais un formulaire public en attente) ; plus de 6 enfants pour une adresse = personne.
 - Carte lue et écrite par le staff et le compte rattaché à ce joueur (règles `cartes`, `cartes_ffbb`) ; effacée avec le joueur par `corbeillePurge`.
+
+## Facture de licence, tarif, photo (25/12)
+
+- Décision d'Ahmed : la famille (parent d'un mineur, ou joueur majeur) retire sa facture elle-même. Grisée et en lecture seule tant que le club n'a pas enregistré le paiement (ni « acquittée », ni signature, ni cachet) ; ensuite acquittée, avec signature et cachet de qui a validé (s'il en a enregistré un dans Mon compte), et notification à la famille. Paiement partiel = reste grisée.
+- Copie publiée par le staff dans `factures_lic` (js/06m), les familles ne lisent jamais `licences`.
+- Photo obligatoire aussi à la réinscription (contrôlée par les règles). Tarif à choisir sur la fiche, ligne de l'année de naissance signalée.

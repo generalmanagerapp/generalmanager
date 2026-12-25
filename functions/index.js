@@ -50,6 +50,7 @@ function webpushClub(clubId, plus) {
 // Les alertes Plateforme (super admin) restent en français.
 const NOTIF_LANGUES = ["en", "ar", "es", "it", "de"];
 const NOTIF_TXT = {
+  "Votre facture est prête": ["Your invoice is ready", "فاتورتك جاهزة", "Su factura está lista", "La sua fattura è pronta", "Ihre Rechnung ist fertig"],
   "Un bénévole ne peut pas venir": ["A volunteer can't come", "متطوع لا يستطيع الحضور", "Un voluntario no puede venir", "Un volontario non può venire", "Eine Helferin / ein Helfer kann nicht kommen"],
   "Votre enfant est bénévole": ["Your child volunteered", "ابنك تطوّع", "Su hijo se ha apuntado como voluntario", "Suo figlio si è offerto come volontario", "Ihr Kind hat sich als Helfer eingetragen"],
   "Un parent refuse une inscription": ["A parent declined a sign-up", "ولي أمر رفض تسجيلاً", "Un padre rechaza una inscripción", "Un genitore rifiuta un'iscrizione", "Ein Elternteil lehnt eine Anmeldung ab"],
@@ -1507,6 +1508,34 @@ const NOTIF_BENEVOLE_TPL = {
   it: (p, j, h, t) => `Postazione «${p}»${j ? " il " + j : ""}${h ? " alle " + h : ""}: ${t}.`,
   de: (p, j, h, t) => `Posten „${p}“${j ? " am " + j : ""}${h ? " um " + h : ""}: ${t}.`
 };
+
+// Le club a validé le paiement : la famille est prévenue que la facture est prête.
+const NOTIF_FACTURE_TPL = {
+  fr: (p, s) => `La facture ${s} de ${p} est disponible sur votre espace.`,
+  en: (p, s) => `${p}'s ${s} invoice is available in your space.`,
+  ar: (p, s) => `فاتورة ${p} لموسم ${s} متوفرة في فضائك.`,
+  es: (p, s) => `La factura ${s} de ${p} está disponible en su espacio.`,
+  it: (p, s) => `La fattura ${s} di ${p} è disponibile nel suo spazio.`,
+  de: (p, s) => `Die Rechnung ${s} für ${p} steht in Ihrem Bereich bereit.`
+};
+exports.onFactureAdhesion = onDocumentWritten("clubs/{clubId}/factures_lic/{id}", async (event) => {
+  const avant = event.data && event.data.before.data();
+  const apres = event.data && event.data.after.data();
+  if (!apres || !apres.payee || apres.silencieux || (avant && avant.payee)) return;
+  const clubId = event.params.clubId, pid = String(apres.playerId || "");
+  if (!pid) return;
+  const users = db.collection("users").where("clubId", "==", clubId);
+  const comptes = new Map();
+  (await users.where("linkedPlayerIds", "array-contains", pid).get()).docs.forEach((d) => comptes.set(uidDe(d), d));
+  const tels = (await db.collection("clubs").doc(clubId).collection("rattachements").where("playerIds", "array-contains", pid).get()).docs;
+  for (const t of tels) (await users.where("phone", "==", t.id).get()).docs.forEach((d) => comptes.set(uidDe(d), d));
+  for (const [uid, d] of comptes) {
+    await notifierCompte(clubId, uid, (l) => ({
+      titre: tn(l, "Votre facture est prête"),
+      corps: (NOTIF_FACTURE_TPL[l] || NOTIF_FACTURE_TPL.fr)(String(apres.prenom || ""), String(apres.saison || ""))
+    }), d.data().langue);
+  }
+});
 
 // Le dirigeant change le rôle, le profil du bureau ou les accès d'une personne du club.
 // (Un compte qui vient d'être créé ou rattaché au club n'a pas d'« avant » : pas de notification.)

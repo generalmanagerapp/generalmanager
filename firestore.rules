@@ -1058,6 +1058,17 @@ service cloud.firestore {
       // le staff : jusqu'ici tout membre du club pouvait lire toutes les fiches.
       // licencesPlein (saison, posé chaque nuit par le serveur) : la limite du pack est atteinte, plus de NOUVELLE licence de
       // joueur pour cette saison ; celles du club restent modifiables.
+      // Facture de licence : copie réduite publiée par le staff, lue par la famille de CET enfant.
+      match /factures_lic/{id} {
+        function factSig(v) { return v is string && v.size() < 300000 && (v == '' || v.matches('^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$')); }
+        allow read: if readStaff(clubId) || (member(clubId) && monJoueur(clubId, resource.data.playerId));
+        allow create, update: if staff(clubId) && moduleOuvert(clubId, 'licences')
+          && request.resource.data.keys().hasOnly(['playerId','saison','categorie','typeLicence','prenom','nom','num','montant','payee','date','moyen','aides','club','sig','silencieux','maj'])
+          && request.resource.data.playerId is string && request.resource.data.payee is bool && request.resource.data.montant is number
+          && (!('sig' in request.resource.data) || (request.resource.data.payee == true
+              && factSig(request.resource.data.sig.get('img', '')) && factSig(request.resource.data.sig.get('cachet', ''))));
+        allow delete: if staff(clubId);
+      }
       match /licences/{id} {
         allow read: if readStaff(clubId);
         allow create: if staff(clubId) && moduleOuvert(clubId, 'licences')
@@ -1996,7 +2007,9 @@ service cloud.firestore {
       function reinscFicheOk(f) {
         return f is map
           && f.keys().hasOnly(['prenom','nom','naissance','genre','adresse','telephone','emailLic','respNom','respLien','respTel','respEmail',
-                               'resp2Nom','resp2Lien','resp2Tel','resp2Email','urgenceNom','urgenceTel','questionnaireSanteNon','reglementAccepte','soumisLe'])
+                               'resp2Nom','resp2Lien','resp2Tel','resp2Email','urgenceNom','urgenceTel','questionnaireSanteNon','reglementAccepte','soumisLe','photo','tarif'])
+          && f.get('photo', '') is string && f.get('photo', '').size() >= 100 && f.get('photo', '').size() < 500000 && f.photo.matches('data:image/.*')
+          && txtMax(f, 'tarif', 80)
           && f.prenom is string && f.prenom.size() >= 1 && f.prenom.size() <= 40
           && f.nom is string && f.nom.size() >= 1 && f.nom.size() <= 60
           && naissOk(f.naissance)

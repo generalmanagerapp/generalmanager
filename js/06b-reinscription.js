@@ -202,6 +202,40 @@ function ouvrirFicheReinscription(pid){
   titre("Contact en cas d'urgence");
   champ("urgenceNom","Nom du contact"); champ("urgenceTel","Téléphone","tel");
 
+  // Photo du joueur : obligatoire à chaque nouvelle saison.
+  titre("Photo");
+  var photo="";
+  var apercu=document.createElement("div");
+  apercu.style.cssText="width:90px;height:90px;border-radius:50%;background:var(--bdr);margin:0 auto 10px;overflow:hidden";
+  var fichier=document.createElement("input"); fichier.type="file"; fichier.accept="image/*"; fichier.id="rf-photo"; fichier.style.display="none";
+  var ajout=gmBtn("Ajouter une photo *","",function(){ fichier.click(); });
+  ajout.style.cssText+=";display:block;margin:0 auto";
+  fichier.addEventListener("change",function(){
+    if(!fichier.files||!fichier.files[0]) return;
+    compressImageFile(fichier.files[0],800,0.75).then(function(url){
+      photo=url; var im=document.createElement("img"); im.src=url; im.style.cssText="width:100%;height:100%;object-fit:cover";
+      apercu.textContent=""; apercu.appendChild(im);
+    }).catch(function(){ askAlert("Cette photo n'a pas pu être lue. Essayez-en une autre."); });
+  });
+  s.body.appendChild(apercu); s.body.appendChild(ajout); s.body.appendChild(fichier);
+
+  // Tarif : la ligne qui correspond à l'année de naissance est signalée.
+  var dos=(typeof dossierClub==="function"&&window.CURRENT_CLUB)?dossierClub():null;
+  var lignes=(dos&&dos.tarifs.lignes||[]).filter(function(l){return l.label;}), tarif="";
+  if(lignes.length){
+    titre("Tarif");
+    var bons=dossierTarifLignes(lignes.map(function(l){return l.label;}),f.naissance,S);
+    if(bons.length===1) tarif=lignes[bons[0]].label;
+    lignes.forEach(function(l,i){
+      var lab=document.createElement("label"); lab.style.cssText="display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13px;color:var(--txt);cursor:pointer";
+      var c=document.createElement("input"); c.type="radio"; c.name="rf-tarif"; c.checked=tarif===l.label; c.style.cssText="width:20px;height:20px;flex:none;accent-color:var(--dkg)";
+      c.addEventListener("change",function(){ tarif=l.label; });
+      var t=document.createElement("span"); t.style.cssText="flex:1;min-width:0"; t.textContent=l.label+(bons.indexOf(i)>=0?" ← "+String(f.naissance).slice(0,4):""); t.setAttribute("data-notr","");
+      var p=document.createElement("b"); p.textContent=l.prix+" €";
+      lab.appendChild(c); lab.appendChild(t); lab.appendChild(p); s.body.appendChild(lab);
+    });
+  }
+
   titre("Pratique");
   var type=f.typeLicence||null;
   var row=document.createElement("div"); row.style.cssText="display:flex;gap:8px";
@@ -236,6 +270,8 @@ function ouvrirFicheReinscription(pid){
     if(!v("prenom")||!v("nom")||!v("naissance")){ askAlert("Prénom, nom et date de naissance sont obligatoires."); return; }
     var errN=(typeof evtNaissanceVerif==="function")?evtNaissanceVerif(v("naissance")):"";
     if(errN){ askAlert(errN); return; }
+    if(!photo){ askAlert("Ajoutez une photo (obligatoire) pour continuer."); return; }
+    if(lignes.length&&!tarif){ askAlert("Choisissez votre tarif."); return; }
     if(!type){ askAlert("Choisissez Compétition ou Loisir."); return; }
     if(!regl.checked){ askAlert("Cochez l'acceptation du règlement du club."); return; }
     var fiche={};
@@ -243,6 +279,8 @@ function ouvrirFicheReinscription(pid){
     ["prenom","nom","naissance","adresse","telephone","emailLic","respNom","respTel","respEmail","urgenceNom","urgenceTel"].forEach(function(k){ fiche[k]=v(k); });
     fiche.questionnaireSanteNon=sante.checked;
     fiche.reglementAccepte=true;
+    fiche.photo=photo;
+    if(tarif) fiche.tarif=tarif.slice(0,80);
     var n=new Date();
     fiche.soumisLe=n.toLocaleDateString("fr-FR")+" a "+n.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
     b.disabled=true; b.textContent="Envoi…";

@@ -1139,9 +1139,15 @@ describe("Codes d'inscription (index public)", () => {
 
 // ───────────────────────────────────────────────────────────────
 describe("Réinscriptions en ligne", () => {
-  const demande = (uid, playerId, saison) => ({ auteurUid: uid, playerId, saison, statut: "nouvelle", typeLicence: "loisir", fiche: { prenom: "Lucas", nom: "Martin", naissance: "2015-03-08", reglementAccepte: true }, ts: serverTimestamp() });
+  const demande = (uid, playerId, saison) => ({ auteurUid: uid, playerId, saison, statut: "nouvelle", typeLicence: "loisir", fiche: { prenom: "Lucas", nom: "Martin", naissance: "2015-03-08", reglementAccepte: true, photo: "data:image/jpeg;base64," + "A".repeat(200) }, ts: serverTimestamp() });
   const ouvrir = async (ouvert) => setDoc(doc(await as("dirA"), "clubs/A/app_data/reinscriptions"), { ouvert, saison: "2027-2028" });
 
+  it("sans photo : refusée", async () => {
+    await ouvrir(true);
+    const d = demande("parentA", "p1", "2027-2028");
+    delete d.fiche.photo;
+    await assertFails(addDoc(collection(await as("parentA"), "clubs/A/reinscriptions"), d));
+  });
   it("fermées : aucun parent ne peut réinscrire", async () => {
     await ouvrir(false);
     await assertFails(addDoc(collection(await as("parentA"), "clubs/A/reinscriptions"), demande("parentA", "p1", "2027-2028")));
@@ -2554,5 +2560,19 @@ describe("Carte joueur (cartes, cartes_ffbb)", () => {
     await assertFails(getDoc(doc(await as("parentA"), "clubs/A/cartes/p1")));
     await assertFails(getDoc(doc(await as("dirB"), "clubs/A/cartes/p1")));
     await assertFails(getDoc(doc(await as(null), "clubs/A/cartes/p1")));
+  });
+});
+
+describe("facture de licence", () => {
+  const fac = { playerId: "p1", saison: "2026-2027", montant: 150, payee: false };
+  it("le staff publie, le parent lit la facture de SON enfant seulement et n'écrit rien", async () => {
+    await assertSucceeds(setDoc(doc(await as("dirA"), "clubs/A/factures_lic/l1"), fac));
+    await assertSucceeds(setDoc(doc(await as("dirA"), "clubs/A/factures_lic/l2"), { ...fac, playerId: "p2" }));
+    await assertSucceeds(getDoc(doc(await as("parentA"), "clubs/A/factures_lic/l1")));
+    await assertFails(getDoc(doc(await as("parentA"), "clubs/A/factures_lic/l2")));
+    await assertFails(setDoc(doc(await as("parentA"), "clubs/A/factures_lic/l1"), { ...fac, payee: true }));
+  });
+  it("pas de signature sur une facture non payée", async () => {
+    await assertFails(setDoc(doc(await as("dirA"), "clubs/A/factures_lic/l1"), { ...fac, sig: { img: "", cachet: "" } }));
   });
 });

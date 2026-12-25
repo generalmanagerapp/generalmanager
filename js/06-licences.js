@@ -84,7 +84,7 @@ function lookupInscriptionCode(code, attempt){
   }).catch(function(){ return {found:false, code:code}; });
 }
 
-function saveLicences(l){if(typeof licencesDepasseLimite==="function"&&licencesDepasseLimite(l)){askAlert(messageLimiteLicences());return false;}var avant=null;try{avant=JSON.parse(localStorage.getItem("asmb_licences")||"[]");}catch(e){}localStorage.setItem("asmb_licences",JSON.stringify(l));fsWriteCollection("licences",l);syncInscriptionCodes(l);publierRattachements();if(avant)detecterChangementsTelephone(avant,l);}
+function saveLicences(l){if(typeof licencesDepasseLimite==="function"&&licencesDepasseLimite(l)){askAlert(messageLimiteLicences());return false;}var avant=null;try{avant=JSON.parse(localStorage.getItem("asmb_licences")||"[]");}catch(e){}localStorage.setItem("asmb_licences",JSON.stringify(l));fsWriteCollection("licences",l);syncInscriptionCodes(l);publierRattachements();if(typeof publierFacturesLic==="function")publierFacturesLic();if(avant)detecterChangementsTelephone(avant,l);}
 
 // ── Numéro de téléphone : fiche d'inscription ↔ compte de connexion ──
 // Le même numéro sert à la fiche (contact), au compte (users/{uid}.phone, qui
@@ -441,6 +441,7 @@ function reconstruireRattachements(){
   if(typeof isStaffUser!=="function" || !isStaffUser()) return;
   RATTACH_RECONSTRUITS=true;
   try{ publierRattachements(); }catch(e){}
+  try{ publierFacturesLic(); }catch(e){}
 }
 
 function buildLicences(){
@@ -926,7 +927,7 @@ function renderImpayesBlock(lic){
     // Pas encore de suivi : proposer d'en démarrer un (optionnel, à la discrétion du dirigeant).
     return '<div style="margin-top:12px;border:1px dashed var(--bdr);border-radius:var(--rs);padding:12px">'+
       '<div style="font-size:11.5px;font-weight:700;color:var(--mut);margin-bottom:8px">Suivre un reste à payer pour cette licence ?</div>'+
-      '<div style="display:flex;gap:8px"><input class="form-input" id="lic-montant-attendu" type="number" step="0.01" placeholder="Montant attendu (€)" style="flex:1"><button onclick="enregistrerMontantAttendu(\''+gmJs(lic.code)+'\')" style="padding:0 16px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12px;font-weight:700;border:none;cursor:pointer">OK</button></div>'+
+      '<div style="display:flex;gap:8px"><input class="form-input" id="lic-montant-attendu" type="number" step="0.01" placeholder="Montant attendu (€)" value="'+authEsc(typeof factLicTarifPrix==="function"&&factLicTarifPrix(lic.fiche||{})||"")+'" style="flex:1"><button onclick="enregistrerMontantAttendu(\''+gmJs(lic.code)+'\')" style="padding:0 16px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12px;font-weight:700;border:none;cursor:pointer">OK</button></div>'+
       '</div>';
   }
   var html="";
@@ -1635,7 +1636,8 @@ function renderFicheForm(lic){
     updateCertBanner();
     var nai=document.getElementById("f-naissance");
     ficheEtoiles(nai?nai.value:"");
-    if(nai) nai.addEventListener("change",function(){ ficheEtoiles(nai.value); });
+    if(typeof dossierTarifAide==="function") dossierTarifAide(nai?nai.value:"");
+    if(nai) nai.addEventListener("change",function(){ ficheEtoiles(nai.value); if(typeof dossierTarifAide==="function") dossierTarifAide(nai.value); });
   },50);
   // Mise a jour statut en cours si fiche déjà partiellement remplie
   var lics=getLicences();

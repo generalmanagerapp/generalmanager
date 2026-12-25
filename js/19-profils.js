@@ -483,6 +483,12 @@ function buildJoueurScreen(player){
     if(typeof carteOuvrir==="function"&&((window.ASMB_USER&&window.ASMB_USER.linkedPlayerIds)||[]).indexOf(String(player.id))>=0)
       html+='<button type="button" data-ma-carte onclick="carteOuvrir(\''+gmJs(player.id)+'\')" style="width:100%;padding:13px 14px;margin-bottom:18px;border-radius:var(--rs);background:var(--card);border:1px solid var(--bdr);color:var(--txt);font-size:13px;font-weight:800;cursor:pointer;text-align:left">🪪 Ma carte</button>';
 
+    // Sa facture : le joueur majeur seulement (un enfant : ce sont ses parents).
+    if(localStorage.getItem("asmb_profile")==="joueur"&&typeof factLicAccueil==="function"&&((window.ASMB_USER&&window.ASMB_USER.majeur)||(typeof ficheAge==="function"&&player.naissance&&ficheAge(player.naissance)>=18))){
+      html+='<div id="joueur-factures"></div>';
+      setTimeout(function(){ factLicAccueil("joueur-factures",[player]); },0);
+    }
+
     var mdMatch=getTodayMatchForTeams(myTeams.length?myTeams.map(function(t){return t.name;}):[player.cat]);
     if(mdMatch){
       var mdSeen=localStorage.getItem("asmb_md_seen_"+mdMatch.id)==="1";
@@ -1237,6 +1243,7 @@ function buildParentHome(){
   '</div>'+licBadge;
   if(typeof renderReinscriptionParent==="function") renderReinscriptionParent();
   if(typeof carteAccueil==="function") carteAccueil();
+  if(typeof factLicAccueil==="function") factLicAccueil("parent-factures",children);
   var lienEl=document.getElementById("parent-club-liens"); if(lienEl&&typeof clubLiensHtml==="function") lienEl.innerHTML=clubLiensHtml();
 
   // Chips : enfants (avatar) si rattachés, sinon équipes

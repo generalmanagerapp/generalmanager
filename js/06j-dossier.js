@@ -327,7 +327,8 @@ function dossierFicheHtml(f){
   if(t.lignes.length||t.options.length||t.fratrie||t.reglement||t.enLigne){
     h+=dossierTitre("Tarifs des licences");
     h+='<div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px 14px;font-size:12.5px;color:var(--txt);line-height:1.5">';
-    t.lignes.forEach(function(l){ h+='<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0"><span>'+authEsc(l.label)+'</span><b style="white-space:nowrap">'+l.prix+' €</b></div>'; });
+    if(t.lignes.length) h+='<div style="font-weight:800;margin-bottom:4px">Choisissez votre tarif *</div>';
+    t.lignes.forEach(function(l,i){ h+='<label style="display:flex;align-items:center;gap:10px;padding:7px 0;cursor:pointer"><input type="radio" name="f-dtarif" value="'+i+'"'+(f.tarif===l.label?' checked':'')+' style="width:20px;height:20px;flex:none;accent-color:var(--dkg)"><span style="flex:1;min-width:0">'+authEsc(l.label)+'<span class="f-dtarif-aide" data-label="'+authEsc(l.label)+'" style="display:none;font-size:11px;font-weight:800;color:var(--ltg)"></span></span><b style="white-space:nowrap">'+l.prix+' €</b></label>'; });
     if(t.fratrie) h+='<div style="margin-top:8px;color:var(--txt2)">Remise fratrie : '+authEsc(t.fratrie)+'</div>';
     if(t.reglement) h+='<div style="margin-top:8px;color:var(--txt2);white-space:pre-line">'+authEsc(t.reglement)+'</div>';
     if(t.enLigne) h+='<a href="'+authEsc(gmUrl(t.enLigne))+'" target="_blank" rel="noopener" style="display:block;margin-top:10px;padding:11px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:13px;font-weight:700;text-align:center;text-decoration:none">Payer en ligne (HelloAsso)</a>';
@@ -373,6 +374,29 @@ function dossierFicheHtml(f){
   }
   return h;
 }
+// Aide au choix du tarif : la ligne qui cite l'année de naissance (sinon la catégorie U…) est signalée
+// et pré-cochée si c'est la seule et que rien n'est encore choisi.
+function dossierTarifLignes(labels,naissance,saison){
+  var an=parseInt(String(naissance||"").slice(0,4),10); if(!(an>1900)) return [];
+  var r=[]; labels.forEach(function(l,i){ if((String(l).match(/(19|20)\d\d/g)||[]).indexOf(String(an))>=0) r.push(i); });
+  if(r.length) return r;
+  var fin=parseInt(String(saison||"").slice(0,4),10)+1, age=fin-an; if(!(age>0)) return [];
+  var cat=Math.max(7,age%2?age:age+1);
+  labels.forEach(function(l,i){ var m=String(l).match(/\bU\s?(\d{1,2})\b/i); if(m&&Number(m[1])===cat) r.push(i); });
+  return r;
+}
+function dossierTarifAide(naissance){
+  var aides=[].slice.call(document.querySelectorAll(".f-dtarif-aide")); if(!aides.length) return;
+  var trouve=dossierTarifLignes(aides.map(function(a){return a.getAttribute("data-label");}),naissance,getCurrentSeason());
+  aides.forEach(function(a,i){
+    var on=trouve.indexOf(i)>=0;
+    a.style.display=on?"block":"none";
+    a.textContent=on?"Correspond à l'année "+String(naissance).slice(0,4):"";
+  });
+  if(trouve.length===1&&!document.querySelector('input[name="f-dtarif"]:checked')){
+    var c=document.querySelectorAll('input[name="f-dtarif"]')[trouve[0]]; if(c) c.checked=true;
+  }
+}
 function dossierQS(i,oui){
   DOSSIER_QS[i]=oui;
   var d=dossierFiche(); if(!d) return;
@@ -407,6 +431,11 @@ function dossierLireFiche(){
   if(infos.length) out.infosPlus=infos;
   var opts=[]; d.tarifs.options.forEach(function(o,i){ var c=document.getElementById("f-dopt-"+i); if(c&&c.checked) opts.push(o.label); });
   if(opts.length) out.optionsTarif=opts;
+  if(d.tarifs.lignes.length){
+    var choix=document.querySelector('input[name="f-dtarif"]:checked');
+    if(choix&&d.tarifs.lignes[choix.value]) out.tarif=d.tarifs.lignes[choix.value].label;
+    else if(document.querySelector('input[name="f-dtarif"]')&&!isStaffUser()){ askAlert("Choisissez votre tarif."); return null; }
+  }
   if(d.sante.actif&&d.sante.questions.length){
     var n=d.sante.questions.length, rep=0, unOui=false;
     for(var k=0;k<n;k++){ if(DOSSIER_QS[k]!==undefined){ rep++; if(DOSSIER_QS[k]) unOui=true; } }
@@ -443,6 +472,7 @@ function dossierLireFiche(){
 function dossierDetailLignes(f){
   f=f||{}; var l=[];
   (f.infosPlus||[]).forEach(function(x){ l.push([x.l,x.v]); });
+  if(f.tarif) l.push(["Tarif choisi",f.tarif]);
   if(f.optionsTarif&&f.optionsTarif.length) l.push(["Options",f.optionsTarif.join(", ")]);
   if(f.charteLue) l.push(["Charte","Lue et approuvée"]);
   else if(f.chartePapier) l.push(["Charte","Signée sur papier"]);
