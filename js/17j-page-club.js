@@ -68,7 +68,8 @@ function pclubEvenements(){
 function pclubConstruire(reglages){
   var c=window.CURRENT_CLUB||{}, liste=pclubSponsors().filter(function(s){ return !(s.page&&s.page.cache); }).slice(0,12);
   return Promise.all(liste.map(function(s){ return pclubReduire(s.logo); })).then(function(logos){
-    var formules=(typeof sponsorFormulesListe==="function"?sponsorFormulesListe():[]).slice(0,8).map(function(f){
+    // Seulement les offres que le club a enregistrées : jamais les montants d'exemple.
+    var formules=(getSponsorFormules()||[]).slice().sort(function(a,b){ return (Number(b.montant)||0)-(Number(a.montant)||0); }).slice(0,8).map(function(f){
       return {nom:String(f.nom||"").slice(0,40),montant:Number(f.montant)||0,contreparties:String(f.contreparties||"").slice(0,400)};
     });
     return {
@@ -140,6 +141,9 @@ function pclubFormulaire(s,p){
   var titre=document.createElement("div"); titre.className="form-label"; titre.style.margin="14px 0 6px"; titre.textContent="Sponsors affichés"; b.appendChild(titre);
   var zone=document.createElement("div"); b.appendChild(zone);
   pclubListeSponsors(zone);
+  var aideF=document.createElement("div"); aideF.style.cssText="font-size:12px;color:var(--mut);line-height:1.5;margin-top:6px";
+  aideF.textContent="Vos prix s'affichent sur la page seulement après les avoir enregistrés dans « Formules proposées ».";
+  b.appendChild(aideF);
   var r=gmRow(b);
   r.appendChild(gmBtn("Formules proposées","soft",openSponsorFormules));
   var r2=gmRow(b);
