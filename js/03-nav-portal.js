@@ -106,7 +106,7 @@ function clubSubtitle(){ return (window.CURRENT_CLUB && window.CURRENT_CLUB.subt
 // donc ces emplacements restent vides jusque-là plutôt que d'afficher un nom figé.
 // Tous les emplacements de logo de l'application, avec leur taille.
 var CLUB_LOGO_CIBLES=[["home-logo",44],["hlogo",38],["role-logo",90],
-  ["parent-hero-logo",44],["parent-eq-logo",80],["coach-eq-logo",44]];
+  ["parent-hero-logo",44],["parent-eq-logo",80],["coach-eq-logo",44],["gm3-av",40]];
 function applyClubLogo(){
   try{
     CLUB_LOGO_CIBLES.forEach(function(c){
