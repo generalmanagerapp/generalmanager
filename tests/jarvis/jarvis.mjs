@@ -174,7 +174,7 @@ const VISITE_OUVRIR = {
   "pole-competition": () => { window.stack = ["portal"]; window.openPole("competition"); },
   "pole-entrainement": () => { window.stack = ["portal"]; window.openPole("entrainement"); },
   "pole-3x3": () => { window.stack = ["portal"]; window.openPole("3x3"); },
-  papiers: () => { window.stack = ["admin", "licences"]; window.papOuvrir(); },
+  papiers: () => { window.stack = ["admin", "licences"]; window.papOuvrir(); }, analyse: () => { window.stack = ["portal"]; window.analyseOuvrir(); },
   "admin-comm": () => { window.stack = ["admin"]; window.openAdminModule("communaute"); },
 };
 const VISITE_OUVRIR_PARENT = {
@@ -197,7 +197,7 @@ async function visites(page, journal, ou, libTaille) {
   if (!ecrans.length) { await echec(page, ou, "visite guidée absente"); return; }
   let vues = 0;
   for (const id of ecrans) {
-    if (libTaille === "ordinateur" && (id === "admin" || id === "admin-comm")) continue; // pas d'Espace Admin sur ordinateur (menu latéral)
+    if (libTaille === "ordinateur" && (id === "admin" || id === "admin-comm" || id === "analyse")) continue; // pas d'Espace Admin sur ordinateur (menu latéral)
     if (role !== "dirigeant" && !OUV[id]) { await echec(page, ou, "visite « " + id + " » : écran coach inconnu de Jarvis (VISITE_OUVRIR_COACH)"); continue; }
     const ouvrir = OUV[id] ? OUV[id].toString() : `() => { window.stack = ["admin"]; window.openAdminModule(${JSON.stringify(id)}); }`;
     await page.evaluate((f) => { (0, eval)("(" + f + ")")(); }, ouvrir).catch(() => {});
@@ -241,7 +241,18 @@ async function profil(navigateur, base, nom, taille, libTaille) {
       if (libTaille === "ordinateur") {
         const ids = await page.evaluate(() => (window.GM_DESK_ITEMS || []).map((x) => x.id));
         if (!ids.length) await echec(page, ou, "menu ordinateur introuvable");
+        const nRub = await page.evaluate(() => { window.rubFermer(); window.rubPanneau(); const n = document.querySelectorAll("#gs-rub .gr-ligne").length; window.rubFermer(); return n; });
+        if (nRub < 15) await echec(page, ou, "panneau « Toutes les rubriques » : " + nRub + " rubriques");
         for (const id of ids) await action(page, journal, ou + " › menu " + id, (i) => window.gmDeskOuvrir(i), id);
+        // Thème « Moderne » (Sainté Basket) : son accueil et l'Analyse, puis retour au thème d'avant.
+        const avant = await page.evaluate(() => { const v = window.GM_DEMO_SERIE; window.GM_DEMO_SERIE = true; return v; });
+        await action(page, journal, ou + " › moderne accueil", () => { window.gmDeskThemeSet("nuit"); window.gmDeskOuvrir("accueil"); });
+        if (!(await page.evaluate(() => document.querySelectorAll("#desk-home .nu-table tbody tr").length))) await echec(page, ou, "moderne : pas de mouvements à l'accueil");
+        await action(page, journal, ou + " › moderne analyse", () => window.analyseOuvrir());
+        if (!(await page.evaluate(() => !!document.querySelector("#scr-analyse.on .gm3-graphe")))) await echec(page, ou, "moderne : pas de graphe dans Analyse");
+        await action(page, journal, ou + " › moderne sombre", () => { window.toggleTheme(); window.gmDeskOuvrir("accueil"); });
+        await page.evaluate(() => window.toggleTheme());
+        await page.evaluate((v) => { window.gmDeskThemeSet("defaut"); window.GM_DEMO_SERIE = v; }, avant);
       } else {
         const mods = await page.evaluate(() => (window.ADMIN_MODULES || []).map((m) => m.id));
         for (const id of mods) await action(page, journal, ou + " › admin " + id, (i) => { window.stack = ["admin"]; window.openAdminModule(i); }, id);

@@ -138,7 +138,8 @@ function openFactureModal(sponsorId){
     document.getElementById("fact-designation").value="";
     document.getElementById("fact-montant-ht").value="";
     updateFactureApercu();
-    loadFactureCounter(function(){}); // préchauffe le cache pour que le clic sur "Télécharger" soit instantané
+    var num=document.getElementById("fact-numero"); num.value=""; num.readOnly=!factPeutNumeroter();
+    loadFactureCounter(function(){ if(!num.value) num.value=factNumeroLibre(); num.dataset.propose=num.value; });
   }
   document.getElementById("modal-facture").style.display="flex";
 }
@@ -168,7 +169,11 @@ function genererFacturePdf(){
   var tauxTva=factInfos.tvaTaux||20;
   var montantTva=tvaActive?montantHt*tauxTva/100:0;
   var contactNom=val("fact-contact"), contactEmail=val("fact-email"), sponsorId=FACT_SPONSOR;
-  reserverNumeroFacture(function(numero){
+  var saisi=factPeutNumeroter()?val("fact-numero").slice(0,30):"";
+  loadFactureCounter(function(){
+    var numero=saisi||factNumeroLibre(), d=factDoublon(numero);
+    if(d){ document.getElementById("fact-numero").value=factAlerteDoublon(d); return; }
+    reserverNumeroFacture(function(numero){
     var auj=new Date(), ech=new Date(auj.getTime()+30*86400000);
     var iso=function(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); };
     var rec={id:"f"+Date.now().toString(36), numero:numero, sponsorId:sponsorId, client:client, contactNom:contactNom, contactEmail:contactEmail,
@@ -179,6 +184,7 @@ function genererFacturePdf(){
     showToast("Facture "+numero+" générée !");
     factTelechargerPdf(rec, factInfos);
     factOuvrir();
+    },numero);
   });
 }
 
@@ -187,7 +193,7 @@ function factOuvrir(){
   if(typeof hasPremium==="function"&&!hasPremium()){ askPremiumRequis("Factures"); return; }
   var ancien=document.getElementById("fact-sheet"); if(ancien) ancien.remove();
   var s=gmSheet("Factures"); s.modal.id="fact-sheet";
-  var l=getFactures().slice().sort(function(a,b){ return a.numero<b.numero?1:-1; });
+  var l=getFactures().slice().sort(function(a,b){ return String(b.numero).localeCompare(String(a.numero),"fr",{numeric:true}); });
   var att=0, ret=0, enc=0;
   l.forEach(function(f){ var st=factStatut(f); if(st==="attente") att+=Number(f.montantTtc)||0; if(st==="retard"){ att+=Number(f.montantTtc)||0; ret+=Number(f.montantTtc)||0; } if(st==="payee") enc+=Number(f.montantTtc)||0; });
   var tot=document.createElement("div"); tot.style.cssText="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px";

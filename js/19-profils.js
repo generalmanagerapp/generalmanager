@@ -4,7 +4,8 @@
 // ═══ THEME ANIME (meteo du jour / saisonnier) ══════════════════════
 function taGetSettings(){
   return {
-    enabled: localStorage.getItem("asmb_theme_anim_enabled")!=="off",
+    // Téléphone seulement : pas d'animation sur ordinateur ni tablette (décision du 26/12/2026).
+    enabled: !(typeof gmSurGrandEcran==="function"&&gmSurGrandEcran()) && localStorage.getItem("asmb_theme_anim_enabled")!=="off",
     style: localStorage.getItem("asmb_theme_anim_style")||"meteo",
     city: localStorage.getItem("asmb_theme_anim_city")||"Saint-Étienne",
     duration: localStorage.getItem("asmb_theme_anim_duration")||"10"
@@ -420,9 +421,10 @@ function openJoueurSettings(){
         '<span style="font-size:13px;font-weight:700;color:var(--txt)">Mode sombre</span>'+
         '<input type="checkbox" id="pj-dark" style="width:20px;height:20px;accent-color:var(--dkg)">'+
       '</label>'+
+      '<div class="gm-style-param" style="padding:14px;border-top:1px solid var(--bdr)"></div>'+
     '</div>'+
-    '<div class="sec" style="padding:0 0 8px">Thèmes animés</div>'+
-    '<div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;padding:14px;margin-bottom:16px">'+
+    '<div class="sec gm-anim-param" style="padding:0 0 8px">Thèmes animés</div>'+
+    '<div class="gm-anim-param" style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;padding:14px;margin-bottom:16px">'+
       '<label style="display:flex;align-items:center;justify-content:space-between;padding:4px 0 12px;border-bottom:1px solid var(--bdr);margin-bottom:12px">'+
         '<span style="font-size:13px;font-weight:700;color:var(--txt)">Activer les thèmes animés</span>'+
         '<input type="checkbox" id="pj-ta-enabled" style="width:20px;height:20px;accent-color:var(--dkg)">'+
@@ -447,6 +449,7 @@ function openJoueurSettings(){
   modal.addEventListener("click",function(){modal.remove();});
   document.body.appendChild(modal);
 
+  if(typeof styleTelPoser==="function") styleTelPoser();
   var darkInp=document.getElementById("pj-dark");
   darkInp.checked=gmModeSombre();
   darkInp.addEventListener("change",function(){ toggleTheme(); });

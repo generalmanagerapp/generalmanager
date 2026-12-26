@@ -282,15 +282,22 @@ function clubThemeVars(c,c2){
 // Elle remplace la couleur du club sur SON appli seulement (tous ses appareils) ; PDF, affiches et pages publiques
 // gardent la couleur du club. Copie locale gm_ma_couleur_<uid> pour l'appliquer dès le démarrage.
 var GM_MES_COULEURS=["#1d4ed8","#0891b2","#0d9488","#16a34a","#65a30d","#ca8a04","#ea580c","#dc2626","#db2777","#9333ea","#4f46e5","#334155"];
+// Ordinateur et tablette ont leur propre couleur (gm_desk_couleur, gardée sur l'appareil) ; le téléphone garde users.maCouleur.
+function gmSurGrandEcran(){ return !!(window.GM_DESK_MQ&&GM_DESK_MQ.matches); }
 function gmMaCouleur(){
   var u=window.ASMB_USER; if(!u||!u.uid||document.documentElement.classList.contains("gm-public")) return null;
   var v=u.maCouleur;
-  if(v===undefined){ try{ v=localStorage.getItem("gm_ma_couleur_"+u.uid); }catch(e){} }
+  if(gmSurGrandEcran()){ v=null; try{ v=localStorage.getItem("gm_desk_couleur"); }catch(e){} }
+  else if(v===undefined){ try{ v=localStorage.getItem("gm_ma_couleur_"+u.uid); }catch(e){} }
   return (typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v))?v.toLowerCase():null;
 }
 function gmMaCouleurChoisir(v){
   var u=window.ASMB_USER; if(!u||!u.uid) return;
   v=(typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v))?v.toLowerCase():null;
+  if(gmSurGrandEcran()){
+    try{ if(v) localStorage.setItem("gm_desk_couleur",v); else localStorage.removeItem("gm_desk_couleur"); }catch(e){}
+    applyClubColor(); gmMaCouleurParams(); if(typeof gmDeskThemeApply==="function") gmDeskThemeApply(); return;
+  }
   u.maCouleur=v;
   try{ if(v) localStorage.setItem("gm_ma_couleur_"+u.uid,v); else localStorage.removeItem("gm_ma_couleur_"+u.uid); }catch(e){}
   applyClubColor(); gmMaCouleurParams();
@@ -300,6 +307,8 @@ function gmMaCouleurParams(){
   var cs=document.querySelectorAll(".gm-couleur-param"), cur=gmMaCouleur();
   for(var i=0;i<cs.length;i++){
     var box=cs[i]; box.innerHTML="";
+    var aide=box.previousElementSibling;
+    if(aide&&aide.tagName!=="BUTTON") aide.textContent=gmSurGrandEcran()?"Pour vous seulement, sur cet appareil. Le téléphone a sa propre couleur.":"Pour vous seulement, sur votre téléphone. L'ordinateur a sa propre couleur.";
     var club=document.createElement("button"); club.type="button"; club.textContent="Couleurs du club";
     club.style.cssText="width:100%;padding:11px;border-radius:var(--rx);cursor:pointer;font-weight:800;font-size:13px;margin-bottom:10px;"+(!cur?"background:var(--dkg);color:#fff;border:2px solid var(--dkg)":"background:var(--card);color:var(--txt);border:2px solid var(--bdr)");
     club.onclick=function(){ gmMaCouleurChoisir(null); };
@@ -361,8 +370,10 @@ function applyClubLabels(){
 function updateHdr(id){
  var t=document.getElementById("htit"),s=document.getElementById("hsub");
  var club=clubTitle();
- var map={"auth":["Connexion",""],"plateforme":["Plateforme","General Manager · Clubs"],"club-suspendu":["Accès suspendu",""],"role-select":["Bienvenue",""],"joueur":["Espace Joueur","Pointage du jour"],"team-picker":["Mes équipes","Sélection"],"parent-equipe":["Équipe",""],"parent-events":["Événements",""],"parent-stats":["Stats",""],"parent-params":["Paramètres","Mes préférences"],"coach-equipe":["Mon équipe",""],"parent-home":[club,clubSubtitle()],"benevole-home":[club,"Espace bénévole"],"matchday":["Jour de match",""],"annuaire":["Annuaire","Contacts du club"],"galerie":["Galerie","Photos du club"],"calendrier":["Calendrier","Semaine · Entraînements et matchs"],"classement":["Classement","Poule · Position du club"],portal:[club,clubSubtitle()],elite:["Pôle Formation","Planification"],u13home:["U13 Féminin","Saison "+getCurrentSeason()],cycle:curCy?[curCy.sh,curCy.p]:["Cycle",""],seance:curSea?["Séance "+curSea.num,curSea.t]:["Séance",""],"pole-elite":["Élite Academy","Sessions · Participants"],"pole-competition":["Compétition 5x5","Équipes · Matchs · Joueurs"],"pole-3x3":["3x3","Équipes · Tournois"],"pole-evenement":["Événements","Organisation · Tournois"],"pole-entrainement":["Entraînements","Séances · Présences"],"pole-basketpourtous":["Basket Pour Tous","Groupes · Séances"],"pole-basketsante":["Basket Santé","Groupes · Séances"],"parametres":["Paramètres","Configuration"],"admin-comm":["Communauté","Gestion des canaux"],"channel-detail":["Membres","Gestion des accès"],"communaute":["Communauté",club?(club+" · Messagerie"):"Messagerie"],"chat":[currentChannelData?currentChannelData.name:"Chat",currentChannelData?currentChannelData.desc:""],"admin-login":["Connexion","Espace Responsables"],admin:["Espace Admin",club?(club+" · Responsables"):"Responsables"],licences:["Licences","Suivi des fiches"],"licence-detail":["Détail fiche","Licence du club"],inscriptions:["Inscriptions","Gestion des joueurs"],equipes:["Équipes","Composition et staff"],planning:["Planning","Salles · Créneaux · Matchs"],"live-eval":["Évaluation",""],"player-history":["Historique joueur",""],documents:["Documents","Fichiers et formulaires"],comptabilite:["Comptabilité","Recettes · Dépenses"],inventaire:["Inventaire","Buvette · Matériel"]};
+ var map={"analyse":["Analyse",""],"auth":["Connexion",""],"plateforme":["Plateforme","General Manager · Clubs"],"club-suspendu":["Accès suspendu",""],"role-select":["Bienvenue",""],"joueur":["Espace Joueur","Pointage du jour"],"team-picker":["Mes équipes","Sélection"],"parent-equipe":["Équipe",""],"parent-events":["Événements",""],"parent-stats":["Stats",""],"parent-params":["Paramètres","Mes préférences"],"coach-equipe":["Mon équipe",""],"parent-home":[club,clubSubtitle()],"benevole-home":[club,"Espace bénévole"],"matchday":["Jour de match",""],"annuaire":["Annuaire","Contacts du club"],"galerie":["Galerie","Photos du club"],"calendrier":["Calendrier","Semaine · Entraînements et matchs"],"classement":["Classement","Poule · Position du club"],portal:[club,clubSubtitle()],elite:["Pôle Formation","Planification"],u13home:["U13 Féminin","Saison "+getCurrentSeason()],cycle:curCy?[curCy.sh,curCy.p]:["Cycle",""],seance:curSea?["Séance "+curSea.num,curSea.t]:["Séance",""],"pole-elite":["Élite Academy","Sessions · Participants"],"pole-competition":["Compétition 5x5","Équipes · Matchs · Joueurs"],"pole-3x3":["3x3","Équipes · Tournois"],"pole-evenement":["Événements","Organisation · Tournois"],"pole-entrainement":["Entraînements","Séances · Présences"],"pole-basketpourtous":["Basket Pour Tous","Groupes · Séances"],"pole-basketsante":["Basket Santé","Groupes · Séances"],"parametres":["Paramètres","Configuration"],"admin-comm":["Communauté","Gestion des canaux"],"channel-detail":["Membres","Gestion des accès"],"communaute":["Communauté",club?(club+" · Messagerie"):"Messagerie"],"chat":[currentChannelData?currentChannelData.name:"Chat",currentChannelData?currentChannelData.desc:""],"admin-login":["Connexion","Espace Responsables"],admin:["Espace Admin",club?(club+" · Responsables"):"Responsables"],licences:["Licences","Suivi des fiches"],"licence-detail":["Détail fiche","Licence du club"],inscriptions:["Inscriptions","Gestion des joueurs"],equipes:["Équipes","Composition et staff"],planning:["Planning","Salles · Créneaux · Matchs"],"live-eval":["Évaluation",""],"player-history":["Historique joueur",""],documents:["Documents","Fichiers et formulaires"],comptabilite:["Comptabilité","Recettes · Dépenses"],inventaire:["Inventaire","Buvette · Matériel"]};
  var v=map[id]||[club,""];t.textContent=v[0];s.textContent=v[1];
+ // Sur ordinateur, le nom du club est déjà en tête du menu : la barre du haut ne le répète pas.
+ if(t.parentNode) t.parentNode.classList.toggle("gm-htit-club",v[0]===club);
  // La Plateforme n'appartient à aucun club : le logo générique du header
  // (celui du club "maison" du super admin) n'a rien à y faire, sinon on
  // dirait que c'est le logo de la plateforme elle-même.
@@ -374,6 +385,7 @@ function goBack(){
  stack.pop();var prev=stack[stack.length-1];
  if(prev==="cycle"){showScr("cycle");buildCycle(curCy);}
  else if(prev==="admin"){buildAdminHome();showScr("admin");}
+ else if(prev==="analyse"){showScr("analyse");analyseDessiner();}
  else if(prev==="admin-comm"){buildAdminComm();showScr("admin-comm");}
  else if(prev==="parametres"){buildParametres();showScr("parametres");}
  else if(prev&&prev.startsWith("pole-")){showScr(prev);}

@@ -5,7 +5,7 @@
 // comptabilité, sponsors, notes de frais, factures, inventaire, annuaire, championnats, bénévoles, écrans de l'Espace Admin. Dirigeant et coach seulement ; chaque
 // groupe suit le même droit que son écran (hasModulePermission, Premium pour la compta).
 // Téléphone : plein écran. Ordinateur (html.gm-desk) : fenêtre au milieu, flèches + Entrée.
-var RECH_MAX_GROUPE=5;
+var RECH_MAX_GROUPE=6;
 var rechEtat={q:"", filtre:"tout", sel:0, items:[]};
 
 function rechAutorise(){
@@ -149,10 +149,95 @@ function rechIndex(){
   if(rechPerm("comptabilite")&&typeof comptaRecus==="function"){
     l.push({grp:"ecrans", titre:gmT("Reçu fiscal (CERFA)"), sous:gmT("Dons"), cherche:"Reçu fiscal CERFA don 11580 mécénat", titreTr:true, go:function(){ openAdminModule("comptabilite"); comptaRecus(); }});
   }
+  rechIndexPlus(l,p);
   return l;
 }
+// Le reste de l'appli : actions, rubriques, documents, formation, 3x3, pôles.
+function rechIndexPlus(l,p){
+  var premium=typeof hasPremium!=="function"||hasPremium();
+  var action=function(mod,titre,fn){
+    if(!rechPerm(mod)||typeof window[fn]!=="function") return;
+    l.push({grp:"actions", titre:gmT(titre), sous:"", titreTr:true, go:function(){ openAdminModule(mod); window[fn](); }});
+  };
+  action("planning","Nouvel événement","showAddEvent");
+  action("planning","Nouveau créneau","showAddCreneau");
+  action("licences","Nouvelle fiche licence","showNewLicence");
+  action("inscriptions","Ajouter un joueur","showAddPlayer");
+  action("equipes","Ajouter une équipe","showAddTeam");
+  if(premium){
+    action("comptabilite","Nouvelle recette ou dépense","showAddComptaLine");
+    action("comptabilite","Nouvelle facture","factNouvelle");
+  }
+  action("sponsors","Ajouter un sponsor","showAddSponsor");
+  action("inventaire","Ajouter un article","showAddInvItem");
+  if(document.documentElement.classList.contains("gm-desk")&&typeof rubListe==="function"){
+    var vus={}; l.forEach(function(x){ if(x.grp==="ecrans") vus[rechNorm(x.titre)]=true; });
+    rubListe(true).forEach(function(it){
+      if(vus[rechNorm(gmT(it.label))]) return;
+      l.push({grp:"ecrans", titre:gmT(it.label), sous:gmT(it.grp), titreTr:true, go:function(){ gmDeskOuvrir(it.id); }});
+    });
+  }
+  if(rechPerm("documents")&&typeof getClubDocs==="function"){
+    getClubDocs().forEach(function(d){
+      l.push({grp:"documents", titre:d.name||"", sous:d.date||"", go:function(){ openAdminModule("documents"); docsOuvrir(d.id); }});
+    });
+  }
+  var pole=function(id){ return typeof isPoleActive!=="function"||isPoleActive(id); };
+  if(pole("formation")&&typeof ELITE_CATS!=="undefined"){
+    ELITE_CATS.forEach(function(cat){
+      var voir=function(cy){ return function(){ stack=["portal"]; openPole("formation"); openCat(cat.id); if(cy) openCy(cy.id); }; };
+      l.push({grp:"formation", titre:cat.title||cat.name, sous:gmT("Formation"), go:voir(null)});
+      getCyclesForCat(cat.id).forEach(function(cy){
+        l.push({grp:"formation", titre:cy.n||"", sous:cat.name+" · "+(cy.p||""), go:voir(cy)});
+      });
+    });
+  }
+  if(pole("3x3")&&typeof getEquipes3==="function"){
+    var trois=function(){ stack=["portal"]; openPole("3x3"); };
+    getEquipes3().forEach(function(e){ if(e.nom) l.push({grp:"troisx3", titre:e.nom, sous:e.cat||"", go:trois}); });
+    (typeof getSeries3==="function"?getSeries3():[]).forEach(function(s){
+      if(s.nom) l.push({grp:"troisx3", titre:s.nom, sous:"", go:trois});
+      (s.equipes||[]).forEach(function(e){ if(e.nom) l.push({grp:"troisx3", titre:e.nom, sous:s.nom||"", go:trois}); });
+    });
+  }
+  if(typeof getPoleData==="function"&&typeof GM_DESK_ITEMS!=="undefined"){
+    GM_DESK_ITEMS.forEach(function(it){
+      if(!it.pole||!pole(it.pole)) return;
+      getPoleData(it.pole).forEach(function(d){
+        var textes=Object.keys(d).filter(function(k){ return k!=="id"&&typeof d[k]==="string"&&d[k]; }).map(function(k){ return d[k]; });
+        if(!textes.length) return;
+        l.push({grp:"poles", titre:d.titre||d.nom||textes[0], sous:gmT(it.label), go:it.go});
+      });
+    });
+  }
+}
+// Ce qui n'est pas sur l'appareil (comptes, canaux, demandes d'essai) : lu à l'ouverture de la recherche, puis ajouté.
+function rechIndexDistant(){
+  var etat=rechEtat, club=window.CURRENT_CLUB_ID;
+  var ajouter=function(l){ if(rechEtat!==etat||club!==window.CURRENT_CLUB_ID||!l.length||!document.getElementById("gm-rech")) return; etat.index=etat.index.concat(l); if(etat.q.trim().length>1) rechPeindre(); };
+  var lire=function(promesse,faire){ try{ promesse.then(function(snap){ var l=[]; snap.forEach(function(d){ faire(l,d.data()||{},d.id); }); ajouter(l); }).catch(function(){}); }catch(e){} };
+  if(localStorage.getItem("asmb_profile")==="dirigeant"&&typeof gmComptesClub==="function"){
+    lire(gmComptesClub(),function(l,u){
+      var nom=((u.nom||"")+" "+(u.prenom||"")).trim()||u.displayName||u.name||u.email; if(!nom) return;
+      var role={dirigeant:"Dirigeant",coach:"Coach",bureau:"Bureau",parent:"Parent",joueur:"Joueur",benevole:"Bénévole"}[u.role]||"";
+      l.push({grp:"comptes", titre:nom, sous:[u.titre||gmT(role),u.email].filter(Boolean).join(" · "), tel:u.tel||"",
+        cherche:[nom,u.email,String(u.tel||"").replace(/\D/g,""),role].join(" "), go:function(){ openAdminModule(u.role==="coach"||u.role==="bureau"?"acces":"invitations"); }});
+    });
+  }
+  if(window.fbGetDocs&&window.fbCollection&&window.fbDb){
+    if(typeof channelVisibleToMe==="function") lire(window.fbGetDocs(window.fbCollection(window.fbDb,"channels")),function(l,c,id){
+      c.id=id; if(c.deleted||!c.name||!channelVisibleToMe(c)) return;
+      l.push({grp:"canaux", titre:c.name, sous:c.description||"", go:function(){ stack=["portal","communaute"]; openChannel(c); }});
+    });
+    if(rechPerm("licences")) lire(window.fbGetDocs(window.fbCollection(window.fbDb,"essais")),function(l,e){
+      var nom=((e.nom||"")+" "+(e.prenom||"")).trim(); if(!nom) return;
+      l.push({grp:"essais", titre:nom, sous:[e.equipe,e.statut].filter(Boolean).join(" · "), tel:e.tel||e.telephone||"",
+        cherche:[nom,e.prenom+" "+e.nom,e.equipe,e.email].join(" "), go:function(){ openAdminModule("licences"); if(typeof essaiDemandes==="function") essaiDemandes(); }});
+    });
+  }
+}
 function gmDateCourte(d){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||""); return m?m[3]+"/"+m[2]+"/"+m[1]:d; }
-var RECH_GROUPES=[["licences","Licences"],["parents","Parents"],["joueurs","Joueurs"],["equipes","Équipes"],["evenements","Événements"],["compta","Comptabilité"],["sponsors","Sponsors"],["notes","Notes de frais"],["factures","Factures"],["inventaire","Inventaire"],["annuaire","Annuaire"],["champ","Championnats"],["benevoles","Bénévoles"],["ecrans","Aller à"]];
+var RECH_GROUPES=[["licences","Licences"],["parents","Parents"],["joueurs","Joueurs"],["equipes","Équipes"],["evenements","Événements"],["compta","Comptabilité"],["sponsors","Sponsors"],["notes","Notes de frais"],["factures","Factures"],["inventaire","Inventaire"],["annuaire","Annuaire"],["champ","Championnats"],["benevoles","Bénévoles"],["comptes","Comptes"],["essais","Demandes d'essai"],["canaux","Canaux"],["documents","Documents"],["poles","Pôles"],["troisx3","3x3"],["formation","Formation"],["actions","Actions"],["ecrans","Aller à"]];
 
 function rechOuvrir(){
   if(!rechAutorise()) return;
@@ -178,6 +263,7 @@ function rechOuvrir(){
   inp.addEventListener("input",function(){ rechEtat.q=inp.value; rechEtat.sel=0; rechPeindre(); });
   inp.addEventListener("keydown",rechClavier);
   rechPeindre();
+  rechIndexDistant();
   inp.focus(); setTimeout(function(){ inp.focus(); },30);
 }
 function rechFermer(){ var o=document.getElementById("gm-rech"); if(o) o.remove(); }
@@ -201,11 +287,11 @@ function rechFiltre(f){ rechEtat.filtre=f; rechEtat.sel=0; rechPeindre(); var i=
 function rechTrouver(q){
   var mots=rechNorm(q).split(/\s+/).filter(Boolean); if(!mots.length) return [];
   return rechEtat.index.filter(function(it){
-    var h=rechNorm(it.titre+" "+(it.cherche||""));
+    var h=rechNorm(it.titre+" "+(it.cherche!==undefined?it.cherche:it.sous||""));
     return mots.every(function(m){ return h.indexOf(m)>=0; });
   }).map(function(it){
     // Le titre qui commence par la recherche passe devant.
-    var t=rechNorm(it.titre), d=t.indexOf(mots[0])===0?0:(t.indexOf(" "+mots[0])>=0?1:2);
+    var t=rechNorm(it.titre), d=t.indexOf(mots.join(" "))===0?-1:t.indexOf(mots[0])===0?0:(t.indexOf(" "+mots[0])>=0?1:2);
     return {it:it, rang:d};
   }).sort(function(a,b){ return a.rang-b.rang||((a.it.tri||0)-(b.it.tri||0))||String(a.it.titre).localeCompare(String(b.it.titre)); })
     .map(function(x){ return x.it; });
@@ -213,22 +299,24 @@ function rechTrouver(q){
 function rechPeindre(){
   var res=document.getElementById("rech-res"), fz=document.getElementById("rech-filtres"); if(!res) return;
   var q=rechEtat.q.trim();
-  if(q.length<2){
+  var court=q.length<2, grand=document.documentElement.classList.contains("gm-desk");
+  if(court&&!grand){
     fz.innerHTML="";
     res.innerHTML='<div class="rech-vide">Tapez au moins 2 lettres : un nom, une équipe, un événement, un montant…</div>';
     rechEtat.items=[]; return;
   }
-  var tous=rechTrouver(q), par={};
+  // Grand écran, rien de tapé : les actions et les rubriques sont déjà là.
+  var tous=court?rechEtat.index.filter(function(it){ return it.grp==="actions"||it.grp==="ecrans"&&it.sous.indexOf(gmT("Paramètres"))!==0; }):rechTrouver(q), par={};
   tous.forEach(function(it){ (par[it.grp]=par[it.grp]||[]).push(it); });
   var f='<button type="button" class="rech-chip'+(rechEtat.filtre==="tout"?" on":"")+'" onclick="rechFiltre(\'tout\')">Tout · <span data-notr>'+tous.length+'</span></button>';
   RECH_GROUPES.forEach(function(g){ if(par[g[0]]) f+='<button type="button" class="rech-chip'+(rechEtat.filtre===g[0]?" on":"")+'" onclick="rechFiltre(\''+gmJs(g[0])+'\')">'+g[1]+' · <span data-notr>'+par[g[0]].length+'</span></button>'; });
-  fz.innerHTML=f;
+  fz.innerHTML=court?"":f;
   if(!tous.length){ res.innerHTML='<div class="rech-vide">Aucun résultat pour « <span data-notr>'+authEsc(q)+'</span> ».</div>'; rechEtat.items=[]; return; }
   var h="", items=[];
   RECH_GROUPES.forEach(function(g){
     var l=par[g[0]]; if(!l) return;
     if(rechEtat.filtre!=="tout"&&rechEtat.filtre!==g[0]) return;
-    var montrer=rechEtat.filtre==="tout"?l.slice(0,RECH_MAX_GROUPE):l.slice(0,60);
+    var tout=rechEtat.filtre==="tout"&&!court, montrer=tout?l.slice(0,RECH_MAX_GROUPE):l.slice(0,60);
     h+='<div class="rech-grp"><div class="rech-grp-tit">'+g[1]+'</div><div class="rech-carte">';
     montrer.forEach(function(it){
       var i=items.length; items.push(it);
@@ -240,7 +328,7 @@ function rechPeindre(){
         (tel?'<a class="rech-tel" href="tel:'+authEsc(tel)+'" aria-label="Appeler"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></a>':'')+
       '</div>';
     });
-    if(rechEtat.filtre==="tout"&&l.length>RECH_MAX_GROUPE) h+='<button type="button" class="rech-plus" onclick="rechFiltre(\''+gmJs(g[0])+'\')">Voir les <span data-notr>'+l.length+'</span></button>';
+    if(tout&&l.length>RECH_MAX_GROUPE) h+='<button type="button" class="rech-plus" onclick="rechFiltre(\''+gmJs(g[0])+'\')">Voir les <span data-notr>'+l.length+'</span></button>';
     h+='</div></div>';
   });
   res.innerHTML=h; rechEtat.items=items;

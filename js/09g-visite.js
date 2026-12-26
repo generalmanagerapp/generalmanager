@@ -11,7 +11,7 @@
 var VISITES={
   portal:[
     {sel:"#home-hero-portal", t:"Le prochain rendez-vous", d:"En haut de l'accueil : le prochain match, entraînement ou événement du club, avec l'heure et le lieu."},
-    {sel:".gs-nav", g:1, t:"Le menu", d:"Tous les outils du club, rangés par thème. Repliez une rubrique avec sa petite flèche."},
+    {sel:"#gs-toutes", g:1, t:"Toutes les rubriques", d:"Déplie la liste complète des outils du club. Touchez une étoile pour épingler une rubrique au menu."},
     {sel:".dk-head-act", t:"Créer en un clic", d:"Ajoutez un événement ou une fiche d'inscription sans passer par le menu."},
     {sel:"#gm-premiers-pas > .pp-card:last-child, #dk-pp > .pp-card:last-child", t:"Les premiers pas", d:"Les étapes pour lancer votre club. Chacune se coche toute seule quand c'est fait."},
     {sel:"#dashboard-dirigeant", t:"Le tableau de bord", d:"Licences en attente, paiements à relancer, prochains matchs : ce qui demande votre attention."},
@@ -55,6 +55,10 @@ var VISITES={
     {sel:"#cal-vue-mois", par:1, t:"Liste ou mois", d:"Affichez la semaine en liste ou tout le mois d'un coup d'œil."},
     {sel:"#cal-indispo-btn button", t:"Indisponibilité", d:"Signalez vos absences. Les jours concernés sont marqués d'une barre grise dans le calendrier."},
     {sel:"#cal-week-content", t:"Le détail", d:"Chaque rendez-vous avec l'itinéraire, la météo, la convocation et les présences."}
+  ],
+  analyse:[
+    {sel:"#analyse-contenu .gm3-seg", t:"Trois vues", d:"Les dépenses, les recettes, ou le résultat : ce qui reste une fois tout payé."},
+    {sel:"#analyse-contenu .gm3-graphe", t:"Mois par mois", d:"Touchez un mois : les catégories et les mouvements suivent. Touchez-le encore pour revenir à tout l'exercice."}
   ],
   comptabilite:[
     {sel:"button[onclick='showAddComptaLine()']", t:"Ajouter une ligne", d:"Une recette ou une dépense : date, montant, catégorie et moyen de paiement."},

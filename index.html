@@ -32,6 +32,7 @@
 <script data-goatcounter="https://generalmanagerapp.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/gm3.css">
+<link rel="stylesheet" href="css/bureau-nuit.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap">
@@ -348,6 +349,9 @@ window.gmReprise=reprise;})();
     <div id="season-banner"></div>
     <div id="adminCards" style="padding-bottom:16px"></div>
   </div>
+
+  <!-- ═══ ANALYSE (téléphone, js/03f-rubriques.js) ═══ -->
+  <div class="scr" id="scr-analyse"><div id="analyse-contenu"></div></div>
 
   <!-- ═══ INSCRIPTIONS ═══ -->
   <div class="scr" id="scr-inscriptions">
@@ -847,6 +851,7 @@ window.gmReprise=reprise;})();
           <button onclick="closeModal('modal-facture');paramsOuvrirGroupe('factures','facturation')" style="width:100%;padding:13px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:13px;font-weight:700;border:none;cursor:pointer">Compléter les informations du club</button>
         </div>
         <div id="facture-form-box" style="display:none">
+          <div class="form-group"><label class="form-label" for="fact-numero">Numéro de facture</label><input class="form-input" id="fact-numero" maxlength="30" autocomplete="off"></div>
           <div class="form-group"><label class="form-label">Client (nom ou société)</label><input class="form-input" id="fact-client" maxlength="120" autocomplete="off"></div>
           <div class="form-group"><label class="form-label">Contact (optionnel)</label><input class="form-input" id="fact-contact" maxlength="80" autocomplete="off"></div>
           <div class="form-group"><label class="form-label">E-mail (optionnel)</label><input class="form-input" id="fact-email" type="email" maxlength="120" autocomplete="off"></div>
@@ -1433,7 +1438,7 @@ window.gmReprise=reprise;})();
  <a href="legal/cgv.html" target="_blank" style="color:var(--mut);text-decoration:underline">CGV</a>
  <div style="margin-top:6px;font-size:10px">General Manager · version <span id="gm-semver" data-notr></span></div>
  </div>
- <div class="param-block" data-sec="themes"><div class="sec">Thèmes animés</div>
+ <div class="param-block gm-anim-param" data-sec="themes"><div class="sec">Thèmes animés</div>
  <div style="margin:0 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">
  <label style="display:flex;align-items:center;justify-content:space-between;padding:4px 0 12px;border-bottom:1px solid var(--bdr);margin-bottom:12px">
  <span style="font-size:13px;font-weight:700;color:var(--txt)">Activer les thèmes animés</span>
@@ -1485,9 +1490,10 @@ window.gmReprise=reprise;})();
  </div>
  <div style="margin:10px 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">
  <div style="font-size:13px;font-weight:700;color:var(--txt);margin-bottom:2px">Ma couleur</div>
- <div style="font-size:11px;color:var(--mut);margin-bottom:10px">Pour vous seulement, sur tous vos appareils. Les autres membres gardent les couleurs du club.</div>
+ <div style="font-size:11px;color:var(--mut);margin-bottom:10px">Pour vous seulement, sur votre téléphone. L'ordinateur a sa propre couleur.</div>
  <div class="gm-couleur-param"></div>
  </div>
+<div class="gm-style-param" style="margin:10px 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)"></div>
 <div class="desk-only" style="margin:10px 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:14px;box-shadow:0 2px 8px var(--shadow)">
 <div style="font-size:13px;font-weight:700;color:var(--txt);margin-bottom:2px">Thème de la version ordinateur</div>
 <div style="font-size:11px;color:var(--mut);margin-bottom:10px">Menu à gauche et fond de l'écran. Réglage propre à cet ordinateur : le téléphone ne change pas.</div>
@@ -1575,7 +1581,7 @@ window.gmReprise=reprise;})();
  <div id="fact-tva-taux-box" style="display:none">
  <div class="form-group"><label class="form-label">Taux de TVA (%)</label><input class="form-input" id="fact-tva-taux" type="number" step="0.1" value="20"></div>
  </div>
- <div style="font-size:11px;color:var(--mut);margin-bottom:10px">Prochain numéro de facture : <b id="fact-prochain-numero" style="color:var(--txt)">FAC-00001</b></div>
+ <div class="form-group"><label class="form-label" for="fact-prochain-numero">Prochain numéro de facture</label><input class="form-input" id="fact-prochain-numero" maxlength="30" autocomplete="off"><div style="font-size:11px;color:var(--mut);margin-top:5px">Modifiez-le si vous avez déjà fait des factures hors de l'appli.</div></div>
  <button onclick="enregistrerInfosFacturation()" style="width:100%;padding:12px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer">Enregistrer</button>
  </div>
  </div>
@@ -1862,14 +1868,15 @@ window.gmReprise=reprise;})();
           <span style="flex:1;min-width:0"><span style="font-size:13px;font-weight:700;color:var(--txt)">Mode sombre</span></span>
           <input type="checkbox" id="pp-dark" onchange="toggleThemeFromParams(this.checked)" style="width:20px;height:20px;accent-color:var(--dkg);flex-shrink:0">
         </label>
+        <div class="gm-style-param" style="padding:14px;border-bottom:1px solid var(--bdr)"></div>
         <div style="padding:14px">
           <button onclick="exportSeasonIcs()" style="width:100%;padding:11px;border-radius:var(--rx);background:color-mix(in srgb, var(--ltg) 10%, transparent);color:var(--ltg);font-size:12px;font-weight:700;border:none;cursor:pointer">Exporter la saison vers mon agenda</button>
           <button onclick="localStorage.removeItem('asmb_pwa_hint');askAlert('Le bandeau d\'installation réapparaîtra.');" style="width:100%;margin-top:8px;padding:11px;border-radius:var(--rx);background:var(--bdr);color:var(--mut);font-size:12px;font-weight:700;border:none;cursor:pointer">Revoir l'aide à l'installation</button>
         </div>
       </div>
 
-      <div class="sec" style="padding:16px 0 8px">Thèmes animés</div>
-      <div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;padding:14px">
+      <div class="sec gm-anim-param" style="padding:16px 0 8px">Thèmes animés</div>
+      <div class="gm-anim-param" style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;padding:14px">
         <label style="display:flex;align-items:center;justify-content:space-between;padding:4px 0 12px;border-bottom:1px solid var(--bdr);margin-bottom:12px">
           <span style="font-size:13px;font-weight:700;color:var(--txt)">Activer les thèmes animés</span>
           <input type="checkbox" id="pp-ta-enabled" style="width:20px;height:20px;accent-color:var(--dkg)">
@@ -2159,6 +2166,8 @@ window.gmReprise=reprise;})();
 <script src="js/03d-accueil-ordre.js"></script>
 <script src="js/03c-bureau-accueil.js"></script>
 <script src="js/03e-style3.js"></script>
+<script src="js/03f-rubriques.js"></script>
+<script src="js/03g-bureau-nuit.js"></script>
 <script src="js/03d-premiers-pas.js"></script>
 <script src="js/04-formation-ui.js"></script>
 <script src="js/05-animations.js"></script>

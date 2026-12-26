@@ -91,3 +91,17 @@ describe("Compteur de facture sans club actif (écran de connexion)", () => {
     assert.doesNotThrow(() => c.remplirProchainNumeroFacture());
   });
 });
+
+describe("Numéro saisi par le président ou le secrétaire", () => {
+  it("le compteur repart du numéro saisi, au même format", async () => {
+    const c = app(3);
+    assert.equal(await new Promise((r) => c.reserverNumeroFacture(r, "2026-014")), "2026-014");
+    assert.equal(await reserver(c), "2026-015");
+  });
+  it("le même numéro écrit autrement est un doublon", () => {
+    const c = app(3);
+    c.getFactures = () => [{ numero: "FAC-00014", client: "X" }];
+    assert.ok(c.factDoublon("fac-14"));
+    assert.equal(c.factDoublon("FAC-00015"), null);
+  });
+});

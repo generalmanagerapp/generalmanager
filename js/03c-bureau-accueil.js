@@ -144,6 +144,7 @@ function renderDeskHome(){
       '<button type="button" class="dk-cta dk-cta-main" onclick="showNewLicence()">+ Fiche d\'inscription</button></div></div>'+
     '<div id="dk-pp"></div>'+k+
     '<div class="dk-cols"><div class="dk-col-a">'+t+ev+rac+cal+'</div><div class="dk-col-b">'+rv+'</div></div>';
+  nuitAccueil(box); // thème « Nouveau style » (js/03g-bureau-nuit.js)
 
   if(typeof ppAfficher==="function") ppAfficher();
   // Compteurs d'inscrits (lecture des pages publiques)

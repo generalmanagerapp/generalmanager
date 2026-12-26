@@ -246,7 +246,7 @@ function deleteSponsor(){
 // avec sa propre règle hasPermission(clubId,'sponsors'), pour qu'un
 // trésorier/bureau délégué puisse générer des factures sans avoir le
 // droit (réservé au dirigeant) de modifier la fiche du club elle-même.
-var SP_FACT_COUNTER=null; // valeur en cache une fois chargée depuis Firestore
+var SP_FACT_COUNTER=null, SP_FACT_FORMAT={prefixe:"FAC-",chiffres:5}; // valeur en cache une fois chargée depuis Firestore
 function loadFactureCounter(cb){
   if(SP_FACT_COUNTER!=null){ cb(); return; }
   if(!window.fbGetDoc || !window.fbDb){ SP_FACT_COUNTER=1; cb(); return; }
@@ -255,28 +255,41 @@ function loadFactureCounter(cb){
   if(!window.CURRENT_CLUB_ID) return;
   var ref; try{ ref=window.fbDoc(window.fbDb,"facturation_compteur","compteur"); }catch(e){ return; }
   window.fbGetDoc(ref).then(function(snap){
-    SP_FACT_COUNTER=(snap.exists() && snap.data().prochainNumero) || 1;
+    var d=(snap.exists()&&snap.data())||{};
+    SP_FACT_COUNTER=d.prochainNumero||1;
+    if(typeof d.prefixe==="string") SP_FACT_FORMAT={prefixe:d.prefixe,chiffres:d.chiffres||1};
     cb();
   }).catch(function(){ SP_FACT_COUNTER=1; cb(); });
 }
-function remplirProchainNumeroFacture(){
-  var numEl=document.getElementById("fact-prochain-numero");
-  if(!numEl) return;
-  loadFactureCounter(function(){ numEl.textContent="FAC-"+String(SP_FACT_COUNTER).padStart(5,"0"); });
+function factNumeroProchain(n){ return SP_FACT_FORMAT.prefixe+String(n===undefined?SP_FACT_COUNTER:n).padStart(SP_FACT_FORMAT.chiffres,"0"); }
+// Le président et le secrétaire peuvent changer le numéro proposé (des factures faites hors de l'appli).
+function factPeutNumeroter(){ return localStorage.getItem("asmb_profile")==="dirigeant"||!!(window.ASMB_USER&&window.ASMB_USER.titre==="secretaire"); }
+// Même numéro écrit autrement (« fac-3 », « FAC-00003 ») = doublon.
+function factNumeroCle(n){ return String(n||"").toUpperCase().replace(/\s+/g,"").replace(/0+(?=\d)/g,""); }
+function factDoublon(n){ var c=factNumeroCle(n); return getFactures().find(function(f){ return factNumeroCle(f.numero)===c; })||null; }
+function factNumeroLibre(){ var n=SP_FACT_COUNTER; while(factDoublon(factNumeroProchain(n))) n++; return factNumeroProchain(n); }
+function factAlerteDoublon(d){
+  var libre=factNumeroLibre();
+  askAlert("Le numéro "+d.numero+" est déjà pris par la facture de "+d.client+". Deux factures ne peuvent pas avoir le même numéro. Prochain numéro libre : "+libre+".");
+  return libre;
 }
-// Réserve le prochain numéro et l'incrémente (lecture-puis-écriture simple,
-// pas de transaction : risque de collision négligeable vu le volume d'un
-// club amateur). cb reçoit le numéro formaté, ex. "FAC-00001".
-function reserverNumeroFacture(cb){
-  loadFactureCounter(function(){
-    var numero=SP_FACT_COUNTER;
-    SP_FACT_COUNTER=numero+1;
-    if(window.fbDb && window.fbSetDoc){
-      window.fbSetDoc(window.fbDoc(window.fbDb,"facturation_compteur","compteur"),{prochainNumero:SP_FACT_COUNTER})
-        .catch(function(e){ console.log("maj numéro facture:",(e&&e.code)||e); });
-    }
-    cb("FAC-"+String(numero).padStart(5,"0"));
-  });
+// Retient le numéro suivant à partir du dernier utilisé ou du prochain saisi : « 2026-014 » donne « 2026-015 ».
+function factMemoriserNumero(numero,estLeProchain){
+  var m=/^(.*?)(\d{1,9})$/.exec(numero); if(!m) return; // sans chiffres à la fin : le compteur ne bouge pas
+  var n=parseInt(m[2],10)+(estLeProchain?0:1), memeSerie=m[1]===SP_FACT_FORMAT.prefixe;
+  SP_FACT_COUNTER=(!estLeProchain&&memeSerie)?Math.max(SP_FACT_COUNTER,n):n;
+  SP_FACT_FORMAT={prefixe:m[1],chiffres:m[2].length};
+  if(window.fbDb&&window.fbSetDoc) window.fbSetDoc(window.fbDoc(window.fbDb,"facturation_compteur","compteur"),{prochainNumero:SP_FACT_COUNTER,prefixe:m[1],chiffres:m[2].length})
+    .catch(function(e){ console.log("maj numéro facture:",(e&&e.code)||e); });
+}
+// Réserve un numéro : celui saisi par le président ou le secrétaire, sinon le prochain. cb le reçoit.
+function reserverNumeroFacture(cb,saisi){
+  loadFactureCounter(function(){ var numero=saisi||factNumeroProchain(); factMemoriserNumero(numero); cb(numero); });
+}
+function remplirProchainNumeroFacture(){
+  var el=document.getElementById("fact-prochain-numero");
+  if(!el) return;
+  loadFactureCounter(function(){ el.value=factNumeroProchain(); el.dataset.avant=el.value; });
 }
 
 // ═══ CONVENTION DE PARTENARIAT (sponsoring ou mécénat) ═══════════════

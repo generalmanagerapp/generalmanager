@@ -1,6 +1,6 @@
 /* ===== Style 3.0 des pages publiques à part (tournoi, fil, bénévole, buvette) : téléphone et tablette seulement =====
    Teintes du fond : js/00c-pub3.js. Chargé après le <style> de la page. */
-@media (max-width:1023px){
+@media (max-width:699px), (max-width:1023px) and (max-height:599px){
 html:root,html:root:not([data-theme="light"]),html:root[data-theme="dark"],html:root[data-theme="light"]{
   --bg:transparent;--card:rgba(255,255,255,.11);--line:rgba(255,255,255,.14);--ink:#fff;--ink2:rgba(255,255,255,.88);--mut:rgba(255,255,255,.78);--chip:rgba(255,255,255,.15);--moi:rgba(255,255,255,.26);
   --sf:rgba(255,255,255,.11);--bdr:rgba(255,255,255,.16);--txt:#fff;--txt2:rgba(255,255,255,.88);--dkg:#fff;--red:#ffb3aa;--grn:#16834f;--shadow:none;--hdrgrad:transparent;

@@ -16,6 +16,7 @@ function buildParametres(){
   var gd=document.getElementById("gp-dark");
   if(gd)gd.checked=gmModeSombre();
   if(typeof gmDeskThemeBuild==="function") gmDeskThemeBuild();
+  if(typeof styleTelPoser==="function") styleTelPoser();
   if(typeof gmMaCouleurParams==="function") gmMaCouleurParams();
   buildPaletteClub();
   var toggle=document.getElementById("notif-toggle");
@@ -428,6 +429,12 @@ function enregistrerInfosFacturation(){
     tvaActive:!!(document.getElementById("fact-tva-active")||{}).checked,
     tvaTaux:parseFloat((document.getElementById("fact-tva-taux")||{}).value)||20
   };
+  var num=document.getElementById("fact-prochain-numero"), v=num?num.value.trim():"";
+  if(v&&v!==num.dataset.avant){
+    if(!/\d$/.test(v)){ askAlert("Le numéro de facture doit finir par des chiffres."); return; }
+    var d=factDoublon(v); if(d){ num.value=factAlerteDoublon(d); return; }
+    factMemoriserNumero(v,true); num.dataset.avant=v;
+  }
   window.fbUpdateDoc(window.fbDoc(window.fbDb,"clubs",window.CURRENT_CLUB_ID),{facturation:fact})
     .then(function(){
       if(window.CURRENT_CLUB) window.CURRENT_CLUB.facturation=fact;

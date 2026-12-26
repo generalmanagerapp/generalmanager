@@ -6,6 +6,7 @@ function toggleTheme(){
   var pd=document.getElementById("pp-dark");if(pd)pd.checked=!dark;
   var gd=document.getElementById("gp-dark");if(gd)gd.checked=!dark;
   if(typeof gm3Maj==="function") gm3Maj();
+  if(typeof gmDeskThemeApply==="function") gmDeskThemeApply();
 }
 // Choix clair / sombre de la personne (le style 3.0 pose data-theme="dark" tout seul, js/03e-style3.js).
 function gmModeSombre(){ return localStorage.getItem("asmb_theme")==="dark"; }
@@ -85,9 +86,9 @@ setTimeout(function(){
 },9000);
 
 // ═══ DETECTION NOUVELLE VERSION ═══════════════════════════════════
-var APP_VERSION="1798294249";
+var APP_VERSION="1798319717";
 // Numéro lisible (versionnage sémantique MAJEUR.MINEUR.CORRECTIF), affiché à l'écran ; APP_VERSION reste le jeton technique de mise à jour.
-var APP_SEMVER="3.8.2";
+var APP_SEMVER="3.9.0";
 (function(){ var e=document.getElementById("gm-semver"); if(e) e.textContent=APP_SEMVER; })();
 // Principe : la mise à jour se prépare et s'installe toute seule en arrière-plan, mais le
 // bandeau reste affiché jusqu'à ce que la personne l'ait vu (« Voir le contenu de la mise à

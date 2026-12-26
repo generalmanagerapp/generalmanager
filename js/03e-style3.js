@@ -33,6 +33,7 @@ function gm3Possible(id){
   if(typeof GM_DESK_MQ!=="undefined"&&GM_DESK_MQ&&GM_DESK_MQ.matches) return false; // ordinateur : inchangé, pour tous les profils
   if(h.classList.contains("gm-desk")) return false;
   if(gm3Public(id||gm3EcranId())||id==="role-select") return true;
+  if(typeof styleTelClassique==="function"&&styleTelClassique()) return false; // affichage « Classique » choisi (js/03g)
   if(GM3_PROFILS.indexOf(localStorage.getItem("asmb_profile"))<0||h.classList.contains("gm-public")) return false;
   var hors=(typeof GM_SCR_HORS_CLUB!=="undefined"?GM_SCR_HORS_CLUB:[]).concat(typeof SCR_PUBLICS!=="undefined"?SCR_PUBLICS:[],["club-suspendu"]);
   return !id||hors.indexOf(id)<0;
@@ -202,7 +203,7 @@ function gm3Remplir(){
   var l=getComptabilite(), signe=function(x){ return (x.type==="depense"?-1:1)*(Number(x.montant)||0); }, somme=function(c){ return l.reduce(function(a,x){ return a+(c(x)?signe(x):0); },0); };
   var mois=new Date().toISOString().slice(0,7), dm=somme(function(x){ return (x.date||"").slice(0,7)===mois&&!x.virement; });
   compta.appendChild(gm3Hero("Gestion",comptaEur(somme(function(){ return true; })),"<span>Solde du club</span> · "+(dm<0?"−":"+")+authEsc(comptaEur(Math.abs(dm)))+" <span>ce mois-ci</span>","Ouvrir la comptabilité",ouvrir));
-  compta.appendChild(gm3Gestes(["depense","recette",{id:"sortie",ic:"bas",label:"Dépense",go:puis(function(){ showAddComptaLine(); setComptaType("depense"); })},{id:"facture",ic:"fichier",label:"Facture",go:function(){ factOuvrir(); }},{id:"graph",ic:"chart",label:"Graphiques",go:puis(function(){ openComptaDashboard(); })}]));
+  compta.appendChild(gm3Gestes(["depense","recette",{id:"sortie",ic:"bas",label:"Dépense",go:puis(function(){ showAddComptaLine(); setComptaType("depense"); })},{id:"facture",ic:"fichier",label:"Facture",go:function(){ factOuvrir(); }},{id:"graph",ic:"chart",label:"Analyse",go:function(){ analyseOuvrir(); }}]));
   var cpt=document.createElement("div"); cpt.className="gm3-comptes";
   COMPTA_COMPTES.forEach(function(c){
     var v=somme(function(x){ return comptaLigneCompte(x)===c; }); if(c==="Autre"&&!v) return;
@@ -215,13 +216,11 @@ function gm3Remplir(){
   if(fr) af.push(gm3Ligne(gm3Svg("fichier"),"Factures en retard","",String(fr),function(){ factOuvrir(); }));
   if(nf) af.push(gm3Ligne(gm3Svg("recu"),"Notes de frais à traiter","",String(nf),function(){ openNotesFrais(); }));
   if(af.length){ compta.appendChild(gm3Titre("À traiter")); compta.appendChild(gm3Verre(af)); }
+  if(l.length){ compta.appendChild(gm3Titre("Analyse","Tout voir",function(){ analyseOuvrir(); })); compta.appendChild(analyseApercu()); }
   var der=l.slice().sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); }).slice(0,4);
   if(der.length){
     compta.appendChild(gm3Titre("Derniers mouvements","Tout voir",ouvrir));
-    compta.appendChild(gm3Verre(der.map(function(x){
-      var dep=x.type==="depense";
-      return gm3Ligne(gm3Svg(dep?"bas":"haut"),x.motif||x.categorie||"—",[x.date?plJourCourt(x.date):"",x.categorie].filter(Boolean).join(" · "),(dep?"−":"+")+comptaEur(Number(x.montant)||0),puis(function(){ showAddComptaLine(x.id); }),true);
-    })));
+    compta.appendChild(gm3Verre(der.map(anaMouvement)));
   }
   compta.appendChild(gm3Titre("Outils"));
   compta.appendChild(gm3Tuiles([["chart","Budget","",puis(function(){ openBudgetPrev(); })],["fichier","Factures",String(getFactures().filter(function(f){ return factStatut(f)!=="annulee"; }).length||""),function(){ factOuvrir(); }],["banque","Relevé bancaire","",puis(function(){ openComptaReleve(); })],["recu","Notes de frais","",function(){ openNotesFrais(); }],
@@ -385,7 +384,7 @@ function gm3ComptaListe(el,lignes){
     }
     var dep=l.type==="depense", m=Number(l.montant)||0; if(!l.virement) tot+=dep?-m:m;
     var b=gm3Ligne(gm3Svg(dep?"bas":"haut"),l.motif||"—",[l.categorie,l.moyen,l.pointe?"✓ pointé":"",l.justificatif?"📎":""].filter(Boolean).join(" · "),(l.virement?"↔ ":dep?"−":"+")+comptaEur(m),function(){ showAddComptaLine(l.id); });
-    if(!dep&&!l.virement) b.classList.add("gm3-plus");
+    if(!l.virement) b.classList.add(dep?"gm3-moins":"gm3-plus");
     b.querySelector("b").setAttribute("data-notr","");
     if(typeof comptaSectionBadge==="function"&&typeof equipeProActif==="function"&&equipeProActif()&&comptaVue()==="tout") b.querySelector(".gm3-tx").insertAdjacentHTML("beforeend",comptaSectionBadge(l));
     d.appendChild(b);

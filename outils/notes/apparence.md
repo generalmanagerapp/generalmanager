@@ -23,3 +23,19 @@
 - Lot 4 (3.4.0, 25/12/2026), téléphone seul (moins de 1024 px), l'ordinateur ne change pas : pages publiques de l'appli (`gm3Public`, classe `gm3-public` : ni en-tête ni barre du bas), pages à part (js/00c-pub3.js + css/pub3.css). Buvette et discussion restent en marine GM : elles ne reçoivent pas la couleur du club. `tournoi-amitie/` et l'espace Indépendant inchangés.
 - Site de présentation (dépôt ecole-app/generalmanager-site) : habillage 3.0 essayé puis retiré le 25/12/2026 à la demande d'Ahmed ; il garde son style d'avant.
 - Connexion : gardée comme avant le lot 4 (demande d'Ahmed du 25/12/2026, 3.4.1), style « Salle ». Ne pas la rhabiller.
+- « Toutes les rubriques » = le panneau dépliant de Revolut **sur ordinateur** (précision d'Ahmed du 26/12/2026) : bouton en bas du menu, panneau à côté, icône + nom + description ; le menu ne garde que les favoris (3.8.0). Sur téléphone, l'écran Admin reste comme avant : ne pas le remplacer.
+- « Analyse » (3.8.0) : graphes par mois de l'exercice, téléphone du dirigeant. Montants : + en vert, − en rouge clair. Fond clair gardé sur ordinateur tant qu'il n'a pas choisi.
+- Téléphone : deux affichages au choix (demande d'Ahmed, 26/12/2026), « Moderne » (style 3.0, par défaut) et « Classique » (celui d'avant). Réglage par appareil `gm_style_tel`, l'appli se recharge. Les pages publiques gardent le moderne. Tout nouvel écran doit donc rester lisible dans les deux.
+- Ordinateur : thème « Moderne » (`nuit`, js/03g, css/bureau-nuit.css), à l'essai **pour Sainté Basket seulement** (`nuitDispo()`), à choisir dans « Thème de la version ordinateur » ; rien ne change tant qu'on ne le choisit pas. S'inspire de l'ergonomie de Revolut, sans son logo, son nom ni ses icônes.
+  - Il s'appelle « Moderne » (pas « Nouveau », demande du 26/12). Clair par défaut (le tout noir ne lui plaît pas), sombre au choix ; couleur du club par défaut, modifiable.
+
+- 26/12 (suite) : sur ordinateur, seuls deux thèmes, « Classique » et « Moderne » (les autres sont supprimés). Clair / sombre = la case « Mode sombre » de l'appareil ; couleur = « Ma couleur », gardée sur l'appareil (`gm_desk_couleur`), pas celle du téléphone. Pas de réglages propres au thème Moderne : les paramètres ordinateur restent les mêmes. Analyse n'est pas une rubrique du menu : bouton dans la compta.
+- Tablette = ordinateur (1024 px de large, ou 700 × 600) ; seul le téléphone diffère (`GM_DESK_MQ`).
+- À faire (demandé le 26/12) : mode clair pour le style « Moderne » du téléphone.
+- Abandonné le 26/12 : déplacement des cartes de l'accueil entre zones (« trop galère »).
+- 26/12 : thèmes animés (météo, saisons) sur téléphone seulement, rien sur ordinateur ni tablette (`.gm-anim-param`, `taGetSettings`).
+- 26/12 : sur ordinateur, ni logo ni nom du club dans la barre du haut (« Mes clubs » s'ouvre depuis le menu de gauche) et pas de réglage « Bouton + ». « Taille du texte » gardée.
+- Factures : numéro proposé modifiable (président, secrétaire), doublon refusé avec une fenêtre.
+
+- PC (26/12) : en-tête sans bandeau, pas de flèche retour sur les pages du menu (`gm-page-menu`), sous-titre une fois, Planning en tableau (`planTableau` : les boutons de la carte sont déplacés dans la ligne). Publié en 3.9.0.
+- Recherche (26/12) : « tout » (js/09d `rechIndexPlus` + `rechIndexDistant` pour comptes, canaux, essais), grande fenêtre et champ large sur PC. Les ajouts se cherchent sur le titre et le sous-titre seulement (décision du 26/12 : pas le contenu, ni séances ni exercices). Publié en 3.9.0.

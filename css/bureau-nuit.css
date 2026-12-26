@@ -1,0 +1,99 @@
+/* ===== Affichages au choix (js/03g-bureau-nuit.js) ===== */
+.st-choix{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st-carte{display:flex;flex-direction:column;gap:3px;padding:10px;border:2px solid var(--bdr);border-radius:16px;background:none;color:var(--txt);font:inherit;text-align:start;cursor:pointer}
+.st-carte.on{border-color:var(--dkg)}.st-carte b{font-size:14px;margin-top:6px}.st-carte small{font-size:12px;color:var(--mut)}
+.st-mini{display:flex;flex-direction:column;gap:6px;height:92px;padding:12px;border-radius:10px;box-sizing:border-box}
+.st-mini i{display:block;height:16px;border-radius:8px}.st-mini i:first-child{width:55%}
+.st-moderne{background:linear-gradient(180deg,var(--gm3-a,#27427f),var(--gm3-c,#0a1022))}.st-moderne i{background:rgba(255,255,255,.28)}.st-moderne i:first-child{background:#fff}
+.st-classique{background:#f1f3f8;border:1px solid #dfe3ec}.st-classique i{background:#fff;border:1px solid #dfe3ec;border-radius:5px;box-sizing:border-box}.st-classique i:first-child{background:#9aa3b8}
+[data-gm3] .st-carte.on{border-color:#fff}
+
+/* ===== Ordinateur, thème « Moderne » (id nuit) : html.gm-desk[data-desk-theme="nuit"][data-nu="clair|sombre"] ===== */
+.gs-titre{padding:14px 12px 4px;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--gs-sub,var(--mut))}
+html.gm-desk[data-desk-theme="nuit"]{color-scheme:light;--nu-encre:25,36,70;--bg:var(--nu-c);--sf:var(--nu-p);--card:#fff;--bdr:rgba(var(--nu-encre),.09);--mut:#5c6478;--txt:#121829;--txt2:#384055;--shadow:transparent;--hdrgrad:transparent;--herograd:transparent;--red:#b93a30;--grn:#12764f;--r:18px;--rs:16px;--rx:12px;
+  --dkg:var(--nu-v)!important;--ltg:var(--nu-v)!important;--nu-verre:#fff;--nu-pill:rgba(var(--nu-encre),.08);--nu-survol:rgba(var(--nu-encre),.05);--nu-plus:#12764f;--nu-moins:#b93a30;--nu-attention:#a45308;
+  --gs-bg:rgba(255,255,255,.6);--gs-bdr:var(--bdr);--gs-title:var(--txt);--gs-sub:var(--mut);--gs-txt:#4a5268;--gs-hover:var(--nu-survol);--gs-hov-txt:var(--txt);--gs-act-bg:var(--nu-pill);--gs-act-txt:var(--txt);--gs-act-ic:var(--nu-v);--gs-badge:var(--nu-v);background:var(--nu-c)}
+html.gm-desk[data-desk-theme="nuit"][data-nu="sombre"]{color-scheme:dark;--nu-encre:255,255,255;--bg:var(--nu-b);--card:rgba(255,255,255,.055);--mut:#a3a9ba;--txt:#fff;--txt2:#d5d9e4;--red:#ff9d93;--grn:#4ddba3;
+  --ltg:#fff!important;--nu-verre:rgba(255,255,255,.055);--nu-pill:rgba(255,255,255,.12);--nu-survol:rgba(255,255,255,.06);--nu-plus:#4ddba3;--nu-moins:#ff9d93;--nu-attention:#ffc48a;--gs-bg:transparent;--gs-txt:#b9bfce;--gs-act-ic:#fff}
+html[data-desk-theme="nuit"] body{background:radial-gradient(1100px 620px at 78% -12%,var(--nu-a),transparent 72%),linear-gradient(180deg,var(--nu-b),var(--nu-c) 70%) fixed;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html[data-desk-theme="nuit"] .main{background:none}
+/* Menu */
+html[data-desk-theme="nuit"] .gs-club{border:0;padding-bottom:20px}
+html[data-desk-theme="nuit"] .gs-club-nom{text-transform:none;letter-spacing:-.3px;font-size:17px}
+html[data-desk-theme="nuit"] .gs-club-sub{font-weight:500}
+html[data-desk-theme="nuit"] .gs-item{border-radius:12px;font-weight:600}
+html[data-desk-theme="nuit"] .gs-pied{border:0}
+/* En-tête : le titre, la recherche au milieu, le profil */
+html[data-desk-theme="nuit"] .hdr{background:none;border:0;box-shadow:none}
+html[data-desk-theme="nuit"] .htit{font-size:19px;letter-spacing:-.3px}
+html[data-desk-theme="nuit"] .theme-btn,html[data-desk-theme="nuit"] .hbk{background:var(--nu-pill);border-radius:50%;color:var(--txt)}
+html[data-desk-theme="nuit"] #hdr-search-btn{position:absolute;left:calc(50% + 150px);transform:translateX(-50%);width:min(380px,28vw);height:40px;border-radius:12px;justify-content:flex-start;gap:10px;padding:0 14px;color:var(--mut);background:var(--nu-pill)}
+html[data-desk-theme="nuit"] #hdr-search-btn::after{content:attr(aria-label);font-size:14px;font-weight:500}
+html[data-desk-theme="nuit"] #hdr-search-btn::before{content:"Ctrl K";order:3;margin-inline-start:auto;font-size:11.5px;font-weight:600;padding:3px 7px;border-radius:6px;background:var(--nu-pill)}
+html.gm-desk-mini[data-desk-theme="nuit"] #hdr-search-btn{left:calc(50% + 56px)}
+html[data-desk-theme="nuit"] #desk-home #dk-pp{margin-top:22px}
+/* Accueil */
+html[data-desk-theme="nuit"] .dk-head h1{font-size:24px}
+html[data-desk-theme="nuit"] :is(.dk-kpi,.dk-card){border:0;background:var(--card);border-radius:18px}
+html[data-desk-theme="nuit"] .dk-kpi:hover{background:var(--nu-survol);transform:none;box-shadow:none}
+html[data-desk-theme="nuit"] .dk-kpi-v{font-size:26px;letter-spacing:-.6px}
+html[data-desk-theme="nuit"] .dk-kpi b[style]{color:var(--nu-attention)!important}
+html[data-desk-theme="nuit"] :is(.dk-cta,.dk-btn){border:0;border-radius:20px;background:var(--nu-pill);color:var(--txt)}
+html[data-desk-theme="nuit"] .dk-cta-main{background:var(--nu-v);color:#fff}
+html[data-nu="sombre"][data-desk-theme="nuit"] .dk-cta-main{background:#fff;color:#11162a}
+html[data-desk-theme="nuit"] .dk-col-a{flex:5 1 560px}
+html[data-desk-theme="nuit"] .dk-col-b{flex:3 1 320px}
+html[data-desk-theme="nuit"] :is(.dk-rv-j,.dk-lien){color:var(--mut)}
+.nu-haut{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:4px 6px 18px}
+.nu-haut h2{margin:0;font-size:38px;font-weight:800;letter-spacing:-1.2px;line-height:1.05;color:var(--txt);font-variant-numeric:tabular-nums}.nu-haut h2 small{font-size:23px}
+.nu-haut p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+.nu-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.nu-actions button,.nu-tout{min-height:40px;padding:0 17px;border:0;border-radius:20px;background:var(--nu-pill);color:var(--txt);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.nu-actions button:hover,.nu-tout:hover{background:var(--nu-survol)}
+.nu-tout{display:block;margin:14px auto 0}
+.nu-table{width:100%;border-collapse:collapse;font-size:14px}
+.nu-table th{padding:6px;text-align:start;font-size:13px;font-weight:500;color:var(--mut)}.nu-table :is(th,td):last-child{text-align:end}
+.nu-table td{padding:10px 6px;color:var(--txt2);white-space:nowrap}
+.nu-table tbody tr{cursor:pointer}.nu-table tbody tr:hover td{background:var(--nu-survol)}.nu-table td:first-child{border-radius:12px 0 0 12px}.nu-table td:last-child{border-radius:0 12px 12px 0}
+.nu-table td:first-child{display:flex;align-items:center;gap:12px;white-space:normal;color:var(--txt)}
+.nu-table td:last-child{font-weight:700;font-variant-numeric:tabular-nums}.nu-table td.plus{color:var(--nu-plus,var(--grn))}.nu-table td.moins{color:var(--nu-moins,var(--red))}
+.nu-rond{width:36px;height:36px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--nu-pill);color:var(--txt)}.nu-rond svg{width:18px;height:18px}
+/* Panneau et fenêtres : opaques */
+html[data-desk-theme="nuit"] :is(#gs-rub,.rech-panneau){background:var(--nu-p);border-color:var(--bdr);box-shadow:0 24px 70px rgba(10,16,40,.3)}
+html[data-desk-theme="nuit"] .gr-ligne i{background:var(--nu-pill);color:var(--txt)}
+html[data-desk-theme="nuit"] .gr-r:hover{background:var(--nu-survol)}
+html[data-desk-theme="nuit"] .gr-haut input{background:var(--nu-pill);border:0}
+html[data-desk-theme="nuit"] .gr-etoile.on{color:#d29a12}
+html[data-desk-theme="nuit"] body>div:is(.alert-modal,.confirm-modal,.prompt-modal,.gm-sheet,[id^="modal-"],[style*="position: fixed"],[style*="position:fixed"])>div{--card:var(--nu-pill);background:var(--nu-p)!important}
+/* Analyse sur ordinateur */
+html[data-desk-theme="nuit"] #analyse-contenu{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:0 18px;align-items:start;padding:12px 24px 40px}
+html[data-desk-theme="nuit"] #analyse-contenu>*{grid-column:1/-1}
+html[data-desk-theme="nuit"] .gm3-seg{width:360px;margin:0}
+html[data-desk-theme="nuit"] .gm3-verre{margin:0 0 16px;padding:8px 20px;border-radius:18px;background:var(--nu-verre)}
+html[data-desk-theme="nuit"] #analyse-contenu>.gm3-graphe{grid-column:1;grid-row:3/5;height:380px;margin:12px 0 18px;padding:26px 18px 16px;border-radius:18px;background:var(--card)}
+html[data-desk-theme="nuit"] #analyse-contenu>.gm3-graphe+.gm3-titre{grid-column:2;grid-row:3}
+html[data-desk-theme="nuit"] #analyse-contenu>.gm3-graphe+.gm3-titre+*{grid-column:2;grid-row:4}
+html[data-desk-theme="nuit"] .gm3-titre{padding:0 6px}
+html[data-desk-theme="nuit"] .gm3-mois .z i{width:min(38px,56%)}
+html[data-desk-theme="nuit"] .gm3-mois:not(:disabled):hover{background:var(--nu-survol)}
+html[data-desk-theme="nuit"] .gm3-total{padding-left:6px}
+html[data-desk-theme="nuit"] .gm3-ex{position:absolute;top:22px;right:0;height:40px;padding:0 14px;border:0;border-radius:20px;background:var(--nu-pill);color:var(--txt);font:inherit;font-weight:700}
+/* Analyse : textes et barres suivent le clair / sombre (css/gm3.css les écrit en blanc pour le téléphone) */
+html[data-desk-theme="nuit"] #analyse-contenu :is(.gm3-titre,.gm3-total h1,.gm3-total p,.gm3-total p button,.gm3-mois,.gm3-mois small,.gm3-cat,.gm3-cat small,.gm3-ligne,.gm3-ligne *){color:var(--txt)}
+html[data-desk-theme="nuit"] #analyse-contenu .gm3-titre button{color:var(--nu-v)}
+html[data-nu="sombre"][data-desk-theme="nuit"] #analyse-contenu .gm3-titre button{color:#fff}
+html[data-desk-theme="nuit"] .gm3-seg{background:var(--nu-pill)}
+html[data-desk-theme="nuit"] .gm3-seg button{color:var(--txt)}
+html[data-desk-theme="nuit"] .gm3-seg button.on{background:var(--nu-v);color:#fff}
+html[data-desk-theme="nuit"] #analyse-contenu .gm3-mois .z i{background:rgba(var(--nu-encre),.28)}
+html[data-desk-theme="nuit"] #analyse-contenu .gm3-mois .z i.n{background:color-mix(in srgb,var(--nu-moins) 45%,transparent)}
+html[data-desk-theme="nuit"] #analyse-contenu :is(.gm3-graphe.tout .z i,.gm3-mois.on .z i){background:var(--nu-v)}
+html[data-desk-theme="nuit"] #analyse-contenu :is(.gm3-graphe.tout .z i.n,.gm3-mois.on .z i.n){background:var(--nu-moins)}
+html[data-desk-theme="nuit"] #analyse-contenu .gm3-mois .z s{background:var(--bdr)}
+html[data-desk-theme="nuit"] #analyse-contenu .gm3-cat p{background:var(--nu-pill)}
+html[data-desk-theme="nuit"] #analyse-contenu .gm3-cat p i{background:var(--nu-v)}
+html[data-desk-theme="nuit"] #analyse-contenu .gm3-ligne.gm3-plus em{color:var(--nu-plus)}
+html[data-desk-theme="nuit"] #analyse-contenu .gm3-ligne.gm3-moins em{color:var(--nu-moins)}
+html[data-nu="clair"][data-desk-theme="nuit"] .hdr :is(.htit,.hsub){color:var(--txt);text-shadow:none}
+/* Choix du thème : les deux cartes côte à côte */
+#desk-theme-picker{grid-template-columns:repeat(2,minmax(0,220px))}

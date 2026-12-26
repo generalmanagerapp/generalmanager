@@ -10,6 +10,8 @@
     "js/06m-factures-adhesion.js",
     "js/06l-carte.js",
     "js/03e-style3.js",
+    "js/03f-rubriques.js",
+    "js/03g-bureau-nuit.js",
   "js/07-presences.js",
   "js/08-parametres.js",
   "js/08e-signature.js",

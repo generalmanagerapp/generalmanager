@@ -55,11 +55,42 @@ function mcMajEntete(id){
   h.classList.toggle("gm-mc-nl",voir && (window.GM_MES_CLUBS||[]).some(function(c){ return c.clubId!==window.CURRENT_CLUB_ID && c.nonLus>0; }));
   if(voir){ h.setAttribute("role","button"); h.setAttribute("tabindex","0"); h.setAttribute("aria-label",(typeof gmT==="function"?gmT("Mes clubs"):"Mes clubs")); }
   else { h.removeAttribute("role"); h.removeAttribute("tabindex"); h.removeAttribute("aria-label"); }
+  mcMajMenu();
   if(!h.__mc){
     h.__mc=true;
     h.addEventListener("click",function(){ if(h.classList.contains("gm-mc")) mcOuvrir(); });
     h.addEventListener("keydown",function(e){ if((e.key==="Enter"||e.key===" ")&&h.classList.contains("gm-mc")){ e.preventDefault(); mcOuvrir(); } });
   }
+}
+
+// Ordinateur : la barre du haut ne répète pas le nom du club, « Mes clubs » s'ouvre depuis le menu de gauche.
+function mcMajMenu(){
+  var g=document.querySelector("#gm-side .gs-club"); if(!g) return;
+  var l=window.GM_MES_CLUBS||[];
+  g.classList.toggle("gm-mc-nl",l.length>=2 && !window.SUPPORT_MODE && l.some(function(c){ return c.clubId!==window.CURRENT_CLUB_ID && c.nonLus>0; }));
+  g.setAttribute("role","button"); g.setAttribute("tabindex","0"); g.setAttribute("aria-haspopup","menu"); g.setAttribute("aria-expanded",String(!!document.getElementById("gs-compte")));
+  g.setAttribute("aria-label",(typeof gmT==="function"?gmT("Mon profil"):"Mon profil"));
+  g.onclick=function(){ mcMenuCompte(g); };
+  g.onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); mcMenuCompte(g); } };
+}
+// Petit menu sous le logo, comme le rond du téléphone : paramètres, clubs, profil, déconnexion.
+function mcMenuCompte(ancre){
+  var deja=document.getElementById("gs-compte"); if(deja){ deja.__fermer(); return; }
+  var m=document.createElement("div"); m.id="gs-compte"; m.setAttribute("role","menu");
+  var voir=function(id){ var b=document.getElementById(id); return !!b&&b.style.display!=="none"; };
+  function dehors(e){ if(!m.contains(e.target)&&!ancre.contains(e.target)) fermer(); }
+  function touche(e){ if(e.key==="Escape"){ fermer(); ancre.focus(); } }
+  function fermer(){ m.remove(); ancre.setAttribute("aria-expanded","false"); document.removeEventListener("click",dehors,true); document.removeEventListener("keydown",touche,true); }
+  m.__fermer=fermer;
+  var l=[["Paramètres",function(){ gmDeskOuvrir("parametres"); }]];
+  if((window.GM_MES_CLUBS||[]).length>=2&&!window.SUPPORT_MODE) l.push(["Mes clubs",mcOuvrir]);
+  if(voir("hdr-profile-btn")) l.push(["Changer de profil",switchProfile]);
+  l.push(["Se déconnecter",authConfirmLogout]);
+  l.forEach(function(x){ var b=document.createElement("button"); b.type="button"; b.setAttribute("role","menuitem"); b.textContent=x[0]; b.onclick=function(){ fermer(); x[1](); }; m.appendChild(b); });
+  var r=ancre.getBoundingClientRect(); m.style.top=(r.bottom-6)+"px"; m.style.left=Math.max(10,r.left)+"px";
+  document.body.appendChild(m); ancre.setAttribute("aria-expanded","true");
+  document.addEventListener("click",dehors,true); document.addEventListener("keydown",touche,true);
+  m.firstChild.focus({preventScroll:true});
 }
 
 function mcRoles(roles){

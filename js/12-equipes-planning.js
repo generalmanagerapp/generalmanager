@@ -697,13 +697,20 @@ function buildPlanning(){
     if(!events.length){ var vide=document.createElement("div"); vide.style.cssText="padding:18px 14px;text-align:center;font-size:12px;color:var(--mut)"; vide.textContent="Aucun match sur cette période."; el.appendChild(vide); }
   }
   var plTous=getEvents();
+  var tableau=(typeof gmDeskOn==="function"&&gmDeskOn()&&!compact&&events.length)?planTableau(el):null;
+  var nbAVenir=-1, rang=0;
+  if(tableau){ // à venir en premier, puis les passés du plus récent au plus ancien
+    var auj=planAujourdhui(), passe=function(x){ return (x.dateFin||x.date)<auj; };
+    var avenir=events.filter(function(x){ return !passe(x); });
+    nbAVenir=avenir.length; events=avenir.concat(events.filter(passe).reverse());
+  }
   events.forEach(function(e){
     var d=document.createElement("div");d.className="event-card";d.id="plan-ev-"+e.id;
     var evCol=eventTypeColor(e.type);
     var evJour=(typeof gm3Actif==="function"&&gm3Actif()&&typeof plJourCourt==="function")?plJourCourt:String;
     var evDate=(e.dateFin&&e.dateFin!==e.date?(evJour(e.date)+" → "+evJour(e.dateFin)):evJour(e.date))+(e.heure?" · "+e.heure:"");
-    var evLieu=e.lieu?"<div style=\"font-size:11px;color:var(--mut);margin-top:2px\">📍 "+authEsc(e.lieu)+"</div>"+(e.adresse?"<div style=\"font-size:11px;color:var(--mut);margin-top:1px;padding-left:16px\">"+authEsc(e.adresse)+"</div>":""):"";
-    var evEquipe=e.equipe?"<div style=\"font-size:11px;color:var(--mut);margin-top:1px\">"+authEsc(e.equipe)+"</div>":"";
+    var evLieu=e.lieu?"<div class=\"pl-lieu\" style=\"font-size:11px;color:var(--mut);margin-top:2px\">📍 "+authEsc(e.lieu)+"</div>"+(e.adresse?"<div style=\"font-size:11px;color:var(--mut);margin-top:1px;padding-left:16px\">"+authEsc(e.adresse)+"</div>":""):"";
+    var evEquipe=e.equipe?"<div class=\"pl-equipe\" style=\"font-size:11px;color:var(--mut);margin-top:1px\">"+authEsc(e.equipe)+"</div>":"";
     var delBtn="<button onclick=\"deleteEvent('"+gmJs(e.id)+"')\" style=\"padding:5px 10px;border-radius:var(--rx);background:rgba(192,57,43,.1);color:var(--red);font-size:10px;font-weight:600;border:none;cursor:pointer;flex-shrink:0;margin-left:8px\">✕</button>";
     var presenceCount=e.presences?Object.keys(e.presences).length:0;
     var presBtn=(e.type==="entrainement"||e.type==="match")?("<button onclick=\"openPresences('"+gmJs(e.id)+"')\" style=\"margin-top:8px;padding:6px 12px;border-radius:20px;background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg);font-size:10px;font-weight:700;border:none;cursor:pointer\">✓ Gérer les présences"+(presenceCount?" ("+presenceCount+")":"")+"</button>"):"";
@@ -720,10 +727,40 @@ function buildPlanning(){
     if(typeof plBadge==="function") cancelledBadge+=plBadge(e,plTous);
     if(typeof indispBadge==="function") cancelledBadge+=indispBadge(e);
     if(typeof repBadge==="function") cancelledBadge+=repBadge(e);
-    d.innerHTML="<div style=\"display:flex;align-items:flex-start;justify-content:space-between\"><div style=\"flex:1\"><div style=\"display:flex;align-items:center;gap:8px;margin-bottom:4px\"><span style=\"font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:"+evCol+"\">"+authEsc(e.type.toUpperCase())+"</span><span style=\"font-size:11px;color:var(--mut)\">"+authEsc(evDate)+"</span></div><div style=\"font-size:13px;font-weight:700;color:var(--txt)\"><span data-noic>"+authEsc(e.titre)+"</span></div>"+evLieu+evEquipe+cancelledBadge+scoreDisplay+presBtn+scoreBtn+afficheBtn+(typeof compoBoutonCarte==="function"?compoBoutonCarte(e):"")+(typeof plqBoutonCarte==="function"?plqBoutonCarte(e):"")+(typeof statsBoutonCarte==="function"?statsBoutonCarte(e):"")+convocBtn+weatherBtn+evalBtn+editTimeBtn+cancelBtn+(typeof evtBoutonCarte==="function"?evtBoutonCarte(e):"")+(typeof trnBoutonCarte==="function"?trnBoutonCarte(e):"")+(typeof plateauBoutonCarte==="function"?plateauBoutonCarte(e):"")+(typeof agBoutonCarte==="function"?agBoutonCarte(e):"")+"</div>"+delBtn+"</div>";
+    d.innerHTML="<div style=\"display:flex;align-items:flex-start;justify-content:space-between\"><div style=\"flex:1\"><div class=\"pl-tete\" style=\"display:flex;align-items:center;gap:8px;margin-bottom:4px\"><span style=\"font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:"+evCol+"\">"+authEsc(e.type.toUpperCase())+"</span><span style=\"font-size:11px;color:var(--mut)\">"+authEsc(evDate)+"</span></div><div class=\"pl-titre\" style=\"font-size:13px;font-weight:700;color:var(--txt)\"><span data-noic>"+authEsc(e.titre)+"</span></div>"+evLieu+evEquipe+cancelledBadge+scoreDisplay+presBtn+scoreBtn+afficheBtn+(typeof compoBoutonCarte==="function"?compoBoutonCarte(e):"")+(typeof plqBoutonCarte==="function"?plqBoutonCarte(e):"")+(typeof statsBoutonCarte==="function"?statsBoutonCarte(e):"")+convocBtn+weatherBtn+evalBtn+editTimeBtn+cancelBtn+(typeof evtBoutonCarte==="function"?evtBoutonCarte(e):"")+(typeof trnBoutonCarte==="function"?trnBoutonCarte(e):"")+(typeof plateauBoutonCarte==="function"?plateauBoutonCarte(e):"")+(typeof agBoutonCarte==="function"?agBoutonCarte(e):"")+"</div>"+delBtn+"</div>";
     if(compact){ planMatchLigne(el, e, d, rangCompact===0 ? (nbV?"À venir · "+nbV:"Joués · "+(events.length)) : (rangCompact===nbV && nbV>0 ? "Joués · "+(events.length-nbV) : "")); rangCompact++; return; }
+    if(tableau){
+      if(rang===nbAVenir) tableau.insertAdjacentHTML("beforeend",'<tr class="pl-sep"><td colspan="6">Passés</td></tr>');
+      rang++; planLigneTableau(tableau,e,d); return;
+    }
     el.appendChild(d);
   });
+}
+// Ordinateur : la même carte, rangée en colonnes. Ses boutons sont déplacés tels quels : rien n'est perdu d'un affichage à l'autre.
+function planTableau(el){
+  var w=document.createElement("div"); w.className="pl-table";
+  w.innerHTML="<table><thead><tr><th>Date</th><th>Heure</th><th>Type</th><th>Intitulé</th><th>Lieu</th><th></th></tr></thead><tbody></tbody></table>";
+  el.appendChild(w); return w.querySelector("tbody");
+}
+function planLigneTableau(tbody,e,carte){
+  var jour=function(j){ var t=new Date(j+"T12:00:00"); return isNaN(t)?String(j||""):t.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}); };
+  var tr=document.createElement("tr"); tr.id=carte.id;
+  var td=function(cls){ var c=document.createElement("td"); c.className=cls; tr.appendChild(c); return c; };
+  td("pl-date").textContent=jour(e.date)+(e.dateFin&&e.dateFin!==e.date?" → "+jour(e.dateFin):"");
+  td("pl-heure").textContent=e.heure||"—";
+  var type=td("pl-type"), nom=td("pl-nom"), lieu=td("pl-ou"), actions=document.createElement("div");
+  td("pl-actions").appendChild(actions);
+  var ligne=carte.firstElementChild, corps=ligne.firstElementChild, suppr=ligne.children[1];
+  Array.prototype.slice.call(corps.children).forEach(function(n){
+    if(n.classList.contains("pl-tete")){ var b=n.firstElementChild; b.textContent=eventTypeLabel(e.type); type.appendChild(b); }
+    else if(n.classList.contains("pl-lieu")) n.remove();
+    else if(n.tagName==="BUTTON"||n.querySelector("button")) actions.appendChild(n);
+    else nom.appendChild(n);
+  });
+  lieu.textContent=e.lieu||"—";
+  if(e.adresse) lieu.title=e.adresse;
+  if(suppr){ suppr.title="Supprimer"; actions.appendChild(suppr); }
+  tbody.appendChild(tr);
 }
 
 // Filtre « catégorie » (équipe) du filtre Matchs : retenu par appareil, absent s'il n'y a qu'une équipe.

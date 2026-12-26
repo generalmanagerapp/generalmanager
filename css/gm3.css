@@ -344,3 +344,33 @@ html[data-gm3] #insc-public-content div[data-type] [style*="border-left:3px"]{ba
 html[data-gm3] #insc-public-content div[data-type] span[style*="font-weight:700"]{display:block;padding:15px;border-radius:26px;background:rgba(255,255,255,.2);color:#fff!important;font-size:15px!important;text-align:center}
 /* Le calendrier est en haut : plus de bouton « Calendrier » en bas des accueils. */
 html[data-gm3].gm3-chez :is(#portalLiens,#scr-parent-home,#scr-coach-equipe) button[onclick="openCalendrier()"]{display:none!important}
+
+/* ===== 3.8 : « Analyse » (js/03f-rubriques.js) ===== */
+.gm3-ligne.gm3-moins em{color:#ffb3aa}
+.gm3-note{margin:0;padding:18px 22px;text-align:center;font-size:14px;color:rgba(255,255,255,.82)}
+#analyse-contenu{padding:4px 0 24px}
+.gm3-seg{display:flex;margin:0 16px;padding:3px;border-radius:21px;background:rgba(0,0,0,.28)}
+.gm3-seg button{flex:1;min-width:0;height:38px;border:0;border-radius:19px;background:none;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.gm3-seg button.on{background:#fff;color:#16203f}
+.gm3-total{position:relative;padding:20px 20px 0}.gm3-total h1{margin:0;font-size:42px;font-weight:800;letter-spacing:-1.6px;line-height:1.05;color:#fff;font-variant-numeric:tabular-nums}
+.gm3-total p{margin:2px 0 0;min-height:32px;display:flex;flex-wrap:wrap;align-items:center;gap:0 5px;font-size:14px;color:rgba(255,255,255,.85)}
+.gm3-total p button{min-height:32px;padding:0 6px;border:0;background:none;color:#fff;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+html[data-gm3] .gm3-ex{position:absolute;top:22px;inset-inline-end:16px;width:auto;height:38px;padding:0 12px;border:0;border-radius:19px;background:rgba(255,255,255,.17);color:#fff;font:inherit;font-size:14px;font-weight:700}
+.gm3-ex option{background:#fff;color:#16203f}
+.gm3-graphe{display:flex;gap:1px;height:216px;margin:12px 12px 8px}
+.gm3-mois{flex:1;min-width:0;display:flex;flex-direction:column;padding:4px 0;border:0;border-radius:12px;background:none;color:#fff;font:inherit;cursor:pointer}
+.gm3-mois:disabled{cursor:default}
+.gm3-mois .z{position:relative;flex:1}
+.gm3-mois .z i{position:absolute;left:50%;width:min(26px,64%);transform:translateX(-50%);border-radius:7px 7px 2px 2px;background:rgba(255,255,255,.42)}
+.gm3-mois .z i.n{border-radius:2px 2px 7px 7px;background:rgba(255,157,143,.55)}
+.gm3-graphe.tout .z i,.gm3-mois.on .z i{background:#fff}.gm3-graphe.tout .z i.n,.gm3-mois.on .z i.n{background:#ff9d8f}
+.gm3-mois .z i.vide{height:3px!important;background:rgba(255,255,255,.25)!important}
+.gm3-mois .z s{position:absolute;left:0;right:0;height:1px;background:rgba(255,255,255,.35)}
+.gm3-mois .z u{position:absolute;left:-6px;right:-6px;text-align:center;text-decoration:none;font-size:11.5px;font-weight:700;white-space:nowrap}
+.gm3-mois small{padding-top:6px;font-size:11.5px;text-align:center;color:rgba(255,255,255,.85)}.gm3-mois.on small{font-weight:800;color:#fff}.gm3-mois.futur small{opacity:.65}
+.gm3-cat{display:block;width:100%;padding:12px 0;border:0;background:none;color:#fff;font:inherit;text-align:start;cursor:pointer}.gm3-cat.pale{opacity:.6}
+.gm3-cat div{display:flex;justify-content:space-between;gap:12px;font-size:15px}.gm3-cat small{font-size:13px;color:rgba(255,255,255,.82)}.gm3-cat em{font-style:normal;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gm3-cat p{height:8px;margin:8px 0 0;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}.gm3-cat p i{display:block;height:100%;border-radius:4px;background:#fff}
+.gm3-apercu{display:block;width:calc(100% - 32px);border:0;color:#fff;font:inherit;text-align:start;cursor:pointer;padding:16px 14px 10px!important}
+.gm3-apercu>b{display:block;padding:0 4px;font-size:14px}.gm3-apercu>strong{display:block;padding:0 4px;font-size:28px;letter-spacing:-.9px}
+.gm3-apercu .gm3-graphe{height:130px;margin:6px 0 0;pointer-events:none}

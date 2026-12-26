@@ -1,9 +1,9 @@
 /* ===== 00c-pub3.js — Style 3.0 des pages publiques à part (tournoi, fil, bénévole, buvette) =====
    Jamais chargé par l'appli (js/03e-style3.js s'en occupe). Pose sur <html> les trois teintes du fond (--g-a, --g-b, --g-c)
    à partir de --club, et les recalcule quand la page reçoit la couleur du club. Même calcul que gm3Teintes().
-   Le style (css/pub3.css) ne s'applique qu'aux téléphones et tablettes (moins de 1024 px). */
+   Le style (css/pub3.css) ne s'applique qu'aux téléphones (la tablette s'affiche comme l'ordinateur). */
 (function(){
-  var h=document.documentElement, vu="", tel=window.matchMedia?window.matchMedia("(max-width:1023px)"):null;
+  var h=document.documentElement, vu="", tel=window.matchMedia?window.matchMedia("(max-width:699px), (max-width:1023px) and (max-height:599px)"):null;
   function hsl(x){ var c=[1,3,5].map(function(i){ return parseInt(x.substr(i,2),16)/255; }), mx=Math.max.apply(0,c), mn=Math.min.apply(0,c), l=(mx+mn)/2, d=mx-mn, s=0, t=0;
     if(d){ s=l>0.5?d/(2-mx-mn):d/(mx+mn); t=60*(mx===c[0]?(c[1]-c[2])/d+(c[1]<c[2]?6:0):mx===c[1]?(c[2]-c[0])/d+2:(c[0]-c[1])/d+4); } return [t,s,l]; }
   function css(t,s,l){ return "hsl("+t.toFixed(1)+","+(s*100).toFixed(1)+"%,"+(l*100).toFixed(1)+"%)"; }
