@@ -1190,7 +1190,7 @@ function trnCompteur(zone,nom,change,opt){
   var v=document.createElement("div"); v.setAttribute("data-notr",""); v.style.cssText="font-size:64px;font-weight:900;line-height:1.1;color:var(--txt);font-variant-numeric:tabular-nums"; v.textContent="0";
   var r=document.createElement("div"); r.style.cssText="display:flex;gap:6px;justify-content:center;flex-wrap:wrap";
   var score=0;
-  [[1,"+1","primary"],[2,"+2","primary"],[3,"+3","primary"],[4,"+4","soft"],[-1,"−1","ghost"],[-3,"−3","ghost"],[-4,"−4","ghost"]].filter(function(o){ return pas.indexOf(o[0])>=0; }).forEach(function(o){
+  [[1,"+1","primary"],[2,"+2","primary"],[3,"+3","primary"],[4,"+4","soft"],[-1,"−1","ghost"],[-3,"−3","ghost"]].filter(function(o){ return pas.indexOf(o[0])>=0; }).forEach(function(o){
     var b=gmBtn(o[1],o[2],function(){ score=Math.max(0,Math.min(max,score+o[0])); v.textContent=score; v.style.color=(opt&&opt.max&&score>=max)?"var(--grn)":"var(--txt)"; change(); });
     b.style.cssText+=";font-size:18px;min-width:44px;min-height:48px;padding-left:8px;padding-right:8px"; r.appendChild(b);
   });
@@ -1265,7 +1265,7 @@ function trnConcoursDirect(eid,id,apres){
   function demarrer(x){
     tireur={n:x.n,eq:x.eq,cat:x.cat,phase:x.phase||"s"}; zone.innerHTML="";
     if(tir3) trnChronoTir(zone,function(fin){ tireur.fin=fin; trnDirectEcrire(eid,info(),compteur.score()); },tireur.phase==="q"||tireur.phase==="fb"?TRN_BARRAGE_SEC:TRN_TIR_SEC);
-    compteur=trnCompteur(zone,x.n+" · "+x.eq,function(){ trnDirectEcrire(eid,info(),compteur.score()); },tir3?{pas:[3,4,-3,-4]}:null);
+    compteur=trnCompteur(zone,x.n+" · "+x.eq,function(){ trnDirectEcrire(eid,info(),compteur.score()); },tir3?{pas:[3,4,-1]}:null);
     trnDirectEcrire(eid,info(),0);
   }
   sel.addEventListener("change",function(){
