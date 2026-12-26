@@ -604,3 +604,38 @@ describe("Présence des équipes confirmée par le coach", () => {
     assert.equal(c4.trnArriveeFusion(eq, {}, {}), null);
   });
 });
+
+describe("Concours à 3 points : finale à 2", () => {
+  const r = (n, s, o = {}) => Object.assign({ n, eq: "E" + n, s }, o);
+  const noms = (l) => J(l).map((x) => x.n);
+  it("les 2 meilleurs vont en finale, le score de finale décide", () => {
+    const res = [r("a", 21), r("b", 18), r("c", 12)];
+    assert.deepEqual(noms(c.trnConcoursFinale(res).finalistes), ["a", "b"]);
+    res[0].f = 9; res[1].f = 15;
+    assert.equal(c.trnConcoursFinale(res).champion.n, "b");
+    assert.deepEqual(noms(c.trnConcoursClassement(res)), ["b", "a", "c"]);
+  });
+  it("égalité pour la 2e place : barrage de tous les ex æquo avant la finale", () => {
+    const res = [r("a", 21), r("b", 15), r("c", 15)];
+    assert.deepEqual(noms(c.trnConcoursFinale(res).barrage), ["b", "c"]);
+    assert.equal(c.trnConcoursFinale(res).finalistes.length, 0);
+    res[1].q = 3;
+    assert.equal(c.trnConcoursFinale(res).finalistes.length, 0);
+    res[2].q = 7;
+    assert.deepEqual(noms(c.trnConcoursFinale(res).finalistes), ["a", "c"]);
+    res[1].q = 7;
+    assert.equal(c.trnConcoursFinale(res).finalistes.length, 0);
+  });
+  it("égalité en finale : barrage de finale", () => {
+    const res = [r("a", 21, { f: 12 }), r("b", 18, { f: 12 })];
+    assert.equal(c.trnConcoursFinale(res).champion, null);
+    assert.equal(c.trnConcoursFinale(res).barrageFinale.length, 2);
+    assert.deepEqual(J(c.trnConcoursClassement(res)).map((x) => x.rang), [1, 1]);
+    res[0].fb = 3; res[1].fb = 4;
+    assert.equal(c.trnConcoursFinale(res).champion.n, "b");
+  });
+  it("paniers à 3 et 4 points : 1, 2 et 5 sont impossibles", () => {
+    assert.deepEqual([0, 3, 4, 6, 7, 11].filter(c.trnScoreTirValide), [0, 3, 4, 6, 7, 11]);
+    assert.deepEqual([1, 2, 5, 3.5, -3].filter(c.trnScoreTirValide), []);
+  });
+});

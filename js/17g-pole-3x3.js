@@ -30,7 +30,7 @@ function f3Tournoi(o){
     f3:{role:"organise",serie:o.serie||"",stop:o.stop||""},
     trn:{equipes:[],terrains:Math.max(1,Math.min(12,parseInt(o.terrains,10)||2)),battement:3,f3ter:["separe","junior","senior"].indexOf(o.f3ter)>=0?o.f3ter:"",
       reglement:String(o.reglement||"").trim().slice(0,4000),
-      inscr:{ouvert:!!o.inscription&&cats.length>0,cats:cats,niveaux:o.genres?niv:[],genres:o.genres||"",frais:Math.max(0,Math.min(1000,Math.round((Number(o.frais)||0)*100)/100)),info:String(o.info||"").trim().slice(0,300),lien:trnLienPaie(o.lien),limite:/^\d{4}-\d{2}-\d{2}$/.test(o.limite||"")?o.limite:"",max:{},annees:false,image:false,ids:!!o.ids,verrouJours:0}}};
+      inscr:{ouvert:!!o.inscription&&cats.length>0,cats:cats,niveaux:o.genres?niv:[],genres:o.genres||"",frais:Math.max(0,Math.min(1000,Math.round((Number(o.frais)||0)*100)/100)),info:String(o.info||"").trim().slice(0,300),lien:trnLienPaie(o.lien),enLigne:!!o.enLigne,limite:/^\d{4}-\d{2}-\d{2}$/.test(o.limite||"")?o.limite:"",max:{},annees:false,image:false,ids:!!o.ids,verrouJours:0}}};
 }
 // Un règlement pour tous, ou un par groupe : un seul texte publié, avec un titre par groupe.
 function f3Reglement(mode,commun,junior,senior){
@@ -86,13 +86,14 @@ function f3Organiser(stop){
   // Stop d'un 3x3 Series : prix et lien de base de la Series, modifiables pour ce tournoi.
   var deja=ex&&!(ex.f3||{}).auto&&ex.trn&&ex.trn.inscr, prix0=deja?deja.frais||"":se?serieFrais(se)||"":"";
   var frais=f3Champ(b,"Prix par équipe (€, vide = gratuit)","number",prix0,{min:0,max:1000,step:"0.5"}), info=f3Champ(b,"Comment payer (affiché aux équipes)","text",deja?deja.info||"":"",{maxlength:300}), lienP=f3Champ(b,"Lien HelloAsso (facultatif)","url",deja?deja.lien||"":se?se.lienPaie||"":"",{maxlength:300,placeholder:"https://www.helloasso.com/…"}), lim=f3Champ(b,"Date limite d'inscription (vide = pas de limite)","date","");
+  var enl=f3Coche(b,"Paiement en ligne obligatoire à l'inscription (HelloAsso)",!!(deja&&deja.enLigne));
   var ids=f3Coche(b,"Demander le numéro de licence FFBB ou le profil FIBA de chaque joueur",true);
   f3Aide(b,"Ces numéros ne sont visibles que du staff du club, jamais sur la page publique.");
   function deux(){ var l=niv.lire(); return l.some(function(c){ return trnF3Groupe(c)==="senior"; })&&l.some(function(c){ return trnF3Groupe(c)==="junior"; }); }
   function maj(){
     var d=deux(); mode.bloc.style.display=d?"":"none"; regM.options[2].hidden=!d; if(!d&&regM.value==="deux") regM.value="un";
     r1.bloc.style.display=regM.value==="un"?"":"none"; rj.bloc.style.display=rs.bloc.style.display=regM.value==="deux"?"":"none";
-    [frais.bloc,info.bloc,lienP.bloc,lim.bloc,ids.parentNode,ids.parentNode.nextSibling].forEach(function(x){ x.style.display=ins.checked?"":"none"; });
+    [frais.bloc,info.bloc,lienP.bloc,lim.bloc,enl.parentNode,ids.parentNode,ids.parentNode.nextSibling].forEach(function(x){ x.style.display=ins.checked?"":"none"; });
   }
   niv.surChange(maj); regM.addEventListener("change",maj); ins.addEventListener("change",maj); maj();
   gmRow(b).appendChild(gmBtn(ex?"Enregistrer":"Créer le tournoi","primary",function(btn){
@@ -103,7 +104,7 @@ function f3Organiser(stop){
     if(String(lienP.value).trim()&&!trnLienPaie(lienP.value)) return askAlert("Le lien de paiement doit commencer par https://www.helloasso.com/");
     btn.disabled=true;
     var ev=f3Tournoi({titre:titre.value,date:date.value,heure:heure.value,lieu:lieu.value.trim(),adresse:adr.value.trim(),niveaux:niv.lire(),genres:gen.value,terrains:ter.value,f3ter:deux()?mode.value:"",
-      frais:frais.value,info:info.value,lien:lienP.value,limite:lim.value,inscription:ins.checked,ids:ids.checked,reglement:regM.value==="non"?"":f3Reglement(regM.value,r1.value,rj.value,rs.value),serie:se?se.id:"",stop:st?st.id:""});
+      frais:frais.value,info:info.value,lien:lienP.value,enLigne:enl.checked,limite:lim.value,inscription:ins.checked,ids:ids.checked,reglement:regM.value==="non"?"":f3Reglement(regM.value,r1.value,rj.value,rs.value),serie:se?se.id:"",stop:st?st.id:""});
     var dir=true;
     if(ex){
       f3Maj(ex.id,function(x){ ["titre","date","heure","lieu","adresse"].forEach(function(k){ x[k]=ev[k]; }); x.trn=Object.assign({},x.trn||{},ev.trn,{equipes:(x.trn&&x.trn.equipes)||[]}); x.f3=Object.assign({},x.f3,{auto:false}); });
@@ -410,7 +411,7 @@ function f3ValiderStop(serieId,stopId){
       trnConcoursBloc(zc,st.eventId,peindreConcours);
       var lus=serieConcoursTournoi(e), lignes2=[];
       SERIE_CONCOURS.forEach(function(c){ Object.keys(lus[c[0]]||{}).forEach(function(g){ var x=lus[c[0]][g]; lignes2.push(c[1]+(g?" "+(g==="F"?"filles":"garçons"):"")+" : "+x.v+" +"+pts.cv+(x.f?", "+x.f+" +"+pts.cf:"")); }); });
-      if(lus.egalite) lignes2.push("Concours à 3 points : égalité, départagez avec un point de plus.");
+      if(lus.egalite) lignes2.push("Concours à 3 points : égalité, faites le barrage de 30 secondes.");
       if(lignes2.length){ var d=document.createElement("div"); d.setAttribute("data-notr",""); d.style.cssText="margin:8px 0 12px;padding:10px 12px;border-radius:12px;border:2px solid #E8670A;font-size:13px;font-weight:700;color:var(--txt);line-height:1.6;white-space:pre-line"; d.textContent="Points ajoutés au classement :\n"+lignes2.join("\n"); zc.appendChild(d); }
     }
     peindreConcours();

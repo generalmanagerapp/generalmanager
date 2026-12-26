@@ -1029,6 +1029,24 @@ function trnBoutonPayer(host,p){
   var a=document.createElement("a"); a.href=gmUrl(u); a.target="_blank"; a.rel="noopener"; a.textContent="Payer sur HelloAsso";
   a.style.cssText="display:block;text-align:center;margin-top:10px;padding:12px;border-radius:12px;background:#4C40CF;color:#fff;font-size:14px;font-weight:900;text-decoration:none"; host.appendChild(a);
 }
+function trnUrlPaiement(u){ return /^https:\/\/([a-z0-9-]+\.)*helloasso(-sandbox)?\.com\//i.test(String(u||"")); }
+// Retour de HelloAsso (?paie=) : le serveur relit le paiement chez HelloAsso avant de l'annoncer.
+function trnRetourPaiement(){
+  var id=""; try{ id=new URLSearchParams(location.search).get("paie")||""; }catch(e){}
+  if(!/^[A-Za-z0-9]{10,40}$/.test(id)) return false;
+  var s=gmSheet("Paiement de l'inscription"), t=document.createElement("div"); t.style.cssText="text-align:center;padding:14px 6px;font-size:15px;font-weight:800;color:var(--txt);line-height:1.5"; s.body.appendChild(t);
+  var essais=0;
+  (function relire(){
+    t.textContent="Vérification du paiement…";
+    trnSecours({action:"paiement",id:id}).then(function(r){
+      if(r.etat==="paye") t.textContent="✅ Paiement reçu : l'équipe est inscrite.";
+      else if(r.etat==="absent") t.textContent="Cette demande n'est plus en attente. En cas de doute, contactez l'organisateur.";
+      else if(essais++<4) setTimeout(relire,4000);
+      else t.textContent="Paiement pas encore confirmé. S'il a été débité, il sera pris en compte automatiquement dans quelques minutes.";
+    }).catch(function(){ t.textContent="Vérification impossible pour le moment. Un paiement effectué sera pris en compte automatiquement."; });
+  })();
+  return true;
+}
 function trnInscrireEquipe(p,apres,hote,reprise){
   var titF=String(p.titre||"")+(p.f3?" 3x3":""); // tournoi du pôle 3x3 : 3 à 4 joueurs, même si le titre ne dit pas « 3x3 »
   var s=hote?{body:hote,modal:{remove:function(){ hote.innerHTML=""; }}}:gmSheet("Inscrire une équipe");
@@ -1045,7 +1063,9 @@ function trnInscrireEquipe(p,apres,hote,reprise){
   if(frais>0){
     var fr=document.createElement("div"); fr.style.cssText="background:color-mix(in srgb, var(--ltg) 10%, transparent);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:var(--txt);line-height:1.45";
     fr.innerHTML='<b>Frais d\'inscription : '+authEsc(String(Math.round(frais*100)/100).replace(".",","))+' € par équipe</b>'+(p.infoPaiement?'<div style="margin-top:4px;color:var(--txt2);font-size:12px" data-notr>'+authEsc(p.infoPaiement)+'</div>':'');
-    s.body.appendChild(fr); trnBoutonPayer(fr,p);
+    s.body.appendChild(fr);
+    if(p.paiementEnLigne){ var ob=document.createElement("div"); ob.style.cssText="margin-top:6px;font-size:12px;font-weight:700;color:var(--txt)"; ob.textContent="Paiement en ligne obligatoire sur HelloAsso, juste après le formulaire. Sans paiement, l'équipe n'est pas inscrite."; fr.appendChild(ob); }
+    else trnBoutonPayer(fr,p);
   }
   s.body.appendChild(f);
   var pidI=p.clubId+"__"+p.eventId, memo=TRN_INSCR_MEMO[pidI];
@@ -1082,7 +1102,8 @@ function trnInscrireEquipe(p,apres,hote,reprise){
     li.appendChild(cbImg); li.appendChild(document.createTextNode("J'autorise le club organisateur à prendre et publier des photos et vidéos de mon équipe pendant le tournoi (les parents de chaque joueur m'ont donné leur accord)."));
     s.body.appendChild(li);
   }
-  gmRow(s.body).appendChild(gmBtn("Envoyer l'inscription","primary",function(btn){
+  var libEnvoi=p.paiementEnLigne&&frais>0?"Inscrire et payer":"Envoyer l'inscription";
+  gmRow(s.body).appendChild(gmBtn(libEnvoi,"primary",function(btn){
     function v(id){ return String((document.getElementById(id)||{}).value||"").trim(); }
     var d={clubId:p.clubId,eventId:p.eventId,nom:v("ti-nom").slice(0,40),club:v("ti-club").slice(0,50),cat:v("ti-cat").slice(0,20),contact:(v("ti-prenom")+" "+v("ti-contact")).trim().slice(0,60),tel:v("ti-tel").slice(0,20),email:v("ti-email").slice(0,100),at:Date.now()};
     if(uiG&&!d.cat) return askAlert("Choisissez Filles, Garçons ou Mixte.");
@@ -1104,7 +1125,7 @@ function trnInscrireEquipe(p,apres,hote,reprise){
     btn.disabled=true; btn.textContent="Envoi…";
     // Sans jeton App Check (certains iPhone), Firestore refuse ou ne répond pas : l'inscription passe
     // alors par la fonction trnPublic, qui fait les mêmes contrôles (et ne crée pas de doublon).
-    function parSecours(){ return trnSecours({action:"inscrire",d:d}).then(function(r){ if(r.code) d.code=r.code; else if(r.deja) d.code=""; return {id:r.id,secours:true,deja:!!r.deja,attente:r.attente||0}; }); }
+    function parSecours(){ return trnSecours({action:"inscrire",d:d}).then(function(r){ if(r.code) d.code=r.code; else if(r.deja) d.code=""; return {id:r.id,secours:true,deja:!!r.deja,attente:r.attente||0,payer:r.payer||""}; }); }
     // Toujours par la fonction trnPublic : elle seule voit les demandes en attente, donc refuse les doublons.
     // Démo (sans serveur) : même règle que la fonction pour la liste d'attente.
     if(window.GM_DEMO&&p.liste&&typeof trnCatComplete==="function"&&trnCatComplete(p,d.cat)) d.attente=true;
@@ -1116,10 +1137,12 @@ function trnInscrireEquipe(p,apres,hote,reprise){
       if(p.serie) trnEquipeGarder(p.clubId,{nom:d.nom,club:d.club,cat:d.cat,prenom:v("ti-prenom"),contact:v("ti-contact"),tel:d.tel,email:d.email,joueurs:d.joueurs||[]});
       var liste=trnInscritsAjouter(pidI,{nom:d.nom,club:d.club,cat:d.cat,code:d.code||"",nj:d.joueurs?trnJoueursCompte(d.joueurs):0,attente:d.attente?1:(ref&&ref.attente)||0,at:Date.now()});
       if(d.code){ try{ var mem=JSON.parse(localStorage.getItem("gm_trn_codes")||"{}"); mem[pidI]=d.code; localStorage.setItem("gm_trn_codes",JSON.stringify(mem)); }catch(e){} }
+      // Paiement obligatoire : on part sur la page HelloAsso (adresse revérifiée).
+      if(ref.payer&&trnUrlPaiement(ref.payer)){ btn.textContent="Ouverture de HelloAsso…"; location.assign(ref.payer); return; }
       trnInscritsResume(s,p,liste,frais,d.tel,(hote&&p.serie)?null:function(){ s.modal.remove(); trnInscrireEquipe(p,apres,hote); });
       if(ref.deja){ var dj=document.createElement("div"); dj.style.cssText="margin:0 0 10px;padding:10px 12px;border-radius:12px;border:2px solid #d97706;font-size:13px;font-weight:700;color:var(--txt)"; dj.textContent="Cette équipe était déjà enregistrée : elle n'a pas été ajoutée une deuxième fois."; s.body.insertBefore(dj,s.body.firstChild); }
       if(apres) apres();
-    }).catch(function(e){ btn.disabled=false; btn.textContent="Envoyer l'inscription"; askAlert(e&&e.code==="doublon"?"Une équipe « "+d.nom+" » est déjà inscrite en "+d.cat+". Contactez l'organisateur si ce n'est pas la vôtre.":e&&e.code==="doublon_tel"?"Ce numéro de téléphone a déjà inscrit une équipe. Contactez l'organisateur pour la modifier.":e&&e.code==="doublon_joueurs"?"Une équipe avec ces joueurs est déjà inscrite en "+d.cat+".":e&&e.code==="trop"?"Trop d'envois depuis cet appareil : réessayez plus tard.":e&&e.code==="complet"?"Cette catégorie est complète.":e&&e.code==="ids"?"Il manque un numéro de licence ou un profil FIBA : vérifiez chaque joueur.":e&&e.code==="annee"?"Une année de naissance ne correspond pas à la catégorie : vérifiez-les.":"Envoi impossible : les inscriptions sont peut-être fermées. Contactez le club."); });
+    }).catch(function(e){ btn.disabled=false; btn.textContent=libEnvoi; askAlert(e&&e.code==="paiement"?"Le paiement en ligne ne répond pas : l'équipe n'est pas inscrite. Réessayez dans un instant ou contactez l'organisateur.":e&&e.code==="doublon"?"Une équipe « "+d.nom+" » est déjà inscrite en "+d.cat+". Contactez l'organisateur si ce n'est pas la vôtre.":e&&e.code==="doublon_tel"?"Ce numéro de téléphone a déjà inscrit une équipe. Contactez l'organisateur pour la modifier.":e&&e.code==="doublon_joueurs"?"Une équipe avec ces joueurs est déjà inscrite en "+d.cat+".":e&&e.code==="trop"?"Trop d'envois depuis cet appareil : réessayez plus tard.":e&&e.code==="complet"?"Cette catégorie est complète.":e&&e.code==="ids"?"Il manque un numéro de licence ou un profil FIBA : vérifiez chaque joueur.":e&&e.code==="annee"?"Une année de naissance ne correspond pas à la catégorie : vérifiez-les.":"Envoi impossible : les inscriptions sont peut-être fermées. Contactez le club."); });
     };
     // Page envoyée aux joueurs : on fait confirmer le tournoi avant d'envoyer (plusieurs sont ouverts la même semaine).
     if(!hote) return partir();
@@ -1320,6 +1343,8 @@ function trnRendreDemandes(box,eid,apres){
       if(qf){ var dq=document.createElement("div"); dq.style.cssText="font-size:12px;font-weight:800;margin-top:4px;color:"+(qf.q?"var(--dkg)":"var(--red)");
         dq.textContent=qf.q?"Qualifiée pour la finale ("+qf.rang+"e)":qf.rang?"Non qualifiée pour la finale ("+qf.rang+"e)":"Non qualifiée : pas au classement"; card.appendChild(dq); }
       var r=gmRow(card); r.style.marginTop="8px";
+      if(x.paie){ var dp=document.createElement("div"); dp.style.cssText="font-size:12px;font-weight:900;margin-top:4px;color:"+(x.paie==="paye"?"var(--dkg)":"var(--red)");
+        dp.textContent=x.paie==="paye"?"✅ Payé en ligne":"Paiement en cours : pas encore inscrite"; card.appendChild(dp); }
       r.appendChild(gmBtn("Accepter","primary",function(btn){
         var ev2=getEvents().find(function(z){ return z.id===eid; }), c=trnCfg(ev2), eq=c.equipes.slice();
         var mx=((typeof serieMaxCats==="function"?serieMaxCats(ev2,c.inscr&&c.inscr.max,[x.cat]):(c.inscr&&c.inscr.max))||{})[x.cat];
@@ -1327,7 +1352,9 @@ function trnRendreDemandes(box,eid,apres){
         if(trnEquipeExiste(eq,x.nom,x.cat)) return askConfirm("« "+x.nom+" » est déjà dans le tournoi en "+x.cat+". Supprimer cette demande en double ?",{danger:true,confirmText:"Supprimer la demande"}).then(function(ok){
           if(ok) window.fbDeleteDoc(window.fbDoc(window.fbDb,"trn_inscriptions",x._id)).catch(function(){}).then(apres);
         });
-        var accepter=function(){
+        var accepter=function(sansPaie){
+        // Paiement obligatoire pas reçu : accepter reste possible (payé autrement), mais en le sachant.
+        if(x.paie==="attente"&&!sansPaie) return askConfirm("Le paiement en ligne n'est pas arrivé. Accepter quand même cette équipe ?",{confirmText:"Accepter"}).then(function(ok){ if(ok) accepter(true); });
         btn.disabled=true;
         var nq={id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,4),nom:x.nom,club:x.club,cat:x.cat,source:"lien",contact:x.contact,tel:x.tel,email:x.email||""};
         if(typeof x.imageOk==="boolean") nq.imageOk=x.imageOk;
@@ -1347,7 +1374,7 @@ function trnRendreDemandes(box,eid,apres){
         accepter();
       }));
       r.appendChild(gmBtn("Refuser","danger",function(){
-        askConfirm("Refuser l'équipe « "+x.nom+" » ? Pensez à prévenir "+x.contact+" ("+x.tel+").",{danger:true,confirmText:"Refuser"}).then(function(ok){
+        askConfirm("Refuser l'équipe « "+x.nom+" » ? Pensez à prévenir "+x.contact+" ("+x.tel+")."+(x.paie==="paye"?" Elle a payé en ligne : remboursez-la depuis HelloAsso.":""),{danger:true,confirmText:"Refuser"}).then(function(ok){
           if(ok) window.fbDeleteDoc(window.fbDoc(window.fbDb,"trn_inscriptions",x._id)).catch(function(){}).then(apres);
         });
       }));

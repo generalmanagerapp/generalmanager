@@ -50,3 +50,9 @@
 - « À n pts du top 8 » (page en ligne et fiche) : écart avec le dernier qualifié, seulement quand les 8 places sont prises et la finale pas jouée. Les ex æquo au 8e rang sont tous qualifiés.
 - Fiche d'équipe (`serieFiche`, js/17i) : toucher une équipe au classement, page publique ou club ; image à partager. Nom d'équipe seulement, jamais de joueur.
 - Relance (`serieARelancer`, js/17f ; bouton sur le prochain stop, après un premier stop validé) : équipes venues et ni inscrites ni en demande ; pour la finale, les qualifiées. Numéro lu dans l'inscription d'un stop précédent, jamais copié dans la série. WhatsApp prérempli, rien ne part seul.
+
+## 26/12/2026 — Paiement en ligne et concours à 3 points (3.8.0, demande d'Ahmed)
+- Paiement : case « obligatoire » par tournoi (`trn.inscr.enLigne`). Clé API HelloAsso saisie par chaque club (Paramètres, Paiement), gardée dans `helloasso_cles/{clubId}` : aucun accès client, jamais réaffichée.
+- Le serveur fixe le montant et revérifie le paiement chez HelloAsso (functions/helloasso.js). Demande `paie:"attente"` gardée 60 min, retirée ensuite par `helloassoSuivi` ; gardée si HelloAsso ne répond pas. En liste d'attente : pas de paiement. Remboursement : à la main dans HelloAsso.
+- Concours à 3 points : spots bonus à 4 pts ; les 2 meilleurs en finale (par fille / garçon en 3x3 Series) ; égalité : barrage de 30 s (champs `q`, `f`, `fb` des résultats).
+- Pass saison (un paiement pour tous les stops) : pas codé.

@@ -35,6 +35,7 @@ function buildParametres(){
   majApercuLogo();
   var lpEl=document.getElementById("club-lien-paiement");
   if(lpEl) lpEl.value=(window.CURRENT_CLUB && window.CURRENT_CLUB.lienPaiement) || "";
+  helloassoEtat();
   remplirFormLiensClub();
   remplirFormCerfa();
   remplirFormFacturation();
@@ -286,6 +287,42 @@ function enregistrerLienPaiement(){
       if(window.CURRENT_CLUB) window.CURRENT_CLUB.lienPaiement=val||null;
       showToast(val?"Lien de paiement enregistré !":"Lien de paiement retiré.");
     }).catch(function(e){ askAlert("Erreur : "+((e&&e.code)||e)); });
+}
+
+// ═══ PAIEMENT EN LIGNE DES TOURNOIS : clé API HelloAsso du club ═════
+// La clé part au serveur (fonction helloassoCle) et ne revient jamais dans l'appli.
+var HELLOASSO_URL="https://europe-west1-asmb-app.cloudfunctions.net/helloassoCle";
+function helloassoAppel(corps){
+  var u=window.fbAuth&&window.fbAuth.currentUser; if(!u) return Promise.reject(new Error("connexion"));
+  return u.getIdToken().then(function(j){
+    return fetch(HELLOASSO_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+j},body:JSON.stringify(Object.assign({clubId:window.CURRENT_CLUB_ID},corps))});
+  }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ if(!r.ok){ var e=new Error(d.erreur||("http"+r.status)); e.code=d.erreur||""; throw e; } return d; }); });
+}
+function helloassoPeindre(r){
+  var t=document.getElementById("helloasso-etat"), x=document.getElementById("ha-retirer"); if(!t) return;
+  t.textContent=r.actif?(r.test?"✅ Clé de test enregistrée":"✅ Clé enregistrée"):"Aucune clé enregistrée";
+  if(x) x.style.display=r.actif?"block":"none";
+}
+function helloassoEtat(){
+  var b=document.getElementById("helloasso-bloc"); if(!b) return;
+  var dir=localStorage.getItem("asmb_profile")==="dirigeant"; b.style.display=dir?"":"none";
+  if(!dir||window.GM_DEMO){ helloassoPeindre({actif:false}); return; }
+  helloassoAppel({action:"etat"}).then(helloassoPeindre).catch(function(){ var t=document.getElementById("helloasso-etat"); if(t) t.textContent=""; });
+}
+function helloassoEnregistrer(btn){
+  if(window.GM_DEMO){ askAlert("Indisponible dans la démonstration."); return; }
+  function v(id){ return String((document.getElementById(id)||{}).value||"").trim(); }
+  if(!v("ha-slug")||!v("ha-id")||!v("ha-secret")){ askAlert("Remplissez les trois champs."); return; }
+  btn.disabled=true;
+  helloassoAppel({action:"enregistrer",slug:v("ha-slug"),id:v("ha-id"),secret:v("ha-secret"),test:!!(document.getElementById("ha-test")||{}).checked})
+    .then(function(r){ ["ha-slug","ha-id","ha-secret"].forEach(function(id){ document.getElementById(id).value=""; }); helloassoPeindre(r); showToast("Clé HelloAsso enregistrée"); })
+    .catch(function(e){ askAlert(e&&e.code==="cle"?"HelloAsso refuse cette clé. Vérifiez l'identifiant et la clé secrète.":e&&e.code==="champs"?"Un des champs n'a pas la bonne forme.":"Enregistrement impossible. Réessayez."); })
+    .then(function(){ btn.disabled=false; });
+}
+function helloassoRetirer(){
+  askConfirm("Retirer la clé HelloAsso ? Les tournois avec paiement obligatoire n'accepteront plus d'inscription.",{danger:true,confirmText:"Retirer"}).then(function(ok){
+    if(ok) helloassoAppel({action:"retirer"}).then(helloassoPeindre).catch(function(){ askAlert("Retrait impossible. Réessayez."); });
+  });
 }
 
 // ═══ RÉSEAUX SOCIAUX ET BOUTIQUE DU CLUB ════════════════════════════

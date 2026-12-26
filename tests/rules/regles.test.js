@@ -2647,3 +2647,13 @@ describe("Rappel de cotisation", () => {
     await assertFails(getDoc(doc(await as("parentA"), "clubs/A/rappels/r1")));
   });
 });
+
+describe("Clé HelloAsso d'un club", () => {
+  it("n'est lisible ni modifiable par personne, dirigeant compris", async () => {
+    for (const qui of ["dirA", null]) {
+      const db = await as(qui);
+      await assertFails(getDoc(doc(db, "helloasso_cles/A")));
+      await assertFails(setDoc(doc(db, "helloasso_cles/A"), { secret: "x" }));
+    }
+  });
+});

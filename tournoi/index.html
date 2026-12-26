@@ -636,8 +636,8 @@ var TRN=(function(){
       var e=concoursEtat(k), res=concoursRes(k); if((e==="fin"||seulRes)&&!res.length) return "";
       var pod=res.filter(function(r){ return r.rang&&r.rang<=3; });
       var h='<div style="margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--club);border-radius:12px;padding:10px 14px"><div style="font-weight:900">'+esc(k.nom||"Concours")+(e==="live"?' <span class="pill live">EN COURS</span>':e==="fin"&&res.length?' <span class="pill fin2">🏆 PODIUM</span>':'')+'</div><div style="font-size:13px;color:var(--mut)">'+esc(k.debut)+' – '+esc(k.fin)+' · '+esc(concoursTer(k))+'</div>';
-      if(pod.length) h+='<div style="margin-top:8px;display:grid;gap:4px">'+pod.map(function(r){ return '<div style="display:flex;justify-content:space-between;gap:8px;font-weight:800"><span>'+medaille(r)+' '+esc(r.n)+(r.eq?' <small style="color:var(--mut);font-weight:600">'+esc(r.eq)+'</small>':'')+'</span><span class="num">'+esc(r.s)+'</span></div>'; }).join("")+'</div>';
-      if(res.length>pod.length) h+='<details style="margin-top:6px"><summary style="font-size:13px;font-weight:700;cursor:pointer">Classement complet ('+res.length+')</summary>'+res.map(function(r){ return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-top:1px solid var(--line)"><span>'+medaille(r)+' '+esc(r.n)+(r.eq?' <small style="color:var(--mut)">'+esc(r.eq)+'</small>':'')+'</span><span class="num">'+(r.s==null?"":esc(r.s))+'</span></div>'; }).join("")+'</details>';
+      if(pod.length) h+='<div style="margin-top:8px;display:grid;gap:4px">'+pod.map(function(r){ return '<div style="display:flex;justify-content:space-between;gap:8px;font-weight:800"><span>'+medaille(r)+' '+esc(r.n)+(r.eq?' <small style="color:var(--mut);font-weight:600">'+esc(r.eq)+'</small>':'')+'</span><span class="num">'+esc(r.f!=null?r.f:r.s)+'</span></div>'; }).join("")+'</div>';
+      if(res.length>pod.length) h+='<details style="margin-top:6px"><summary style="font-size:13px;font-weight:700;cursor:pointer">Classement complet ('+res.length+')</summary>'+res.map(function(r){ return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-top:1px solid var(--line)"><span>'+medaille(r)+' '+esc(r.n)+(r.eq?' <small style="color:var(--mut)">'+esc(r.eq)+'</small>':'')+'</span><span class="num">'+(r.f!=null?esc(r.f):r.s==null?"":esc(r.s))+'</span></div>'; }).join("")+'</details>';
       return h+'</div>';
     }).join("");
   }
@@ -648,7 +648,7 @@ var TRN=(function(){
       return quand===(e==="live"?"live":aPod?"podium":e);
     }).map(function(k){
       var e=concoursEtat(k), pod=concoursRes(k).filter(function(r){ return r.rang&&r.rang<=3; });
-      if(pod.length) return {t:min(k.debut)||0,h:'<div class="tv-r"><div class="h">🏆</div><div class="v">'+esc(k.nom||"Concours")+(e==="live"?' · EN COURS':'')+'<small>'+pod.map(function(r){ return medaille(r)+' '+esc(r.n)+' ('+esc(r.s)+')'; }).join("   ")+'</small></div></div>'};
+      if(pod.length) return {t:min(k.debut)||0,h:'<div class="tv-r"><div class="h">🏆</div><div class="v">'+esc(k.nom||"Concours")+(e==="live"?' · EN COURS':'')+'<small>'+pod.map(function(r){ return medaille(r)+' '+esc(r.n)+' ('+esc(r.f!=null?r.f:r.s)+')'; }).join("   ")+'</small></div></div>'};
       return {t:min(k.debut)||0,h:'<div class="tv-r"><div class="h">'+esc(k.debut)+'</div><div class="v">'+esc(k.nom||"Concours")+(e==="live"?' · EN COURS':'')+'<small>'+esc(concoursTer(k))+' · jusqu\'à '+esc(k.fin)+'</small></div></div>'};
     });
   }

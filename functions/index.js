@@ -2825,6 +2825,68 @@ async function essaisIp(req, nom, max) {
   const sn = await ref.get(), d = sn.exists ? sn.data() : null, n = d && t - (d.depuis || 0) < 3600000 ? (d.n || 0) : 0;
   return { trop: n >= max, compter: () => ref.set(n === 0 ? { n: 1, depuis: t, expire: new Date(t + 7200000) } : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {}) };
 }
+// ── HelloAsso : clé API de chaque club (collection fermée à tous les clients) ──
+const helloasso = require("./helloasso");
+const HA_DELAI = 60 * 60 * 1000; // place gardée le temps de payer (la page HelloAsso vit 15 minutes)
+async function haCle(clubId) { const s = await db.collection("helloasso_cles").doc(String(clubId)).get(); return s.exists ? s.data() : null; }
+async function haPayer(ref, x) {
+  const cle = await haCle(x.clubId);
+  if (!cle || (x.ha || []).length >= 5) throw new Error("helloasso_indisponible");
+  const retour = "https://generalmanagerapp.fr/?trn=" + encodeURIComponent(x.clubId + "__" + x.eventId) + "&inscrire=1";
+  const p = await helloasso.creer(cle, { montant: x.montant, nom: "Inscription " + x.nom + " (" + x.cat + ")",
+    retour: retour + "&paie=" + ref.id, abandon: retour, meta: { insc: ref.id }, email: x.email }, fetch);
+  await ref.update({ ha: FieldValue.arrayUnion(p.id), paieJusqua: Date.now() + HA_DELAI });
+  return p.url;
+}
+async function haSuivre(ref, x) {
+  const cle = await haCle(x.clubId);
+  if (!cle) return "attente";
+  const commande = await helloasso.verifier(cle, x.ha || [], x.montant, ref.id, fetch);
+  if (!commande) return "attente";
+  await ref.update({ paie: "paye", payeLe: Date.now(), commande });
+  return "paye";
+}
+// Paiements en attente : confirme ceux payés (retour fermé trop tôt), retire les demandes jamais payées.
+exports.helloassoSuivi = onSchedule({ schedule: "every 10 minutes", timeZone: "Europe/Paris", memory: "256MiB", maxInstances: 1 }, async () => {
+  const s = await db.collection("trn_inscriptions").where("paie", "==", "attente").limit(200).get();
+  for (const d of s.docs) {
+    const x = d.data();
+    try {
+      if (await haSuivre(d.ref, x) === "paye") continue;
+      if (Date.now() < (x.paieJusqua || 0)) continue;
+      await d.ref.delete();
+      if (x.code) await db.collection("trn_equipes").doc(x.code).delete().catch(() => {});
+    } catch (e) { console.error("helloassoSuivi", d.id, e && e.message); } // HelloAsso injoignable : on garde
+  }
+});
+// Réglage de la clé par le dirigeant. La clé secrète s'écrit, elle ne se relit jamais.
+exports.helloassoCle = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  let uid;
+  try { uid = (await getAuth().verifyIdToken(String(req.get("Authorization") || "").replace(/^Bearer\s+/i, ""))).uid; }
+  catch (e) { res.status(401).json({ erreur: "connexion" }); return; }
+  const b = (req.body && typeof req.body === "object") ? req.body : {}, action = String(b.action || "");
+  try {
+    const u = (await db.collection("users").doc(uid).get()).data() || {};
+    if (!u.clubId || u.clubId !== String(b.clubId || "") || !(u.roles || []).includes("dirigeant")) { res.status(403).json({ erreur: "compte" }); return; }
+    const ref = db.collection("helloasso_cles").doc(u.clubId);
+    if (action === "enregistrer") {
+      const cle = helloasso.cleNette(b);
+      if (!cle) { res.status(400).json({ erreur: "champs" }); return; }
+      try { await helloasso.jeton(cle, fetch); } catch (e) { res.status(400).json({ erreur: "cle" }); return; }
+      await ref.set(Object.assign(cle, { le: Date.now(), par: uid }));
+    } else if (action === "retirer") {
+      await ref.delete();
+    } else if (action !== "etat") { res.status(400).json({ erreur: "action" }); return; }
+    const c = await haCle(u.clubId);
+    res.json({ ok: true, actif: !!c, slug: c ? c.slug : "", test: !!(c && c.test) });
+  } catch (e) {
+    console.error("helloassoCle:", e && e.message);
+    res.status(500).json({ erreur: "serveur" });
+  }
+});
+
 exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
   res.set("Cache-Control", "no-store");
   if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
@@ -2916,6 +2978,14 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
         if (place.complet) return { erreur: "complet" };
         delete f.attente; // la transaction peut être rejouée
         if (place.attente) f.attente = true;
+        // Paiement en ligne (réglage du tournoi + clé du club) : pas pour la liste d'attente, rien à payer encore.
+        delete f.paie; delete f.paieJusqua; delete f.montant;
+        const montant = Math.round((Number(pg.fraisEquipe) || 0) * 100);
+        const paie = pg.paiementEnLigne === true && montant >= 100 && montant <= 100000 && !place.attente;
+        if (paie) {
+          if (!(await tx.get(db.collection("helloasso_cles").doc(f.clubId))).exists) return { erreur: "paiement" };
+          Object.assign(f, { paie: "attente", montant, paieJusqua: maintenant + HA_DELAI });
+        }
         // Un code déjà pris (envoyé par le client) n'écrase jamais la liste d'une autre équipe.
         while (code && (await tx.get(db.collection("trn_equipes").doc(code))).exists) {
           code = "";
@@ -2925,14 +2995,47 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
         tx.set(verrouRef, { le: maintenant }, { merge: true });
         tx.set(ref, f);
         if (code) tx.set(db.collection("trn_equipes").doc(code), { clubId: f.clubId, eventId: f.eventId, inscId: ref.id, nom: f.nom, cat: f.cat, joueurs, majLe: maintenant });
-        return { rang: place.attente || 0 };
+        return { rang: place.attente || 0, paie };
       });
+      // Même équipe, même responsable, paiement jamais terminé : on rouvre simplement une page de paiement.
+      const dj = sort.deja;
+      if (dj && dj.paie === "attente" && dj.tel === f.tel && String(dj.email || "").toLowerCase() === f.email.toLowerCase()) {
+        await compterIp();
+        const url = await haPayer(db.collection("trn_inscriptions").doc(dj.id), dj).catch(() => "");
+        if (!url) { res.status(502).json({ erreur: "paiement" }); return; }
+        res.json({ ok: true, id: dj.id, code: !!code && dj.code === String(d.code || "") ? dj.code : "", payer: url }); return;
+      }
       // Équipe déjà là : son code n'est rendu qu'à l'appareil qui le connaît déjà (renvoi du même formulaire), pas à
       // quelqu'un qui aurait seulement le nom de l'équipe et le téléphone.
       if (sort.deja) { const sien = !!code && sort.deja.code === String(d.code || ""); res.json({ ok: true, id: "", code: sien ? sort.deja.code : "", deja: true, attente: sort.attente ? 1 : 0 }); return; }
       await compterIp(); // chaque essai compte, refusé ou non
       if (sort.erreur) { res.status(409).json({ erreur: sort.erreur }); return; }
-      res.json({ ok: true, id: ref.id, code, attente: sort.rang }); return;
+      // Paiement en ligne obligatoire : la place est gardée le temps de payer. Si HelloAsso refuse de créer
+      // la page de paiement, rien n'est enregistré.
+      let payer = "";
+      if (sort.paie) {
+        try { payer = await haPayer(ref, f); } catch (e) {
+          console.error("helloasso creer:", e && e.message);
+          await ref.delete().catch(() => {});
+          if (code) await db.collection("trn_equipes").doc(code).delete().catch(() => {});
+          res.status(502).json({ erreur: "paiement" }); return;
+        }
+      }
+      res.json({ ok: true, id: ref.id, code, attente: sort.rang, payer }); return;
+    }
+    // Retour de HelloAsso : l'état est relu chez HelloAsso, jamais cru d'après l'adresse.
+    if (action === "paiement") {
+      const id = String(b.id || "");
+      if (!/^[A-Za-z0-9]{10,40}$/.test(id)) { res.status(400).json({ erreur: "donnees" }); return; }
+      const suivi = await essaisIp(req, "trn_paie", 60);
+      if (suivi.trop) { res.status(429).json({ erreur: "trop" }); return; }
+      await suivi.compter();
+      const ref = db.collection("trn_inscriptions").doc(id), s = await ref.get();
+      // Demande absente : déjà acceptée par le club, ou jamais payée et retirée.
+      if (!s.exists) { res.json({ ok: true, etat: "absent" }); return; }
+      const x = s.data();
+      const etat = x.paie === "attente" ? await haSuivre(ref, x).catch(() => "attente") : (x.paie || "");
+      res.json({ ok: true, etat, nom: String(x.nom || ""), cat: String(x.cat || "") }); return;
     }
     // Places restantes par catégorie limitée (équipes acceptées + demandes en attente), pour le formulaire.
     // Rappel « ton match dans 10 min » : l'appareil suit une équipe du tournoi. Le jeton (FCM) n'est
@@ -3186,6 +3289,7 @@ exports.onClubSupprime = onDocumentDeleted({ document: "clubs/{clubId}", timeout
       const b = db.batch(); s.docs.forEach((d) => b.delete(d.ref)); await b.commit();
     }
   }
+  await db.collection("helloasso_cles").doc(id).delete().catch(() => {});
   console.log("onClubSupprime", id);
 });
 

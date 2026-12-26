@@ -153,6 +153,13 @@ function serieConcoursTournoi(e){
   if(tir){ var par={};
     (tir.res||[]).filter(function(x){ return x.s!=null&&x.s!==""; }).slice().sort(function(a,b){ return b.s-a.s; }).forEach(function(x){ var g=genre[x.eq]||""; (par[g]=par[g]||[]).push(x); });
     Object.keys(par).forEach(function(g){ var l=par[g], nom=function(x){ return x?noms[x.eq]||x.eq||"":""; };
+      // Finale jouée : elle seule donne le vainqueur et le finaliste.
+      var fin=l.filter(function(x){ return x.f!=null; });
+      if(fin.length){
+        fin.sort(trnConcoursCmp);
+        if(fin.length<2||!trnConcoursCmp(fin[0],fin[1])){ (out.egalite=out.egalite||[]).push(g); return; }
+        poser("tir",g,nom(fin[0]),nom(fin[1])); return;
+      }
       // Égalité en tête ou pour la 2e place : on ne devine pas, le club départage (un point de plus).
       if((l[1]&&Number(l[0].s)===Number(l[1].s))||(l[2]&&Number(l[1].s)===Number(l[2].s))){ (out.egalite=out.egalite||[]).push(g); return; }
       poser("tir",g,nom(l[0]),nom(l[1])); }); }

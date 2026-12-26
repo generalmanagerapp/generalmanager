@@ -835,6 +835,9 @@ service cloud.firestore {
       allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }
 
+    // Clé API HelloAsso d'un club (id = clubId) : serveur seul (fonction helloassoCle), jamais relue.
+    match /helloasso_cles/{clubId} { allow read, write: if false; }
+
     // ── Inscription d'une équipe à un tournoi, par le lien public ─────
     // Possible seulement si le club a ouvert les inscriptions sur la page publique.
     // Le contact du responsable n'est lisible que par le staff du club.
