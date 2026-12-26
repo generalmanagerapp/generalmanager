@@ -158,6 +158,8 @@ function showAuth(step, data){
       +'<div style="flex:1"></div>'
       +'<div style="border-top:1px solid rgba(255,255,255,.18);margin:18px 0 0;padding-top:16px;text-align:center">'
       +'<p style="font-size:12.5px;color:'+AUTH_MUTTXT+';font-weight:600;cursor:pointer" onclick="openJoueurCheckin()">Je suis joueur, pointage rapide</p>'
+      // Lien vers le site de présentation : seulement si l'appareil ne connaît encore aucun club (les membres ne le voient pas).
+      +(marque.club?'':'<p style="font-size:12px;color:'+AUTH_MUTTXT+';margin-top:14px">Vous dirigez un club ? <a href="https://accueil.generalmanagerapp.fr/" style="color:'+AUTH_INKTXT+';font-weight:700">Découvrir General Manager</a></p>')
       +'<p style="font-size:10px;color:'+AUTH_MUTTXT+';margin-top:14px">General Manager · version '+(typeof APP_SEMVER!=="undefined"?APP_SEMVER:"")+'</p>'
       +'</div>'
       +'</div>';
