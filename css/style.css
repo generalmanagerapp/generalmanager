@@ -1292,3 +1292,20 @@ html.gm-desk .rech-res{display:grid;grid-template-columns:repeat(auto-fill,minma
 html.gm-desk .rech-vide{grid-column:1/-1}
 html.gm-desk:not([data-desk-theme="nuit"]) #hdr-search-btn{width:min(420px,32vw);height:44px;border-radius:14px;justify-content:flex-start;gap:10px;padding:0 14px}
 html.gm-desk:not([data-desk-theme="nuit"]) #hdr-search-btn::after{content:attr(aria-label);font-size:14px;font-weight:500;color:var(--mut)}
+
+.lic-repli>summary{display:flex;align-items:center;gap:8px;min-height:50px;list-style:none;cursor:pointer}
+.lic-repli>summary::-webkit-details-marker{display:none}
+.lic-chev{font-size:20px;line-height:1;color:var(--mut);transform:rotate(90deg);transition:transform .2s}
+.lic-repli[open] .lic-chev{transform:rotate(-90deg)}
+
+/* Parent sans enfant rattaché : écran d'attente (js/19-profils.js, gmAttenteClub). */
+#gm-attente{position:fixed;inset:0;z-index:290;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;overflow:auto;background:radial-gradient(circle at 50% 35%,#1A2E5A 0,#0a1326 62%)}
+#gm-attente .gm-att-zone{position:relative;width:80px;height:170px;margin-bottom:6px}
+#gm-attente .gm-dr-ombre{position:absolute;left:50%;bottom:2px;width:46px;height:9px;margin-left:-23px;border-radius:50%;background:rgba(0,0,0,.45);animation:gm-att-ombre .62s infinite}
+#gm-attente .gm-dr-ballon{position:absolute;left:50%;bottom:6px;width:56px;height:56px;margin-left:-28px;transform-origin:50% 100%;animation:gm-att-rebond .62s infinite}
+@keyframes gm-att-rebond{0%,100%{transform:translateY(0) scale(1.15,.84);animation-timing-function:cubic-bezier(.25,.6,.5,1)}8%{transform:translateY(-8px) scale(1)}50%{transform:translateY(-95px);animation-timing-function:cubic-bezier(.5,0,.75,.4)}}
+@keyframes gm-att-ombre{0%,100%{transform:scale(1.05);opacity:1}50%{transform:scale(.5);opacity:.4}}
+.gm-att-titre{font-size:20px;font-weight:900;color:#fff}
+.gm-att-txt{font-size:14px;line-height:1.5;color:rgba(255,255,255,.8);max-width:300px}
+.gm-att-btn{margin-top:8px;padding:13px 20px;border:0;border-radius:14px;background:#f3bc4e;color:#0f1c36;font-size:14px;font-weight:800;cursor:pointer}
+.gm-att-lien{border:0;background:none;color:rgba(255,255,255,.7);font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;padding:8px}

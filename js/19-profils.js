@@ -235,7 +235,18 @@ function initProfile(){
     profile="parent";
   }
 
+  // Dirigeant, coach et bureau : seulement si le compte a vraiment ce rôle.
+  if(window.ASMB_USER&&!window.GM_DEMO&&["dirigeant","coach","bureau"].indexOf(profile)>=0&&effectiveRoles().indexOf(profile)<0){
+    localStorage.removeItem("asmb_profile");
+    profile=null;
+  }
+  if(!profile&&window.ASMB_USER){
+    var possibles=effectiveRoles();
+    if(possibles.length<2){ profile=possibles[0]||"parent"; localStorage.setItem("asmb_profile",profile); }
+  }
+
   if(!profile){
+    gmRolesVisibles();
     ROOTS.push("role-select");
     stack=["role-select"];
     showScr("role-select");
@@ -278,15 +289,18 @@ function injectRoleLogo(){
   el.innerHTML=clubLogoHtml(90);
 }
 
-async function chooseRole(role){
+// L'écran « Qui êtes-vous ? » ne propose que les profils du compte.
+function gmRolesVisibles(){
+  var mes=effectiveRoles();
+  document.querySelectorAll("#scr-role-select [onclick^=\"chooseRole(\"]").forEach(function(el){
+    var r=(el.getAttribute("onclick").match(/'(\w+)'/)||[])[1];
+    el.style.display=(window.GM_DEMO||mes.indexOf(r)>=0)?"":"none";
+  });
+}
+
+function chooseRole(role){
+  if(!window.GM_DEMO&&effectiveRoles().indexOf(role)<0){ askAlert("Ce profil n'est pas ouvert sur votre compte."); return; }
   if(role==="dirigeant"){
-    var code=await askPrompt("Code dirigeant", {confirmText:"Valider"});
-    if(code===null)return;
-    var validCode=localStorage.getItem("asmb_coach_code")||"ASMB2025";
-    if(code.trim().toUpperCase()!==validCode.toUpperCase()){
-      askAlert("Code incorrect");
-      return;
-    }
     localStorage.setItem("asmb_profile","dirigeant");
     buildBottomNav("dirigeant");
     stack=["portal"];
@@ -648,7 +662,7 @@ function registerParentPhone(){
     if(phone){ myPhone=phone; localStorage.setItem("asmb_phone",phone); }
     var suite=function(){
       if(phone){ autoLinkParentToChannel(phone); return; }
-      notifyPhoneSkipped();
+      if(gmParentLibre()) notifyPhoneSkipped();
       openTeamPicker(false);
     };
     if(((window.ASMB_USER&&window.ASMB_USER.linkedPlayerIds)||[]).length) suite();
@@ -656,12 +670,15 @@ function registerParentPhone(){
   });
 }
 
+// Prévient les dirigeants une seule fois par compte (identifiant fixe, même sur un autre appareil).
 function notifyPhoneSkipped(){
-  if(!window.fbReady)return;
-  window.fbAddDoc(window.fbCollection(window.fbDb,"channels","general","messages"),{
-    text:MSG_PARENT_SANS_NUMERO,pour:"dirigeants",
-    pseudo:clubPseudo("Systeme"),senderUid:(window.ASMB_USER&&window.ASMB_USER.uid)||null,ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
-  });
+  var uid=window.ASMB_USER&&window.ASMB_USER.uid;
+  if(!window.fbReady||!uid) return;
+  var ref=window.fbDoc(window.fbDb,"clubs",window.CURRENT_CLUB_ID,"channels","general","messages","attente_"+uid);
+  window.fbGetDoc(ref).then(function(s){
+    if(s.exists()) return;
+    return window.fbSetDoc(ref,{text:MSG_PARENT_SANS_NUMERO,pour:"dirigeants",pseudo:clubPseudo("Systeme"),senderUid:uid,ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]});
+  }).catch(function(){});
 }
 
 // Avant d'ouvrir le choix manuel d'equipe, on tente le rattachement auto
@@ -978,7 +995,66 @@ function switchProfile(){
 }
 
 // ── PARENT TEAMS ─────────────────────────────────────────────────
-function getParentTeams(){try{return JSON.parse(localStorage.getItem("asmb_parent_teams")||"[]");}catch(e){return [];}}
+// Staff, super admin et démo choisissent librement ; un parent ne suit que les équipes de ses enfants.
+function gmParentLibre(){
+  if(window.GM_DEMO||!window.ASMB_USER) return true;
+  var r=window.ASMB_USER.roles||[];
+  if(r.indexOf("dirigeant")>=0||r.indexOf("coach")>=0||r.indexOf("bureau")>=0) return true;
+  return typeof isSuperAdmin==="function"&&isSuperAdmin();
+}
+// Équipes ouvertes à ce parent : celles posées par le club sur son compte, et celles de ses enfants rattachés.
+function gmEquipesParent(){
+  var u=window.ASMB_USER||{}, ids=(u.linkedPlayerIds||[]).map(String), ok=(u.linkedTeamIds||[]).slice();
+  var equipes=getTeams();
+  getRoster().filter(function(p){ return ids.indexOf(String(p.id))>=0; }).forEach(function(p){
+    var les=equipes.filter(function(t){ return (t.members||[]).map(String).indexOf(String(p.id))>=0; });
+    if(!les.length&&p.cat) les=equipes.filter(function(t){ return t.cat===p.cat; });
+    les.forEach(function(t){ if(ok.indexOf(t.id)<0) ok.push(t.id); });
+  });
+  return ok;
+}
+function getParentTeams(){
+  var l=[];
+  try{ l=JSON.parse(localStorage.getItem("asmb_parent_teams")||"[]"); }catch(e){}
+  // Pas encore de liste des joueurs sur l'appareil : on ne retire rien tant qu'on ne sait pas.
+  if(gmParentLibre()||((window.ASMB_USER.linkedPlayerIds||[]).length&&!getRoster().length)) return l;
+  var ok=gmEquipesParent();
+  return l.filter(function(id){ return ok.indexOf(id)>=0; });
+}
+
+// ── Parent sans équipe : attente du rattachement par le club ──────
+function gmAttenteClubFermer(){
+  var el=document.getElementById("gm-attente");
+  if(el){ clearInterval(el._minuteur); el.remove(); }
+}
+// Le rattachement est arrivé : l'appli s'ouvre toute seule.
+function gmAttenteVerifier(){
+  var ok=gmEquipesParent();
+  if(!ok.length) return false;
+  gmAttenteClubFermer();
+  saveParentTeamsList(ok); setActiveTeamId(ok[0]);
+  buildBottomNav("parent");
+  stack=["parent-home"]; showScr("parent-home"); buildParentHome();
+  return true;
+}
+function gmAttenteClub(){
+  if(document.getElementById("gm-attente")) return;
+  var el=document.createElement("div");
+  el.id="gm-attente";
+  var src=document.querySelector("#gm-boot .gm-dr-ballon");
+  el.innerHTML='<div class="gm-boot-logo"><img src="icon-192.png" alt="" width="96" height="96"></div>'+
+    '<div class="gm-att-zone" aria-hidden="true"><div class="gm-dr-ombre"></div><div class="gm-dr-ballon">'+(src?src.innerHTML.replace(/gmdrg/g,"gmdrg2"):"")+'</div></div>'+
+    '<div class="gm-att-titre">En attente du club</div>'+
+    '<div class="gm-att-txt">Votre compte n\'est pas encore rattaché à un enfant. Demandez au club de vous envoyer son invitation : son équipe s\'affichera ici.</div>'+
+    '<button type="button" class="gm-att-btn">Chercher la fiche de mon enfant</button>'+
+    '<button type="button" class="gm-att-lien">Se déconnecter</button>';
+  el.querySelector(".gm-att-btn").onclick=function(){
+    emailRattacher(function(){ if(!gmAttenteVerifier()) askAlert("Aucune fiche trouvée pour le moment. Demandez l'invitation au club."); });
+  };
+  el.querySelector(".gm-att-lien").onclick=function(){ gmAttenteClubFermer(); authLogout(); };
+  document.body.appendChild(el);
+  el._minuteur=setInterval(gmAttenteVerifier,2000);
+}
 function saveParentTeamsList(ids){localStorage.setItem("asmb_parent_teams",JSON.stringify(ids));}
 function getParentChildren(){
   var ids=(window.ASMB_USER&&window.ASMB_USER.linkedPlayerIds)||[];
@@ -1008,6 +1084,11 @@ function openTeamPicker(fromHome){
   document.getElementById("tp-title").textContent="Quelle équipe suivez-vous ?";
   document.getElementById("tp-sub").textContent="Vous pouvez suivre plusieurs équipes";
   var teams=getTeams();
+  if(!gmParentLibre()){
+    var ok=gmEquipesParent();
+    teams=teams.filter(function(t){ return ok.indexOf(t.id)>=0; });
+    if(!teams.length){ if(!(window.ASMB_USER.linkedPlayerIds||[]).length) notifyPhoneSkipped(); gmAttenteClub(); return; }
+  }
   var selected=getParentTeams();
   var el=document.getElementById("team-picker-list");
   if(!teams.length){

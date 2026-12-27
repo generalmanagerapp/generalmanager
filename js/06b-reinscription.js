@@ -39,20 +39,15 @@ function renderReinscriptionAdmin(){
   if(roles.indexOf("dirigeant")<0){ box.innerHTML=""; return; }
   var ouvert=REINSC_CFG.ouvert===true;
   var saison=ouvert?REINSC_CFG.saison:saisonReinscriptionCible();
-  box.innerHTML=
-    '<div style="margin:0 12px 10px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px 14px;box-shadow:0 2px 8px var(--shadow)">'+
-      '<div style="display:flex;align-items:center;gap:8px;justify-content:space-between">'+
-        '<div style="font-size:13px;font-weight:800;color:var(--txt)">Réinscriptions en ligne</div>'+
-        (ouvert?'<span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:var(--ltg)">Ouvertes · '+authEsc(saison)+'</span>'
-               :'<span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:var(--mut);background:var(--bdr)">Fermées</span>')+
-      '</div>'+
+  box.innerHTML=licRepli("reinsc","Réinscriptions en ligne",
+      (ouvert?'<span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:var(--ltg)">Ouvertes · '+authEsc(saison)+'</span>'
+             :'<span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:var(--mut);background:var(--bdr)">Fermées</span>'),
       '<div style="font-size:11px;color:var(--mut);line-height:1.45;margin-top:6px">'+
         (ouvert?"Les familles déjà inscrites réinscrivent leur enfant depuis leur Accueil, sans code. Chaque demande arrive ici comme une fiche reçue."
                :"Les familles déjà dans l'appli réinscrivent leur enfant en 1 minute, fiche pré-remplie, sans code.")+
       '</div>'+
       '<button onclick="'+(ouvert?"fermerReinscriptions()":"ouvrirReinscriptions()")+'" style="width:100%;padding:10px;border-radius:var(--rx);border:none;cursor:pointer;font-size:12px;font-weight:700;margin-top:10px;'+
-        (ouvert?'background:var(--bdr);color:var(--mut)">Fermer les réinscriptions':'background:var(--dkg);color:#fff">Ouvrir pour la saison '+authEsc(saison))+'</button>'+
-    '</div>';
+        (ouvert?'background:var(--bdr);color:var(--mut)">Fermer les réinscriptions':'background:var(--dkg);color:#fff">Ouvrir pour la saison '+authEsc(saison))+'</button>');
 }
 function ecrireConfigReinscription(cfg){
   if(!window.fbSetDoc||!window.fbDb){ askAlert("Connexion en cours, réessayez."); return Promise.resolve(false); }

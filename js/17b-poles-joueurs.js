@@ -1,10 +1,7 @@
-/* ===== 17b-poles-joueurs.js — Pôles : coachs choisis par le dirigeant, joueurs choisis par les coachs ===== */
-// - Le dirigeant choisit les coachs de chaque pôle : clubs/{clubId}.polesCoachs
-//   = {poleId: [{uid, nom}]} (nom gardé pour l'affichage sans relire les comptes).
-// - Les coachs d'un pôle (et le dirigeant) y mettent des joueurs : la fiche joueur
-//   porte players/{id}.poles = {poleId: {depuis, ...infos du pôle}}.
-// - Formation et Événements n'ont que des coachs (séances, organisation) ;
-//   Élite, 5x5, 3x3 et Basket Pour Tous ont aussi des joueurs, avec 1 ou 2 infos propres.
+/* ===== 17b-poles-joueurs.js — Pôles : joueurs choisis par le dirigeant et les coachs ===== */
+// - La fiche joueur porte players/{id}.poles = {poleId: {depuis, ...infos du pôle}}.
+// - Formation et Événements n'ont pas de joueurs ;
+//   Élite, 5x5, 3x3 et Basket Pour Tous en ont, avec 1 ou 2 infos propres.
 var POLES_JOUEURS={
   elite:{court:"Élite",champs:[{id:"niveau",label:"Niveau",options:["Débutant","Espoir","Confirmé"]},{id:"objectif",label:"Objectif",ph:"",max:60}]},
   competition:{court:"5x5",champs:[{id:"equipe",label:"Équipe",type:"team"}]},
@@ -21,15 +18,13 @@ function polesJoueursActifs(){
 }
 function poleDef(id){ return (typeof POLES!=="undefined"?POLES:[]).filter(function(p){ return p.id===id; })[0]||{id:id,name:id,color:"var(--dkg)"}; }
 function poleCourt(id){ return (POLES_JOUEURS[id]&&POLES_JOUEURS[id].court)||poleDef(id).name; }
-function poleCoachs(id){ var m=(window.CURRENT_CLUB&&window.CURRENT_CLUB.polesCoachs)||{}; return Array.isArray(m[id])?m[id]:[]; }
 function poleEstDirigeant(){ return ((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")>=0; }
 function poleMonUid(){ return (window.ASMB_USER&&window.ASMB_USER.uid)||(window.fbAuth&&window.fbAuth.currentUser&&window.fbAuth.currentUser.uid)||""; }
-// Qui peut mettre des joueurs dans un pôle : le dirigeant, ou un coach choisi pour ce pôle.
-function peutGererPole(id){
+// Qui peut mettre des joueurs dans un pôle : le dirigeant ou un coach.
+function peutGererPole(){
   if(poleEstDirigeant()) return true;
-  var uid=poleMonUid(); if(!uid) return false;
   var roles=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
-  return roles.indexOf("coach")>=0&&poleCoachs(id).some(function(c){ return c.uid===uid; });
+  return roles.indexOf("coach")>=0;
 }
 function joueursDuPole(id){ return getPlayers().filter(function(p){ return p.poles&&p.poles[id]; }); }
 function poleInfosTxt(id,info){
@@ -47,13 +42,7 @@ function poleRendreEquipe(poleId,avant){
   if(!avant||!avant.parentNode) return;
   var box=document.getElementById("pole-equipe-"+poleId);
   if(!box){ box=document.createElement("div"); box.id="pole-equipe-"+poleId; box.style.cssText="padding:12px 12px 0"; avant.parentNode.insertBefore(box,avant); }
-  var col=poleDef(poleId).color||"var(--dkg)", coachs=poleCoachs(poleId), dir=poleEstDirigeant();
-  var h='<div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px 14px;margin-bottom:10px">'+
-    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><div style="font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--mut)">Coachs du pôle</div>'+
-    (dir?'<button type="button" data-act="coachs" style="padding:5px 11px;border-radius:20px;border:none;background:color-mix(in srgb, '+authEsc(col)+' 12%, transparent);color:'+authEsc(col)+';font-size:11px;font-weight:800;cursor:pointer">Choisir les coachs</button>':'')+'</div>'+
-    (coachs.length?'<div style="display:flex;flex-wrap:wrap;gap:6px">'+coachs.map(function(c){ return '<span style="font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px;background:var(--bdr);color:var(--txt2)">'+authEsc(c.nom||"Coach")+'</span>'; }).join("")+'</div>'
-      :'<div style="font-size:12px;color:var(--mut)">'+(dir?"Aucun coach pour l'instant : choisissez qui gère ce pôle.":"Aucun coach désigné.")+'</div>')+
-    '</div>';
+  var col=poleDef(poleId).color||"var(--dkg)", h="";
   if(POLES_JOUEURS[poleId]){
     var js=joueursDuPole(poleId).sort(function(a,b){ return (typeof catRank==="function"?catRank(a.cat)-catRank(b.cat):0)||((a.nom||"")+(a.prenom||"")).localeCompare((b.nom||"")+(b.prenom||"")); });
     var gere=peutGererPole(poleId), cats={};
@@ -72,9 +61,9 @@ function poleRendreEquipe(poleId,avant){
     h+='</div>';
   }
   box.innerHTML=h;
+  box.style.display=h?"":"none";
   box.onclick=function(e){
     var b=e.target.closest("[data-act]");
-    if(b&&b.dataset.act==="coachs") return poleChoisirCoachs(poleId,function(){ poleRendreEquipe(poleId,avant); });
     if(b&&b.dataset.act==="ajout") return poleChoisirJoueurs(poleId,function(){ poleRendreEquipe(poleId,avant); });
     var r=e.target.closest("[data-pid]");
     if(r&&peutGererPole(poleId)){
@@ -82,50 +71,6 @@ function poleRendreEquipe(poleId,avant){
       if(typeof poleFicheJoueur==="function") poleFicheJoueur(poleId,r.dataset.pid,re); else poleModifierJoueur(poleId,r.dataset.pid,re);
     }
   };
-}
-
-// ── Dirigeant : choisir les coachs d'un pôle ──────────────────────────
-function poleChoisirCoachs(poleId,apres){
-  if(!poleEstDirigeant()) return;
-  var s=gmSheet("Coachs · "+poleDef(poleId).name);
-  var t=document.createElement("div"); t.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin-bottom:8px";
-  t.textContent=POLES_JOUEURS[poleId]?"Les coachs cochés gèrent ce pôle : ils y ajoutent leurs joueurs et renseignent leurs infos.":"Les coachs cochés sont les responsables de ce pôle.";
-  var list=document.createElement("div"); list.innerHTML='<div style="font-size:12px;color:var(--mut);padding:10px 0">Chargement des comptes…</div>';
-  s.body.appendChild(t); s.body.appendChild(list);
-  var noms={};
-  (typeof getLicences==="function"?getLicences():[]).forEach(function(l){
-    if(!l||!l.fiche) return; var n=((l.fiche.prenom||"")+" "+(l.fiche.nom||"")).trim(); if(!n) return;
-    [l.fiche.telephone,l.fiche.respTel,l.fiche.resp2Tel].filter(Boolean).forEach(function(ph){ noms[String(ph).replace(/\s+/g,"")]=n; });
-  });
-  function nomDe(u){
-    var n=((u.prenom||"")+" "+(u.nom||"")).trim()||u.displayName||noms[String(u.phone||"").replace(/\s+/g,"")];
-    return n||String(u.email||"").split("@")[0]||u.phone||"Compte";
-  }
-  gmComptesClub().then(function(snap){
-    var users=[]; snap.forEach(function(d){ var u=d.data(); u._uid=gmUidDoc(d); var r=u.roles||[]; if(r.indexOf("coach")>=0||r.indexOf("dirigeant")>=0) users.push(u); });
-    users.sort(function(a,b){ return nomDe(a).localeCompare(nomDe(b)); });
-    list.innerHTML="";
-    if(!users.length){ list.innerHTML='<div style="font-size:12px;color:var(--mut);padding:10px 0">Aucun compte coach dans le club. Invitez vos coachs depuis « Accès & invitations ».</div>'; return; }
-    var deja={}; poleCoachs(poleId).forEach(function(c){ deja[c.uid]=1; });
-    var coches=[];
-    users.forEach(function(u){
-      var l=document.createElement("label"); l.style.cssText="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bdr);cursor:pointer";
-      var x=document.createElement("input"); x.type="checkbox"; x.checked=!!deja[u._uid]; x.style.cssText="width:18px;height:18px;accent-color:var(--dkg);flex-shrink:0";
-      var txt=document.createElement("div"); txt.style.cssText="flex:1;min-width:0";
-      txt.innerHTML='<div style="font-size:13.5px;font-weight:800;color:var(--txt)">'+authEsc(nomDe(u))+'</div><div style="font-size:11.5px;color:var(--mut)">'+authEsc([(u.roles||[]).indexOf("dirigeant")>=0?"Dirigeant":"Coach",u.email&&u.email.indexOf("@joueur.")<0?u.email:""].filter(Boolean).join(" · "))+'</div>';
-      l.appendChild(x); l.appendChild(txt); list.appendChild(l); coches.push({x:x,u:u});
-    });
-    var row=gmRow(s.body);
-    row.appendChild(gmBtn("Enregistrer","primary",function(btn){
-      var m=Object.assign({},(window.CURRENT_CLUB&&window.CURRENT_CLUB.polesCoachs)||{});
-      m[poleId]=coches.filter(function(o){ return o.x.checked; }).map(function(o){ return {uid:o.u._uid,nom:nomDe(o.u).slice(0,60)}; });
-      btn.disabled=true;
-      window.fbUpdateDoc(window.fbDoc(window.fbDb,"clubs",window.CURRENT_CLUB_ID),{polesCoachs:m}).then(function(){
-        if(window.CURRENT_CLUB) window.CURRENT_CLUB.polesCoachs=m;
-        s.modal.remove(); showToast("Coachs du pôle enregistrés"); if(apres) apres();
-      }).catch(function(e){ btn.disabled=false; askAlert("Enregistrement impossible ("+((e&&e.code)||"réseau")+"). Réessayez."); });
-    }));
-  }).catch(function(e){ list.innerHTML='<div style="color:var(--red);font-size:12px;padding:10px 0">Erreur : '+authEsc((e&&e.code)||String(e))+'</div>'; });
 }
 
 // ── Coach / dirigeant : choisir les joueurs d'un pôle ─────────────────

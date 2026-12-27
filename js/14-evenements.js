@@ -22,13 +22,16 @@ function buildRealEventsList(){
   var profile=localStorage.getItem("asmb_profile");
   // Matchs : pôle Compétition. Entraînements : pôle Entraînements (le coach, sans ce pôle, les garde ici).
   var events=getVisibleEvents().filter(function(e){ return e.type!=="match"&&(e.type!=="entrainement"||profile==="coach")&&!(profile!=="coach"&&typeof f3Range==="function"&&f3Range(e)); });
+  // Coach : tous les événements du club (camp, tournois…) ; les entraînements, ceux de ses équipes seulement.
+  // Il ne modifie et ne supprime que ceux de ses équipes.
+  var nomsCoach=null;
   if(profile==="coach"){
-    var teamId=getCoachTeam();
-    var team=getTeams().find(function(t){return t.id===teamId;});
-    if(team){
-      events=events.filter(function(e){return (e.equipe||"").toUpperCase().indexOf(team.name.toUpperCase())>=0;});
-    }
+    var ids=getCoachTeams();
+    nomsCoach=getTeams().filter(function(t){return ids.indexOf(t.id)>=0;}).map(function(t){return String(t.name||"").toUpperCase();});
+    if(!nomsCoach.length) nomsCoach=null;
   }
+  var aMoi=function(e){ return !nomsCoach||nomsCoach.some(function(n){ return String(e.equipe||"").toUpperCase().indexOf(n)>=0; }); };
+  events=events.filter(function(e){ return e.type!=="entrainement"||aMoi(e); });
   if(!events.length){el.innerHTML='<div class="empty-state" style="padding:16px"><div style="font-size:12px;color:var(--mut)">Aucun événement</div></div>';return;}
   el.innerHTML="";
   events.sort(function(a,b){return a.date>b.date?1:-1;});
@@ -45,7 +48,7 @@ function buildRealEventsList(){
     var coachBtn=(typeof coachBoutonCarte==="function")?coachBoutonCarte(e):"";
     var editTimeBtn="<button onclick=\"editEventDateTime('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:10px;font-weight:700;border:none;cursor:pointer\"> Modifier</button>";
     var delBtn="<button onclick=\"deleteEvent('"+gmJs(e.id)+"')\" style=\"padding:5px 10px;border-radius:var(--rx);background:rgba(192,57,43,.1);color:var(--red);font-size:10px;font-weight:600;border:none;cursor:pointer;flex-shrink:0;margin-left:8px\">✕</button>";
-    d.innerHTML="<div style=\"display:flex;align-items:flex-start;justify-content:space-between\"><div style=\"flex:1\"><div style=\"display:flex;align-items:center;gap:8px;margin-bottom:4px\"><span style=\"font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:"+evCol+"\">"+authEsc(eventTypeLabel(e.type))+"</span><span style=\"font-size:11px;color:var(--mut)\">"+authEsc(evDate)+"</span></div><div style=\"font-size:13px;font-weight:700;color:var(--txt)\"><span data-noic>"+authEsc(e.titre)+"</span></div>"+evLieu+evEquipe+(typeof evtBoutonCarte==="function"?evtBoutonCarte(e):"")+(typeof trnBoutonCarte==="function"?trnBoutonCarte(e):"")+(typeof plateauBoutonCarte==="function"?plateauBoutonCarte(e):"")+(typeof agBoutonCarte==="function"?agBoutonCarte(e):"")+presBtn+evalBtn+coachBtn+editTimeBtn+"</div>"+delBtn+"</div>";
+    d.innerHTML="<div style=\"display:flex;align-items:flex-start;justify-content:space-between\"><div style=\"flex:1\"><div style=\"display:flex;align-items:center;gap:8px;margin-bottom:4px\"><span style=\"font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:"+evCol+"\">"+authEsc(eventTypeLabel(e.type))+"</span><span style=\"font-size:11px;color:var(--mut)\">"+authEsc(evDate)+"</span></div><div style=\"font-size:13px;font-weight:700;color:var(--txt)\"><span data-noic>"+authEsc(e.titre)+"</span></div>"+evLieu+evEquipe+(typeof evtBoutonCarte==="function"?evtBoutonCarte(e):"")+(typeof trnBoutonCarte==="function"?trnBoutonCarte(e):"")+(typeof plateauBoutonCarte==="function"?plateauBoutonCarte(e):"")+(typeof agBoutonCarte==="function"?agBoutonCarte(e):"")+presBtn+evalBtn+coachBtn+(aMoi(e)?editTimeBtn:"")+"</div>"+(aMoi(e)?delBtn:"")+"</div>";
     el.appendChild(d);
   });
 }

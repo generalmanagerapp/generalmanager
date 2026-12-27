@@ -76,6 +76,13 @@ function essaiAnneesTxt(cat){
 
 // ── Bloc dans Licences (dirigeant et staff) ────────────────────────
 var ESSAIS_NOUVEAUX=0, ESSAIS_TS=0;
+// Blocs dépliants en haut des licences (séances d'essai, réinscriptions) : fermés au départ, l'état est gardé.
+var LIC_OUVERTS={};
+function licRepli(cle,titre,etat,corps){
+  return '<details class="lic-repli" data-cle="'+cle+'"'+(LIC_OUVERTS[cle]?" open":"")+' ontoggle="LIC_OUVERTS[this.getAttribute(\'data-cle\')]=this.open" style="margin:0 12px 10px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:0 14px;box-shadow:0 2px 8px var(--shadow)">'+
+    '<summary><span style="font-size:13px;font-weight:800;color:var(--txt);flex:1">'+titre+'</span>'+etat+'<span class="lic-chev" aria-hidden="true">›</span></summary>'+
+    '<div style="padding-bottom:12px">'+corps+'</div></details>';
+}
 function renderEssaisAdmin(){
   var box=document.getElementById("lic-essai-box"); if(!box) return;
   if(typeof isStaffUser!=="function"||!isStaffUser()){ box.innerHTML=""; return; }
@@ -93,13 +100,10 @@ function renderEssaisAdmin(){
   var ouvert=ESSAI_PAGE.actif===true;
   essaiMajSeances();
   if(!dir && !ouvert && !ESSAIS_NOUVEAUX){ box.innerHTML=""; return; }
-  box.innerHTML=
-    '<div style="margin:0 12px 10px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px 14px;box-shadow:0 2px 8px var(--shadow)">'+
-      '<div style="display:flex;align-items:center;gap:8px;justify-content:space-between">'+
-        '<div style="font-size:13px;font-weight:800;color:var(--txt)">Séances d\'essai</div>'+
-        (ouvert?'<span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:var(--ltg)">Page ouverte</span>'
-               :'<span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:var(--mut);background:var(--bdr)">Page fermée</span>')+
-      '</div>'+
+  box.innerHTML=licRepli("essais","Séances d\'essai",
+      (ESSAIS_NOUVEAUX?'<span style="font-size:10px;font-weight:800;min-width:20px;text-align:center;padding:3px 7px;border-radius:20px;color:#fff;background:#E8670A" data-notr>'+ESSAIS_NOUVEAUX+'</span>':'')+
+      (ouvert?'<span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:var(--ltg)">Page ouverte</span>'
+             :'<span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:var(--mut);background:var(--bdr)">Page fermée</span>'),
       '<div style="font-size:11px;color:var(--mut);line-height:1.45;margin-top:6px">'+
         (ouvert?"Les familles demandent une séance d'essai depuis votre lien ou QR code, sans créer de compte."
                :"Un lien et un QR code « Venir essayer » à partager : les familles choisissent une équipe et vous laissent leur numéro.")+
@@ -107,8 +111,7 @@ function renderEssaisAdmin(){
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+
         '<button onclick="ouvrirListeEssais()" style="flex:1;min-width:140px;padding:10px;border-radius:var(--rx);border:none;cursor:pointer;font-size:12px;font-weight:700;background:'+(ESSAIS_NOUVEAUX?'#E8670A;color:#fff':'var(--bdr);color:var(--txt)')+'">Demandes'+(ESSAIS_NOUVEAUX?' ('+ESSAIS_NOUVEAUX+' nouvelle'+(ESSAIS_NOUVEAUX>1?'s':'')+')':'')+'</button>'+
         (dir?'<button onclick="configurerEssais()" style="flex:1;min-width:140px;padding:10px;border-radius:var(--rx);border:none;cursor:pointer;font-size:12px;font-weight:700;background:var(--dkg);color:#fff">'+(ouvert?"Équipes et lien":"Ouvrir la page")+'</button>':'')+
-      '</div>'+
-    '</div>';
+      '</div>');
 }
 
 // ── Configuration de la page publique (dirigeant) ───────────────────

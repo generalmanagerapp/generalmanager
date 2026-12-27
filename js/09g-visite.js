@@ -143,8 +143,7 @@ var VISITES_COACH={
     {sel:"#bni-c-communaute", g:1, t:"Communauté", d:"Les discussions avec les familles de votre équipe et avec le club."}
   ],
   elite:[
-    {sel:"#eliteCards", t:"Les programmes", d:"Pour chaque catégorie, des cycles de séances prêtes à l'emploi. Touchez une catégorie pour les voir."},
-    {sel:"#pole-equipe-formation", t:"Les coachs du pôle", d:"Les coachs qui s'occupent de la formation au club."}
+    {sel:"#eliteCards", t:"Les programmes", d:"Pour chaque catégorie, des cycles de séances prêtes à l'emploi. Touchez une catégorie pour les voir."}
   ],
   "pole-competition":[
     {sel:"#comp-prochains", t:"Prochains matchs", d:"Tous les matchs à venir du club. Le bandeau défile seul : touchez-le pour le parcourir."},

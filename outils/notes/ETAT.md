@@ -1,5 +1,8 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.12.0 (27/12/2026)** : profils dirigeant/coach/bureau seulement si le compte a le rôle ; parent limité aux équipes de ses enfants (sinon écran d'attente, `gmAttenteClub`, js/19) ; carte « Coachs du pôle » retirée ; sw.js sert la copie de l'appareil après 3,5 s de réseau lent ; blocs essais/réinscriptions repliables ; coach voit les événements du club.
+À faire avec Ahmed : durcir les règles (un parent peut encore lire les équipes côté serveur) ; événements par catégorie (maquettes A/B montrées) ; nouveau rôle du bureau (accès en plus + onglet Bureau, à valider) ; équipes « (Démo) » dans le vrai club à nettoyer.
+
 **3.11.1 (27/12/2026)** : page du club, les affiches sont dans un bloc déroulant (fermé au départ).
 
 **3.11.0 (27/12/2026)** : page du club réglable (présentation, adresse, équipes et horaires, 6 affiches, dates cochées une à une, ordre des blocs) et lien dans « Suivre le club » sur tous les accueils. Les dates déjà en ligne disparaissent jusqu'à ce que le club les coche. Reste : relance si la page n'est pas à jour depuis 30 jours (hors été), boutons à la couleur du logo (proposé).

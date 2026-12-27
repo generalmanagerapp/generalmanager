@@ -32,3 +32,9 @@
 - Le QR n'ouvre plus jamais la page du dirigeant et ne demande plus de code : `?inscription=1&club=<id>` ouvre la fiche vierge, à la couleur du club, même sur un téléphone connecté.
 - Un code fixe par club, `inscription_codes/CLUB_<id>` (écrit quand on affiche le QR et à chaque enregistrement de licences). Mêmes contrôles serveur que les autres fiches ; aucune règle ajoutée.
 - La fiche arrive dans « Fiches reçues » (comptée dans « À traiter ») ; « Créer la licence » la met à valider. Doublon signalé. Rien n'entre dans les licences sans ce geste, car le formulaire est public.
+
+## Accès parent et profils (27/12/2026)
+- Un parent ne suit que les équipes de ses enfants rattachés (ou posées sur son compte) ; pas de choix libre d'équipe.
+- Profils dirigeant, coach, bureau : seulement si le compte a le rôle.
+- Message « parent sans numéro » : une seule fois par compte.
+- Pas de coachs de pôle (retiré à la demande d'Ahmed).

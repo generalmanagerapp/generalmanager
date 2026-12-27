@@ -30,10 +30,9 @@ describe("Pôles", () => {
     const c = app({ uid: "d", roles: ["dirigeant"] }, club);
     assert.equal(c.peutGererPole("competition"), true);
   });
-  it("un coach ne gère que les pôles où le dirigeant l'a mis", () => {
+  it("tout coach gère les pôles, pas un parent", () => {
     const c = app({ uid: "c1", roles: ["coach"] }, club);
-    assert.equal(c.peutGererPole("3x3"), true);
-    assert.equal(c.peutGererPole("competition"), false);
+    assert.equal(c.peutGererPole("competition"), true);
     const p = app({ uid: "c1", roles: ["parent"] }, club);
     assert.equal(p.peutGererPole("3x3"), false);
   });

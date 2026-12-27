@@ -268,6 +268,11 @@ function isHtmlOrVersion(url) {
          url.pathname.endsWith('version.json');
 }
 
+// Réseau qui traîne : au lieu d'un écran blanc sans fin, on sert la copie de l'appareil. Quand c'est la page
+// qui traîne, ses fichiers viennent aussi de la copie (20 s) pour ne pas mélanger deux versions.
+const DELAI_PAGE = 3500, DELAI_FICHIER = 6000;
+let lentJusqua = 0;
+
 self.addEventListener('fetch', function (event) {
   var req = event.request;
   if (req.method !== 'GET') return;
@@ -284,16 +289,39 @@ self.addEventListener('fetch', function (event) {
 
   if (sameOrigin && isHtmlOrVersion(url)) {
     // network-first : évite de rester bloqué sur une vieille version
-    event.respondWith(
-      fetch(req).then(function (res) {
+    var page = req.mode === 'navigate';
+    var chemin = url.pathname;
+    var appli = page && (/^\/$/.test(chemin) || /^\/([^\/]+\/)?index\.html$/.test(chemin) && !/^\/(tournoi|buvette|benevole|formation|fil)\//.test(chemin));
+    var copieLocale = function () {
+      return page ? (appli ? caches.match('./index.html') : caches.match(req)) : caches.match(req);
+    };
+    var servieDuCache = false;
+    var reseau = fetch(req).then(function (res) {
         // Un fichier de l'appli qui revient en HTML (page d'erreur) : on le traite comme un échec.
         if (req.mode !== 'navigate' && /\.(js|css)$/.test(url.pathname) && /text\/html/i.test(res.headers.get('content-type') || '')) throw new Error('html');
-        if (res && res.ok) {
+        if (res && res.ok && !servieDuCache) {
           var copy = res.clone();
           caches.open(CACHE_NAME).then(function (c) { c.put(req, copy); });
         }
         return res;
-      }).catch(function () {
+      });
+    // version.json n'a pas de copie utile : il attend le réseau.
+    var avecDelai = /version\.json$/.test(chemin) ? reseau : new Promise(function (ok, ko) {
+      var fini = false;
+      var attente = !page && Date.now() < lentJusqua ? 0 : (page ? DELAI_PAGE : DELAI_FICHIER);
+      var minuteur = setTimeout(function () {
+        copieLocale().then(function (hit) {
+          if (!hit || fini) return; // rien en copie : on continue d'attendre le réseau
+          fini = true; servieDuCache = true;
+          if (page) lentJusqua = Date.now() + 20000;
+          ok(hit);
+        });
+      }, attente);
+      reseau.then(function (res) { if (fini) return; fini = true; clearTimeout(minuteur); ok(res); },
+        function (e) { if (fini) return; fini = true; clearTimeout(minuteur); ko(e); });
+    });
+    event.respondWith(
+      avecDelai.catch(function () {
         return caches.match(req).then(function (hit) {
           if (hit) return hit;
           // Un fichier de l'appli (script, style, traduction) : une seconde tentative réseau,

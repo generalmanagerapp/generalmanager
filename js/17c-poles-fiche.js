@@ -91,8 +91,7 @@ function poleFicheJoueur(poleId,pid,apres,onglet){
     var c2=carte("Dans le pôle");
     var dep=i.depuis?new Date(i.depuis+"T12:00:00"):null, mois=dep?Math.max(0,Math.round((Date.now()-dep.getTime())/(30.44*86400000))):null;
     c2.innerHTML+='<div style="font-size:13.5px;color:var(--txt)">'+(dep?'Depuis le <b>'+dep.toLocaleDateString("fr-FR")+'</b>'+(mois!==null?' · '+(mois<1?"moins d'un mois":mois+" mois"):''):"Date d'entrée non renseignée")+'</div>'+
-      (poleInfosTxt(poleId,i)?'<div style="font-size:12.5px;color:var(--txt2);margin-top:4px">'+authEsc(poleInfosTxt(poleId,i))+'</div>':'')+
-      (poleCoachs(poleId).length?'<div style="font-size:12px;color:var(--mut);margin-top:6px">Coachs : '+authEsc(poleCoachs(poleId).map(function(x){ return x.nom; }).join(", "))+'</div>':'');
+      (poleInfosTxt(poleId,i)?'<div style="font-size:12.5px;color:var(--txt2);margin-top:4px">'+authEsc(poleInfosTxt(poleId,i))+'</div>':'');
     var eqs=poleFicheEquipes(j);
     if(eqs.length){
       var c3=carte("Équipes");

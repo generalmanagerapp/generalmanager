@@ -467,3 +467,7 @@ html[data-gm3="clair"] .scr .cicon[style*="background:#"]{color:#fff!important}
 html[data-gm3="clair"] .st-moderne{background:#f2f3f7;border:1px solid #dfe3ec}
 html[data-gm3="clair"] .st-moderne i{background:#fff;border:1px solid #dfe3ec;box-sizing:border-box}
 html[data-gm3="clair"] .st-moderne i:first-child{background:var(--dkg);border:0}
+/* Mode clair : écran « Qui êtes-vous ? » (le style sombre y mettait du blanc sur blanc). */
+html[data-gm3="clair"] #scr-role-select .hero div{color:var(--txt)!important}
+html[data-gm3="clair"] #scr-role-select #role-logo,html[data-gm3="clair"] #scr-role-select #role-logo div{color:#F2D57E!important}
+html[data-gm3="clair"] #scr-role-select [style*="background:var(--dkg)"]{background:var(--dkg)!important}
