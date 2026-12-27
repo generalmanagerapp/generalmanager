@@ -748,8 +748,34 @@ async function trnRetardAppliquer(clubId, eventId) {
     return r.max;
   });
 }
+/* ===== Page publique du club : mise à jour seule (functions/page-club.js) =====
+   Un changement de planning ou d'équipe marque la page « à refaire » (une lecture) ; elle est refaite
+   dans les 5 minutes (avec trnRappelsMatch) et toutes les pages ouvertes chaque nuit (avec erreursPurge). */
+const pageClub = require("./page-club");
+async function pclubMarquer(clubId) {
+  const ref = db.collection("club_pages").doc(clubId), s = await ref.get();
+  if (s.exists && s.get("actif") === true && !s.get("aRefaire")) await ref.update({ aRefaire: true });
+}
+exports.pclubEvenement = onDocumentWritten("clubs/{clubId}/events/{eventId}", (e) => pclubMarquer(e.params.clubId));
+exports.pclubEquipe = onDocumentWritten("clubs/{clubId}/teams/{teamId}", (e) => pclubMarquer(e.params.clubId));
+async function pclubRefaire(champ) {
+  const pages = await db.collection("club_pages").where(champ, "==", true).limit(100).get();
+  for (const p of pages.docs) {
+    try {
+      // La marque est retirée avant la lecture : un changement pendant le calcul sera repris au passage suivant.
+      if (p.get("aRefaire")) await p.ref.update({ aRefaire: FieldValue.delete() });
+      if (p.get("actif") !== true) continue;
+      const club = db.collection("clubs").doc(p.id);
+      const [ev, eq] = await Promise.all([club.collection("events").get(), club.collection("teams").get()]);
+      const neuf = pageClub.miseAJour(p.data(), ev.docs.map((d) => d.data()), eq.docs.map((d) => d.data()), parisMaintenant().jour, p.id);
+      if (neuf) await p.ref.update(Object.assign(neuf, { majLe: Date.now() }));
+    } catch (err) { console.error("pclub", p.id, err && err.message); }
+  }
+}
+
 exports.trnRappelsMatch = onSchedule({ schedule: "every 5 minutes", timeZone: "Europe/Paris", memory: "256MiB" }, async () => {
   const now = parisMaintenant();
+  try { await pclubRefaire("aRefaire"); } catch (e) { console.error("pclubRefaire", e && e.message); }
   const vieux = await db.collection("trn_rappels").where("date", "<", now.jour).limit(300).get();
   await Promise.all(vieux.docs.map((d) => d.ref.delete().catch(() => {})));
   // Tournois du jour : la suite se décale si un match déborde (avant les rappels, qui lisent la nouvelle heure).
@@ -1805,6 +1831,7 @@ exports.erreursPurge = onSchedule({ schedule: "every day 03:50", timeZone: "Euro
   const b = db.batch();
   vieux.docs.concat(sigs.docs).forEach((d) => b.delete(d.ref));
   if (!vieux.empty || !sigs.empty) await b.commit();
+  await pclubRefaire("actif");
 });
 
 /* ===== Rappel du coach : match de la semaine sans convocation =====

@@ -436,6 +436,18 @@ function pclubDate(iso){
   return '<b>'+authEsc(d.toLocaleDateString("fr-FR",{weekday:"short"}))+'</b><span>'+authEsc(d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"}))+'</span>';
 }
 var PCLUB_JOURS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+// La 2e couleur du club (sinon la 1re), éclaircie jusqu'à rester lisible sur le fond noir de la page.
+function pclubAccent(c2,c1){
+  var lum=function(x){ var n=[1,3,5].map(function(i){ var v=parseInt(x.substr(i,2),16)/255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); }); return 0.2126*n[0]+0.7152*n[1]+0.0722*n[2]; };
+  var ok=function(x){ return /^#[0-9a-fA-F]{6}$/.test(x||""); };
+  // Une couleur neutre (blanc, gris) en 2e n'apporte rien : on préfère alors la 1re.
+  var vive=function(x){ var n=[1,3,5].map(function(i){ return parseInt(x.substr(i,2),16); }); return Math.max.apply(null,n)-Math.min.apply(null,n)>40; };
+  var c=[c2,c1].filter(function(x){ return ok(x)&&vive(x); })[0]||[c2,c1].filter(ok)[0]||"#c6f432";
+  for(var i=0;i<20&&(lum(c)+0.05)/(lum("#111111")+0.05)<5;i++){
+    c="#"+[1,3,5].map(function(k){ var v=parseInt(c.substr(k,2),16); return Math.round(v+(255-v)*0.15).toString(16).padStart(2,"0"); }).join("");
+  }
+  return c;
+}
 function pclubRendre(el,p,clubId){
   var base=location.pathname, id=encodeURIComponent(clubId), auj=pclubJour();
   var lignes=function(l){ return '<div class="pclub-bloc">'+l.join("")+'</div>'; };
@@ -448,7 +460,7 @@ function pclubRendre(el,p,clubId){
       });
       return l.length?'<h2>Nos équipes</h2>'+lignes(l):'';
     },
-    affiches:function(){ return (p.affiches||[]).length?'<details id="pclub-affiches-bloc" class="pclub-deroulant" style="display:none"><summary><h2>Les affiches</h2></summary><div class="pclub-affiches" id="pclub-affiches"></div></details>':''; },
+    affiches:function(){ return (p.affiches||[]).length?'<div id="pclub-affiches-bloc" style="display:none"><h2>Les affiches</h2><div class="pclub-affiches" id="pclub-affiches"></div></div>':''; },
     dates:function(){
       var l=(p.dates||[]).filter(function(d){ return d.date>=auj; }).map(function(d){
         var lien=d.evt?base+"?evt="+encodeURIComponent(clubId+"__"+d.id):d.trn?base+"?trn="+encodeURIComponent(d.trn):"";
@@ -467,9 +479,10 @@ function pclubRendre(el,p,clubId){
       return h;
     }
   };
+  var accent=pclubAccent(p.couleur2,p.couleur);
   var logoClub=window.CURRENT_CLUB.logo;
   var retour=""; try{ if(localStorage.getItem("asmb_profile")) retour='<a class="pclub-retour" href="'+authEsc(base)+'">‹ Retour à l\'appli</a>'; }catch(e){}
-  var h='<div class="pclub">'+retour+
+  var h='<div class="pclub" style="--pc-a:'+accent+'">'+retour+
     (logoClub?'<img class="pclub-logo" src="'+authEsc(logoClub)+'" alt="">':'')+
     '<h1 data-notr>'+authEsc(p.nom||"")+'</h1>'+(p.message?'<p class="pclub-mot" data-notr>'+authEsc(p.message)+'</p>':'')+
     '<div class="pclub-boutons"><a class="pclub-plein" href="'+authEsc(base+"?inscription=1&club="+id)+'">S\'inscrire</a>'+
@@ -485,18 +498,28 @@ function pclubRendre(el,p,clubId){
   if(b) b.addEventListener("click",function(){ b.style.display="none"; pclubFormPartenaire(p); });
   pclubRendreAffiches(p,clubId);
 }
-// Les affiches sont chargées une par une ; toucher une affiche l'agrandit.
+// Jusqu'à trois affiches : côte à côte. Au-delà : elles défilent. Toucher une affiche l'agrandit.
 function pclubRendreAffiches(p,clubId){
   var zone=document.getElementById("pclub-affiches"); if(!zone) return;
-  (p.affiches||[]).forEach(function(id){
-    var b=document.createElement("button"); b.type="button"; b.setAttribute("aria-label","Agrandir l'affiche"); b.style.display="none"; zone.appendChild(b);
-    b.addEventListener("click",function(){ b.classList.toggle("grand"); });
-    window.fbGetDoc(pclubAfficheRef(id,clubId)).then(function(s){
-      var src=s&&s.exists()&&s.data().img; if(typeof src!=="string"||!/^data:image\/jpeg;base64,/.test(src)) return;
-      var img=document.createElement("img"); img.src=src; img.alt=""; b.appendChild(img); b.style.display="";
-      var bloc=document.getElementById("pclub-affiches-bloc"); if(bloc) bloc.style.display="";
-    }).catch(function(){});
+  Promise.all((p.affiches||[]).map(function(id){
+    return window.fbGetDoc(pclubAfficheRef(id,clubId)).then(function(s){
+      var src=s&&s.exists()&&s.data().img; return (typeof src==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(src))?src:null;
+    }).catch(function(){ return null; });
+  })).then(function(l){
+    l=l.filter(Boolean); if(!l.length||!zone.isConnected) return;
+    var bloc=document.getElementById("pclub-affiches-bloc"); if(bloc) bloc.style.display="";
+    var html=l.map(function(src){ return '<button type="button"><img src="'+authEsc(src)+'" alt=""></button>'; }).join("");
+    zone.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("button"); if(b) pclubZoom(b.firstChild.src); });
+    if(l.length>3){ zone.classList.add("defile"); gmDefiler(zone,html,l.length,0); }
+    else{ zone.style.gridTemplateColumns="repeat("+Math.max(2,l.length)+",minmax(0,1fr))"; zone.innerHTML=html; }
+    Array.prototype.forEach.call(zone.querySelectorAll("button"),function(b){ b.setAttribute("aria-label","Agrandir l'affiche"); });
   });
+}
+function pclubZoom(src){
+  var z=document.createElement("button"); z.type="button"; z.id="pclub-zoom"; z.setAttribute("aria-label","Fermer");
+  var img=document.createElement("img"); img.src=src; img.alt=""; z.appendChild(img);
+  z.addEventListener("click",function(){ z.remove(); });
+  document.body.appendChild(z);
 }
 function pclubFormPartenaire(p){
   var z=document.getElementById("pclub-form"); if(!z) return;

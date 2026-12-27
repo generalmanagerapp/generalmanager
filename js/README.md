@@ -43,7 +43,7 @@ vérifiez que ses dépendances sont dans un fichier au numéro inférieur.
 | `04-formation-ui.js` | Affichage et édition des cycles et séances |
 | `05-animations.js` | Moteur d'animation canvas des situations pédagogiques |
 | `06-licences.js` | Licences, codes d'inscription, lien du club (QR « S'inscrire », `CLUB_<id>`), fiche publique, paiement |
-| `17j-page-club.js` | Page publique du club (`?vitrine=clubId`, `club_pages`) : inscription, essai, présentation, équipes et horaires, affiches (`club_pages/{clubId}/affiches`), dates cochées, ordre des blocs, sponsors, « Devenir partenaire » (`demandes_partenaire`) ; lien « Page du club » dans « Suivre le club » sur les accueils |
+| `17j-page-club.js` | Page publique du club (`?vitrine=clubId`, `club_pages`) : inscription, essai, présentation, équipes et horaires, affiches (`club_pages/{clubId}/affiches`), dates cochées, ordre des blocs, sponsors, « Devenir partenaire » (`demandes_partenaire`) ; lien « Page du club » dans « Suivre le club » sur les accueils ; le serveur recalcule dates et équipes (`functions/page-club.js`) |
 | `06n-rappel-cotisation.js` | Rappel des cotisations impayées par notification (`clubs/{id}/rappels`, fonction `onRappelClub`) |
 | `06c-essais.js` | Séances d'essai : page publique « Venir essayer » (`?essai=clubId`, `essai_pages`), demandes (`essais`), réponse SMS, inscription, vue coach |
 | `06d-cheques.js` | Licences payées par chèque : 1 à 4 chèques (n°, banque, émetteur, date d'encaissement), « À déposer » → « Déposé », remise en banque avec bordereau PDF, recette en compta au dépôt ; paiement prévu choisi par la famille sur la fiche |

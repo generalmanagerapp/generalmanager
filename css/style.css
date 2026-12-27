@@ -1173,7 +1173,7 @@ html:not(.gm-desk,.gm-saisie,.gm-public)
 }
 }
 
-/* ── Page publique du club (js/17j-page-club.js) : fond à la couleur du club ── */
+/* ── Page publique du club (js/17j-page-club.js) : fond noir, accent à la couleur du club (--pc-a) ── */
 .pclub{min-height:100vh;box-sizing:border-box;padding:28px 18px 40px;color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--dkg) 88%,#fff),color-mix(in srgb,var(--dkg) 55%,#000))}
 .pclub>*{max-width:560px;margin-left:auto;margin-right:auto}
 .pclub-logo{display:block;width:96px;height:96px;object-fit:contain;border-radius:50%;background:#fff;margin-bottom:10px}
@@ -1214,16 +1214,33 @@ html:not(.gm-desk,.gm-saisie,.gm-public)
 .pclub-equipe em{font-style:normal}
 .pclub-affiches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
 .pclub-affiches button{padding:0;border:none;background:none;cursor:pointer}
-.pclub-affiches button.grand{grid-column:1/-1}
 .pclub-affiches img{display:block;width:100%;border-radius:12px}
-.pclub-deroulant summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:24px;min-height:48px;padding:0 14px;border-radius:18px;background:rgba(255,255,255,.11);cursor:pointer;list-style:none}
-.pclub-deroulant summary::-webkit-details-marker{display:none}
-.pclub-deroulant summary h2{margin:0}
-.pclub-deroulant summary::after{content:"▾";font-size:18px;opacity:.8}
-.pclub-deroulant[open] summary::after{content:"▴"}
-.pclub-deroulant[open] .pclub-affiches{margin-top:10px}
 .pclub-adresse{margin-top:22px}
 .pclub-maj{text-align:center;font-size:11px;opacity:.7;margin-top:22px}
+/* Habillage de la maquette (3.13) : passe après les règles de base ci-dessus. */
+.pclub{background:#111;color:#f7f5f2;--pc-a:#c6f432;padding:28px 16px 40px}
+.pclub-logo{width:170px;height:170px;margin-bottom:12px}
+.pclub h1{font-family:Oswald,system-ui,sans-serif;font-size:40px;font-weight:700;line-height:1.1}
+.pclub h2{font-family:Oswald,system-ui,sans-serif;font-size:24px;font-weight:600;text-transform:uppercase;margin-top:30px;margin-bottom:10px}
+.pclub-mot{color:#b5b0aa}
+.pclub-retour{color:var(--pc-a)}
+.pclub-boutons a{border-radius:10px;font-size:16px;background:transparent;color:var(--pc-a);border:2px solid var(--pc-a)}
+.pclub-boutons a.pclub-plein{background:var(--pc-a);color:#111}
+.pclub .pclub-bloc{background:transparent;border-radius:0;padding:0}
+.pclub .pclub-equipe{border-bottom:1px solid #33302d;padding:12px 0}
+.pclub-equipe b{font-family:Oswald,system-ui,sans-serif;font-size:19px;font-weight:600}
+.pclub-equipe span{color:#b5b0aa;opacity:1}
+.pclub .pclub-ligne{background:#1d1b1a;border-radius:10px;padding:14px;margin-bottom:8px;border:none;color:inherit}
+.pclub .pclub-date,.pclub .pclub-date b,.pclub .pclub-date span{color:var(--pc-a);opacity:1}
+.pclub .pclub-devenir{border:1px solid #55504b;border-radius:10px;background:transparent;color:#f7f5f2}
+.pclub-affiches button{position:relative}
+.pclub-affiches img{border-radius:8px}
+.pclub-affiches.defile{display:flex;position:relative;overflow-x:auto;gap:10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pclub-affiches.defile::-webkit-scrollbar{display:none}
+.pclub-affiches.defile button{flex:0 0 44%}
+.pclub-affiches.defile button.comp-clone{visibility:hidden}
+#pclub-zoom{position:fixed;inset:0;z-index:100000;border:none;padding:16px;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#pclub-zoom img{max-width:100%;max-height:100%;border-radius:8px}
 .club-suivre:not(:empty){padding:14px 12px 16px;text-align:left}
 .club-suivre:not(:empty)>div:last-child{justify-content:flex-start}
 .pclub-liens>div:first-child{color:#fff!important;opacity:.82}

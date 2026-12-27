@@ -597,7 +597,6 @@ function compComplet(k,id){ COMP_ETAT.complet[k+"|"+id]=!COMP_ETAT.complet[k+"|"
 // ── Bandeau des prochains matchs ──
 // Au repos : défilement continu en boucle (3 copies de la liste). Au toucher : les copies
 // s'effacent, la liste a un début et une fin. 4 s sans toucher : la boucle reprend.
-var COMP_BD=null;
 function compBandeau(avenir,essai){
   var row=document.getElementById("comp-prochains"); if(!row) return;
   // Écran construit avant d'être affiché : on attend qu'il soit visible pour mesurer.
@@ -609,16 +608,20 @@ function compBandeau(avenir,essai){
       +'<div class="comp-mc-a"><span>'+(l==="ext"?"à":"vs")+'</span> <span data-notr>'+authEsc(compAdv(e)||"?")+'</span></div>'
       +(tag?'<span class="comp-tag comp-tag-'+(e.amical?"am":l)+'">'+tag+'</span>':'')+'</div>';
   };
-  var un=avenir.map(carte).join("");
+  gmDefiler(row,avenir.map(carte).join(""),avenir.length,12);
+}
+// Bandeau qui défile seul en boucle (Compétition et affiches de la page du club). Au toucher :
+// les copies s'effacent, on va à droite ou à gauche ; 4 s sans toucher, la boucle reprend.
+function gmDefiler(row,un,n,marge){
   row.innerHTML=un;
   var reduit=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if(row.scrollWidth<=row.clientWidth+4||reduit){ COMP_BD=null; return; }   // tout tient à l'écran : rien à faire défiler
+  if(row.scrollWidth<=row.clientWidth+4||reduit){ row.gmBd=null; return; }   // tout tient à l'écran : rien à faire défiler
   row.innerHTML=un+un+un;
-  var n=avenir.length, bd={row:row,n:n,pos:0,pause:0,fin:0,manuel:false,dernier:0};
+  var bd={row:row,n:n,pos:0,pause:0,fin:0,manuel:false,dernier:0};
   var mesurer=function(){
     var c0=row.children[0], cn=row.children[n], cf=row.children[2*n-1];
     bd.moitie=cn.offsetLeft-c0.offsetLeft;
-    bd.max=Math.max(bd.moitie,cf.offsetLeft+cf.offsetWidth+12-row.clientWidth);
+    bd.max=Math.max(bd.moitie,cf.offsetLeft+cf.offsetWidth+marge-row.clientWidth);
   };
   mesurer(); bd.pos=bd.moitie; row.scrollLeft=bd.moitie;
   var manuel=function(on){
@@ -633,13 +636,13 @@ function compBandeau(avenir,essai){
     if(!bd.manuel) return; bd.fin=Date.now()+4000;
     var s=row.scrollLeft; if(s<bd.moitie) row.scrollLeft=bd.moitie; else if(s>bd.max) row.scrollLeft=bd.max;
   },{passive:true});
-  COMP_BD=bd;
+  row.gmBd=bd;
   var pas=function(t){
-    if(COMP_BD!==bd||!row.isConnected) return;               // écran redessiné : cette boucle s'arrête
+    if(row.gmBd!==bd||!row.isConnected) return;               // écran redessiné : cette boucle s'arrête
     if(!row.offsetParent||document.hidden){ bd.dernier=0; setTimeout(function(){ requestAnimationFrame(pas); },500); return; }
     var dt=bd.dernier?Math.min(64,t-bd.dernier):16; bd.dernier=t;
     if(bd.manuel&&Date.now()>bd.fin) manuel(false);
-    if(bd.manuel||Date.now()<bd.pause||document.querySelector(".gm-sheet,#gm-visite")){ bd.pos=row.scrollLeft; }
+    if(bd.manuel||Date.now()<bd.pause||document.querySelector(".gm-sheet,#gm-visite,#pclub-zoom")){ bd.pos=row.scrollLeft; }
     else{
       bd.pos+=dt*0.035; row.scrollLeft=bd.pos;
       if(row.scrollLeft>=2*bd.moitie){ bd.pos=row.scrollLeft-bd.moitie; row.scrollLeft=bd.pos; }
