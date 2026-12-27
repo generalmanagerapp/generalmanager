@@ -448,7 +448,7 @@ function pclubRendre(el,p,clubId){
       });
       return l.length?'<h2>Nos équipes</h2>'+lignes(l):'';
     },
-    affiches:function(){ return (p.affiches||[]).length?'<div id="pclub-affiches-bloc" style="display:none"><h2>Les affiches</h2><div class="pclub-affiches" id="pclub-affiches"></div></div>':''; },
+    affiches:function(){ return (p.affiches||[]).length?'<details id="pclub-affiches-bloc" class="pclub-deroulant" style="display:none"><summary><h2>Les affiches</h2></summary><div class="pclub-affiches" id="pclub-affiches"></div></details>':''; },
     dates:function(){
       var l=(p.dates||[]).filter(function(d){ return d.date>=auj; }).map(function(d){
         var lien=d.evt?base+"?evt="+encodeURIComponent(clubId+"__"+d.id):d.trn?base+"?trn="+encodeURIComponent(d.trn):"";

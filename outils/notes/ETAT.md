@@ -1,5 +1,7 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.11.1 (27/12/2026)** : page du club, les affiches sont dans un bloc déroulant (fermé au départ).
+
 **3.11.0 (27/12/2026)** : page du club réglable (présentation, adresse, équipes et horaires, 6 affiches, dates cochées une à une, ordre des blocs) et lien dans « Suivre le club » sur tous les accueils. Les dates déjà en ligne disparaissent jusqu'à ce que le club les coche. Reste : relance si la page n'est pas à jour depuis 30 jours (hors été), boutons à la couleur du logo (proposé).
 
 **3.10.0 (27/12/2026)** : mode clair sur téléphone (Moderne) : « Mode sombre » décoché = clair, coché = couleur du club ; annonce affichée une fois (`gm_annonce_clair`, js/03e-style3.js).
