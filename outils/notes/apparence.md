@@ -39,3 +39,7 @@
 
 - PC (26/12) : en-tête sans bandeau, pas de flèche retour sur les pages du menu (`gm-page-menu`), sous-titre une fois, Planning en tableau (`planTableau` : les boutons de la carte sont déplacés dans la ligne). Publié en 3.9.0.
 - Recherche (26/12) : « tout » (js/09d `rechIndexPlus` + `rechIndexDistant` pour comptes, canaux, essais), grande fenêtre et champ large sur PC. Les ajouts se cherchent sur le titre et le sous-titre seulement (décision du 26/12 : pas le contenu, ni séances ni exercices). Publié en 3.9.0.
+
+## Mode clair téléphone (27/12/2026, 3.10.0)
+- « Mode sombre » décoché = clair (`data-gm3="clair"`), coché = couleur du club ; pages publiques : couleur du club.
+- Annonce unique au passage, avec le retour au mode sombre (demande d'Ahmed).

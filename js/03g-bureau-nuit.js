@@ -16,7 +16,7 @@ function styleTelBloc(){
   if(GM_DESK_MQ&&GM_DESK_MQ.matches) return d;
   d.innerHTML='<div style="font-size:13px;font-weight:700;color:var(--txt);margin-bottom:2px">Affichage</div><div style="font-size:11px;color:var(--mut);margin-bottom:10px">Sur ce téléphone seulement. L\'appli se recharge quand vous changez.</div>';
   var g=document.createElement("div"); g.className="st-choix"; g.setAttribute("role","group"); var cl=styleTelClassique();
-  [["moderne","Moderne","Fond à la couleur du club"],["classique","Classique","L'affichage d'avant"]].forEach(function(x){
+  [["moderne","Moderne","Clair ou à la couleur du club"],["classique","Classique","L'affichage d'avant"]].forEach(function(x){
     var on=(x[0]==="classique")===cl, b=document.createElement("button"); b.type="button"; b.className="st-carte"+(on?" on":""); b.setAttribute("aria-pressed",String(on));
     b.innerHTML='<span class="st-mini st-'+x[0]+'" aria-hidden="true"><i></i><i></i><i></i></span><b>'+x[1]+'</b><small>'+x[2]+'</small>';
     b.onclick=function(){ styleTelChoisir(x[0]); }; g.appendChild(b);

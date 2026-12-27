@@ -374,3 +374,96 @@ html[data-gm3] .gm3-ex{position:absolute;top:22px;inset-inline-end:16px;width:au
 .gm3-apercu{display:block;width:calc(100% - 32px);border:0;color:#fff;font:inherit;text-align:start;cursor:pointer;padding:16px 14px 10px!important}
 .gm3-apercu>b{display:block;padding:0 4px;font-size:14px}.gm3-apercu>strong{display:block;padding:0 4px;font-size:28px;letter-spacing:-.9px}
 .gm3-apercu .gm3-graphe{height:130px;margin:6px 0 0;pointer-events:none}
+
+/* ═══ Mode clair (« Mode sombre » décoché) : fond clair, cartes blanches, accents à la couleur du club ═══
+   Les règles plus haut sont écrites pour le fond coloré (texte blanc, verre) : on ne fait ici que les retourner. */
+html[data-gm3="clair"]{--card:#fff;--txt:#16182d;--txt2:#34384f;--mut:#5b6070;--bdr:#e3e5ee;--r:24px;--rs:20px;--rx:16px;
+  --shadow:rgba(20,24,50,.08);--grn:#0f7a50;--red:#c0392b;--hdrgrad:transparent;--herograd:transparent;--clr-ic:color-mix(in srgb,var(--dkg) 11%,#fff);--clr-om:0 1px 5px rgba(20,24,50,.08);color-scheme:light;background:#f2f3f7}
+html[data-gm3="clair"] .hdr{background:transparent!important;border-bottom:0!important}
+html[data-gm3="clair"] :is(.hbk,.theme-btn),html[data-gm3="clair"].gm3-chez #gm3-av,html[data-gm3="clair"] #hdr-search-btn{background:#fff!important;color:var(--txt)!important;box-shadow:var(--clr-om)}
+html[data-gm3="clair"] .htit{color:var(--txt)!important}
+html[data-gm3="clair"] .hsub{color:var(--mut)!important}
+html[data-gm3="clair"] #gm3-onglets{background:#e3e3e9}
+html[data-gm3="clair"] #gm3-onglets button{color:var(--txt)}
+html[data-gm3="clair"] #gm3-onglets button.on{background:var(--dkg);color:#fff}
+html[data-gm3="clair"] #home-hero-portal .js-club-name{color:var(--txt)!important}
+html[data-gm3="clair"] #home-hero-portal [data-line1],html[data-gm3="clair"] #portal-next-event-title{color:var(--txt)!important}
+html[data-gm3="clair"] #home-hero-portal [data-line2],html[data-gm3="clair"] #portal-next-event-sub{color:var(--txt2)!important}
+html[data-gm3="clair"] .sec{color:var(--txt)}
+html[data-gm3="clair"] :is(#poleCards,.gm3-verre),html[data-gm3="clair"] :is(.gm3-tuiles,.gm3-comptes) button{background:#fff;box-shadow:var(--clr-om)}
+html[data-gm3="clair"] :is(.gm3-tuiles,.gm3-comptes) button,html[data-gm3="clair"] .gm3-titre,html[data-gm3="clair"] .gm3-gestes button{color:var(--txt)}
+html[data-gm3="clair"] .gm3-titre button{color:var(--dkg)}
+html[data-gm3="clair"] :is(.gm3-ri,.gm3-gestes span),html[data-gm3="clair"] #poleCards .cicon,html[data-gm3="clair"] :is(.admin-icon,.ch-icon,.pgrp-ic){background:var(--clr-ic)!important;color:var(--dkg)!important}
+html[data-gm3="clair"] :is(.gm3-ri .gm-ic,.gm3-ri .gm-ic svg),html[data-gm3="clair"] #poleCards .cicon svg,html[data-gm3="clair"] :is(.admin-icon,.ch-icon,.pgrp-ic) svg,html[data-gm3="clair"] .scr .cicon .gm-ic,html[data-gm3="clair"] .scr .cicon .gm-ic svg{color:var(--dkg)!important;stroke:var(--dkg)!important}
+html[data-gm3="clair"] #poleCards :is(.csub,.carr){color:var(--mut)}
+html[data-gm3="clair"] #poleCards .gm-ordre-leve{background:#fff}
+html[data-gm3="clair"] :is(#portalLiens button,.gm3-pilule){background:#fff!important;color:var(--txt)!important;box-shadow:var(--clr-om)}
+html[data-gm3="clair"] #chiffresCles>div>div:first-child{color:var(--txt)!important}
+html[data-gm3="clair"] .bnav{background:rgba(255,255,255,.88)!important;border-color:#e3e5ee!important}
+html[data-gm3="clair"] .bnav .bni{color:#454a68}
+html[data-gm3="clair"] .bnav .bni.on{color:var(--txt);background:var(--clr-ic)!important}
+html[data-gm3="clair"] .gm-plus-fab,html[data-gm3="clair"].gm-club-clair .gm-plus-fab{background:var(--dkg);color:#fff}
+html[data-gm3="clair"] :is(.gm-sheet,body>[id^="modal-"]),html[data-gm3="clair"] body>div[style*="position: fixed"][style*="align-items: flex-end"]{background:rgba(20,24,50,.35)!important}
+html[data-gm3="clair"] .gm-sheet>div:first-child::before{background:#d4d6e0}
+html[data-gm3="clair"] .scr[id^="scr-"]>div:first-child [style*="font-size:11px"]:not(button){color:var(--mut)!important}
+/* Ce qui est blanc ou pastel sur fond coloré */
+html[data-gm3="clair"] [style*=";color:var(--dkg)"]:not([style*="background:#fff"]),html[data-gm3="clair"] [style*="; color: var(--dkg)"]:not([style*="background: rgb(255"]){color:var(--dkg)!important}
+html[data-gm3="clair"] .scr button[style*=";color:#"]:not([style*="color:#fff"]):not([style*="background:#"]):not([style*="C0392B" i]),
+html[data-gm3="clair"] .scr button[style*="12%, transparent"],html[data-gm3="clair"] .comp-btn-doux,html[data-gm3="clair"] .scr button[style*=",.12);color:#" i]{color:var(--dkg)!important;background:var(--clr-ic)!important}
+html[data-gm3="clair"] .scr button[style*="C0392B" i]:not([style*="background:#C0392B" i]){color:#c0392b!important}
+html[data-gm3="clair"] .scr :is([style*=";color:#0E7490" i],[style*=";color:#16A085" i],[style*=";color:#0F7B5F" i],[style*=";color:#1a6b30" i],[style*=";color:#16b378" i]):not(button){color:#0f7356!important}
+html[data-gm3="clair"] .scr :is([style*=";color:#E8670A" i],[style*=";color:#c2410c" i],[style*=";color:#b85407" i]):not(button),
+html[data-gm3="clair"] .scr div[style*="color:#E8670A" i]:not([style*="background:#" i]),
+html[data-gm3="clair"] :is([style^="color:#E8670A" i],[style^="color: rgb(232, 103, 10)"],[style*="; color: rgb(232, 103, 10)"]):not(button){color:#a84d05!important}
+html[data-gm3="clair"] .scr [style*="color:var(--red)"]{color:#c0392b!important}
+html[data-gm3="clair"] .scr [style*="color:var(--grn)"]{color:#0f7a50!important}
+html[data-gm3="clair"] .scr button[style*="background:var(--card)"]{color:var(--txt)!important}
+html[data-gm3="clair"] :is(.scr,.gm-sheet>div,body>[id^="modal-"]>div) :is([style*="background:var(--bg)"],[style*="background: var(--bg)"],.form-input,.form-select,.gm-vide-ic,.pp-pct,.pp-clair,.pap-note,.done-btn,.anim-wrap,.gm-plus-ic.petit){background-color:#eceef4!important}
+html[data-gm3="clair"] .comp-tag{background:var(--clr-ic)!important;color:var(--dkg)!important}
+html[data-gm3="clair"][data-gm3] :is([style*="background:var(--dkg)"],[style*="background: var(--dkg)"]):not([style*="color:var(--dkg)"],[style*="color: var(--dkg)"]),
+html[data-gm3="clair"] :is(.aplay,.cat-filter.on,.doc-icon,.gm-vide-b,.msg-out,.member-avatar,.ms-hdr,.ms-btn.plein,.ms-j.sel,.sl-top,.rech-chip.on,#gm-visite .gv-suiv,.comp-btn:not(.comp-btn-doux,.comp-btn-lien),.comp-rang,.comp-ph.on,.pap-tab.on,.pap-btn:not(.pap-btn2),.pap-pill.on,.pp-go:not(.pp-clair),#pv-ecran .pv-tete,#pv-ecran .pv-b.prim),
+html[data-gm3="clair"] .player-avatar:not([style*="background"]){color:#fff!important}
+html[data-gm3="clair"][data-gm3] :is([style*="background:var(--ltg)"],[style*="background: var(--ltg)"]){color:#fff!important}
+html[data-gm3="clair"] .scr button[style*="background:var(--dkg)"][style*="color:#fff"]{background:var(--dkg)!important}
+html[data-gm3="clair"] .status-ok{background:#e2f4ec;color:#0f7a50}
+html[data-gm3="clair"] :is(input,textarea)::placeholder{color:#8a8fa8}
+html[data-gm3="clair"] :is(.scr,.gm-sheet,body>div) button[style*="color:var(--mut)"]:not(.cat-filter){color:var(--mut)!important}
+html[data-gm3="clair"] .cat-filter:not(.on){background:#fff;color:var(--txt)}
+html[data-gm3="clair"] .scr div:is([style*="background:var(--card)"],[style*="background: var(--card)"]),
+html[data-gm3="clair"] .scr :is(.player-card,.team-card,.doc-card,.event-card,.pgrp,.comp-mc,.comp-liste,.comp-eq,.channel-card,.card,.admin-card){box-shadow:var(--clr-om)!important}
+html[data-gm3="clair"] #poleCards .card{box-shadow:none!important}
+html[data-gm3="clair"] .gm3-jour{color:var(--mut)}
+html[data-gm3="clair"] .gm3-ligne.gm3-plus em{color:#0f7a50}
+html[data-gm3="clair"] :is(#playerList,#coach-eq-members) .player-card.gm3-deplie{background:#fff}
+html[data-gm3="clair"] :is(.player-avatar[style*="background:var(--dkg)"],#licenceList [style*="border-radius:50%;background:var(--dkg)"]){background:var(--clr-ic)!important;color:var(--dkg)!important}
+html[data-gm3="clair"] .pap-btn2{color:var(--dkg)!important}
+html[data-gm3="clair"] #compta-filters:not(.gm3-plie) .gm3-filtres{background:var(--dkg);color:#fff}
+html[data-gm3="clair"] .rech-tete{background:#fff;color:var(--txt)}
+html[data-gm3="clair"] :is(#scr-admin,#scr-communaute,#scr-licences,#scr-comptabilite,#scr-parametres,#scr-admin-comm,#scr-documents,#scr-equipes,#scr-inscriptions,#scr-planning,#scr-inventaire,#scr-sponsors,#scr-papiers,#scr-licence-detail,#scr-annuaire,#scr-galerie,#scr-parent-stats,#scr-parent-events)>div:first-child [style*="font-size:11px"]:not(button){color:var(--mut)!important}
+html[data-gm3="clair"] :is(#scr-admin,#scr-communaute)>.hero :not(button,button *){color:var(--txt)!important}
+html[data-gm3="clair"] :is(#scr-admin,#scr-communaute)>.hero button{color:var(--txt)!important;background:#fff!important;box-shadow:var(--clr-om)}
+html[data-gm3="clair"] .gm3-comptage{background:#fff;color:var(--txt);box-shadow:var(--clr-om)}
+html[data-gm3="clair"] .admin-card [style*="var(--ltg)"]{color:var(--dkg)!important}
+html[data-gm3="clair"] :is(.gm3-rep.present,.gm3-ligne.gm3-plus em){color:#0f7a50}
+html[data-gm3="clair"] :is(.gm3-rep.absent,.gm3-ligne.gm3-moins em){color:#c0392b}
+html[data-gm3="clair"] .gm3-rep.sans{color:#a84d05}
+/* Analyse et graphes */
+html[data-gm3="clair"] :is(.gm3-note,.gm3-total p,.gm3-mois small,.gm3-cat small){color:var(--mut)}
+html[data-gm3="clair"] :is(.gm3-total h1,.gm3-total p button,.gm3-mois,.gm3-mois.on small,.gm3-cat,.gm3-apercu){color:var(--txt)}
+html[data-gm3="clair"] .gm3-seg{background:#e3e3e9}
+html[data-gm3="clair"] .gm3-seg button{color:var(--txt)}
+html[data-gm3="clair"] .gm3-seg button.on{background:var(--dkg);color:#fff}
+html[data-gm3="clair"][data-gm3] .gm3-ex{background:#fff;color:var(--txt);box-shadow:var(--clr-om)}
+html[data-gm3="clair"] .gm3-mois .z i{background:color-mix(in srgb,var(--dkg) 34%,#fff)}
+html[data-gm3="clair"] .gm3-mois .z i.n{background:rgba(214,70,55,.45)}
+html[data-gm3="clair"] :is(.gm3-graphe.tout .z i,.gm3-mois.on .z i,.gm3-cat p i){background:var(--dkg)}
+html[data-gm3="clair"] :is(.gm3-graphe.tout .z i.n,.gm3-mois.on .z i.n){background:#d64637}
+html[data-gm3="clair"] .gm3-mois .z i.vide{background:#dcdee8!important}
+html[data-gm3="clair"] .gm3-mois .z s{background:#d4d6e0}
+html[data-gm3="clair"] .gm3-cat p{background:#e6e8f0}
+html[data-gm3="clair"] .st-carte.on{border-color:var(--dkg)}
+html[data-gm3="clair"] .scr[id^="scr-pole-"]>div:first-child :not(button,button *),html[data-gm3="clair"] #scr-elite>.hero :not(button,button *){color:var(--txt)!important}
+html[data-gm3="clair"] .scr .cicon[style*="background:#"]{color:#fff!important}
+html[data-gm3="clair"] .st-moderne{background:#f2f3f7;border:1px solid #dfe3ec}
+html[data-gm3="clair"] .st-moderne i{background:#fff;border:1px solid #dfe3ec;box-sizing:border-box}
+html[data-gm3="clair"] .st-moderne i:first-child{background:var(--dkg);border:0}

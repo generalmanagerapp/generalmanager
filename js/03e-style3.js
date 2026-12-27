@@ -3,7 +3,8 @@
    dirigeant en 3 pages qu'on fait glisser (Pôles, Club, Gestion), ouverture en zoom, glisser vers le bas pour fermer.
    Tous les profils et les pages publiques de l'appli (gm3Public), sur téléphone (les 3 pages : dirigeant seul). Jamais
    sur ordinateur (.gm-desk). La connexion garde son propre style (.auth-salle, css/style.css) ; tournoi, fil, bénévole et buvette : js/00c-pub3.js. Le style est sombre : data-theme="dark" est posé tant qu'il est allumé, sans
-   toucher au choix de la personne (localStorage asmb_theme) ; son mode sombre donne la version nuit (data-gm3="nuit"). */
+   toucher au choix de la personne (localStorage asmb_theme). Depuis la 3.10 : « Mode sombre » décoché = version claire
+   (data-gm3="clair", sans data-theme), coché = couleur du club ; pages publiques : couleur du club (« nuit » en sombre). */
 var GM3={page:0, prof:0, touche:null, couleurs:null};
 var GM3_IC={
   convocation:'<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
@@ -45,17 +46,41 @@ function gm3EcranId(){ var s=document.querySelector(".scr.on"); return s?s.id.re
 function gm3Maj(id){
   var h=document.documentElement, on=gm3Possible(id||gm3EcranId()), sombre=localStorage.getItem("asmb_theme")==="dark";
   if(on){
-    h.setAttribute("data-gm3",sombre?"nuit":"jour"); h.setAttribute("data-theme","dark");
+    // Mode clair (case « Mode sombre » décochée) : fond clair ; coché : la couleur du club. Les pages
+    // ouvertes par un lien gardent la couleur du club (« nuit » si l'appareil est en mode sombre).
+    var mode=gm3Public(id||gm3EcranId())?(sombre?"nuit":"jour"):(sombre?"jour":"clair");
+    h.setAttribute("data-gm3",mode);
+    if(mode==="clair") h.removeAttribute("data-theme"); else h.setAttribute("data-theme","dark");
     if(!gm3Public(id||gm3EcranId())) gm3Entete(); if(gm3Dirigeant()) gm3Monter(); else gm3Demonter();
   } else if(gm3Actif()){
     h.removeAttribute("data-gm3"); h.classList.remove("gm3-accueil","gm3-chez");
     ["--dkg","--ltg","--gm3-a","--gm3-b","--gm3-c"].forEach(function(v){ h.style.removeProperty(v); });
-    if(!sombre) h.removeAttribute("data-theme");
+    if(!sombre) h.removeAttribute("data-theme"); else h.setAttribute("data-theme","dark");
     gm3Demonter();
   }
   h.classList.toggle("gm3-public",on&&gm3Public(id||gm3EcranId())); // page ouverte par un lien : ni en-tête ni barre du bas
   if(on) gm3Couleurs();
+  if(on) gm3AnnonceClair();
   return on;
+}
+
+// Annonce du mode clair (3.10) : une seule fois par appareil, sur un accueil, avec le retour au mode sombre.
+var GM3_ANNONCE=null;
+function gm3AnnonceClair(){
+  if(GM3_ANNONCE||window.GM_DEMO||localStorage.getItem("gm_annonce_clair")) return;
+  GM3_ANNONCE=setTimeout(function(){
+    GM3_ANNONCE=null; var h=document.documentElement;
+    if(!window.ASMB_USER||h.getAttribute("data-gm3")!=="clair"||!(h.classList.contains("gm3-chez")||h.classList.contains("gm3-accueil"))) return;
+    if(document.querySelector("#gm-visite,.gm-sheet")||localStorage.getItem("gm_annonce_clair")) return;
+    localStorage.setItem("gm_annonce_clair","1");
+    var f=gmSheet("Nouveau : le mode clair"), p=document.createElement("p");
+    p.textContent="L'appli passe en mode clair. Vous préférez la couleur du club ? Revenez au mode sombre ici, ou plus tard dans les Paramètres.";
+    p.style.cssText="margin:0 0 16px;font-size:15px;line-height:1.45;color:var(--txt)";
+    var garder=gmBtn("Garder le mode clair","primary",function(){ f.modal.remove(); });
+    var sombre=gmBtn("Revenir au mode sombre","ghost",function(){ f.modal.remove(); if(!gmModeSombre()) toggleTheme(); });
+    [garder,sombre].forEach(function(b){ b.style.width="100%"; b.style.marginTop="8px"; b.style.minHeight="48px"; });
+    f.body.appendChild(p); f.body.appendChild(garder); f.body.appendChild(sombre);
+  },1500);
 }
 
 // ── Couleurs ──
@@ -74,13 +99,17 @@ function gm3Couleurs(){
   var t=gm3Teintes(gm3CouleurClub()), st=document.getElementById("gm3-couleurs"), x=gmHsl(t[0]);
   if(!st){ st=document.createElement("style"); st.id="gm3-couleurs"; }
   document.head.appendChild(st); // toujours après #club-colors
-  st.textContent='html[data-gm3][data-theme="dark"]{--bg:'+t[2]+';--sf:'+gmFromHsl(x[0],x[1]*0.9,0.17)+'}';
+  st.textContent='html[data-gm3][data-theme="dark"]{--bg:'+t[2]+';--sf:'+gmFromHsl(x[0],x[1]*0.9,0.17)+'}html[data-gm3="clair"]{--bg:#f2f3f7}';
   GM3.couleurs=t; gm3Fond();
 }
 // Partout la couleur du club, sur les 3 pages comme dans les pôles (décision d'Ahmed, 25/12/2026).
 function gm3Fond(){
   var f=document.getElementById("gm3-fond"); if(!f||!GM3.couleurs) return;
   var t=GM3.couleurs, x=gmHsl(t[0]), r=document.documentElement.style;
+  if(document.documentElement.getAttribute("data-gm3")==="clair"){ // boutons à la couleur du club, fonds blancs
+    r.setProperty("--dkg",t[0]); r.setProperty("--ltg",gmEncreLisible(gmFromHsl(x[0],x[1],0.36))); r.setProperty("--gm3-a","#ffffff"); r.setProperty("--gm3-b","#ffffff"); r.setProperty("--gm3-c","#f2f3f7");
+    f.style.background="#f2f3f7"; return;
+  }
   // Boutons principaux blancs (texte foncé, css/gm3.css), accents dans la teinte claire du fond.
   r.setProperty("--dkg","#ffffff"); r.setProperty("--ltg",gmFromHsl(x[0],Math.max(x[1],0.35),0.82)); r.setProperty("--gm3-a",t[0]); r.setProperty("--gm3-b",t[1]); r.setProperty("--gm3-c",t[2]);
   f.style.background="linear-gradient(180deg,"+t[0]+" 0%,"+t[1]+" 45%,"+t[2]+" 100%)";
