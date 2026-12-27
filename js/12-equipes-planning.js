@@ -330,7 +330,7 @@ function getPlayersForEvent(ev){
   }
   return result.filter(function(p){return !p.suspendu;});
 }
-function saveTeams(t){localStorage.setItem("asmb_teams",JSON.stringify(t));fsWriteCollection("teams",t);}
+function saveTeams(t){localStorage.setItem("asmb_teams",JSON.stringify(t));fsWriteCollection("teams",t); if(typeof pclubMaj==="function") pclubMaj();}
 function buildTeams(){
   var teams=getTeams(),players=getPlayers();
   var el=document.getElementById("teamList");if(!el)return;

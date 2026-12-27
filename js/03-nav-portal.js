@@ -63,6 +63,8 @@ function showScr(id){
  document.querySelectorAll(".scr").forEach(function(s){s.classList.remove("on");});
  var el=document.getElementById("scr-"+id);
  if(el)el.classList.add("on");
+  // « Suivre le club » en bas des accueils, posé une fois l'écran construit.
+  if(typeof pclubSuivre==="function"&&["portal","coach-equipe","parent-home","joueur","benevole-home"].indexOf(id)>=0) setTimeout(pclubSuivre,0);
  document.querySelectorAll(".bni").forEach(function(b){b.classList.remove("on");});
  var profile=localStorage.getItem("asmb_profile");
  var navKey=null;

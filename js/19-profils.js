@@ -542,6 +542,7 @@ function buildJoueurScreen(player){
     var exitDiv=document.createElement("div");
     exitDiv.innerHTML='<button onclick="logoutUser()" style="margin-top:16px;width:100%;padding:12px;border-radius:var(--rx);background:#C0392B;color:#fff;font-size:12px;font-weight:800;border:none;cursor:pointer"> Se déconnecter</button>';
     el.appendChild(exitDiv);
+    if(typeof pclubSuivre==="function") pclubSuivre();
   });
 }
 

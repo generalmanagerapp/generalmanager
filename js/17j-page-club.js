@@ -1,4 +1,6 @@
 /* ===== 17j-page-club.js — Page publique du club et « Devenir partenaire » ===== */
+// Contenu réglable par le dirigeant : présentation, équipes (horaires du planning), affiches
+// (club_pages/{clubId}/affiches/a1..a6), dates cochées une à une, ordre des blocs.
 // Le club a un seul lien à diffuser (?vitrine=clubId) : inscription, essai, matchs, événements, sponsors.
 // Comme la page d'essai, elle ne lit rien du club : l'appli du dirigeant y recopie ce qui est public
 // (club_pages/{clubId}, lisible par son lien). Aucun nom de personne n'y est recopié.
@@ -51,19 +53,50 @@ function pclubReduire(src){
 
 // ── Ce qui est recopié sur la page ──
 function pclubJour(){ return essaiJourLocal(new Date()); }
-function pclubMatchs(){
-  var auj=pclubJour();
-  return getEvents().filter(function(e){ return e.type==="match"&&!e.cancelled&&e.statut!=="attente"&&e.date>=auj; })
-    .sort(function(a,b){ return (a.date+(a.heure||""))>(b.date+(b.heure||""))?1:-1; }).slice(0,8)
-    .map(function(e){ return {date:e.date,heure:String(e.heure||"").slice(0,30),equipe:String(e.equipe||"").slice(0,60),
-      adversaire:String((e.score&&e.score.adversaire)||"").slice(0,60),lieu:String(e.lieu||"").slice(0,100)}; });
+var PCLUB_BLOCS=[["presentation","Présentation"],["equipes","Nos équipes"],["affiches","Affiches"],["dates","À venir"],["sponsors","Sponsors"]];
+var PCLUB_MAX_AFFICHES=6;
+// Ordre choisi par le club ; un bloc inconnu est ignoré, un bloc oublié va à la fin, affiché.
+function pclubBlocs(l){
+  var vus={}, r=[];
+  (l||[]).forEach(function(b){ if(b&&!vus[b.k]&&PCLUB_BLOCS.some(function(x){ return x[0]===b.k; })){ vus[b.k]=1; r.push({k:b.k,off:b.off===true}); } });
+  PCLUB_BLOCS.forEach(function(x){ if(!vus[x[0]]) r.push({k:x[0],off:false}); });
+  return r;
 }
-// Seuls les événements qui ont déjà leur page d'inscription ouverte (donc déjà publics).
-function pclubEvenements(){
+// Ce qui peut être coché : matchs et événements à venir (jamais les entraînements).
+function pclubDatesPossibles(){
   var auj=pclubJour();
-  return getEvents().filter(function(e){ return e.inscr&&e.inscr.actif&&!e.cancelled&&(e.dateFin||e.date)>=auj; })
-    .sort(function(a,b){ return a.date>b.date?1:-1; }).slice(0,8)
-    .map(function(e){ return {id:String(e.id),titre:String(e.titre||eventTypeLabel(e.type)).slice(0,100),date:e.date,heure:String(e.heure||"").slice(0,30),lieu:String(e.lieu||"").slice(0,100)}; });
+  return getEvents().filter(function(e){ return e.type!=="entrainement"&&!e.cancelled&&e.statut!=="attente"&&(e.dateFin||e.date)>=auj; })
+    .sort(function(a,b){ return (a.date+(a.heure||""))>(b.date+(b.heure||""))?1:-1; }).slice(0,60);
+}
+function pclubTitreDate(e){
+  if(e.type==="match") return [e.equipe,e.score&&e.score.adversaire].filter(Boolean).join(" · ")||String(e.titre||eventTypeLabel(e.type));
+  return String(e.titre||eventTypeLabel(e.type));
+}
+// Seules les dates cochées par le club sont recopiées : une nouvelle date n'apparaît jamais toute seule.
+function pclubDates(choix){
+  var oui={}; (choix||[]).forEach(function(id){ oui[String(id)]=1; });
+  return pclubDatesPossibles().filter(function(e){ return oui[String(e.id)]; }).slice(0,20).map(function(e){
+    var d={id:String(e.id),date:e.date,heure:String(e.heure||"").slice(0,30),titre:pclubTitreDate(e).slice(0,100),lieu:String(e.lieu||"").slice(0,100)};
+    if(e.inscr&&e.inscr.actif) d.evt=true;
+    else if(e.trn&&e.trn.publieLe&&typeof trnPageId==="function") d.trn=String(trnPageId(e.id)).slice(0,120);
+    return d;
+  });
+}
+// Équipes et créneaux d'entraînement des six prochaines semaines. Aucun nom de joueur ni de coach.
+function pclubEquipes(cachees){
+  var non={}; (cachees||[]).forEach(function(id){ non[String(id)]=1; });
+  var auj=pclubJour(), f=new Date(); f.setDate(f.getDate()+42); var fin=essaiJourLocal(f);
+  var ent=getEvents().filter(function(e){ return e.type==="entrainement"&&!e.cancelled&&e.date>=auj&&e.date<=fin; });
+  return getTeams().filter(function(t){ return !non[String(t.id)]; }).slice(0,30).map(function(t){
+    var nom=String(t.name||"").trim(), N=nom.toUpperCase(), vus={};
+    ent.forEach(function(e){
+      var la=String(e.equipe||"").split(",").some(function(x){ return x.trim().toUpperCase()===N; });
+      if(!la) return;
+      var d=new Date(e.date+"T12:00:00"); if(isNaN(d)) return;
+      var j=(d.getDay()+6)%7, h=String(e.heure||"").slice(0,30); vus[j+"|"+h]={j:j,h:h};
+    });
+    return {nom:nom.slice(0,60),horaires:Object.keys(vus).map(function(k){ return vus[k]; }).sort(function(a,b){ return a.j-b.j||(a.h>b.h?1:-1); }).slice(0,5)};
+  }).filter(function(t){ return t.nom; });
 }
 function pclubConstruire(reglages){
   var c=window.CURRENT_CLUB||{}, liste=pclubSponsors().filter(function(s){ return !(s.page&&s.page.cache); }).slice(0,12);
@@ -72,11 +105,15 @@ function pclubConstruire(reglages){
     var formules=(getSponsorFormules()||[]).slice().sort(function(a,b){ return (Number(b.montant)||0)-(Number(a.montant)||0); }).slice(0,8).map(function(f){
       return {nom:String(f.nom||"").slice(0,40),montant:Number(f.montant)||0,contreparties:String(f.contreparties||"").slice(0,400)};
     });
+    var choix=(reglages.choix||[]).map(String).slice(0,60);
     return {
       actif:reglages.actif===true, partenaires:reglages.partenaires===true,
       message:String(reglages.message||"").slice(0,200), contact:String(reglages.contact||"").slice(0,25),
+      presentation:String(reglages.presentation||"").slice(0,800), adresse:String(reglages.adresse||"").slice(0,120),
+      blocs:pclubBlocs(reglages.blocs), choix:choix, equipesCachees:(reglages.equipesCachees||[]).map(String).slice(0,60),
+      affiches:(reglages.affiches||[]).filter(function(id){ return /^a[1-6]$/.test(id); }).slice(0,PCLUB_MAX_AFFICHES),
       nom:c.name||"", logo:c.logo||null, couleur:c.couleur||null, couleur2:c.couleur2||null, liens:c.liens||{},
-      matchs:pclubMatchs(), evenements:pclubEvenements(),
+      dates:pclubDates(choix), equipes:pclubEquipes(reglages.equipesCachees),
       sponsors:liste.map(function(s,i){ return {nom:String(s.nom||"").slice(0,60),logo:logos[i],grand:!!(s.page&&s.page.grand)}; }),
       formules:reglages.partenaires===true?formules:[]
     };
@@ -88,7 +125,9 @@ function pclubPublier(reglages){
     var avant=Object.assign({},PCLUB_PAGE||{}); delete avant.majLe;
     if(PCLUB_PAGE&&JSON.stringify(avant)===JSON.stringify(page)) return PCLUB_PAGE;
     var nouvelle=Object.assign({},page,{majLe:Date.now()});
-    return window.fbSetDoc(pclubRef(),nouvelle).then(function(){ PCLUB_PAGE=nouvelle; return nouvelle; });
+    return window.fbSetDoc(pclubRef(),nouvelle).then(function(){
+      PCLUB_PAGE=nouvelle; PCLUB_OUVERTE=nouvelle.actif===true; PCLUB_OUVERTE_ID=window.CURRENT_CLUB_ID; return nouvelle;
+    });
   });
 }
 // Appelé quand le planning ou les sponsors changent (et de temps en temps pour le reste).
@@ -97,7 +136,8 @@ function pclubMaj(){
   clearTimeout(PCLUB_MINUTEUR);
   PCLUB_MINUTEUR=setTimeout(function(){
     if(window.GM_DEMO||!pclubDirigeant()||!window.fbSetDoc||!PCLUB_PAGE||PCLUB_PAGE.actif!==true) return;
-    if(!getEvents().length&&(PCLUB_PAGE.matchs||[]).length) return; // planning pas encore chargé
+    if(!getEvents().length&&(PCLUB_PAGE.dates||[]).length) return; // planning pas encore chargé
+    if(!getTeams().length&&(PCLUB_PAGE.equipes||[]).length) return; // équipes pas encore chargées
     if(!getSponsors().length&&(PCLUB_PAGE.sponsors||[]).length) return; // sponsors pas encore chargés
     pclubPublier(PCLUB_PAGE).catch(function(){});
   },5000);
@@ -107,6 +147,36 @@ function pclubVerifier(){
   pclubCharger().then(function(p){ if(p) pclubMaj(); });
 }
 if(typeof setInterval==="function"){ setTimeout(pclubVerifier,25000); setInterval(pclubVerifier,600000); }
+
+// ── La page dans « Suivre le club », en bas de tous les accueils ──
+var PCLUB_OUVERTE=false, PCLUB_OUVERTE_ID="";
+function pclubLienAccueil(){
+  if(!PCLUB_OUVERTE||PCLUB_OUVERTE_ID!==window.CURRENT_CLUB_ID) return "";
+  return location.pathname+"?vitrine="+encodeURIComponent(PCLUB_OUVERTE_ID);
+}
+// Une boîte par accueil, posée juste avant les derniers boutons (ou à la fin).
+function pclubBoite(ecran,repere){
+  var box=ecran.querySelector(".club-suivre");
+  if(!box){ box=document.createElement("div"); box.className="club-suivre"; if(ecran.id==="scr-portal") box.id="portal-suivre"; }
+  var r=repere&&ecran.querySelector(repere), avant=r&&(repere.charAt(0)==="#"?r:r.parentNode);
+  if(avant){ if(box.nextSibling!==avant) avant.parentNode.insertBefore(box,avant); }
+  else if(box.parentNode!==ecran||box.nextSibling) ecran.appendChild(box);
+  return box;
+}
+function pclubSuivre(){
+  if(typeof document==="undefined"||!document.querySelector||typeof clubLiensHtml!=="function") return;
+  var id=window.CURRENT_CLUB_ID;
+  if(id&&id!==PCLUB_OUVERTE_ID&&!window.GM_DEMO&&window.ASMB_USER&&window.fbGetDoc&&window.fbDb){
+    PCLUB_OUVERTE_ID=id; PCLUB_OUVERTE=false;
+    window.fbGetDoc(pclubRef()).then(function(s){ PCLUB_OUVERTE=!!(s&&s.exists()&&s.data().actif===true); pclubSuivre(); }).catch(function(){ PCLUB_OUVERTE_ID=""; });
+  }
+  var html=clubLiensHtml();
+  [["scr-portal","#portalLiens"],["scr-coach-equipe",'[onclick="openCoachTeamPicker()"]'],["joueur-content",""],["benevole-home-body",""]].forEach(function(x){
+    var e=document.getElementById(x[0]); if(!e) return;
+    var box=pclubBoite(e,x[1]); if(box.innerHTML!==html) box.innerHTML=html;
+  });
+  var parent=document.getElementById("parent-club-liens"); if(parent&&parent.innerHTML!==html) parent.innerHTML=html;
+}
 
 // ── Réglages (dirigeant) ──
 function pclubOuvrir(){
@@ -130,27 +200,124 @@ function pclubChamp(parent,titre,valeur,max,type){
   var i=document.createElement("input"); i.className="form-input"; i.type=type||"text"; i.maxLength=max; i.value=valeur||""; i.setAttribute("aria-label",titre); parent.appendChild(i);
   return i;
 }
+function pclubTitre(parent,texte){
+  var t=document.createElement("div"); t.className="form-label"; t.style.margin="18px 0 8px"; t.textContent=texte; parent.appendChild(t); return t;
+}
+function pclubNote(parent,texte){
+  var d=document.createElement("div"); d.style.cssText="font-size:12px;color:var(--mut);line-height:1.5;margin-bottom:8px"; d.textContent=texte; parent.appendChild(d); return d;
+}
+function pclubPuce(texte,nom,fn,off){
+  var x=document.createElement("button"); x.type="button"; x.textContent=texte; x.setAttribute("aria-label",nom); x.disabled=!!off;
+  x.style.cssText="min-height:36px;padding:6px 12px;border-radius:18px;border:1px solid var(--bdr);background:transparent;color:var(--txt);font-size:12px;font-weight:700;cursor:pointer;opacity:"+(off?".35":"1");
+  x.addEventListener("click",fn); return x;
+}
+function pclubListeBlocs(zone,blocs){
+  zone.innerHTML="";
+  blocs.forEach(function(b,i){
+    var nom=PCLUB_BLOCS.filter(function(x){ return x[0]===b.k; })[0][1];
+    var r=document.createElement("div"); r.style.cssText="display:flex;gap:6px;align-items:center;margin-bottom:6px";
+    var n=document.createElement("span"); n.style.cssText="flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--txt)"; n.textContent=nom; r.appendChild(n);
+    var bouger=function(pas){ blocs.splice(i,1); blocs.splice(i+pas,0,b); pclubListeBlocs(zone,blocs); };
+    r.appendChild(pclubPuce("↑","Monter",function(){ bouger(-1); },i===0));
+    r.appendChild(pclubPuce("↓","Descendre",function(){ bouger(1); },i===blocs.length-1));
+    r.appendChild(pclubPuce(b.off?"Caché":"Affiché","Afficher ou cacher",function(){ b.off=!b.off; pclubListeBlocs(zone,blocs); }));
+    zone.appendChild(r);
+  });
+}
+// Une affiche est réduite avant l'envoi : chaque fiche reste sous la limite de la base.
+function pclubReduireAffiche(fichier){
+  return new Promise(function(ok,non){
+    if(!fichier||!/^image\//.test(fichier.type)) return non();
+    var url=URL.createObjectURL(fichier), img=new Image();
+    img.onload=function(){
+      var essais=[[1000,0.8],[900,0.65],[720,0.55],[560,0.45]], d="";
+      for(var i=0;i<essais.length;i++){
+        var r=Math.min(1,essais[i][0]/Math.max(img.width||1,img.height||1)), c=document.createElement("canvas");
+        c.width=Math.max(1,Math.round(img.width*r)); c.height=Math.max(1,Math.round(img.height*r));
+        var g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+        d=c.toDataURL("image/jpeg",essais[i][1]); if(d.length<=400000) break;
+      }
+      URL.revokeObjectURL(url); if(d.length<=400000) ok(d); else non();
+    };
+    img.onerror=function(){ URL.revokeObjectURL(url); non(); };
+    img.src=url;
+  });
+}
+function pclubAfficheRef(id,clubId){ return window.fbDoc(window.fbDb,"club_pages",clubId||window.CURRENT_CLUB_ID,"affiches",id); }
+// Première case libre : d'abord une que la page en ligne n'utilise pas.
+function pclubCaseLibre(choisies,enLigne){
+  var toutes=["a1","a2","a3","a4","a5","a6"], libres=toutes.filter(function(x){ return choisies.indexOf(x)<0; });
+  return libres.filter(function(x){ return (enLigne||[]).indexOf(x)<0; })[0]||libres[0]||"";
+}
+function pclubZoneAffiches(zone,ids,enLigne){
+  zone.innerHTML="";
+  var g=document.createElement("div"); g.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"; zone.appendChild(g);
+  ids.forEach(function(id,i){
+    var c=document.createElement("div"); c.style.cssText="width:96px;text-align:center";
+    var img=document.createElement("img"); img.alt="Affiche"; img.style.cssText="width:96px;height:136px;object-fit:cover;border-radius:8px;border:1px solid var(--bdr);display:block;margin-bottom:4px"; c.appendChild(img);
+    window.fbGetDoc(pclubAfficheRef(id)).then(function(s){ if(s&&s.exists()) img.src=s.data().img; }).catch(function(){});
+    c.appendChild(pclubPuce("Retirer","Retirer l'affiche",function(){ ids.splice(i,1); pclubZoneAffiches(zone,ids,enLigne); }));
+    g.appendChild(c);
+  });
+  if(ids.length>=PCLUB_MAX_AFFICHES) return;
+  var f=document.createElement("input"); f.type="file"; f.accept="image/*"; f.style.display="none"; zone.appendChild(f);
+  var ajout=pclubPuce("Ajouter une affiche","Ajouter une affiche",function(){ f.click(); }); zone.appendChild(ajout);
+  f.addEventListener("change",function(){
+    var libre=pclubCaseLibre(ids,enLigne); if(!f.files[0]||!libre) return;
+    ajout.disabled=true; ajout.textContent="Envoi…";
+    pclubReduireAffiche(f.files[0]).then(function(d){ return window.fbSetDoc(pclubAfficheRef(libre),{img:d,at:Date.now()}); })
+      .then(function(){ ids.push(libre); pclubZoneAffiches(zone,ids,enLigne); })
+      .catch(function(){ ajout.disabled=false; ajout.textContent="Ajouter une affiche"; askAlert("Cette image n'a pas pu être envoyée. Essayez-en une autre."); });
+  });
+}
 function pclubFormulaire(s,p){
   var b=s.body;
-  var aide=document.createElement("div"); aide.style.cssText="font-size:12px;color:var(--mut);line-height:1.5;margin-bottom:12px";
-  aide.textContent="Un seul lien à partager : inscription, séance d'essai, matchs, événements et sponsors. Il s'ouvre sans compte et se met à jour tout seul.";
-  b.appendChild(aide);
+  pclubNote(b,"Un seul lien à partager : le club, ses équipes, ses affiches et ses dates. Il s'ouvre sans compte, et il apparaît en bas des accueils, dans « Suivre le club ».");
   var actif=pclubCase(b,"Page ouverte",p.actif), partenaires=pclubCase(b,"Proposer « Devenir partenaire »",p.partenaires!==false);
   var message=pclubChamp(b,"Phrase sous le nom (facultatif)",p.message,200);
+  pclubTitre(b,"Présentation du club (facultatif)");
+  var pres=document.createElement("textarea"); pres.className="form-input"; pres.rows=4; pres.maxLength=800; pres.value=p.presentation||""; pres.setAttribute("aria-label","Présentation du club (facultatif)"); b.appendChild(pres);
+  var adresse=pclubChamp(b,"Adresse affichée (facultatif)",p.adresse,120);
   var contact=pclubChamp(b,"Téléphone affiché (facultatif)",p.contact,25,"tel");
-  var titre=document.createElement("div"); titre.className="form-label"; titre.style.margin="14px 0 6px"; titre.textContent="Sponsors affichés"; b.appendChild(titre);
+
+  pclubTitre(b,"Blocs de la page");
+  var blocs=pclubBlocs(p.blocs), zb=document.createElement("div"); b.appendChild(zb); pclubListeBlocs(zb,blocs);
+
+  pclubTitre(b,"Dates à afficher");
+  var cochees={}; (p.choix||[]).forEach(function(id){ cochees[String(id)]=1; });
+  var dates=pclubDatesPossibles(), cases=[];
+  pclubNote(b,dates.length?"Cochez ce qui doit apparaître. Une nouvelle date reste décochée.":"Aucun match ni événement à venir dans le planning.");
+  var zd=document.createElement("div"); zd.style.cssText="max-height:260px;overflow-y:auto"; b.appendChild(zd);
+  dates.forEach(function(e){
+    var jour=new Date(e.date+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
+    var c=pclubCase(zd,jour+" · "+pclubTitreDate(e),!!cochees[String(e.id)]); c.parentNode.lastChild.setAttribute("data-notr",""); cases.push([c,String(e.id)]);
+  });
+
+  pclubTitre(b,"Équipes à afficher");
+  var cachees={}; (p.equipesCachees||[]).forEach(function(id){ cachees[String(id)]=1; });
+  var equipes=getTeams(), casesEq=[];
+  pclubNote(b,equipes.length?"Les jours et heures d'entraînement viennent du planning.":"Aucune équipe pour l'instant.");
+  equipes.forEach(function(t){ var c=pclubCase(b,String(t.name||""),!cachees[String(t.id)]); c.parentNode.lastChild.setAttribute("data-notr",""); casesEq.push([c,String(t.id)]); });
+
+  pclubTitre(b,"Affiches");
+  var ids=(p.affiches||[]).slice(), za=document.createElement("div"); b.appendChild(za); pclubZoneAffiches(za,ids,p.affiches||[]);
+
+  pclubTitre(b,"Sponsors affichés");
   var zone=document.createElement("div"); b.appendChild(zone);
   pclubListeSponsors(zone);
-  var aideF=document.createElement("div"); aideF.style.cssText="font-size:12px;color:var(--mut);line-height:1.5;margin-top:6px";
-  aideF.textContent="Vos prix s'affichent sur la page seulement après les avoir enregistrés dans « Formules proposées ».";
-  b.appendChild(aideF);
+  pclubNote(b,"Vos prix s'affichent sur la page seulement après les avoir enregistrés dans « Formules proposées ».");
   var r=gmRow(b);
   r.appendChild(gmBtn("Formules proposées","soft",openSponsorFormules));
   var r2=gmRow(b);
   r2.appendChild(gmBtn("Enregistrer","primary",function(btn){
     btn.disabled=true;
-    pclubPublier({actif:actif.checked,partenaires:partenaires.checked,message:message.value.trim(),contact:contact.value.trim()}).then(function(page){
-      s.modal.remove();
+    var choix=cases.filter(function(x){ return x[0].checked; }).map(function(x){ return x[1]; });
+    var non=casesEq.filter(function(x){ return !x[0].checked; }).map(function(x){ return x[1]; });
+    pclubPublier({actif:actif.checked,partenaires:partenaires.checked,message:message.value.trim(),contact:contact.value.trim(),
+      presentation:pres.value.trim(),adresse:adresse.value.trim(),blocs:blocs,choix:choix,equipesCachees:non,affiches:ids}).then(function(page){
+      // Les affiches retirées sont effacées une fois la page à jour.
+      (p.affiches||[]).filter(function(x){ return ids.indexOf(x)<0; }).forEach(function(x){ window.fbDeleteDoc(pclubAfficheRef(x)).catch(function(){}); });
+      s.modal.remove(); pclubSuivre();
       if(page.actif) pclubPartager(); else showToast("Page fermée");
     }).catch(function(e){ btn.disabled=false; askAlert("Erreur : "+((e&&e.code)||e)); });
   }));
@@ -268,35 +435,68 @@ function pclubDate(iso){
   var d=new Date(iso+"T12:00:00"); if(isNaN(d)) return "";
   return '<b>'+authEsc(d.toLocaleDateString("fr-FR",{weekday:"short"}))+'</b><span>'+authEsc(d.toLocaleDateString("fr-FR",{day:"numeric",month:"short"}))+'</span>';
 }
+var PCLUB_JOURS=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
 function pclubRendre(el,p,clubId){
   var base=location.pathname, id=encodeURIComponent(clubId), auj=pclubJour();
   var lignes=function(l){ return '<div class="pclub-bloc">'+l.join("")+'</div>'; };
-  var matchs=(p.matchs||[]).filter(function(m){ return m.date>=auj; }).slice(0,5).map(function(m){
-    return '<div class="pclub-ligne"><div class="pclub-date">'+pclubDate(m.date)+'</div><div data-notr><b>'+authEsc(m.equipe+(m.adversaire?" · "+m.adversaire:""))+'</b><span>'+authEsc([m.heure,m.lieu].filter(Boolean).join(" · "))+'</span></div></div>';
-  });
-  var evts=(p.evenements||[]).filter(function(e){ return e.date>=auj; }).map(function(e){
-    return '<a class="pclub-ligne" href="'+authEsc(base+"?evt="+encodeURIComponent(clubId+"__"+e.id))+'"><div class="pclub-date">'+pclubDate(e.date)+'</div><div data-notr><b>'+authEsc(e.titre)+'</b><span>'+authEsc([e.heure,e.lieu].filter(Boolean).join(" · "))+'</span></div><i>›</i></a>';
-  });
-  var sponsors=(p.sponsors||[]).map(function(s){
-    var logo=typeof s.logo==="string"&&/^data:image\//.test(s.logo);
-    return '<div class="pclub-sp'+(s.grand?" grand":"")+'">'+(logo?'<img src="'+authEsc(s.logo)+'" alt="'+authEsc(s.nom)+'">':'<span data-notr>'+authEsc(s.nom)+'</span>')+'</div>';
-  });
+  var bloc={
+    presentation:function(){ return p.presentation?'<h2>Le club</h2><p class="pclub-texte" data-notr>'+authEsc(p.presentation)+'</p>':''; },
+    equipes:function(){
+      var l=(p.equipes||[]).map(function(t){
+        var h=(t.horaires||[]).map(function(x){ return '<span>'+authEsc(PCLUB_JOURS[x.j]||"")+(x.h?' <em data-notr>'+authEsc(x.h)+'</em>':'')+'</span>'; }).join("");
+        return '<div class="pclub-equipe"><b data-notr>'+authEsc(t.nom)+'</b><div>'+h+'</div></div>';
+      });
+      return l.length?'<h2>Nos équipes</h2>'+lignes(l):'';
+    },
+    affiches:function(){ return (p.affiches||[]).length?'<div id="pclub-affiches-bloc" style="display:none"><h2>Les affiches</h2><div class="pclub-affiches" id="pclub-affiches"></div></div>':''; },
+    dates:function(){
+      var l=(p.dates||[]).filter(function(d){ return d.date>=auj; }).map(function(d){
+        var lien=d.evt?base+"?evt="+encodeURIComponent(clubId+"__"+d.id):d.trn?base+"?trn="+encodeURIComponent(d.trn):"";
+        var dedans='<div class="pclub-date">'+pclubDate(d.date)+'</div><div data-notr><b>'+authEsc(d.titre)+'</b><span>'+authEsc([d.heure,d.lieu].filter(Boolean).join(" · "))+'</span></div>';
+        return lien?'<a class="pclub-ligne" href="'+authEsc(lien)+'">'+dedans+'<i>›</i></a>':'<div class="pclub-ligne">'+dedans+'</div>';
+      });
+      return l.length?'<h2>À venir</h2>'+lignes(l):'';
+    },
+    sponsors:function(){
+      var l=(p.sponsors||[]).map(function(s){
+        var logo=typeof s.logo==="string"&&/^data:image\//.test(s.logo);
+        return '<div class="pclub-sp'+(s.grand?" grand":"")+'">'+(logo?'<img src="'+authEsc(s.logo)+'" alt="'+authEsc(s.nom)+'">':'<span data-notr>'+authEsc(s.nom)+'</span>')+'</div>';
+      });
+      var h=l.length?'<h2>Ils nous soutiennent</h2><div class="pclub-sps">'+l.join("")+'</div>':'';
+      if(p.partenaires===true) h+='<button type="button" id="pclub-devenir" class="pclub-devenir">Devenir partenaire</button><div id="pclub-form"></div>';
+      return h;
+    }
+  };
   var logoClub=window.CURRENT_CLUB.logo;
-  var h='<div class="pclub">'+
+  var retour=""; try{ if(localStorage.getItem("asmb_profile")) retour='<a class="pclub-retour" href="'+authEsc(base)+'">‹ Retour à l\'appli</a>'; }catch(e){}
+  var h='<div class="pclub">'+retour+
     (logoClub?'<img class="pclub-logo" src="'+authEsc(logoClub)+'" alt="">':'')+
     '<h1 data-notr>'+authEsc(p.nom||"")+'</h1>'+(p.message?'<p class="pclub-mot" data-notr>'+authEsc(p.message)+'</p>':'')+
     '<div class="pclub-boutons"><a class="pclub-plein" href="'+authEsc(base+"?inscription=1&club="+id)+'">S\'inscrire</a>'+
     '<a id="pclub-essai" style="display:none" href="'+authEsc(base+"?essai="+id)+'">Demander un essai</a></div>';
-  if(matchs.length) h+='<h2>Prochains matchs</h2>'+lignes(matchs);
-  if(evts.length) h+='<h2>Événements</h2>'+lignes(evts);
-  if(sponsors.length) h+='<h2>Ils nous soutiennent</h2><div class="pclub-sps">'+sponsors.join("")+'</div>';
-  if(p.partenaires===true) h+='<button type="button" id="pclub-devenir" class="pclub-devenir">Devenir partenaire</button><div id="pclub-form"></div>';
+  pclubBlocs(p.blocs).forEach(function(x){ if(!x.off) h+=bloc[x.k](); });
   var tel=String(p.contact||"").replace(/[^\d+]/g,"");
+  if(p.adresse) h+='<p class="pclub-mot pclub-adresse" data-notr>'+authEsc(p.adresse)+'</p>';
   if(tel) h+='<div class="pclub-boutons"><a href="'+authEsc("tel:"+tel)+'">Nous appeler · <span data-notr>'+authEsc(p.contact)+'</span></a></div>';
-  h+='<div class="pclub-liens">'+clubLiensHtml()+'</div></div>';
-  el.innerHTML=h;
+  h+='<div class="pclub-liens">'+clubLiensHtml()+'</div>';
+  if(p.majLe) h+='<p class="pclub-maj">Page mise à jour le <span>'+authEsc(new Date(p.majLe).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}))+'</span></p>';
+  el.innerHTML=h+'</div>';
   var b=document.getElementById("pclub-devenir");
   if(b) b.addEventListener("click",function(){ b.style.display="none"; pclubFormPartenaire(p); });
+  pclubRendreAffiches(p,clubId);
+}
+// Les affiches sont chargées une par une ; toucher une affiche l'agrandit.
+function pclubRendreAffiches(p,clubId){
+  var zone=document.getElementById("pclub-affiches"); if(!zone) return;
+  (p.affiches||[]).forEach(function(id){
+    var b=document.createElement("button"); b.type="button"; b.setAttribute("aria-label","Agrandir l'affiche"); b.style.display="none"; zone.appendChild(b);
+    b.addEventListener("click",function(){ b.classList.toggle("grand"); });
+    window.fbGetDoc(pclubAfficheRef(id,clubId)).then(function(s){
+      var src=s&&s.exists()&&s.data().img; if(typeof src!=="string"||!/^data:image\/jpeg;base64,/.test(src)) return;
+      var img=document.createElement("img"); img.src=src; img.alt=""; b.appendChild(img); b.style.display="";
+      var bloc=document.getElementById("pclub-affiches-bloc"); if(bloc) bloc.style.display="";
+    }).catch(function(){});
+  });
 }
 function pclubFormPartenaire(p){
   var z=document.getElementById("pclub-form"); if(!z) return;

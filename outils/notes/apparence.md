@@ -43,3 +43,7 @@
 ## Mode clair téléphone (27/12/2026, 3.10.0)
 - « Mode sombre » décoché = clair (`data-gm3="clair"`), coché = couleur du club ; pages publiques : couleur du club.
 - Annonce unique au passage, avec le retour au mode sombre (demande d'Ahmed).
+
+## Page du club (27/12/2026)
+- Décisions d'Ahmed : tout est réglable par le club ; les dates à venir sont cochées une à une (une nouvelle date est décochée) ; la page est dans « Suivre le club », à côté des réseaux, pour tout le monde.
+- Demandé, pas encore codé : relance après un mois sans mise à jour (hors vacances d'été, désactivable).

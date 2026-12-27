@@ -130,13 +130,18 @@ function clubLiens(){
   return CLUB_LIENS.filter(function(d){ return /^https?:\/\//i.test(l[d.k]||""); })
     .map(function(d){ return {k:d.k,label:d.label,url:l[d.k],svg:d.svg}; });
 }
-// Petite rangée « Suivre le club » (espace familles). Vide si aucun lien.
+// Petite rangée « Suivre le club », en bas de tous les accueils. Vide si aucun lien.
 function clubLiensHtml(){
-  var l=clubLiens(); if(!l.length) return "";
+  var l=clubLiens(), page=(typeof pclubLienAccueil==="function")?pclubLienAccueil():"";
+  // La page du club, quand elle est ouverte, passe devant les réseaux (dans l'appli, même onglet).
+  var vitrine=(typeof document!=="undefined"&&document.getElementById)?document.getElementById("scr-vitrine"):null;
+  if(vitrine&&vitrine.classList&&vitrine.classList.contains("on")) page="";
+  if(page) l=[{label:"Page du club",url:page,ici:true,svg:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'}].concat(l);
+  if(!l.length) return "";
   var esc=(typeof authEsc==="function")?authEsc:function(x){return String(x).replace(/[&<>"']/g,"");};
   return '<div style="font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Suivre le club</div>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px">'+l.map(function(x){
-      return '<a href="'+esc(x.url)+'" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:20px;background:var(--card);border:1px solid var(--bdr);color:var(--txt);font-size:12px;font-weight:700;text-decoration:none;min-height:40px">'+
+      return '<a href="'+esc(x.url)+'" '+(x.ici?'':' target="_blank" rel="noopener"')+' style="display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:20px;background:var(--card);border:1px solid var(--bdr);color:var(--txt);font-size:12px;font-weight:700;text-decoration:none;min-height:40px">'+
         '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="var(--dkg)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+x.svg+'</svg>'+esc(x.label)+'</a>';
     }).join("")+'</div>';
 }

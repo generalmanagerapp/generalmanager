@@ -126,7 +126,7 @@ function gm3Monter(){
   pages.innerHTML='<section></section><section><div id="gm3-club"></div></section><section><div id="gm3-compta"></div></section>';
   GM3.ordre=Array.prototype.filter.call(scr.children,function(e){ return e.id!=="desk-home"; });
   // 1re page : le jour et les pôles. Le reste (chiffres, premiers pas, bandeaux) va dans la 2e.
-  var pole=document.getElementById("poleCards"), un=["portal-countdown","home-hero-portal","poleCards","portalLiens"];
+  var pole=document.getElementById("poleCards"), un=["portal-countdown","home-hero-portal","poleCards","portal-suivre","portalLiens"];
   GM3.ordre.forEach(function(e){
     if(e.id==="portal-limite"){ scr.appendChild(e); return; }
     pages.children[un.indexOf(e.id)>=0||e===pole.previousElementSibling?0:1].appendChild(e);

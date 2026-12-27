@@ -2608,6 +2608,20 @@ describe("Page du club et demandes de partenariat", () => {
     await assertFails(setDoc(doc(await as("coachA"), "club_pages", "A"), { actif: true }));
     await assertFails(setDoc(doc(await as(null), "club_pages", "A"), { actif: true }));
   });
+  it("affiches : le dirigeant seul les écrit, le public les lit quand la page est ouverte", async () => {
+    const ref = async (qui, id = "a1") => doc(await as(qui), "club_pages", "A", "affiches", id);
+    const bonne = { img: "data:image/jpeg;base64,/9j/AAAA", at: 1 };
+    await ouvrir({ actif: true });
+    await assertSucceeds(setDoc(await ref("dirA"), bonne));
+    await assertFails(setDoc(await ref("coachA"), bonne));
+    await assertFails(setDoc(await ref(null), bonne));
+    await assertFails(setDoc(await ref("dirA", "a7"), bonne));
+    await assertFails(setDoc(await ref("dirA"), { ...bonne, img: "data:image/svg+xml;base64,AAAA" }));
+    await assertFails(setDoc(await ref("dirA"), { ...bonne, nom: "x" }));
+    await assertSucceeds(getDoc(await ref(null)));
+    await ouvrir({ actif: false });
+    await assertFails(getDoc(await ref(null)));
+  });
   it("un visiteur dépose une demande quand le club la propose, et ne peut pas la relire", async () => {
     await ouvrir({ actif: true, partenaires: true });
     const db = await as(null);

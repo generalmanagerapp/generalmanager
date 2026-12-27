@@ -1457,6 +1457,8 @@ async function deleteClubFlow(c, list){
     if(ch.canaux){ total+=ch.canaux+ch.messages; detail.push("canaux : "+ch.canaux+" ("+ch.messages+" messages)"); }
 
     try{ await window.fbDeleteDoc(window.fbDoc(window.fbDb,"essai_pages",c.id)); }catch(e){}
+    for(var af=1;af<=6;af++){ try{ await window.fbDeleteDoc(window.fbDoc(window.fbDb,"club_pages",c.id,"affiches","a"+af)); }catch(e){} }
+    try{ await window.fbDeleteDoc(window.fbDoc(window.fbDb,"club_pages",c.id)); }catch(e){}
     var globales=["club_invites","support_grants","inscription_codes","buvette_codes","evt_pages","evt_entrees","trn_pages","trn_matchs","trn_inscriptions","trn_live","trn_equipes","plateau_pages","plateau_inscriptions","indep_liens","ben_pass"];
     for(var g=0;g<globales.length;g++){
       var ng=await purgeGlobalePourClub(c.id,globales[g]);

@@ -166,6 +166,7 @@ function benevHomeBuild(){
   el.innerHTML=h;
   if(typeof gm3Tetes==="function") gm3Tetes();
   if(typeof refreshPushButton==="function") refreshPushButton();
+  if(typeof pclubSuivre==="function") pclubSuivre();
 }
 function benevHome(){
   stack=["benevole-home"]; showScr("benevole-home"); benevHomeBuild(); benevChargerReponses(benevHomeBuild);
