@@ -1,5 +1,8 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.14.0 (28/12/2026)** : affiches au toucher d'un jour du calendrier et inscription du joueur confirmée par le parent (js/14d2, collections `participations` et `autorisations`) ; accueil Bureau (js/11d, `bureau_taches`, `bureau_reunions`) ; parent sans enfant bloqué aussi par les règles (`parentSansEnfant`) ; PDF des messages ouvrables ; canal « Coachs » visible par les coachs.
+À voir : « Liste indisponible (permission-denied) » sur les membres du canal Coachs, profil dirigeant (cause non trouvée) ; PDF à essayer sur un vrai téléphone ; joueurs 15-18 ans autonomes (plus tard).
+
 **3.13.0 (27/12/2026)** : page du club au style de la maquette (fond noir, accent à la couleur du club), affiches en carrousel dès 4 (gmDefiler, partagé avec Compétition), mise à jour seule côté serveur (functions/page-club.js : marque `aRefaire`, passage toutes les 5 min et chaque nuit).
 
 **3.12.0 (27/12/2026)** : profils dirigeant/coach/bureau seulement si le compte a le rôle ; parent limité aux équipes de ses enfants (sinon écran d'attente, `gmAttenteClub`, js/19) ; carte « Coachs du pôle » retirée ; sw.js sert la copie de l'appareil après 3,5 s de réseau lent ; blocs essais/réinscriptions repliables ; coach voit les événements du club.

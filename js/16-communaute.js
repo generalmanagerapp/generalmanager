@@ -549,6 +549,8 @@ function monCanalEquipeFamille(ch){
   return false;
 }
 function canalEquipeId(ch){ return ch.teamId||(getTeams().some(function(t){ return t.id===ch.id; })?ch.id:""); }
+// Sans équipe ni « tout le club » : les familles n'y ont pas accès (mêmes règles côté serveur).
+function canalDuStaff(ch){ return !!ch.id&&!ch.evt&&!ch.clubWide&&ch.id!=="general"&&ch.id!=="evenements"&&!canalEquipeId(ch); }
 function channelVisibleToMe(ch){
   var profile=localStorage.getItem("asmb_profile");
   // Famille (parent, enfant) : le Général (et les canaux « tout le club »), le canal de SON équipe,
@@ -567,9 +569,13 @@ function channelVisibleToMe(ch){
   }
   if(profile!=="coach") return true;
   if(ch.clubWide||ch.evt) return true;
+  // Canal réservé où le dirigeant a ajouté son numéro : il le voit, même sans équipe.
+  var moi=String(localStorage.getItem("asmb_phone")||"").replace(/\s+/g,"");
+  if(moi&&(ch.members||[]).some(function(m){ return String((typeof m==="string"?m:m.phone)||"").replace(/\s+/g,"")===moi; })) return true;
   // Canal d'équipe : lié par teamId, ou créé avec l'identifiant de l'équipe (ensureTeamChannel).
   var tid2=canalEquipeId(ch);
-  if(!tid2) return false;
+  // Ni équipe ni « tout le club » (canal « Coachs »…) : canal du staff, ouvert aux coachs s'il n'est pas réservé.
+  if(!tid2) return !(ch.members||[]).length;
   return getCoachTeams().indexOf(tid2)>=0;
 }
 
@@ -765,7 +771,7 @@ function chatMembresCanal(chArg){
   var s=gmSheet((ch.name||"Canal")+" · membres");
   var intro=document.createElement("div"); intro.style.cssText="font-size:12.5px;color:var(--txt2);line-height:1.45;margin-bottom:10px";
   intro.textContent=restreint?"Canal réservé : seuls les membres ci-dessous et les dirigeants y ont accès."
-    :(ch.clubWide||!ch.teamId?"Canal ouvert à tout le club.":"Canal de l'équipe : ouvert aux familles et joueurs du club, et aux coachs de cette équipe.");
+    :canalDuStaff(ch)?"Canal du staff : coachs et dirigeants.":(ch.clubWide||!ch.teamId?"Canal ouvert à tout le club.":"Canal de l'équipe : ouvert aux familles et joueurs du club, et aux coachs de cette équipe.");
   var zone=document.createElement("div"); zone.innerHTML='<div style="font-size:12px;color:var(--mut);padding:8px 0">Chargement…</div>';
   s.body.appendChild(intro); s.body.appendChild(zone);
   function groupes(par){
@@ -803,6 +809,7 @@ function chatMembresCanal(chArg){
       var ok;
       if(r.indexOf("dirigeant")>=0) ok=true;
       else if(restreint) ok=!!tels[tel];
+      else if(canalDuStaff(ch)) ok=r.indexOf("coach")>=0||r.indexOf("bureau")>=0;
       else if(r.indexOf("coach")>=0&&r.indexOf("bureau")<0) ok=!!(ch.clubWide||!ch.teamId||(u.linkedTeamIds||[]).indexOf(ch.teamId)>=0);
       else ok=true;
       if(!ok) return;

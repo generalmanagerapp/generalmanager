@@ -1213,6 +1213,8 @@ describe("Séances d'essai (page publique du club)", () => {
   it("seul le dirigeant publie la page ; tout le monde la lit par son lien, personne ne liste", async () => {
     await assertSucceeds(setDoc(doc(await as("dirA"), "essai_pages/A"), page(true)));
     await assertFails(setDoc(doc(await as("coachA"), "essai_pages/A"), page(false)));
+    await assertSucceeds(setDoc(doc(await as("secretaireA"), "essai_pages/A"), page(true)));
+    await assertSucceeds(setDoc(doc(await as("secretaireA"), "clubs/A/app_data/reinscriptions"), { ouvert: true, saison: "2027-2028", majLe: 1 }));
     await assertFails(setDoc(doc(await as("dirB"), "essai_pages/A"), page(false)));
     await assertSucceeds(getDoc(doc(await as(null), "essai_pages/A")));
     await assertFails(getDocs(collection(await as(null), "essai_pages")));
@@ -2669,5 +2671,56 @@ describe("Clé HelloAsso d'un club", () => {
       await assertFails(getDoc(doc(db, "helloasso_cles/A")));
       await assertFails(setDoc(doc(db, "helloasso_cles/A"), { secret: "x" }));
     }
+  });
+});
+
+describe("Participation demandée par un joueur, confirmée par le parent", () => {
+  const d = (uid, statut) => ({ playerId: "p1", eventId: "e1", uid, prenom: "Emma", statut, at: 1 });
+  const famille = (uid, roles) => (async () => {
+    await (await getEnv()).withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), "users/" + uid), { clubId: "A", roles, linkedPlayerIds: ["p1"] });
+    });
+    return as(uid);
+  })();
+  it("l'enfant demande, ne peut ni refuser ni s'autoriser ; le parent répond", async () => {
+    const enfant = await famille("joueurA", ["joueur"]);
+    await assertFails(setDoc(doc(enfant, "clubs/A/participations/p2__e1"), { ...d("joueurA", "attente"), playerId: "p2" }));
+    await assertFails(setDoc(doc(enfant, "clubs/A/participations/p1__e1"), d("joueurA", "refusee")));
+    await assertSucceeds(setDoc(doc(enfant, "clubs/A/participations/p1__e1"), d("joueurA", "attente")));
+    await assertFails(deleteDoc(doc(enfant, "clubs/A/participations/p1__e1")));
+    await assertFails(setDoc(doc(enfant, "clubs/A/autorisations/p1"), { seul: true, tel: "0600000000", par: "joueurA" }));
+    const parent = await famille("parentA", ["parent"]);
+    await assertSucceeds(getDoc(doc(parent, "clubs/A/participations/p1__e1")));
+    await assertSucceeds(updateDoc(doc(parent, "clubs/A/participations/p1__e1"), { statut: "refusee" }));
+    await assertSucceeds(setDoc(doc(parent, "clubs/A/autorisations/p1"), { seul: true, tel: "0600000000", par: "parentA" }));
+    await assertSucceeds(getDoc(doc(enfant, "clubs/A/autorisations/p1")));
+    await assertSucceeds(deleteDoc(doc(parent, "clubs/A/participations/p1__e1")));
+  });
+});
+
+describe("Bureau : tâches et réunion", () => {
+  it("dirigeant et membres du bureau seulement", async () => {
+    await (await getEnv()).withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), "users/burA"), { clubId: "A", roles: ["bureau"] });
+    });
+    for (const u of ["dirA", "burA"]) {
+      await assertSucceeds(setDoc(doc(await as(u), "clubs/A/bureau_taches/t_" + u), { titre: "x", fait: false }));
+      await assertSucceeds(setDoc(doc(await as(u), "clubs/A/bureau_reunions/prochaine"), { titre: "r", date: "2027-01-05" }));
+    }
+    for (const u of ["parentA", "joueurA", "coachA", "dirB", null]) await assertFails(getDoc(doc(await as(u), "clubs/A/bureau_taches/t_dirA")));
+  });
+});
+
+describe("Parent sans enfant rattaché", () => {
+  it("ne lit ni effectif, ni équipes, ni événements ; un numéro ou un compte rattaché rouvre", async () => {
+    const poser = async (data) => (await getEnv()).withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), "users/seulA"), { clubId: "A", ...data }); });
+    await poser({ roles: ["parent"], phone: "0699999999" });
+    for (const col of ["roster", "teams", "events"]) await assertFails(getDocs(collection(await as("seulA"), "clubs/A/" + col)));
+    await poser({ roles: ["parent"], linkedPlayerIds: ["p1"] });
+    await assertSucceeds(getDocs(collection(await as("seulA"), "clubs/A/teams")));
+    await poser({ roles: ["parent"], phone: "0611111111" });
+    await assertSucceeds(getDocs(collection(await as("seulA"), "clubs/A/events")));
+    await poser({ roles: ["parent", "benevole"] });
+    await assertSucceeds(getDocs(collection(await as("seulA"), "clubs/A/events")));
   });
 });

@@ -33,9 +33,8 @@ function buildRealEventsList(){
   var aMoi=function(e){ return !nomsCoach||nomsCoach.some(function(n){ return String(e.equipe||"").toUpperCase().indexOf(n)>=0; }); };
   events=events.filter(function(e){ return e.type!=="entrainement"||aMoi(e); });
   if(!events.length){el.innerHTML='<div class="empty-state" style="padding:16px"><div style="font-size:12px;color:var(--mut)">Aucun événement</div></div>';return;}
-  el.innerHTML="";
   events.sort(function(a,b){return a.date>b.date?1:-1;});
-  events.forEach(function(e){
+  evtsRanger(el,events,function(e){
     var d=document.createElement("div");d.className="event-card";
     var evCol=eventTypeColor(e.type);
     var evJour=(typeof gm3Actif==="function"&&gm3Actif()&&typeof plJourCourt==="function")?plJourCourt:String;
@@ -49,8 +48,59 @@ function buildRealEventsList(){
     var editTimeBtn="<button onclick=\"editEventDateTime('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:10px;font-weight:700;border:none;cursor:pointer\"> Modifier</button>";
     var delBtn="<button onclick=\"deleteEvent('"+gmJs(e.id)+"')\" style=\"padding:5px 10px;border-radius:var(--rx);background:rgba(192,57,43,.1);color:var(--red);font-size:10px;font-weight:600;border:none;cursor:pointer;flex-shrink:0;margin-left:8px\">✕</button>";
     d.innerHTML="<div style=\"display:flex;align-items:flex-start;justify-content:space-between\"><div style=\"flex:1\"><div style=\"display:flex;align-items:center;gap:8px;margin-bottom:4px\"><span style=\"font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:"+evCol+"\">"+authEsc(eventTypeLabel(e.type))+"</span><span style=\"font-size:11px;color:var(--mut)\">"+authEsc(evDate)+"</span></div><div style=\"font-size:13px;font-weight:700;color:var(--txt)\"><span data-noic>"+authEsc(e.titre)+"</span></div>"+evLieu+evEquipe+(typeof evtBoutonCarte==="function"?evtBoutonCarte(e):"")+(typeof trnBoutonCarte==="function"?trnBoutonCarte(e):"")+(typeof plateauBoutonCarte==="function"?plateauBoutonCarte(e):"")+(typeof agBoutonCarte==="function"?agBoutonCarte(e):"")+presBtn+evalBtn+coachBtn+(aMoi(e)?editTimeBtn:"")+"</div>"+(aMoi(e)?delBtn:"")+"</div>";
-    el.appendChild(d);
+    return d;
   });
+}
+
+// Deux rangements au choix (gardé sur l'appareil) : cases par catégorie, ou liste par mois avec filtres.
+var EVTS_OUVERTS={}, EVTS_FILTRE="";
+function evtsVue(){ try{ return localStorage.getItem("gm_evts_vue")==="liste"?"liste":"cat"; }catch(e){ return "cat"; } }
+function evtsChoisirVue(v){ try{ localStorage.setItem("gm_evts_vue",v); }catch(e){} EVTS_FILTRE=""; buildRealEventsList(); }
+function evtsRanger(el,events,carte){
+  el.innerHTML="";
+  var auj=new Date(); auj=auj.getFullYear()+"-"+String(auj.getMonth()+1).padStart(2,"0")+"-"+String(auj.getDate()).padStart(2,"0");
+  var aVenir=events.filter(function(e){ return String(e.dateFin||e.date)>=auj; });
+  var passes=events.filter(function(e){ return String(e.dateFin||e.date)<auj; }).reverse();
+  var types=[]; aVenir.forEach(function(e){ if(types.indexOf(e.type)<0) types.push(e.type); });
+  // Les entraînements, nombreux, passent après le reste.
+  types.sort(function(a,b){ return (a==="entrainement")-(b==="entrainement"); });
+  var puce=function(txt,actif,fn){
+    var b=document.createElement("button"); b.type="button"; b.className="evts-puce"+(actif?" on":""); b.textContent=txt;
+    b.setAttribute("aria-pressed",actif?"true":"false"); b.onclick=fn; return b;
+  };
+  var vue=evtsVue(), choix=document.createElement("div"); choix.className="evts-vues";
+  choix.appendChild(puce("Par catégorie",vue==="cat",function(){ evtsChoisirVue("cat"); }));
+  choix.appendChild(puce("Liste",vue==="liste",function(){ evtsChoisirVue("liste"); }));
+  el.appendChild(choix);
+  var repli=function(cle,titre,liste,ouvert){
+    var d=document.createElement("details"); d.className="evts-cat";
+    d.open=EVTS_OUVERTS[cle]===undefined?ouvert:EVTS_OUVERTS[cle];
+    var s=document.createElement("summary");
+    s.innerHTML='<span class="evts-point"></span><span class="evts-nom">'+authEsc(titre)+'</span><span class="evts-nb" data-notr>'+liste.length+'</span><span class="lic-chev" aria-hidden="true">›</span>';
+    if(cle!=="passes") s.firstChild.style.background=eventTypeColor(cle);
+    d.appendChild(s); liste.forEach(function(e){ d.appendChild(carte(e)); });
+    d.addEventListener("toggle",function(){ EVTS_OUVERTS[cle]=d.open; });
+    el.appendChild(d);
+  };
+  if(!aVenir.length){
+    var vide=document.createElement("div"); vide.className="evts-mois"; vide.textContent="Aucun événement à venir"; el.appendChild(vide);
+  } else if(vue==="cat"){
+    types.forEach(function(t,i){ repli(t,eventTypeLabel(t),aVenir.filter(function(e){ return e.type===t; }),i===0); });
+  } else {
+    if(types.indexOf(EVTS_FILTRE)<0) EVTS_FILTRE="";
+    if(types.length>1){
+      var filtres=document.createElement("div"); filtres.className="evts-filtres";
+      [""].concat(types).forEach(function(t){ filtres.appendChild(puce(t?eventTypeLabel(t):"Tout",EVTS_FILTRE===t,function(){ EVTS_FILTRE=t; buildRealEventsList(); })); });
+      el.appendChild(filtres);
+    }
+    var mois="";
+    aVenir.filter(function(e){ return !EVTS_FILTRE||e.type===EVTS_FILTRE; }).forEach(function(e){
+      var m=new Date(e.date+"T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+      if(m!==mois){ mois=m; var h=document.createElement("div"); h.className="evts-mois"; h.textContent=m; el.appendChild(h); }
+      el.appendChild(carte(e));
+    });
+  }
+  if(passes.length) repli("passes","Passés",passes,false);
 }
 
 function showAddCreneau(){

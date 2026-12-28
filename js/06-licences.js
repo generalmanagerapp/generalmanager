@@ -102,6 +102,11 @@ function isStaffUser(){
   var r=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
   return r.indexOf("dirigeant")>=0||r.indexOf("coach")>=0;
 }
+// Ouvrir ou fermer les essais et les réinscriptions : le dirigeant ou la secrétaire.
+function gmPeutOuvrir(){
+  var u=window.ASMB_USER||{}, r=u.roles||[];
+  return r.indexOf("dirigeant")>=0||(u.titre==="secretaire"&&(r.indexOf("bureau")>=0||r.indexOf("coach")>=0));
+}
 
 // Recherche d'un code : cache local (appareil staff) puis index public (appareil neuf)
 function lookupInscriptionCode(code, attempt){

@@ -135,13 +135,11 @@ function buildBottomNav(profile){
       '<button class="bni" id="bni-c-communaute" onclick="navToCoach(\'communaute\')"><span class="bni-ic">'+NAV_ICONS.communaute+'</span>Communauté</button>'+
       (hasBureauAccess?'<button class="bni" id="bni-c-admin" onclick="navToCoach(\'admin\')"><span class="bni-ic">'+NAV_ICONS.admin+'</span>Gestion</button>':'');
   } else if(profile==="bureau"){
-    // Membre du bureau : pas d'équipe, pas d'accès sportif fixe — uniquement
-    // Communauté (toujours là) et "Gestion" si au moins une case est cochée.
-    var hasBureauAccess2=typeof BUREAU_GRANTABLE!=="undefined" && typeof hasModulePermission==="function"
-      && BUREAU_GRANTABLE.some(function(id){return hasModulePermission(id);});
+    // Membre du bureau : pas d'équipe. Son accueil (js/11d), le calendrier, la messagerie.
     nav.innerHTML=
-      '<button class="bni on" id="bni-c-communaute" onclick="navToCoach(\'communaute\')"><span class="bni-ic">'+NAV_ICONS.communaute+'</span>Communauté</button>'+
-      (hasBureauAccess2?'<button class="bni" id="bni-c-admin" onclick="navToCoach(\'admin\')"><span class="bni-ic">'+NAV_ICONS.admin+'</span>Gestion</button>':'');
+      '<button class="bni on" id="bni-c-admin" onclick="navToCoach(\'bureau\')"><span class="bni-ic">'+NAV_ICONS.admin+'</span>Bureau</button>'+
+      '<button class="bni" id="bni-c-cal" onclick="navToCoach(\'calendrier\')"><span class="bni-ic">'+NAV_ICONS.events+'</span>Calendrier</button>'+
+      '<button class="bni" id="bni-c-communaute" onclick="navToCoach(\'communaute\')"><span class="bni-ic">'+NAV_ICONS.communaute+'</span>Communauté</button>';
   } else {
     nav.innerHTML=
       '<button class="bni on" id="bni-portal" onclick="navToParent(\'home\')"><span class="bni-ic">'+NAV_ICONS.home+'</span>Accueil</button>'+
@@ -296,10 +294,13 @@ function buildParentSettings(){
   // Compte enfant : mêmes réglages que le parent, sans « Accès de mon enfant » ni numéro de téléphone.
   var enfant=["joueur","benevole"].indexOf(localStorage.getItem("asmb_profile"))>=0;
   var ae=document.getElementById("acces-enfants"), carte=ae&&ae.parentElement;
-  if(carte){ carte.style.display=enfant?"none":""; if(carte.previousElementSibling) carte.previousElementSibling.style.display=enfant?"none":""; }
+  // Pas d'enfant enregistré au club : le bloc n'existe pas, il n'y a aucun accès à créer.
+  var cache=enfant||!mesEnfants().length;
+  if(carte){ carte.style.display=cache?"none":""; if(carte.previousElementSibling) carte.previousElementSibling.style.display=cache?"none":""; }
   var tel=document.getElementById("pp-phone"); if(tel&&tel.parentElement) tel.parentElement.style.display=enfant?"none":"";
   buildAccesEnfants();
   chargerCodesEnfants();
+  if(typeof famReglage==="function") famReglage();
   function setChk(id,key,def){var el=document.getElementById(id);if(el)el.checked=ppGet(key,def)==="on";}
   function setSel(id,key,def){var el=document.getElementById(id);if(el)el.value=ppGet(key,def);}
   setChk("pp-ics-alarm","asmb_ics_alarm","on");

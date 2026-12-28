@@ -460,6 +460,8 @@ function chatRenderMessage(channelId,msgId,msg,pending,pinnedIds){
       body='<img data-view="1" src="'+authEsc(gmUrl(msg.mediaUrl))+'" style="width:100%;display:block;max-height:320px;object-fit:cover;cursor:pointer">';
     }
     bubble.innerHTML=(fwd||reply?'<div style="padding:8px 10px 0">'+fwd+reply+'</div>':"")+body+'<div style="padding:2px 10px 6px">'+meta+'</div>';
+    var doc=msg.mediaType==="pdf"&&bubble.querySelector("a[download]");
+    if(doc) doc.addEventListener("click",function(e){ if(gmOuvrirDocument(msg.mediaUrl,msg.fileName)) e.preventDefault(); });
     var img=bubble.querySelector("img[data-view]");
     if(img) img.addEventListener("click",function(){ if(typeof viewChatMedia==="function") viewChatMedia(msg.mediaUrl); });
     wrap.appendChild(bubble);
@@ -954,4 +956,25 @@ function dmOpenWith(p){
     dm.id=id; openDm(dm);
   }).catch(function(e){ askAlert("La discussion n'a pas pu être créée : "+((e&&e.code)||e)); });
   }
+}
+
+// PDF d'une discussion : un lien « data: » ne s'ouvre pas sur beaucoup de téléphones (appli installée).
+// Téléphone : feuille « Ouvrir avec… » ; sinon téléchargement d'un vrai fichier. false = laisser le lien agir.
+function gmOuvrirDocument(url, nom){
+  var f;
+  try{
+    var bin=atob(String(url).split(",")[1]), o=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) o[i]=bin.charCodeAt(i);
+    f=new File([o],nom||"document.pdf",{type:"application/pdf"});
+  }catch(e){ return false; }
+  var telecharger=function(){
+    var u=URL.createObjectURL(f), a=document.createElement("a");
+    a.href=u; a.download=f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(u); },60000);
+  };
+  var tactile=window.matchMedia&&window.matchMedia("(pointer:coarse)").matches;
+  if(tactile&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
+    navigator.share({files:[f]}).catch(function(e){ if(!e||e.name!=="AbortError") telecharger(); });
+  } else telecharger();
+  return true;
 }

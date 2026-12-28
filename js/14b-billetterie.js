@@ -1458,6 +1458,8 @@ function evtConfirmation(el,p,pid,b){
 // ── Parents : inscrire son enfant depuis l'appli ────────────────────
 function evtCartesParent(){
   var evs=getVisibleEvents().filter(function(e){ return EVT_TYPES_INSCR.indexOf(e.type)>=0 && evtOuvertes(e); });
+  var enfants=typeof famEnfants==="function"?famEnfants():[];
+  if(famProfil()==="parent"&&enfants.length) evs=evs.filter(function(e){ return evtResa(e)||evtConcerne(e,enfants); });
   if(!evs.length) return null;
   evs.sort(function(a,b){return a.date>b.date?1:-1;});
   var wrap=document.createElement("div"); wrap.style.marginBottom="12px";
@@ -1524,7 +1526,7 @@ function evtReserverApp(e){
     evtPlacesEnDirect(host,pageId);
   }).catch(function(){ host.innerHTML='<div style="color:var(--red);font-size:12px">Connexion impossible. Réessayez.</div>'; });
 }
-function evtInscrireEnfant(e){
+function evtInscrireEnfant(e, choisi){
   var enfants=(typeof mesEnfants==="function")?mesEnfants():[];
   var fiches=window.MES_FICHES||{};
   var tarifs=e.inscr.tarifs||[], modes=e.inscr.modes||[];
@@ -1546,6 +1548,7 @@ function evtInscrireEnfant(e){
     s.body.appendChild(v); return;
   }
   if(enfants.length===1) pid=String(enfants[0].id);
+  if(choisi) pid=String(choisi);
   var info=document.createElement("div"); info.style.cssText="font-size:12px;color:var(--mut);margin-bottom:8px";
   info.textContent=evtDateTxt(e)+(e.lieu?" · "+e.lieu:"");
   s.body.appendChild(info);
@@ -1637,6 +1640,7 @@ function evtInscrireEnfant(e){
     evtInscrire(pageId,data).then(function(r){
       var billet=Object.assign({code:r.code},data);
       evtGarderBillet(pageId,billet);
+      if(typeof famDemandeTraitee==="function") famDemandeTraitee(pid,e.id);
       s.body.innerHTML=evtBilletHtml(billet,Object.assign({},r.page))+evtBoutonsBillet(billet,Object.assign({},r.page),pageId)+
         ((mode==="helloasso"&&e.inscr.helloasso)?'<a href="'+authEsc(gmUrl(e.inscr.helloasso))+'" target="_blank" rel="noopener" style="display:block;text-align:center;padding:14px;border-radius:var(--rx);background:#49D38A;color:#0b1630;font-size:14px;font-weight:900;text-decoration:none">Payer '+authEsc(evtPrix(data.montant))+' sur HelloAsso</a>':
           (Number(data.montant)>0?'<div style="font-size:13px;color:var(--txt2);text-align:center">À régler sur place : '+authEsc(evtPrix(data.montant))+'</div>':''));

@@ -29,15 +29,15 @@ function saisonReinscriptionCible(){
 // ── Côté club : ouverture / fermeture + import automatique ──────────
 function renderReinscriptionAdmin(){
   var box=document.getElementById("lic-reinsc-box"); if(!box) return;
-  if(typeof isStaffUser!=="function"||!isStaffUser()){ box.innerHTML=""; return; }
+  if(typeof isStaffUser!=="function"||!(isStaffUser()||gmPeutOuvrir())){ box.innerHTML=""; return; }
   if(!configReinscriptionFraiche()){
     chargerConfigReinscription().then(function(c){ if(c) renderReinscriptionAdmin(); });
     if(!REINSC_CFG) return;
   }
   importerReinscriptions();
-  var roles=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
-  if(roles.indexOf("dirigeant")<0){ box.innerHTML=""; return; }
+  if(!gmPeutOuvrir()){ box.innerHTML=""; return; }
   var ouvert=REINSC_CFG.ouvert===true;
+  if(ouvert && typeof chargerEssaiPage==="function") chargerEssaiPage().then(function(p){ if(p&&p.reinsc!==true) publierEtatReinscription(true); });
   var saison=ouvert?REINSC_CFG.saison:saisonReinscriptionCible();
   box.innerHTML=licRepli("reinsc","Réinscriptions en ligne",
       (ouvert?'<span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:var(--ltg)">Ouvertes · '+authEsc(saison)+'</span>'
@@ -52,8 +52,13 @@ function renderReinscriptionAdmin(){
 function ecrireConfigReinscription(cfg){
   if(!window.fbSetDoc||!window.fbDb){ askAlert("Connexion en cours, réessayez."); return Promise.resolve(false); }
   return window.fbSetDoc(window.fbDoc(window.fbDb,"app_data","reinscriptions"),cfg).then(function(){
-    REINSC_CFG=cfg; REINSC_CFG_TS=Date.now(); renderReinscriptionAdmin(); return true;
+    REINSC_CFG=cfg; REINSC_CFG_TS=Date.now(); renderReinscriptionAdmin(); publierEtatReinscription(cfg.ouvert===true); return true;
   }).catch(function(e){ askAlert("Erreur : "+((e&&e.code)||e)); return false; });
+}
+// La page publique du club affiche « ouvertes » ou « fermées » : l'état est recopié dans essai_pages (lisible sans compte).
+function publierEtatReinscription(ouvert){
+  var ref=window.fbDoc(window.fbDb,"essai_pages",window.CURRENT_CLUB_ID);
+  window.fbSetDoc(ref,{reinsc:ouvert},{merge:true}).then(function(){ if(ESSAI_PAGE) ESSAI_PAGE.reinsc=ouvert; }).catch(function(){});
 }
 async function ouvrirReinscriptions(){
   var saison=saisonReinscriptionCible();

@@ -424,12 +424,22 @@ function showClubPublic(clubId){
       if(typeof applyClubColor==="function") applyClubColor();
       try{ document.title=p.nom||"Club"; }catch(e){}
       pclubRendre(el,p,clubId);
-      // Le bouton « Demander un essai » n'apparaît que si le club a ouvert les essais.
+      // Essais et réinscriptions, s'ils sont activés.
       window.fbGetDoc(window.fbDoc(window.fbDb,"essai_pages",clubId)).then(function(es){
-        var b=document.getElementById("pclub-essai"); if(b&&es.exists()&&es.data().actif===true) b.style.display="";
+        pclubEtats(es.exists()?es.data():{},clubId);
       }).catch(function(){});
     }).catch(function(){ dire("Connexion impossible. Réessayez dans un instant."); });
   })();
+}
+// Essais et réinscriptions : une ligne apparaît seulement quand le club l'a activée.
+function pclubEtats(e,clubId){
+  var z=document.getElementById("pclub-etats"); if(!z) return;
+  var ligne=function(titre,texte,lien){
+    return '<a class="pclub-ligne pclub-etat" href="'+authEsc(lien)+'"><div><b>'+titre+'</b><span>'+texte+'</span></div><em>Ouvert</em></a>';
+  };
+  var h=(e.actif===true?ligne("Séance d'essai","Demander une séance gratuite",location.pathname+"?essai="+encodeURIComponent(clubId)):"")+
+    (e.reinsc===true?ligne("Réinscription","Déjà inscrit : connectez-vous à l'appli",location.pathname):"");
+  z.innerHTML=h?'<div class="pclub-bloc">'+h+'</div>':"";
 }
 function pclubDate(iso){
   var d=new Date(iso+"T12:00:00"); if(isNaN(d)) return "";
@@ -486,7 +496,7 @@ function pclubRendre(el,p,clubId){
     (logoClub?'<img class="pclub-logo" src="'+authEsc(logoClub)+'" alt="">':'')+
     '<h1 data-notr>'+authEsc(p.nom||"")+'</h1>'+(p.message?'<p class="pclub-mot" data-notr>'+authEsc(p.message)+'</p>':'')+
     '<div class="pclub-boutons"><a class="pclub-plein" href="'+authEsc(base+"?inscription=1&club="+id)+'">S\'inscrire</a>'+
-    '<a id="pclub-essai" style="display:none" href="'+authEsc(base+"?essai="+id)+'">Demander un essai</a></div>';
+    '</div><div id="pclub-etats"></div>';
   pclubBlocs(p.blocs).forEach(function(x){ if(!x.off) h+=bloc[x.k](); });
   var tel=String(p.contact||"").replace(/[^\d+]/g,"");
   if(p.adresse) h+='<p class="pclub-mot pclub-adresse" data-notr>'+authEsc(p.adresse)+'</p>';

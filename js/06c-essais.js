@@ -85,8 +85,8 @@ function licRepli(cle,titre,etat,corps){
 }
 function renderEssaisAdmin(){
   var box=document.getElementById("lic-essai-box"); if(!box) return;
-  if(typeof isStaffUser!=="function"||!isStaffUser()){ box.innerHTML=""; return; }
-  var dir=((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")>=0;
+  if(typeof isStaffUser!=="function"||!(isStaffUser()||gmPeutOuvrir())){ box.innerHTML=""; return; }
+  var dir=gmPeutOuvrir();
   if(!ESSAI_PAGE||Date.now()-ESSAI_PAGE_TS>5*60000){
     chargerEssaiPage().then(function(p){ if(p) renderEssaisAdmin(); });
     if(!ESSAI_PAGE) return;
@@ -164,6 +164,7 @@ function configurerEssais(){
       actif:cbA.checked, nom:c.name||"", logo:c.logo||null, couleur:c.couleur||null, couleur2:c.couleur2||null,
       liens:c.liens||{}, sport:c.sport||"", equipes:eq, message:msg.value.trim().slice(0,200), majLe:Date.now()
     };
+    if(p.reinsc!==undefined) page.reinsc=p.reinsc===true;
     b.disabled=true;
     window.fbSetDoc(window.fbDoc(window.fbDb,"essai_pages",window.CURRENT_CLUB_ID),page).then(function(){
       ESSAI_PAGE=page; ESSAI_PAGE_TS=Date.now();

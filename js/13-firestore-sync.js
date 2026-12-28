@@ -190,7 +190,9 @@ function chargerMesRattachements(){
     localStorage.setItem("asmb_mes_joueurs",JSON.stringify(Object.keys(j)));
     // Fiches pour la reinscription en ligne : gardees en memoire seulement.
     window.MES_FICHES=Object.assign(window.MES_FICHES||{},(s&&s.exists()&&s.data().fiches)||{});
-    refreshCurrentScreen();
+    // Parent en attente dont les enfants viennent d'arriver : on rouvre son espace.
+    if(Object.keys(j).length&&localStorage.getItem("asmb_profile")==="parent"&&document.querySelector(".gm-att-sortir")&&typeof initProfile==="function") initProfile();
+    else refreshCurrentScreen();
   }).catch(function(){});
 }
 // Enfants rattachés au COMPTE (invitation du club, linkedPlayerIds) : leur fiche est lisible par ce

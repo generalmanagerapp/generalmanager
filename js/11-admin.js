@@ -16,6 +16,7 @@ var ADMIN_MODULES=[
  {id:"sponsors",name:"Sponsors & Partenaires",sub:"Prospects · Conventions · Suivi",icon:"🤝",color:"#E8670A",scr:"sponsors"},
  {id:"notesfrais",name:"Notes de frais",sub:"Dépenses des coachs/bénévoles",icon:"🧾",color:"#E8670A",scr:"admin"},
  {id:"inventaire",name:"Inventaire",sub:"Buvette · Matériel",icon:"📦",color:"#16A085",scr:"inventaire"},
+ {id:"bureau",name:"Bureau",sub:"Tâches · Réunions",icon:"🗂️",color:"#1A2E5A",scr:"bureau"},
 ];
 
 // ── Accès "bureau" accordés individuellement (hors dirigeant) ──────────
@@ -27,7 +28,7 @@ var ADMIN_MODULES=[
 // des collections ouvertes à tout coach côté règles (staff(clubId)), donc
 // cocher/décocher ne change aucune barrière serveur pour eux. Étendre la
 // vraie protection à d'autres modules demande de revoir firestore.rules.
-var BUREAU_EXCLUDED=["invitations","acces","parametres"]; // toujours dirigeant-only, jamais une case
+var BUREAU_EXCLUDED=["invitations","acces","parametres","bureau"]; // toujours dirigeant-only, jamais une case
 var BUREAU_GRANTABLE=ADMIN_MODULES.filter(function(m){return BUREAU_EXCLUDED.indexOf(m.id)<0;}).map(function(m){return m.id;});
 var BUREAU_GRANTABLE_LABELS={};
 ADMIN_MODULES.forEach(function(m){BUREAU_GRANTABLE_LABELS[m.id]=m.name;});
@@ -584,7 +585,7 @@ function buildAdminHome(){
   });
   // Ordinateur : cartes rangées par thème (comme le menu latéral). Mode « Organiser » : liste à plat.
   if(document.documentElement.classList.contains("gm-desk") && !ADMIN_EDIT_MODE){
-    var GRP=[["Sportif",["equipes","planning","documents"]],["Membres",["licences","inscriptions","fiches","communaute","avis"]],["Gestion",["comptabilite","sponsors","notesfrais","inventaire"]],["Réglages",["parametres","invitations","acces"]]];
+    var GRP=[["Sportif",["equipes","planning","documents"]],["Membres",["licences","inscriptions","fiches","communaute","avis"]],["Gestion",["bureau","comptabilite","sponsors","notesfrais","inventaire"]],["Réglages",["parametres","invitations","acces"]]];
     var byId={};
     Array.prototype.slice.call(el.querySelectorAll(".admin-card[data-module-id]")).forEach(function(c){byId[c.dataset.moduleId]=c;});
     var used={};
@@ -611,6 +612,7 @@ function buildAdminHome(){
 }
 function getAdminCount(id){
   if(id==="parametres")return "Configuration";
+  if(id==="bureau")return "Tâches · Réunions";
   if(id==="communaute")return "Gestion des canaux";
   if(id==="invitations")return "Staff et support";
   if(id==="licences"){var l=getLicences();return l.length+" fiche"+(l.length>1?"s":"");}
@@ -635,6 +637,7 @@ function openAdminModule(id){
   if(id==="invitations"){openClubAccessSettings();return;}
   if(id==="avis"){openAvisModule();return;}
   if(id==="fiches"){openFichesRecues();return;}
+  if(id==="bureau"){ bureauOuvrir(); return; }
   if(id==="notesfrais"){openNotesFrais();return;}
   stack.push(m.scr);
   if(id==="parametres"){buildParametres();}

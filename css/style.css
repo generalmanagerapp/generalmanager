@@ -1326,3 +1326,67 @@ html.gm-desk:not([data-desk-theme="nuit"]) #hdr-search-btn::after{content:attr(a
 .gm-att-txt{font-size:14px;line-height:1.5;color:rgba(255,255,255,.8);max-width:300px}
 .gm-att-btn{margin-top:8px;padding:13px 20px;border:0;border-radius:14px;background:#f3bc4e;color:#0f1c36;font-size:14px;font-weight:800;cursor:pointer}
 .gm-att-lien{border:0;background:none;color:rgba(255,255,255,.7);font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer;padding:8px}
+
+/* Événements : choix du rangement, cases par catégorie et liste par mois (js/14-evenements.js). */
+.evts-vues,.evts-filtres{display:flex;gap:8px;margin:0 0 12px;overflow-x:auto;padding-bottom:2px}
+.evts-puce{flex:0 0 auto;min-height:36px;padding:7px 14px;border-radius:20px;border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.evts-vues .evts-puce{flex:1}
+.evts-puce.on{background:var(--dkg);border-color:var(--dkg);color:#fff}
+.evts-cat{margin-bottom:10px}
+.evts-cat>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;min-height:48px;padding:6px 14px;margin-bottom:8px;border-radius:var(--rs);background:var(--card);border:1px solid var(--bdr);color:var(--txt)}
+.evts-cat>summary::-webkit-details-marker{display:none}
+.evts-cat[open]>summary .lic-chev{transform:rotate(90deg)}
+.evts-point{width:10px;height:10px;border-radius:50%;background:var(--mut);flex-shrink:0}
+.evts-nom{flex:1;font-size:14px;font-weight:900}
+.evts-nb{font-size:11px;font-weight:800;color:var(--mut)}
+.evts-mois{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mut);margin:12px 4px 8px}
+
+.pclub-etat{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:start}
+.pclub-etat>div{flex:1}
+.pclub-etat b,.pclub-etat span{display:block}
+.pclub-etat em{font-style:normal;font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;color:#fff;background:#1a6b4a}
+.evts-vues,.evts-filtres{margin-inline:14px}
+.evts-cat>summary,.evts-mois{margin-inline:14px}
+#pclub-etats{margin-top:12px}
+
+/* Affiches du calendrier et demande de l'enfant (js/14d2-affiche-famille.js). */
+#fam-affiches,#fam-demande{position:fixed;inset:0;z-index:340;background:rgba(10,14,30,.65);display:flex;align-items:center;justify-content:center;padding:14px}
+.fam-boite{width:100%;max-width:420px;max-height:100%;overflow-y:auto;background:var(--card);color:var(--txt);border-radius:24px;padding:14px}
+.fam-piste{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.fam-piste::-webkit-scrollbar{display:none}
+.fam-vue{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.fam-vue canvas{max-width:100%;max-height:62vh;border-radius:12px}
+.fam-points{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.fam-points i{width:7px;height:7px;border-radius:50%;background:var(--bdr)}
+.fam-points i.on{background:var(--mut)}
+.fam-fermer{display:block;width:100%;min-height:40px;margin-top:6px;border:0;background:none;color:var(--dkg);font-size:13px;font-weight:800;cursor:pointer}
+.fam-titre{font-size:17px;font-weight:900;color:var(--txt)}
+.fam-sous{font-size:12px;color:var(--mut);line-height:1.45;margin-top:4px}
+.fam-fiche{background:var(--bg);border-radius:14px;padding:12px;margin:12px 0 4px}
+.fam-fiche span{display:block;font-size:11px;color:var(--mut)}
+.fam-fiche b{font-size:14px}
+.fam-reglage{margin:12px 16px;padding:14px;border-radius:var(--rs);background:var(--card);border:1px solid var(--bdr)}
+.fam-reglage .fam-titre{font-size:14px}
+.fam-reglage label{display:flex;justify-content:space-between;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:var(--txt)}
+.fam-reglage input{width:20px;height:20px;accent-color:var(--dkg)}
+.fam-reglage{margin-inline:0}
+#joueur-evts .event-card,#joueur-evts .evts-mois{margin-inline:0}
+
+/* Accueil du Bureau (js/11d-bureau.js). */
+#bureau-content .evts-mois{margin:18px 0 8px}
+.bur-carte{display:block;width:100%;background:var(--card);border:0;border-radius:var(--r);padding:14px;text-align:start;color:var(--txt)}
+.bur-vide{font-size:13px;color:var(--mut)}
+.bur-tache{display:flex;gap:12px;align-items:center;min-height:48px}
+.bur-tache button{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--mut);background:none;cursor:pointer}
+.bur-tache b,.bur-reunion b{display:block;font-size:14px}
+.bur-tache span,.bur-reunion span{font-size:12px;color:var(--mut)}
+.bur-tache div>span{display:block}
+.bur-tache span.retard,.bur-tache span.retard span{color:var(--red)}
+.bur-reunion{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bur-reunion div>span{display:block}
+.bur-grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bur-grille button{cursor:pointer;min-height:96px}
+.bur-grille span{display:block;font-size:12px;color:var(--mut)}
+.bur-grille strong{display:block;font-size:22px;margin:4px 0}
+.bur-champ{display:block;margin-top:10px}
+.bur-champ span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}

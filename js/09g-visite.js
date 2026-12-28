@@ -67,6 +67,10 @@ var VISITES={
     {sel:"#compta-filters", t:"Les filtres", d:"Choisissez l'exercice, la période, la catégorie ou le compte."},
     {sel:"#compta-totals", t:"Les totaux", d:"Recettes, dépenses et solde selon vos filtres, avec les graphiques, le budget et le bilan d'AG."}
   ],
+  bureau:[
+    {sel:"#bureau-content .bur-carte", t:"À faire", d:"Les tâches du bureau. Touchez le rond quand une tâche est faite."},
+    {sel:"#bureau-content .bur-reunion", t:"La prochaine réunion", d:"Fixez la date, et chacun répond Je viens."}
+  ],
   inventaire:[
     {sel:"#inv-tab-buvette", par:1, t:"Buvette ou matériel", d:"Deux stocks séparés : ce qui se vend à la buvette et le matériel du club."},
     {sel:"button[onclick='showAddInvItem()']", t:"Ajouter un article", d:"Le nom, la quantité en stock et le seuil d'alerte."},

@@ -158,7 +158,7 @@ function setCalVue(v){
   calMoisOffset=0;calJourSel=null;
   buildCalendrier();
 }
-function calChoisirJour(dStr){calJourSel=dStr;buildCalendrier();}
+function calChoisirJour(dStr){calJourSel=dStr;buildCalendrier();if(typeof famAffichesDuJour==="function") famAffichesDuJour(dStr);}
 // Staff : un appui sur un événement du calendrier ouvre sa carte dans le Planning (toutes ses actions).
 function calOuvrirEvenement(id){
   var e=getEvents().find(function(x){ return x.id===id; }); if(!e) return;
@@ -253,7 +253,8 @@ function buildCalendrier(){
       var noms=getTeams().filter(function(t){ return tids.indexOf(t.id)>=0&&t.name; }).map(function(t){ return String(t.name).toUpperCase(); });
       events=events.filter(function(e){
         if(e.statut==="attente") return false;
-        if(!e.equipe) return true;
+        // Les événements du club (tout sauf matchs et entraînements) se voient, même hors de la catégorie de l'enfant.
+        if(!e.equipe||(typeof EVT_TYPES_AFFICHE!=="undefined"&&EVT_TYPES_AFFICHE.indexOf(e.type)>=0)) return true;
         var eq=String(e.equipe).toUpperCase();
         return noms.some(function(n){ return eq.indexOf(n)>=0; });
       });
@@ -327,7 +328,8 @@ function buildCalendrier(){
             '<button onclick="openPresences(\''+gmJs(e.id)+'\')" style="margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg);font-size:10px;font-weight:700;border:none;cursor:pointer">✓ Présences</button>')
             :((isCoachOrDir&&e.type==="entrainement")?('<button onclick="openPresences(\''+gmJs(e.id)+'\')" style="margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg);font-size:10px;font-weight:700;border:none;cursor:pointer">✓ Présences</button>'):'');
           var ouvrable=isCoachOrDir||estDir;
-          eventsHtml+='<div'+(ouvrable?' onclick="if(!event.target.closest(\'button,a\'))calOuvrirEvenement(\''+gmJs(e.id)+'\')"':'')+' style="background:var(--card);border:1px solid var(--bdr);border-left:3px solid '+eventTypeColor(e.type)+';border-radius:var(--rs);padding:9px 12px;margin-bottom:6px'+(ouvrable?';cursor:pointer':'')+'">'+
+          var affiche=!ouvrable&&typeof famCoteFamille==="function"&&famCoteFamille()&&EVT_TYPES_AFFICHE.indexOf(e.type)>=0;
+          eventsHtml+='<div'+(ouvrable?' onclick="if(!event.target.closest(\'button,a\'))calOuvrirEvenement(\''+gmJs(e.id)+'\')"':affiche?' onclick="if(!event.target.closest(\'button,a\'))famAffichesDuJour(\''+gmJs(dStr)+'\')"':'')+' style="background:var(--card);border:1px solid var(--bdr);border-left:3px solid '+eventTypeColor(e.type)+';border-radius:var(--rs);padding:9px 12px;margin-bottom:6px'+(ouvrable||affiche?';cursor:pointer':'')+'">'+
             '<div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0">'+
             '<span style="display:inline-block;font-size:9px;font-weight:800;padding:2px 8px;border-radius:10px;color:#fff;background:'+eventTypeColor(e.type)+';text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px">'+authEsc(eventTypeLabel(e.type))+'</span>'+
             '<div style="font-size:12px;font-weight:700;color:var(--txt)"><span data-noic>'+authEsc(e.titre)+'</span></div>'+jourTxt+'<div style="font-size:10px;color:var(--mut);margin-top:1px">'+(authEsc(e.heure||""))+(authEsc(e.lieu?" · "+e.lieu:""))+'</div></div>'+(isMatch?'<div id="cal-counts-'+authEsc(e.id)+'" style="display:flex;gap:6px"></div>':"")+'</div>'+

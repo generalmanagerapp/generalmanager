@@ -112,6 +112,18 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/support_grants/$(get(s).data.code));
     }
     function readMember(clubId)    { return member(clubId)    || supportActive(clubId); }
+    // Parent sans enfant rattaché (ni au compte, ni par son numéro) : rien du côté famille.
+    // Un bénévole, un coach ou un membre du bureau garde l'accès de ce rôle.
+    function idsTel(clubId) {
+      return me().get('phone', '') != '' && exists(/databases/$(database)/documents/clubs/$(clubId)/rattachements/$(me().get('phone', '')))
+        ? get(/databases/$(database)/documents/clubs/$(clubId)/rattachements/$(me().get('phone', ''))).data.get('playerIds', []) : [];
+    }
+    function monEnfant(clubId, pid) { return pid in me().get('linkedPlayerIds', []) || pid in idsTel(clubId); }
+    function parentSansEnfant(clubId) {
+      return hasRole('parent') && me().get('roles', []).hasOnly(['parent'])
+        && me().get('linkedPlayerIds', []).size() == 0 && idsTel(clubId).size() == 0;
+    }
+    function readFamille(clubId)   { return (member(clubId) && !parentSansEnfant(clubId)) || supportActive(clubId); }
     function readStaff(clubId)     { return staff(clubId)     || supportActive(clubId); }
     function readDirigeant(clubId) { return dirigeant(clubId) || supportActive(clubId); }
 
@@ -893,7 +905,7 @@ service cloud.firestore {
 
     match /essai_pages/{clubId} {
       allow get: if true;
-      allow create, update: if dirigeant(clubId) || superAdmin();
+      allow create, update: if dirigeant(clubId) || secretaire(clubId) || superAdmin();
       allow delete: if dirigeant(clubId) || purgeWindow(clubId);
     }
 
@@ -983,7 +995,7 @@ service cloud.firestore {
           && request.resource.data.data.matches('^data:(image/jpeg|application/pdf);base64,[A-Za-z0-9+/=]+$');
         allow delete: if papSaisie(clubId) || carteFamille(clubId, pid);
       }
-      match /roster/{id}       { allow read: if readMember(clubId) && !benevoleSeul(); allow create, update: if staff(clubId) && moduleOuvert(clubId, 'licences'); allow delete: if staff(clubId); }
+      match /roster/{id}       { allow read: if readFamille(clubId) && !benevoleSeul(); allow create, update: if staff(clubId) && moduleOuvert(clubId, 'licences'); allow delete: if staff(clubId); }
 
       // Rattachement d'un numero a ses fiches joueur : un parent a ses enfants,
       // un joueur a la sienne. L'identifiant du document est le numero lui-meme,
@@ -1013,8 +1025,8 @@ service cloud.firestore {
         allow create, update: if pvMoi()
           && request.resource.data.keys().hasOnly(['eventId', 'type', 'blocs', 'retires', 'police', 'taille', 'inter', 'le', 'par', 'data']);
       }
-      match /teams/{id}        { allow read: if readMember(clubId); allow create, update: if staff(clubId) && pasLimite(clubId); allow delete: if staff(clubId); }
-      match /events/{id}       { allow read: if readMember(clubId); allow create, update: if (staff(clubId) || secretaire(clubId)) && pasLimite(clubId); allow delete: if staff(clubId) || secretaire(clubId); }
+      match /teams/{id}        { allow read: if readFamille(clubId); allow create, update: if staff(clubId) && pasLimite(clubId); allow delete: if staff(clubId); }
+      match /events/{id}       { allow read: if readFamille(clubId); allow create, update: if (staff(clubId) || secretaire(clubId)) && pasLimite(clubId); allow delete: if staff(clubId) || secretaire(clubId); }
       // Dernier billet créé d'un événement (preuve du +1 au compteur public) : écrit avec le billet, lu par le staff seul.
       match /evt_compteurs/{eventId} {
         allow read: if staff(clubId);
@@ -1031,7 +1043,7 @@ service cloud.firestore {
         allow delete: if staff(clubId);
       }
       // Championnats suivis (import FBI : rencontres, équipe du club, classement calculé) : tout le club lit, le staff écrit.
-      match /championnats/{id} { allow read: if readMember(clubId); allow create, update: if (staff(clubId) || secretaire(clubId)) && pasLimite(clubId); allow delete: if staff(clubId) || secretaire(clubId); }
+      match /championnats/{id} { allow read: if readFamille(clubId); allow create, update: if (staff(clubId) || secretaire(clubId)) && pasLimite(clubId); allow delete: if staff(clubId) || secretaire(clubId); }
       // 3x3 : séries (classement, stops) et équipes de saison du club, sans donnée personnelle (js/17f) ; tout le club lit.
       // 3x3 Series : réservé au club d'origine (demande d'Ahmed, 22/12/2026).
       match /series3x3/{id}    {
@@ -1039,7 +1051,7 @@ service cloud.firestore {
         allow create, update: if serieClub(clubId) && (staff(clubId) || secretaire(clubId));
         allow delete: if staff(clubId) || secretaire(clubId);
       }
-      match /equipes3x3/{id}   { allow read: if readMember(clubId); allow create, update: if (staff(clubId) || secretaire(clubId)) && pasLimite(clubId); allow delete: if staff(clubId) || secretaire(clubId); }
+      match /equipes3x3/{id}   { allow read: if readFamille(clubId); allow create, update: if (staff(clubId) || secretaire(clubId)) && pasLimite(clubId); allow delete: if staff(clubId) || secretaire(clubId); }
       match /benevoles/{id}    { allow read: if readStaff(clubId); allow write: if staff(clubId); }
       // Notes données aux enfants par les coachs : staff seul (aucun écran famille ne les affiche).
       match /evaluations/{id}  { allow read: if readStaff(clubId); allow create, update: if staff(clubId) && pasLimite(clubId); allow delete: if staff(clubId); }
@@ -1497,7 +1509,7 @@ service cloud.firestore {
       match /annuaire/{id}     { allow read: if readStaff(clubId);     allow create, update: if staff(clubId) && pasLimite(clubId); allow delete: if staff(clubId); }
 
       // ── Réglages du club ──
-      match /app_data/{id}       { allow read: if readMember(clubId); allow write: if staff(clubId); }
+      match /app_data/{id}       { allow read: if readMember(clubId); allow write: if staff(clubId) || (id == 'reinscriptions' && secretaire(clubId)); }
       match /reminders_sent/{id} { allow read: if readMember(clubId); allow write: if staff(clubId); }
 
       // Abonnements push (js/22-push.js) : un membre ne gère que son propre
@@ -1889,6 +1901,35 @@ service cloud.firestore {
       // la page publique, ou par un parent connecté pour SON enfant (playerId
       // rattaché). Le compteur de la page publique monte dans la même opération.
       // Id = code du billet (STG-12345, TRN-…, SOI-…, EVT-…).
+      // Bureau du club (js/11d) : tâches et prochaine réunion, entre dirigeant et membres du bureau.
+      function duBureau() { return dirigeant(clubId) || (member(clubId) && (hasRole('bureau') || me().get('titre', '') != '')); }
+      match /bureau_taches/{id} { allow read, create, update: if duBureau(); allow delete: if duBureau() || purgeWindow(clubId); }
+      match /bureau_reunions/{id} { allow read, create, update: if duBureau(); allow delete: if dirigeant(clubId) || purgeWindow(clubId); }
+
+      // Le joueur demande à participer, le parent rattaché confirme ou refuse (js/14d2). Id = playerId__eventId.
+      match /participations/{id} {
+        function sien() { return member(clubId) && monEnfant(clubId, id.split('__')[0]); }
+        function parentIci() { return hasRole('parent') || hasRole('dirigeant'); }
+        function fiche() {
+          return request.resource.data.keys().hasOnly(['playerId','eventId','uid','prenom','statut','at'])
+            && request.resource.data.playerId == id.split('__')[0] && request.resource.data.eventId == id.split('__')[1]
+            && request.resource.data.prenom is string && request.resource.data.prenom.size() <= 40;
+        }
+        allow get: if sien() || dirigeant(clubId);
+        allow create: if sien() && fiche() && request.resource.data.statut == 'attente' && request.resource.data.uid == request.auth.uid;
+        allow update: if sien() && fiche() && parentIci() && request.resource.data.statut in ['attente', 'refusee'];
+        allow delete: if (sien() && parentIci()) || dirigeant(clubId) || purgeWindow(clubId);
+      }
+      // « Peut s'inscrire seul » : écrit par le parent, jamais par le compte de l'enfant.
+      match /autorisations/{pid} {
+        allow get: if (member(clubId) && monEnfant(clubId, pid)) || dirigeant(clubId);
+        allow create, update: if member(clubId) && hasRole('parent') && monEnfant(clubId, pid)
+          && request.resource.data.keys().hasOnly(['seul','tel','par'])
+          && request.resource.data.seul is bool && request.resource.data.tel is string && request.resource.data.tel.size() <= 16
+          && request.resource.data.par == request.auth.uid;
+        allow delete: if dirigeant(clubId) || purgeWindow(clubId);
+      }
+
       match /evt_inscrits/{code} {
         function evtPage(eventId) { return /databases/$(database)/documents/evt_pages/$(clubId + '__' + eventId); }
         // Prix du billet : tarif fixe, ou « par jour » (jours choisis parmi ceux de la page,

@@ -266,7 +266,7 @@ function initProfile(){
     }
   } else if(profile==="bureau"){
     buildBottomNav("bureau");
-    navToCoach("communaute");
+    navToCoach("bureau");
   } else if(profile==="benevole"){
     buildBottomNav("benevole");
     benevHome();
@@ -319,7 +319,7 @@ function chooseRole(role){
   } else if(role==="bureau"){
     localStorage.setItem("asmb_profile","bureau");
     buildBottomNav("bureau");
-    navToCoach("communaute");
+    navToCoach("bureau");
   } else {
     localStorage.setItem("asmb_profile","parent");
     buildBottomNav("parent");
@@ -522,6 +522,8 @@ function buildJoueurScreen(player){
         '<div style="font-size:12px;color:var(--mut);margin-top:2px">'+authEsc((typeof plJourCourt==="function"?plJourCourt(prochain.date):prochain.date)+(prochain.heure?" · "+prochain.heure:""))+'</div>'+rb+'</div>';
     }
     if(typeof gm3Tetes==="function"){ GM3.joueur=player; setTimeout(gm3Tetes,0); }
+    html+='<div id="joueur-evts"></div>';
+    setTimeout(function(){ if(typeof famJoueurBloc==="function") famJoueurBloc(player); },0);
     var exitBtn='<button onclick="logoutUser()" style="margin-top:24px;width:100%;padding:12px;border-radius:var(--rx);background:#C0392B;color:#fff;font-size:12px;font-weight:800;border:none;cursor:pointer"> Se déconnecter</button>';
 
     if(!todaysEvents.length){
@@ -775,6 +777,12 @@ function navToCoach(which){
   } else if(which==="communaute"){
     var b5=document.getElementById("bni-c-communaute");if(b5)b5.classList.add("on");
     stack=["communaute"];showScr("communaute");buildCommunaute();
+  } else if(which==="bureau"){
+    var b7=document.getElementById("bni-c-admin");if(b7)b7.classList.add("on");
+    bureauOuvrir();
+  } else if(which==="calendrier"){
+    var b8=document.getElementById("bni-c-cal");if(b8)b8.classList.add("on");
+    stack=["calendrier"];showScr("calendrier");buildCalendrier();
   } else if(which==="admin"){
     // Accès bureau accordé par le dirigeant (cases cochées dans "Accès coach") :
     // ouvre le même écran Admin, mais buildAdminHome() n'y affiche que les
@@ -999,12 +1007,19 @@ function switchProfile(){
 function gmParentLibre(){
   if(window.GM_DEMO||!window.ASMB_USER) return true;
   var r=window.ASMB_USER.roles||[];
-  if(r.indexOf("dirigeant")>=0||r.indexOf("coach")>=0||r.indexOf("bureau")>=0) return true;
+  if(r.indexOf("dirigeant")>=0) return true;
   return typeof isSuperAdmin==="function"&&isSuperAdmin();
 }
-// Équipes ouvertes à ce parent : celles posées par le club sur son compte, et celles de ses enfants rattachés.
+// Équipes ouvertes à ce parent : celles de ses enfants rattachés, et rien d'autre.
+// Sans enfant rattaché, pas d'accès parent (une équipe posée sur le compte sert au coach seulement).
+// Rattachés au compte, ou retrouvés par son numéro (rattachements/{tel}, js/13).
+function gmMesEnfantsIds(){
+  var l=((window.ASMB_USER||{}).linkedPlayerIds||[]).map(String), t=[];
+  try{ t=JSON.parse(localStorage.getItem("asmb_mes_joueurs")||"[]").map(String); }catch(e){}
+  return l.concat(t.filter(function(x){ return l.indexOf(x)<0; }));
+}
 function gmEquipesParent(){
-  var u=window.ASMB_USER||{}, ids=(u.linkedPlayerIds||[]).map(String), ok=(u.linkedTeamIds||[]).slice();
+  var u=window.ASMB_USER||{}, ids=gmMesEnfantsIds(), ok=[];
   var equipes=getTeams();
   getRoster().filter(function(p){ return ids.indexOf(String(p.id))>=0; }).forEach(function(p){
     var les=equipes.filter(function(t){ return (t.members||[]).map(String).indexOf(String(p.id))>=0; });
@@ -1017,7 +1032,7 @@ function getParentTeams(){
   var l=[];
   try{ l=JSON.parse(localStorage.getItem("asmb_parent_teams")||"[]"); }catch(e){}
   // Pas encore de liste des joueurs sur l'appareil : on ne retire rien tant qu'on ne sait pas.
-  if(gmParentLibre()||((window.ASMB_USER.linkedPlayerIds||[]).length&&!getRoster().length)) return l;
+  if(gmParentLibre()||(gmMesEnfantsIds().length&&!getRoster().length)) return l;
   var ok=gmEquipesParent();
   return l.filter(function(id){ return ok.indexOf(id)>=0; });
 }
@@ -1047,11 +1062,14 @@ function gmAttenteClub(){
     '<div class="gm-att-titre">En attente du club</div>'+
     '<div class="gm-att-txt">Votre compte n\'est pas encore rattaché à un enfant. Demandez au club de vous envoyer son invitation : son équipe s\'affichera ici.</div>'+
     '<button type="button" class="gm-att-btn">Chercher la fiche de mon enfant</button>'+
-    '<button type="button" class="gm-att-lien">Se déconnecter</button>';
+    (((window.ASMB_USER&&window.ASMB_USER.roles)||[]).some(function(r){ return r!=="parent"; })?'<button type="button" class="gm-att-lien gm-att-profil">Changer de profil</button>':'')+
+    '<button type="button" class="gm-att-lien gm-att-sortir">Se déconnecter</button>';
   el.querySelector(".gm-att-btn").onclick=function(){
     emailRattacher(function(){ if(!gmAttenteVerifier()) askAlert("Aucune fiche trouvée pour le moment. Demandez l'invitation au club."); });
   };
-  el.querySelector(".gm-att-lien").onclick=function(){ gmAttenteClubFermer(); authLogout(); };
+  el.querySelector(".gm-att-sortir").onclick=function(){ gmAttenteClubFermer(); authLogout(); };
+  var autre=el.querySelector(".gm-att-profil");
+  if(autre) autre.onclick=function(){ gmAttenteClubFermer(); localStorage.removeItem("asmb_profile"); initProfile(); };
   document.body.appendChild(el);
   el._minuteur=setInterval(gmAttenteVerifier,2000);
 }
@@ -1274,6 +1292,7 @@ function confirmTeamPicker(){
 // ── PARENT HOME ───────────────────────────────────────────────────
 function buildParentHome(){
   updateCountdownBanner("parent-countdown");
+  if(typeof famVerifierDemandes==="function") setTimeout(famVerifierDemandes,1200);
   var children=getParentChildren();
   var teamIds;
   if(children.length){
