@@ -170,7 +170,7 @@ function pclubSuivre(){
     PCLUB_OUVERTE_ID=id; PCLUB_OUVERTE=false;
     window.fbGetDoc(pclubRef()).then(function(s){ PCLUB_OUVERTE=!!(s&&s.exists()&&s.data().actif===true); pclubSuivre(); }).catch(function(){ PCLUB_OUVERTE_ID=""; });
   }
-  var html=clubLiensHtml();
+  var html=clubLiensHtml(true);
   [["scr-portal","#portalLiens"],["scr-coach-equipe",'[onclick="openCoachTeamPicker()"]'],["joueur-content",""],["benevole-home-body",""]].forEach(function(x){
     var e=document.getElementById(x[0]); if(!e) return;
     var box=pclubBoite(e,x[1]); if(box.innerHTML!==html) box.innerHTML=html;

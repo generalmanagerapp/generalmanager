@@ -1,5 +1,7 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.14.1 (28/12/2026)** : bouton « Page du club » sur les accueils du dirigeant même page fermée (ouvre les réglages).
+
 **3.14.0 (28/12/2026)** : affiches au toucher d'un jour du calendrier et inscription du joueur confirmée par le parent (js/14d2, collections `participations` et `autorisations`) ; accueil Bureau (js/11d, `bureau_taches`, `bureau_reunions`) ; parent sans enfant bloqué aussi par les règles (`parentSansEnfant`) ; PDF des messages ouvrables ; canal « Coachs » visible par les coachs.
 À voir : « Liste indisponible (permission-denied) » sur les membres du canal Coachs, profil dirigeant (cause non trouvée) ; PDF à essayer sur un vrai téléphone ; joueurs 15-18 ans autonomes (plus tard).
 

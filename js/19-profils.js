@@ -1350,7 +1350,7 @@ function buildParentHome(){
   if(typeof renderReinscriptionParent==="function") renderReinscriptionParent();
   if(typeof carteAccueil==="function") carteAccueil();
   if(typeof factLicAccueil==="function") factLicAccueil("parent-factures",children);
-  var lienEl=document.getElementById("parent-club-liens"); if(lienEl&&typeof clubLiensHtml==="function") lienEl.innerHTML=clubLiensHtml();
+  var lienEl=document.getElementById("parent-club-liens"); if(lienEl&&typeof clubLiensHtml==="function") lienEl.innerHTML=clubLiensHtml(true);
 
   // Chips : enfants (avatar) si rattachés, sinon équipes
   var chipsEl=document.getElementById("parent-team-chips");
