@@ -405,6 +405,33 @@ function pclubDemandeCarte(x){
   return c;
 }
 
+// ── La page ouverte depuis l'appli : sans recharger, « retour » ramène à l'écran quitté ──
+var PCLUB_RETOUR=null;
+function pclubVoir(){
+  var el=document.getElementById("vitrine-content"), clubId=window.CURRENT_CLUB_ID;
+  if(!el||!clubId) return;
+  var main=document.querySelector(".main");
+  PCLUB_RETOUR={ecran:gmEcranCourant(),y:window.scrollY||0,my:main?main.scrollTop:0};
+  el.innerHTML='<div class="pclub"><p class="pclub-mot">Chargement…</p></div>';
+  showScr("vitrine"); window.scrollTo(0,0); if(main) main.scrollTop=0;
+  var dire=function(t){ el.innerHTML='<div class="pclub"><a class="pclub-retour" href="#" onclick="pclubQuitter();return false">‹ Retour à l\'appli</a><p class="pclub-mot">'+authEsc(t)+'</p></div>'; };
+  window.fbGetDoc(pclubRef()).then(function(snap){
+    if(!PCLUB_RETOUR) return; // déjà reparti
+    if(!snap.exists()||snap.data().actif!==true){ dire("Cette page n'est pas ouverte. Vérifiez le lien reçu."); return; }
+    pclubRendre(el,snap.data(),clubId);
+    window.fbGetDoc(window.fbDoc(window.fbDb,"essai_pages",clubId)).then(function(es){ pclubEtats(es.exists()?es.data():{},clubId); }).catch(function(){});
+  }).catch(function(){ if(PCLUB_RETOUR) dire("Connexion impossible. Réessayez dans un instant."); });
+}
+// true si la page était ouverte dans l'appli (le geste retour s'arrête là).
+function pclubQuitter(){
+  var r=PCLUB_RETOUR; if(!r||gmEcranCourant()!=="vitrine") return false;
+  PCLUB_RETOUR=null;
+  gmModePublic(false); showScr(r.ecran);
+  var main=document.querySelector(".main"); if(main) main.scrollTop=r.my;
+  window.scrollTo(0,r.y);
+  return true;
+}
+
 // ── Page publique (?vitrine=clubId), sans compte ──
 function showClubPublic(clubId){
   clubId=String(clubId||"").replace(/[^a-z0-9-]/gi,"").slice(0,60);
@@ -492,6 +519,7 @@ function pclubRendre(el,p,clubId){
   var accent=pclubAccent(p.couleur2,p.couleur);
   var logoClub=window.CURRENT_CLUB.logo;
   var retour=""; try{ if(localStorage.getItem("asmb_profile")) retour='<a class="pclub-retour" href="'+authEsc(base)+'">‹ Retour à l\'appli</a>'; }catch(e){}
+  if(PCLUB_RETOUR) retour='<a class="pclub-retour" href="'+authEsc(base)+'" onclick="pclubQuitter();return false">‹ Retour à l\'appli</a>';
   var h='<div class="pclub" style="--pc-a:'+accent+'">'+retour+
     (logoClub?'<img class="pclub-logo" src="'+authEsc(logoClub)+'" alt="">':'')+
     '<h1 data-notr>'+authEsc(p.nom||"")+'</h1>'+(p.message?'<p class="pclub-mot" data-notr>'+authEsc(p.message)+'</p>':'')+

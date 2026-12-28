@@ -144,7 +144,7 @@ function clubLiensHtml(accueil){
   var esc=(typeof authEsc==="function")?authEsc:function(x){return String(x).replace(/[&<>"']/g,"");};
   return '<div style="font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Suivre le club</div>'+
     '<div style="display:flex;flex-wrap:wrap;gap:8px">'+l.map(function(x){
-      return '<a href="'+esc(x.url)+'" '+(x.regler?' onclick="pclubOuvrir();return false"':x.ici?'':' target="_blank" rel="noopener"')+' style="display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:20px;background:var(--card);border:1px solid var(--bdr);color:var(--txt);font-size:12px;font-weight:700;text-decoration:none;min-height:40px">'+
+      return '<a href="'+esc(x.url)+'" '+(x.regler?' onclick="pclubOuvrir();return false"':x.ici?' onclick="pclubVoir();return false"':' target="_blank" rel="noopener"')+' style="display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:20px;background:var(--card);border:1px solid var(--bdr);color:var(--txt);font-size:12px;font-weight:700;text-decoration:none;min-height:40px">'+
         '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="var(--dkg)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+x.svg+'</svg>'+esc(x.label)+'</a>';
     }).join("")+'</div>';
 }

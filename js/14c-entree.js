@@ -161,7 +161,7 @@ function showEntreeBenevole(code){
 }
 function entreeSaisieCode(err){
   var o=entreeOverlay();
-  o.innerHTML='<div style="max-width:380px;margin:0 auto;padding:60px 22px;text-align:center">'+
+  o.innerHTML='<div style="padding:0 16px">'+gmRetourAppliHtml()+'</div><div style="max-width:380px;margin:0 auto;padding:40px 22px;text-align:center">'+
     '<div style="font-size:42px">🎟️</div>'+
     '<div style="font-size:20px;font-weight:900;color:var(--txt);margin-top:8px">Entrée bénévole</div>'+
     '<div style="font-size:13px;color:var(--mut);line-height:1.5;margin:8px 0 18px">Saisissez le code donné par le club pour accéder à la liste et scanner les billets.</div>'+
@@ -186,6 +186,7 @@ function entreeEcran(src, opt){
   var filtre="tous", q="", stop=null;
   o.innerHTML=
     '<div style="background:linear-gradient(135deg,var(--dkg),var(--ltg));color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 14px;flex-shrink:0">'+
+      (src.benevole?gmRetourAppliHtml():'')+
       '<div style="display:flex;align-items:center;gap:10px">'+
         (src.benevole?'':'<button id="entree-x" aria-label="Fermer" style="border:none;background:rgba(255,255,255,.18);color:#fff;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;flex-shrink:0">✕</button>')+
         '<div style="min-width:0;flex:1"><div style="font-size:11px;font-weight:800;opacity:.85;text-transform:uppercase;letter-spacing:1px">Entrée</div>'+
@@ -478,5 +479,5 @@ function showBilletPublic(code, pid){
     return;
   }
   var o=entreeOverlay();
-  o.innerHTML='<div style="padding:60px 22px;text-align:center"><div style="font-size:40px">🎟️</div><div style="font-size:22px;font-weight:900;font-family:monospace;color:var(--dkg);margin-top:10px">'+authEsc(code)+'</div><div style="font-size:13px;color:var(--mut);margin-top:8px">Présentez ce billet à l\'entrée.</div></div>';
+  o.innerHTML='<div style="padding:0 16px">'+gmRetourAppliHtml()+'</div><div style="padding:40px 22px;text-align:center"><div style="font-size:40px">🎟️</div><div style="font-size:22px;font-weight:900;font-family:monospace;color:var(--dkg);margin-top:10px">'+authEsc(code)+'</div><div style="font-size:13px;color:var(--mut);margin-top:8px">Présentez ce billet à l\'entrée.</div></div>';
 }

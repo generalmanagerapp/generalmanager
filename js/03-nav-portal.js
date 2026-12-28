@@ -50,11 +50,27 @@ function gmPropulse(id){
   a.innerHTML='<img src="icon-192.png" alt="" width="20" height="20"><span>Propulsé par</span> <b data-notr>General Manager</b>';
   scr.appendChild(a);
 }
+// « Retour à l'appli » en haut des pages ouvertes depuis l'appli (la personne a déjà un profil ici).
+// La page du club a le sien (js/17j).
+function gmRetourAppli(id){
+  if(id==="vitrine"||(SCR_PUBLICS.indexOf(id)<0&&id!=="inscription")) return;
+  if(id==="inscription"&&!/[?&]inscription=/.test(location.search)) return; // ouverte dans l'appli : ses boutons suffisent
+  var scr=document.getElementById("scr-"+id); if(!scr||scr.querySelector(".gm-retour-appli")) return;
+  if(!localStorage.getItem("asmb_profile")) return;
+  var a=document.createElement("a"); a.className="gm-retour-appli"; a.href=location.pathname; a.textContent="‹ Retour à l'appli";
+  scr.insertBefore(a,scr.firstChild);
+}
+// Même lien pour les écrans plein écran des billets (js/14c), qui ne passent pas par showScr.
+function gmRetourAppliHtml(){
+  if(!localStorage.getItem("asmb_profile")) return "";
+  return '<a class="gm-retour-appli" style="margin-left:0;margin-bottom:8px;width:max-content" href="'+authEsc(location.pathname)+'">‹ Retour à l\'appli</a>';
+}
 function showScr(id){
  // Premier écran choisi par le routage : fin du démarrage, tout de suite pour la connexion et les pages
  // publiques, une fois les données du club arrivées pour l'appli (gmBootFin, js/13-firestore-sync.js).
  if(typeof gmBootFin==="function") gmBootFin(id); else document.documentElement.classList.remove("gm-boot");
  if(SCR_PUBLICS.indexOf(id)>=0){ gmModePublic(true); try{ gmPropulse(id); }catch(e){} }
+ try{ gmRetourAppli(id); }catch(e){}
  var horsClub=GM_SCR_HORS_CLUB.indexOf(id)>=0, etaitHors=document.documentElement.classList.contains("gm-horsclub");
  document.documentElement.classList.toggle("gm-horsclub", horsClub);
  document.documentElement.classList.toggle("gm-connecte", !!window.ASMB_USER && id!=="auth" && SCR_PUBLICS.indexOf(id)<0);
@@ -924,6 +940,7 @@ function gmRetourReprendre(){
 function gmActionRetour(){
   var f=gmFenetresOuvertes();
   if(f.length){ gmFermerFenetre(f[f.length-1]); return true; }
+  if(typeof pclubQuitter==="function"&&pclubQuitter()) return true; // page du club ouverte dans l'appli
   if(document.documentElement.classList.contains("gm-public")) return false;
   var hbk=document.getElementById("hbk");
   if(hbk&&hbk.classList.contains("show")&&getComputedStyle(hbk).display!=="none"){ hbk.click(); return true; }
