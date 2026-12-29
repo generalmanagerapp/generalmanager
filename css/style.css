@@ -1396,3 +1396,5 @@ html.gm-desk:not([data-desk-theme="nuit"]) #hdr-search-btn::after{content:attr(a
 #scr-vitrine{background:#111}
 #scr-vitrine .gm-propulse{margin-top:0;margin-bottom:0;padding:6px 10px calc(28px + env(safe-area-inset-bottom));color:#a8a29e}
 #scr-vitrine .gm-propulse b{color:#f7f5f2}
+
+.fml-cache{display:none!important}

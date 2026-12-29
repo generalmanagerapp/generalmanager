@@ -208,7 +208,7 @@ function demoDonnees(){
     var d=plus(S0,(i*3)%40), impaye=i%17===5;
     var lic={code:"DEMO"+(100+i),email:"",nomDest:"Famille "+pl.nom+" (Démo)",statut:"validee",createdAt:+d,
       ouvertLe:d.toLocaleDateString("fr-FR"),categorie:pl.cat,demo:true,playerId:pl.id,saison:getCurrentSeason(),
-      fiche:{prenom:pl.prenom,nom:pl.nom,naissance:pl.naissance,telephone:"",respTel:"",resp2Tel:"",adresse:"Démoville",emailLic:"",respNom:"Parent "+pl.nom+" (Démo)",urgenceNom:"",urgenceTel:"",notes:""},
+      fiche:{prenom:pl.prenom,nom:pl.nom,naissance:pl.naissance,telephone:"",respTel:"06 39 98 "+String(10+pl.nom.length)+" "+String(10+(pl.nom.charCodeAt(0)+pl.nom.charCodeAt(1))%80),resp2Tel:"",adresse:"Démoville",emailLic:"",respNom:"Parent "+pl.nom+" (Démo)",urgenceNom:"",urgenceTel:"",notes:""},
       paiement:{moyen:["Virement","Chèque","Espèces","HelloAsso"][i%4],montant:impaye?60:tarifCat[pl.cat],date:iso(plus(d,3))}};
     if(impaye){ lic.montantAttendu=tarifCat[pl.cat]; lic.relances=[{date:iso(plus(d,25)),canal:"sms"}]; }
     lics.push(lic);

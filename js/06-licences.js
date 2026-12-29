@@ -505,6 +505,7 @@ function buildLicences(){
  if(typeof renderEssaisAdmin==="function") renderEssaisAdmin();
   if(typeof renderChequesAdmin==="function") renderChequesAdmin();
  if(typeof renderAidesAdmin==="function") renderAidesAdmin();
+ if(typeof fmlBascule==="function"&&fmlBascule()){ document.getElementById("lic-count").textContent="Saison "+season+(licShowArchived?" (archives)":""); return; }
  var el=document.getElementById("licenceList");if(!el)return;
  document.getElementById("lic-count").textContent=lics.length+" fiche"+(lics.length>1?"s":"")+" · Saison "+season+(licShowArchived?" (archives)":"");
 
