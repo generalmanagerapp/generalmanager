@@ -48,3 +48,4 @@
 - Décisions d'Ahmed : tout est réglable par le club ; les dates à venir sont cochées une à une (une nouvelle date est décochée) ; la page est dans « Suivre le club », à côté des réseaux, pour tout le monde.
 - Demandé, pas encore codé : relance après un mois sans mise à jour (hors vacances d'été, désactivable).
 - 27/12 au soir : style de la maquette validé, mais générique (couleurs de chaque club) ; affiches qui défilent sur le côté dès 4, comme le bandeau de Compétition (remplace le bloc déroulant) ; la page se met à jour seule.
+- 29/12 : page du club, automatique par défaut ; en automatique seuls matchs, tournois, plateaux et stages sont publiés seuls (le reste à cocher).

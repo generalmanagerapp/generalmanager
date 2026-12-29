@@ -50,6 +50,8 @@ function webpushClub(clubId, plus) {
 // Les alertes Plateforme (super admin) restent en français.
 const NOTIF_LANGUES = ["en", "ar", "es", "it", "de"];
 const NOTIF_TXT = {
+  "Page du club à mettre à jour": ["Club page needs an update", "صفحة النادي تحتاج إلى تحديث", "Actualice la página del club", "Aggiornare la pagina del club", "Vereinsseite aktualisieren"],
+  "Elle n'a pas changé depuis plus d'un mois.": ["It hasn't changed for over a month.", "لم تتغير منذ أكثر من شهر.", "No ha cambiado desde hace más de un mes.", "Non cambia da più di un mese.", "Sie wurde seit über einem Monat nicht geändert."],
   "Votre facture est prête": ["Your invoice is ready", "فاتورتك جاهزة", "Su factura está lista", "La sua fattura è pronta", "Ihre Rechnung ist fertig"],
   "Un bénévole ne peut pas venir": ["A volunteer can't come", "متطوع لا يستطيع الحضور", "Un voluntario no puede venir", "Un volontario non può venire", "Eine Helferin / ein Helfer kann nicht kommen"],
   "Votre enfant est bénévole": ["Your child volunteered", "ابنك تطوّع", "Su hijo se ha apuntado como voluntario", "Suo figlio si è offerto come volontario", "Ihr Kind hat sich als Helfer eingetragen"],
@@ -1832,6 +1834,27 @@ exports.erreursPurge = onSchedule({ schedule: "every day 03:50", timeZone: "Euro
   vieux.docs.concat(sigs.docs).forEach((d) => b.delete(d.ref));
   if (!vieux.empty || !sigs.empty) await b.commit();
   await pclubRefaire("actif");
+});
+
+// Page du club sans changement depuis un mois : rappel aux dirigeants (le matin, pas la nuit).
+exports.pclubRelance = onSchedule({ schedule: "every day 10:00", timeZone: "Europe/Paris", timeoutSeconds: 120 }, async () => {
+  const pages = await db.collection("club_pages").where("actif", "==", true).limit(300).get();
+  for (const p of pages.docs) {
+    try {
+      if (!pageClub.aRelancer(p.data(), Date.now())) continue;
+      const club = db.collection("clubs").doc(p.id);
+      const dirs = await db.collection("users").where("clubId", "==", p.id).where("roles", "array-contains", "dirigeant").get();
+      const entrees = [];
+      for (const u of dirs.docs) {
+        const sub = await club.collection("push_subscriptions").doc(uidDe(u)).get();
+        const d = sub.exists ? sub.data() : null;
+        if (d && d.token) entrees.push({ token: d.token, ref: sub.ref, langue: d.langue, copie: !!d.copieDe });
+      }
+      if (!entrees.length) continue;
+      await envoyerParLangue(p.id, entrees, (l) => ({ title: tn(l, "Page du club à mettre à jour"), body: tn(l, "Elle n'a pas changé depuis plus d'un mois.") }), { url: "./" });
+      await p.ref.update({ relanceLe: Date.now() });
+    } catch (err) { console.error("pclubRelance", p.id, err && err.message); }
+  }
 });
 
 /* ===== Rappel du coach : match de la semaine sans convocation =====

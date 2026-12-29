@@ -13,7 +13,15 @@ function fsRecu(coll){ if(FS_ATTENTE[coll]){ delete FS_ATTENTE[coll]; gmBootVeri
 // Comptes du club : une seule écoute gardée ouverte, pour que les écrans (Accès coach, messages, bénévoles…)
 // s'ouvrent tout de suite au lieu de redemander la liste au serveur à chaque fois. Rien n'est écrit sur l'appareil.
 var COMPTES_CLUB=null;
-function gmComptesDirect(){ return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"users"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID))); }
+// Refus du serveur avec une session ancienne : on renouvelle le jeton et on redemande une fois.
+function gmComptesDirect(){
+  var lire=function(){ return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"users"),window.fbWhere("clubId","==",window.CURRENT_CLUB_ID))); };
+  return lire().catch(function(e){
+    var u=window.fbAuth&&window.fbAuth.currentUser;
+    if(!u||!e||e.code!=="permission-denied") throw e;
+    return u.getIdToken(true).then(lire);
+  });
+}
 function gmComptesClub(){
   if(window.GM_DEMO||!window.fbOnSnapshot) return gmComptesDirect();
   var cle=window.CURRENT_CLUB_ID+"|"+((window.ASMB_USER&&window.ASMB_USER.uid)||"");
@@ -30,7 +38,7 @@ function gmComptesClub(){
       // Une réponse tirée du seul cache peut être partielle : on attend celle du serveur la première fois.
       if(sn.metadata&&sn.metadata.fromCache&&!c.snap) return;
       rendre(sn);
-    },function(e){ if(COMPTES_CLUB===c) COMPTES_CLUB=null; clearTimeout(secours); if(!fini){ fini=true; ko(e); } });
+    },function(e){ if(COMPTES_CLUB===c) COMPTES_CLUB=null; clearTimeout(secours); if(!fini){ fini=true; gmComptesDirect().then(ok,function(){ ko(e); }); } });
   });
   return c.attente;
 }

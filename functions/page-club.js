@@ -8,11 +8,12 @@ const titre = (e) => e.type === "match"
   : String(e.titre || libelle(e.type));
 const plusJours = (jour, n) => new Date(Date.parse(jour + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 
-function dates(events, choix, auj, clubId) {
-  const oui = new Set((choix || []).map(String));
+const AUTO = new Set(["match", "tournoi", "plateau", "stage"]);
+function dates(events, choix, auj, clubId, auto, exclus) {
+  const oui = new Set((choix || []).map(String)), non = new Set((exclus || []).map(String));
   return events.filter((e) => e.type !== "entrainement" && !e.cancelled && e.statut !== "attente" && (e.dateFin || e.date) >= auj)
     .sort((a, b) => ((a.date + (a.heure || "")) > (b.date + (b.heure || "")) ? 1 : -1)).slice(0, 60)
-    .filter((e) => oui.has(String(e.id))).slice(0, 20).map((e) => {
+    .filter((e) => oui.has(String(e.id)) || (auto === true && AUTO.has(e.type) && !non.has(String(e.id)))).slice(0, 20).map((e) => {
       const d = { id: String(e.id), date: e.date, heure: String(e.heure || "").slice(0, 30), titre: titre(e).slice(0, 100), lieu: String(e.lieu || "").slice(0, 100) };
       if (e.inscr && e.inscr.actif) d.evt = true;
       else if (e.trn && e.trn.publieLe) d.trn = (clubId + "__" + e.id).slice(0, 120);
@@ -40,9 +41,21 @@ function equipes(events, teams, cachees, auj, avant) {
 const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === "object" && !Array.isArray(x)
   ? Object.keys(x).sort().reduce((o, c) => { o[c] = x[c]; return o; }, {}) : x));
 function miseAJour(page, events, teams, auj, clubId) {
-  const neuf = {}, d = dates(events, page.choix, auj, clubId), q = equipes(events, teams, page.equipesCachees, auj, page.equipes);
+  if (page.maj === "manuel") return null; // le dirigeant valide lui-même
+  const neuf = {}, d = dates(events, page.choix, auj, clubId, true, page.exclus), q = equipes(events, teams, page.equipesCachees, auj, page.equipes);
   if (stable(d) !== stable(page.dates || [])) neuf.dates = d;
   if (stable(q) !== stable(page.equipes || [])) neuf.equipes = q;
   return Object.keys(neuf).length ? neuf : null;
 }
-module.exports = { dates, equipes, miseAJour };
+// Faut-il rappeler au dirigeant que sa page n'a pas changé depuis un mois ? Jamais en juillet et août ;
+// le mois repart au 1er septembre et après chaque rappel.
+const MOIS = 30 * 86400000;
+function aRelancer(page, maintenant) {
+  if (!page || page.actif !== true || page.relance === false) return false;
+  const d = new Date(maintenant), m = d.getUTCMonth();
+  if (m === 6 || m === 7) return false;
+  const rentree = Date.UTC(m >= 8 ? d.getUTCFullYear() : d.getUTCFullYear() - 1, 8, 1);
+  return maintenant - Math.max(Number(page.majLe) || 0, Number(page.relanceLe) || 0, rentree) >= MOIS;
+}
+
+module.exports = { dates, equipes, miseAJour, aRelancer };

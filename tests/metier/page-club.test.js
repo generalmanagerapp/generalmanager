@@ -40,9 +40,24 @@ test("serveur et appli recopient les mêmes dates et les mêmes équipes", () =>
   assert.deepStrictEqual(serveur.equipes(events, teams, ["c"], jour(0)), net(a.pclubEquipes(["c"])));
 });
 test("rien n'est écrit quand rien ne change ; une date non cochée n'apparaît pas", () => {
-  const page = { choix, equipesCachees: ["c"] };
+  const page = { choix, equipesCachees: ["c"], maj: "manuel" };
+  assert.strictEqual(serveur.miseAJour(page, events, teams, jour(0), "A"), null);
+  page.maj = "auto";
   Object.assign(page, serveur.miseAJour(page, events, teams, jour(0), "A"));
   assert.strictEqual(serveur.miseAJour(page, events, [...teams].reverse(), jour(0), "A"), null);
   const plus = events.concat({ id: "n1", type: "match", date: jour(1) });
-  assert.strictEqual(serveur.miseAJour(page, plus, teams, jour(0), "A"), null);
+  // Automatique : le nouveau match apparaît seul, sauf s'il est décoché ; une AG jamais.
+  assert.ok(serveur.miseAJour(page, plus, teams, jour(0), "A").dates.some((d) => d.id === "n1"));
+  assert.strictEqual(serveur.miseAJour({ ...page, exclus: ["n1"] }, plus, teams, jour(0), "A"), null);
+  assert.strictEqual(serveur.miseAJour(page, events.concat({ id: "g1", type: "ag", date: jour(1) }), teams, jour(0), "A"), null);
+  const a = appli(plus, teams);
+  assert.deepStrictEqual(serveur.dates(plus, choix, jour(0), "A", true, []), net(a.pclubDates(choix, true, [])));
+});
+test("relance après un mois sans mise à jour, jamais l'été, désactivable", () => {
+  const le = (a, m, j) => Date.UTC(a, m - 1, j), page = { actif: true, majLe: le(2026, 11, 1) };
+  assert.ok(serveur.aRelancer(page, le(2026, 12, 29)));
+  assert.ok(!serveur.aRelancer({ ...page, relance: false }, le(2026, 12, 29)));
+  assert.ok(!serveur.aRelancer({ ...page, relanceLe: le(2026, 12, 20) }, le(2026, 12, 29)));
+  assert.ok(!serveur.aRelancer(page, le(2027, 7, 15)));
+  assert.ok(!serveur.aRelancer({ actif: true, majLe: le(2027, 5, 1) }, le(2027, 9, 10)));
 });

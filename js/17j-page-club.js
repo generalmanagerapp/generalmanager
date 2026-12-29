@@ -72,10 +72,12 @@ function pclubTitreDate(e){
   if(e.type==="match") return [e.equipe,e.score&&e.score.adversaire].filter(Boolean).join(" · ")||String(e.titre||eventTypeLabel(e.type));
   return String(e.titre||eventTypeLabel(e.type));
 }
-// Seules les dates cochées par le club sont recopiées : une nouvelle date n'apparaît jamais toute seule.
-function pclubDates(choix){
-  var oui={}; (choix||[]).forEach(function(id){ oui[String(id)]=1; });
-  return pclubDatesPossibles().filter(function(e){ return oui[String(e.id)]; }).slice(0,20).map(function(e){
+// Dates recopiées : les cochées ; en mise à jour automatique, aussi les matchs, tournois, plateaux et
+// stages que le club n'a pas décochés. Le reste (AG, formation, soirée…) se coche toujours à la main.
+var PCLUB_AUTO={match:1,tournoi:1,plateau:1,stage:1};
+function pclubDates(choix,auto,exclus){
+  var oui={}, non={}; (choix||[]).forEach(function(id){ oui[String(id)]=1; }); (exclus||[]).forEach(function(id){ non[String(id)]=1; });
+  return pclubDatesPossibles().filter(function(e){ return oui[String(e.id)]||(auto===true&&PCLUB_AUTO[e.type]===1&&!non[String(e.id)]); }).slice(0,20).map(function(e){
     var d={id:String(e.id),date:e.date,heure:String(e.heure||"").slice(0,30),titre:pclubTitreDate(e).slice(0,100),lieu:String(e.lieu||"").slice(0,100)};
     if(e.inscr&&e.inscr.actif) d.evt=true;
     else if(e.trn&&e.trn.publieLe&&typeof trnPageId==="function") d.trn=String(trnPageId(e.id)).slice(0,120);
@@ -106,24 +108,27 @@ function pclubConstruire(reglages){
       return {nom:String(f.nom||"").slice(0,40),montant:Number(f.montant)||0,contreparties:String(f.contreparties||"").slice(0,400)};
     });
     var choix=(reglages.choix||[]).map(String).slice(0,60);
+    var maj=reglages.maj==="manuel"?"manuel":"auto", exclus=(reglages.exclus||[]).map(String).slice(0,60);
     return {
+      maj:maj, exclus:exclus, relance:reglages.relance!==false,
       actif:reglages.actif===true, partenaires:reglages.partenaires===true,
       message:String(reglages.message||"").slice(0,200), contact:String(reglages.contact||"").slice(0,25),
       presentation:String(reglages.presentation||"").slice(0,800), adresse:String(reglages.adresse||"").slice(0,120),
       blocs:pclubBlocs(reglages.blocs), choix:choix, equipesCachees:(reglages.equipesCachees||[]).map(String).slice(0,60),
       affiches:(reglages.affiches||[]).filter(function(id){ return /^a[1-6]$/.test(id); }).slice(0,PCLUB_MAX_AFFICHES),
       nom:c.name||"", logo:c.logo||null, couleur:c.couleur||null, couleur2:c.couleur2||null, liens:c.liens||{},
-      dates:pclubDates(choix), equipes:pclubEquipes(reglages.equipesCachees),
+      dates:pclubDates(choix,maj==="auto",exclus), equipes:pclubEquipes(reglages.equipesCachees),
       sponsors:liste.map(function(s,i){ return {nom:String(s.nom||"").slice(0,60),logo:logos[i],grand:!!(s.page&&s.page.grand)}; }),
       formules:reglages.partenaires===true?formules:[]
     };
   });
 }
-function pclubPublier(reglages){
+// forcer : le dirigeant a validé lui-même, la date de mise à jour repart même sans changement.
+function pclubPublier(reglages,forcer){
   return pclubConstruire(reglages).then(function(page){
     // Rien de neuf : pas d'écriture.
     var avant=Object.assign({},PCLUB_PAGE||{}); delete avant.majLe;
-    if(PCLUB_PAGE&&JSON.stringify(avant)===JSON.stringify(page)) return PCLUB_PAGE;
+    if(!forcer&&PCLUB_PAGE&&JSON.stringify(avant)===JSON.stringify(page)) return PCLUB_PAGE;
     var nouvelle=Object.assign({},page,{majLe:Date.now()});
     return window.fbSetDoc(pclubRef(),nouvelle).then(function(){
       PCLUB_PAGE=nouvelle; PCLUB_OUVERTE=nouvelle.actif===true; PCLUB_OUVERTE_ID=window.CURRENT_CLUB_ID; return nouvelle;
@@ -135,7 +140,7 @@ function pclubMaj(){
   if(typeof clearTimeout!=="function") return;
   clearTimeout(PCLUB_MINUTEUR);
   PCLUB_MINUTEUR=setTimeout(function(){
-    if(window.GM_DEMO||!pclubDirigeant()||!window.fbSetDoc||!PCLUB_PAGE||PCLUB_PAGE.actif!==true) return;
+    if(window.GM_DEMO||!pclubDirigeant()||!window.fbSetDoc||!PCLUB_PAGE||PCLUB_PAGE.actif!==true||PCLUB_PAGE.maj==="manuel") return;
     if(!getEvents().length&&(PCLUB_PAGE.dates||[]).length) return; // planning pas encore chargé
     if(!getTeams().length&&(PCLUB_PAGE.equipes||[]).length) return; // équipes pas encore chargées
     if(!getSponsors().length&&(PCLUB_PAGE.sponsors||[]).length) return; // sponsors pas encore chargés
@@ -270,10 +275,22 @@ function pclubZoneAffiches(zone,ids,enLigne){
       .catch(function(){ ajout.disabled=false; ajout.textContent="Ajouter une affiche"; askAlert("Cette image n'a pas pu être envoyée. Essayez-en une autre."); });
   });
 }
+// Mode manuel : le planning a-t-il bougé depuis la dernière mise à jour ?
+function pclubEnRetard(p){
+  var st=function(v){ return JSON.stringify(v||[],function(k,x){ return x&&typeof x==="object"&&!Array.isArray(x)?Object.keys(x).sort().reduce(function(o,c){ o[c]=x[c]; return o; },{}):x; }); };
+  return st(pclubDates(p.choix,false))!==st(p.dates)||st(pclubEquipes(p.equipesCachees))!==st(p.equipes);
+}
 function pclubFormulaire(s,p){
   var b=s.body;
   pclubNote(b,"Un seul lien à partager : le club, ses équipes, ses affiches et ses dates. Il s'ouvre sans compte, et il apparaît en bas des accueils, dans « Suivre le club ».");
   var actif=pclubCase(b,"Page ouverte",p.actif), partenaires=pclubCase(b,"Proposer « Devenir partenaire »",p.partenaires!==false);
+  pclubTitre(b,"Mise à jour de la page");
+  var mode=p.maj==="manuel"?"manuel":"auto", radios={};
+  [["auto","Automatique : la page suit le planning du club"],["manuel","Manuelle : rien ne change sans votre « Mettre à jour »"]].forEach(function(x){
+    var c=pclubCase(b,x[1],false); c.type="radio"; c.name="pclub-maj"; c.checked=mode===x[0]; radios[x[0]]=c;
+  });
+  if(mode==="manuel"&&p.actif&&pclubEnRetard(p)) pclubNote(b,"Le planning a changé : ces changements ne sont pas encore sur la page.");
+  var relance=pclubCase(b,"Me rappeler après un mois sans mise à jour (hors été)",p.relance!==false);
   var message=pclubChamp(b,"Phrase sous le nom (facultatif)",p.message,200);
   pclubTitre(b,"Présentation du club (facultatif)");
   var pres=document.createElement("textarea"); pres.className="form-input"; pres.rows=4; pres.maxLength=800; pres.value=p.presentation||""; pres.setAttribute("aria-label","Présentation du club (facultatif)"); b.appendChild(pres);
@@ -286,11 +303,12 @@ function pclubFormulaire(s,p){
   pclubTitre(b,"Dates à afficher");
   var cochees={}; (p.choix||[]).forEach(function(id){ cochees[String(id)]=1; });
   var dates=pclubDatesPossibles(), cases=[];
-  pclubNote(b,dates.length?"Cochez ce qui doit apparaître. Une nouvelle date reste décochée.":"Aucun match ni événement à venir dans le planning.");
+  var exclu={}; (p.exclus||[]).forEach(function(id){ exclu[String(id)]=1; });
+  var aide=pclubNote(b,"");
   var zd=document.createElement("div"); zd.style.cssText="max-height:260px;overflow-y:auto"; b.appendChild(zd);
   dates.forEach(function(e){
     var jour=new Date(e.date+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short"});
-    var c=pclubCase(zd,jour+" · "+pclubTitreDate(e),!!cochees[String(e.id)]); c.parentNode.lastChild.setAttribute("data-notr",""); cases.push([c,String(e.id)]);
+    var c=pclubCase(zd,jour+" · "+pclubTitreDate(e),!!cochees[String(e.id)]); c.parentNode.lastChild.setAttribute("data-notr",""); cases.push([c,String(e.id),PCLUB_AUTO[e.type]===1]);
   });
 
   pclubTitre(b,"Équipes à afficher");
@@ -302,6 +320,16 @@ function pclubFormulaire(s,p){
   pclubTitre(b,"Affiches");
   var ids=(p.affiches||[]).slice(), za=document.createElement("div"); b.appendChild(za); pclubZoneAffiches(za,ids,p.affiches||[]);
 
+  var enregistrer=null;
+  var suivreMode=function(){
+    var auto=radios.auto.checked;
+    if(auto) cases.forEach(function(x){ if(x[2]&&!exclu[x[1]]) x[0].checked=true; });
+    var texte=!dates.length?"Aucun match ni événement à venir dans le planning.":auto?"Les matchs, tournois, plateaux et stages sont cochés seuls. Le reste se coche à la main.":"Cochez ce qui doit apparaître. Une nouvelle date reste décochée.";
+    if(aide) aide.textContent=texte;
+    if(enregistrer) enregistrer.textContent=auto?"Enregistrer":"Mettre à jour";
+  };
+  radios.auto.onchange=radios.manuel.onchange=suivreMode;
+
   pclubTitre(b,"Sponsors affichés");
   var zone=document.createElement("div"); b.appendChild(zone);
   pclubListeSponsors(zone);
@@ -309,18 +337,20 @@ function pclubFormulaire(s,p){
   var r=gmRow(b);
   r.appendChild(gmBtn("Formules proposées","soft",openSponsorFormules));
   var r2=gmRow(b);
-  r2.appendChild(gmBtn("Enregistrer","primary",function(btn){
+  enregistrer=gmBtn("Enregistrer","primary",function(btn){
     btn.disabled=true;
     var choix=cases.filter(function(x){ return x[0].checked; }).map(function(x){ return x[1]; });
+    var exclus=cases.filter(function(x){ return x[2]&&!x[0].checked; }).map(function(x){ return x[1]; });
     var non=casesEq.filter(function(x){ return !x[0].checked; }).map(function(x){ return x[1]; });
     pclubPublier({actif:actif.checked,partenaires:partenaires.checked,message:message.value.trim(),contact:contact.value.trim(),
-      presentation:pres.value.trim(),adresse:adresse.value.trim(),blocs:blocs,choix:choix,equipesCachees:non,affiches:ids}).then(function(page){
+      presentation:pres.value.trim(),adresse:adresse.value.trim(),blocs:blocs,choix:choix,exclus:exclus,maj:radios.auto.checked?"auto":"manuel",relance:relance.checked,equipesCachees:non,affiches:ids},true).then(function(page){
       // Les affiches retirées sont effacées une fois la page à jour.
       (p.affiches||[]).filter(function(x){ return ids.indexOf(x)<0; }).forEach(function(x){ window.fbDeleteDoc(pclubAfficheRef(x)).catch(function(){}); });
       s.modal.remove(); pclubSuivre();
       if(page.actif) pclubPartager(); else showToast("Page fermée");
     }).catch(function(e){ btn.disabled=false; askAlert("Erreur : "+((e&&e.code)||e)); });
-  }));
+  });
+  r2.appendChild(enregistrer); suivreMode();
   if(p.actif) r2.appendChild(gmBtn("Lien et QR code","soft",function(){ s.modal.remove(); pclubPartager(); }));
 }
 function pclubListeSponsors(zone){
