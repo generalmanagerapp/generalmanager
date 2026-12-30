@@ -197,7 +197,10 @@ function evtBoutonCarte(e){
   if(typeof isStaffUser==="function"&&!isStaffUser()) return "";
   var h="";
   if(e.f3&&e.f3.role==="participe") return h; // tournoi 3x3 d'un autre organisateur : rien à inscrire ni à afficher ici
-  if(EVT_TYPES_INSCR.indexOf(e.type)>=0&&evtAccesInscr(e)){
+  if(EVT_TYPES_INSCR.indexOf(e.type)>=0&&!evtAccesInscr(e)){
+    if(e.inscr) h+="<button onclick=\"evtTableau('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:var(--dkg);color:#fff;font-size:10px;font-weight:700;border:none;cursor:pointer\">Inscrits</button>";
+  }
+  else if(EVT_TYPES_INSCR.indexOf(e.type)>=0){
     var on=e.inscr&&e.inscr.actif;
     h+="<button onclick=\"evtTableau('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:"+(on?"var(--dkg)":"color-mix(in srgb, var(--dkg) 10%, transparent)")+";color:"+(on?"#fff":"var(--dkg)")+";font-size:10px;font-weight:700;border:none;cursor:pointer\">"+(e.type==="tournoi"?(on?"Joueurs inscrits":"Inscription des joueurs"):on?(evtResa(e)?"Réservations":"Inscriptions"):(evtResa(e)?"Ouvrir les réservations":"Ouvrir les inscriptions"))+"</button>";
   }
@@ -691,31 +694,34 @@ function evtPublierPage(e, inscr){
 // ── Tableau de suivi (staff) ────────────────────────────────────────
 function evtTableau(eid){
   var e=getEvents().find(function(x){return x.id===eid;}); if(!e) return;
-  if(!evtAccesInscr(e)){ showToast("Réservé au dirigeant et aux responsables de l'événement"); return; }
-  if(!e.inscr){ evtConfigurer(eid); return; }
+  // Autre coach : la liste des noms et des présents seulement, sans rien pouvoir changer.
+  var lecture=!evtAccesInscr(e);
+  if(!e.inscr){ if(!lecture) evtConfigurer(eid); return; }
   var s=gmSheet((e.titre||eventTypeLabel(e.type)));
   var head=document.createElement("div"); s.body.appendChild(head);
-  var row=gmRow(s.body);
-  if(e.type==="tournoi"&&typeof trnRepPeut==="function"&&trnRepPeut()) row.appendChild(gmBtn("Répartir dans les équipes","primary",function(){ s.modal.remove(); trnRepartir(eid); }));
-  row.appendChild(gmBtn("Entrée",e.type==="tournoi"?"soft":"primary",function(){ s.modal.remove(); evtEntree(eid); }));
-  // Ajout sur place, même inscriptions fermées ou complètes : dirigeant et responsable (js/14b-jours.js).
-  if(!evtResa(e)&&e.type!=="tournoi"&&typeof evtjPeut==="function"&&evtjPeut(e)) row.appendChild(gmBtn(e.type==="stage"?"+ Ajouter un enfant":"+ Ajouter une personne","soft",function(){
-    if(!exp.page){ showToast("Liste en cours de chargement…"); return; }
-    evtjAjouter(e,exp.page,function(){ s.modal.remove(); evtTableau(eid); });
-  }));
-  row.appendChild(gmBtn("Lien et QR code","soft",function(){ evtPartager(e); }));
-  row.appendChild(gmBtn("Affiche","soft",function(){ s.modal.remove(); evtAffiche(eid); }));
-  row.appendChild(gmBtn("Code bénévole","soft",function(){ evtCodesBenevoles(eid); }));
-  row.appendChild(gmBtn("Réglages","soft",function(){ s.modal.remove(); evtConfigurer(eid); }));
   var exp={items:null,page:null};
-  row.appendChild(gmBtn("📊 Excel","soft",function(){
-    if(!exp.items){ showToast("Liste en cours de chargement…"); return; }
-    evtDossiersCharger(exp.items,exp.page).then(function(ds){ exportEvtInscritsXlsx(e,exp.items,exp.page,ds); });
-  }));
-  row.appendChild(gmBtn("PDF","soft",function(){
-    if(!exp.items){ showToast("Liste en cours de chargement…"); return; }
-    evtDossiersCharger(exp.items,exp.page).then(function(ds){ exportEvtInscritsPdf(e,exp.items,exp.page,ds); });
-  }));
+  if(!lecture){
+    var row=gmRow(s.body);
+    if(e.type==="tournoi"&&typeof trnRepPeut==="function"&&trnRepPeut()) row.appendChild(gmBtn("Répartir dans les équipes","primary",function(){ s.modal.remove(); trnRepartir(eid); }));
+    row.appendChild(gmBtn("Entrée",e.type==="tournoi"?"soft":"primary",function(){ s.modal.remove(); evtEntree(eid); }));
+    // Ajout sur place, même inscriptions fermées ou complètes : dirigeant et responsable (js/14b-jours.js).
+    if(!evtResa(e)&&e.type!=="tournoi"&&typeof evtjPeut==="function"&&evtjPeut(e)) row.appendChild(gmBtn(e.type==="stage"?"+ Ajouter un enfant":"+ Ajouter une personne","soft",function(){
+      if(!exp.page){ showToast("Liste en cours de chargement…"); return; }
+      evtjAjouter(e,exp.page,function(){ s.modal.remove(); evtTableau(eid); });
+    }));
+    row.appendChild(gmBtn("Lien et QR code","soft",function(){ evtPartager(e); }));
+    row.appendChild(gmBtn("Affiche","soft",function(){ s.modal.remove(); evtAffiche(eid); }));
+    row.appendChild(gmBtn("Code bénévole","soft",function(){ evtCodesBenevoles(eid); }));
+    row.appendChild(gmBtn("Réglages","soft",function(){ s.modal.remove(); evtConfigurer(eid); }));
+    row.appendChild(gmBtn("📊 Excel","soft",function(){
+      if(!exp.items){ showToast("Liste en cours de chargement…"); return; }
+      evtDossiersCharger(exp.items,exp.page).then(function(ds){ exportEvtInscritsXlsx(e,exp.items,exp.page,ds); });
+    }));
+    row.appendChild(gmBtn("PDF","soft",function(){
+      if(!exp.items){ showToast("Liste en cours de chargement…"); return; }
+      evtDossiersCharger(exp.items,exp.page).then(function(ds){ exportEvtInscritsPdf(e,exp.items,exp.page,ds); });
+    }));
+  }
   var list=document.createElement("div"); list.style.marginTop="12px";
   list.innerHTML='<div style="text-align:center;color:var(--mut);padding:20px;font-size:12px">Chargement…</div>';
   s.body.appendChild(list);
@@ -727,12 +733,13 @@ function evtTableau(eid){
     var page=r[0].exists()?r[0].data():{nb:0};
     var items=[]; r[1].forEach(function(d){ var v=d.data(); v._id=d.id; items.push(v); });
     items.sort(function(a,b){ return ((a.at&&a.at.toMillis)?a.at.toMillis():0)-((b.at&&b.at.toMillis)?b.at.toMillis():0); });
-    if(!evtResa(e)) evtRapprocher(items);
+    if(!lecture&&!evtResa(e)) evtRapprocher(items);
     exp.items=items; exp.page=page;
     if(typeof entreeReporter==="function") entreeReporter(eid, items.filter(function(x){return x.statut!=="annule";})).then(function(){ peindre(); });
     var jourSel=null;
     function peindre(){
       var actifs=items.filter(function(x){return x.statut!=="annule";});
+      if(lecture){ evtTableauLecture(e,page,actifs,head,list,jourSel,function(j){ jourSel=j; peindre(); }); return; }
       var encaisse=0, attendu=0;
       actifs.forEach(function(x){ attendu+=Number(x.montant)||0; if(x.paye) encaisse+=Number(x.regle!=null?x.regle:x.montant)||0; });
       var parJ=!!e.inscr.parJour, places=parJ?0:(e.inscr.places||0), resa=evtResa(e);
@@ -780,6 +787,38 @@ function evtTableau(eid){
     }
     peindre();
   }).catch(function(err){ list.innerHTML='<div style="color:var(--red);padding:16px;text-align:center">Erreur : '+authEsc((err&&err.code)||String(err))+'</div>'; });
+}
+// Vue d'un coach qui n'est pas responsable : noms des inscrits et des présents. Ni argent, ni
+// contacts, ni dossiers, ni boutons d'action.
+function evtPresent(x, jour){ return !!(jour?(x.presentJ&&x.presentJ[jour]):x.present); }
+function evtTableauLecture(e, page, actifs, head, list, jour, choisir){
+  var jours=e.inscr.parJour?(page.jours||evtJoursPlage(e.date,e.dateFin)):[];
+  function duJour(j){ return j?actifs.filter(function(x){ return (x.jours||[]).indexOf(j)>=0; }):actifs; }
+  var vue=duJour(jour), nbP=vue.filter(function(x){ return evtPresent(x,jour); }).length;
+  head.innerHTML='<div style="display:flex;gap:8px;margin-bottom:10px">'+
+      evtStat(vue.length,"inscrit"+(vue.length>1?"s":""))+evtStat(nbP,"présent"+(nbP>1?"s":""))+'</div>'+
+    '<div style="font-size:12px;color:var(--mut);margin-bottom:4px">'+authEsc(evtDateTxt(e))+(e.lieu?" · "+authEsc(e.lieu):"")+'</div>';
+  if(jours.length){
+    var ch=document.createElement("div"); ch.style.cssText="display:flex;gap:6px;overflow-x:auto;margin:10px 0 2px;padding-bottom:4px";
+    [null].concat(jours).forEach(function(j){
+      var on=jour===j, b=document.createElement("button"); b.type="button";
+      b.style.cssText="flex-shrink:0;padding:8px 12px;border-radius:12px;font-size:12px;font-weight:800;cursor:pointer;border:2px solid "+(on?"var(--dkg)":"var(--bdr)")+";background:"+(on?"color-mix(in srgb, var(--dkg) 12%, var(--card))":"var(--card)")+";color:var(--txt)";
+      b.textContent=(j?evtJourTxt(j):"Tous")+" ("+duJour(j).length+")";
+      b.addEventListener("click",function(){ choisir(j); });
+      ch.appendChild(b);
+    });
+    head.appendChild(ch);
+  }
+  list.innerHTML="";
+  if(!vue.length){ list.innerHTML='<div style="color:var(--mut);padding:20px;text-align:center;font-size:13px">Pas encore d\'inscrit.</div>'; return; }
+  vue.slice().sort(function(a,b){ return evtNorm(a.nom).localeCompare(evtNorm(b.nom))||evtNorm(a.prenom).localeCompare(evtNorm(b.prenom)); }).forEach(function(x){
+    var l=document.createElement("div"); l.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 2px;border-bottom:1px solid var(--bdr)";
+    var n=document.createElement("div"); n.style.cssText="font-size:14px;font-weight:800;color:var(--txt);min-width:0";
+    n.setAttribute("data-notr",""); n.textContent=((x.prenom||"")+" "+(x.nom||"")).trim()+(evtCat(x)?" · "+evtCat(x):"");
+    l.appendChild(n);
+    if(evtPresent(x,jour)){ var p=document.createElement("span"); p.style.cssText="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;background:var(--grn);color:#fff"; p.textContent="Présent"; l.appendChild(p); }
+    list.appendChild(l);
+  });
 }
 // Feuille du jour : qui est attendu ce jour-là (à imprimer ou à garder sur le téléphone).
 function evtFeuilleJour(e, jour, items){

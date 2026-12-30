@@ -16,7 +16,7 @@ function respUids(e){
 }
 
 // Inscriptions d'un événement (liste, contacts, entrées, réglages) : le dirigeant et ses responsables,
-// pas les autres coachs. Masque dans l'appli ; les règles Firestore laissent encore lire tout le staff.
+// les autres coachs ne voient que les noms et les présents. Masque dans l'appli ; les règles Firestore laissent encore lire tout le staff.
 function evtAccesInscr(e){
   var u=window.ASMB_USER||{};
   if((u.roles||[]).indexOf("dirigeant")>=0||(typeof isSuperAdmin==="function"&&isSuperAdmin())) return true;
@@ -93,15 +93,15 @@ function respBandeaux(){
 
 // ── Menu d'un événement (carte « Prochain événement » de l'accueil) ──
 // Entrées, liste des inscrits, évaluation : seulement ce que l'événement propose.
-function evtMenuPossible(e){ return !!e&&((!!e.inscr&&evtAccesInscr(e))||(e.type==="stage"&&!!e.evaluationEnabled)||(e.type!=="entrainement"&&typeof benOuvrir==="function"&&typeof benEstStaff==="function"&&benEstStaff())); }
+function evtMenuPossible(e){ return !!e&&(!!e.inscr||(e.type==="stage"&&!!e.evaluationEnabled)||(e.type!=="entrainement"&&typeof benOuvrir==="function"&&typeof benEstStaff==="function"&&benEstStaff())); }
 function evtMenuOuvrir(eid){
   var e=getEvents().find(function(x){return x.id===eid;}); if(!evtMenuPossible(e)) return;
   var s=gmSheet(e.titre||eventTypeLabel(e.type));
   var info=document.createElement("div"); info.style.cssText="font-size:12px;color:var(--mut);margin:-6px 0 12px";
   info.textContent=typeof evtDateTxt==="function"?evtDateTxt(e):e.date; s.body.appendChild(info);
   var row=gmRow(s.body);
-  if(e.inscr&&evtAccesInscr(e)){
-    row.appendChild(gmBtn("🎟️ Entrées","primary",function(){ s.modal.remove(); evtEntree(eid); }));
+  if(e.inscr){
+    if(evtAccesInscr(e)) row.appendChild(gmBtn("🎟️ Entrées","primary",function(){ s.modal.remove(); evtEntree(eid); }));
     row.appendChild(gmBtn("📋 Liste des inscrits","soft",function(){ s.modal.remove(); evtTableau(eid); }));
   }
   if(coachPeutDemander(e)) row.appendChild(gmBtn("👥 Demander les coachs","soft",function(){ s.modal.remove(); coachOuvrir(eid); }));

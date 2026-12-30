@@ -1,5 +1,7 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.19.1 (30/12/2026)** : coach non responsable = liste des inscrits et des présents en lecture seule (`evtTableauLecture`, js/14b), sans argent ni contacts. Verrou côté règles toujours à faire.
+
 **3.19.0 (30/12/2026)** : inscriptions d'un événement réservées au dirigeant et aux responsables (`evtAccesInscr`, js/14o) — masque côté appli seulement, à faire : verrouiller aussi dans les règles (evt_inscrits lisible par tout le staff) ; plusieurs responsables ; menus en bulle (js/09h) ; « Mes raccourcis » (js/20a) ; inscription tournoi (js/14fa, 7 joueurs en Series). Noms « Famille … » (js/16) non publiés, pas validés.
 
 **3.18.0 (30/12/2026)** : tous les PDF s'affichent dans l'appli avant partage/enregistrement (`gmVoirPdf`, js/16b ; `doc.save` de jsPDF y mène, js/01). Pages dessinées à la demande.
