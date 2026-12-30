@@ -413,9 +413,22 @@ var typingDebounce=null;
 var savedPseudo=(localStorage.getItem("asmb_pseudo")||"").substring(0,20);
 // Pseudo à utiliser pour envoyer un message : le pseudo choisi dans les paramètres
 // (édité une fois pour toutes, plus de champ à retaper à chaque message).
+// Les parents apparaissent partout sous « Famille Nom · Prénom de l'enfant ».
+function chatNomFamille(enfants){
+  var l=(enfants||[]).filter(function(p){ return p&&(p.prenom||p.nom); });
+  if(!l.length) return "";
+  var nom=String(l[0].nom||"").trim(), prenoms=l.map(function(p){ return String(p.prenom||"").trim(); }).filter(Boolean).join(", ");
+  return ["Famille"+(nom?" "+nom.charAt(0).toUpperCase()+nom.slice(1).toLowerCase():""), prenoms].filter(Boolean).join(" · ");
+}
+// Compte uniquement parent : ni dirigeant, ni coach, ni bureau, ni joueur.
+function chatEstFamille(u){
+  var r=(u&&u.roles)||[];
+  return r.indexOf("parent")>=0&&!["dirigeant","coach","bureau","joueur"].some(function(x){ return r.indexOf(x)>=0; });
+}
 function myChatPseudo(){
-  if(savedPseudo) return savedPseudo;
   var u=window.ASMB_USER;
+  if(chatEstFamille(u)&&typeof mesEnfants==="function"){ var f=chatNomFamille(mesEnfants()); if(f) return f; }
+  if(savedPseudo) return savedPseudo;
   // Pseudo enregistré sur le compte (suit la personne d'un téléphone à l'autre).
   if(u&&u.pseudo) return u.pseudo;
   var n=u?(((u.prenom||"")+" "+(u.nom||"")).trim()):"";
@@ -756,6 +769,11 @@ async function openChannel(ch,sansPile){
 // à l'équipe quand le canal n'est pas « tout le club ». Le staff voit les
 // comptes un par un ; une famille voit la composition et qui a déjà écrit.
 function chatNomCompte(u,noms){
+  if(chatEstFamille(u)){
+    var ids=(u.linkedPlayerIds||[]).map(String), vus={};
+    var f=chatNomFamille(getRoster().concat(getPlayers()).filter(function(p){ var id=String(p.id); if(vus[id]||ids.indexOf(id)<0) return false; vus[id]=1; return true; }));
+    if(f) return f;
+  }
   var tel=String(u.phone||"").replace(/\s+/g,"");
   var n=((u.prenom||"")+" "+(u.nom||"")).trim()||u.displayName||noms[tel];
   return n||String(u.email||"").split("@")[0]||u.phone||"Compte";
@@ -780,7 +798,7 @@ function chatMembresCanal(chArg){
       var l=par[g]; if(!l||!l.length) return;
       l.sort(function(a,b){ return a.nom.localeCompare(b.nom); });
       h+='<div style="font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--mut);margin:12px 0 4px">'+authEsc(g)+' · '+l.length+'</div>'+
-        l.map(function(m){ return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bdr)"><div style="width:32px;height:32px;border-radius:50%;background:var(--bdr);color:var(--txt2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0">'+authEsc(m.nom.charAt(0).toUpperCase())+'</div><div style="flex:1;min-width:0;font-size:13.5px;font-weight:700;color:var(--txt)">'+authEsc(m.nom)+(m.moi?' <span style="font-weight:600;color:var(--mut)">(vous)</span>':'')+(m.info?'<div style="font-size:11px;font-weight:500;color:var(--mut)">'+authEsc(m.info)+'</div>':'')+'</div>'+
+        l.map(function(m){ return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bdr)"><div style="width:32px;height:32px;border-radius:50%;background:var(--bdr);color:var(--txt2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0">'+authEsc((/^Famille \S/.test(m.nom)?"F"+m.nom.charAt(8):m.nom.charAt(0)).toUpperCase())+'</div><div style="flex:1;min-width:0;font-size:13.5px;font-weight:700;color:var(--txt)">'+authEsc(m.nom)+(m.moi?' <span style="font-weight:600;color:var(--mut)">(vous)</span>':'')+(m.info?'<div style="font-size:11px;font-weight:500;color:var(--mut)">'+authEsc(m.info)+'</div>':'')+'</div>'+
           (m.admin?'<span style="font-size:10.5px;font-weight:800;color:var(--dkg);border:1px solid var(--dkg);border-radius:10px;padding:2px 7px">Admin</span>':'')+
           (m.nommable?'<button type="button" data-adm="'+authEsc(m.uid)+'" style="font:inherit;font-size:11.5px;font-weight:800;color:var(--dkg);background:none;border:1px solid var(--bdr);border-radius:10px;padding:5px 9px;cursor:pointer;margin-left:6px">'+(m.adminCanal?'Retirer admin':'Nommer admin')+'</button>':'')+'</div>'; }).join("");
     });

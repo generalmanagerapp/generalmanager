@@ -475,3 +475,7 @@ html[data-gm3="clair"] .st-moderne i:first-child{background:var(--dkg);border:0}
 html[data-gm3="clair"] #scr-role-select .hero div{color:var(--txt)!important}
 html[data-gm3="clair"] #scr-role-select #role-logo,html[data-gm3="clair"] #scr-role-select #role-logo div{color:#F2D57E!important}
 html[data-gm3="clair"] #scr-role-select [style*="background:var(--dkg)"]{background:var(--dkg)!important}
+
+/* En-têtes en dégradé (entrées, AG, réinscription…) : en thème sombre --dkg est blanc, le texte disparaissait. */
+html[data-gm3]:not([data-gm3="clair"]) :is([style*="linear-gradient(135deg,var(--dkg),var(--ltg))"],[style*="linear-gradient(135deg, var(--dkg), var(--ltg))"]){background:rgba(0,0,0,.24)!important;color:#fff!important}
+html[data-gm3]:not([data-gm3="clair"]) #entree-q{background:rgba(255,255,255,.16)!important;color:#fff!important}
