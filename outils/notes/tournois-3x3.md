@@ -62,3 +62,11 @@
 - Inscriptions d'un stop ouvertes le lendemain du précédent (`trn_pages.inscrDebutMs`, contrôlé par `trnPublic`). La date vient de la publication de la page : un stop déplacé à la main dans l'agenda demande de republier le suivant.
 - Ne repaie pas : fiche `trn_equipes` acceptée par le club, `pass:true`, même nom + catégorie et même téléphone, autre stop (`passConnu`). Les équipes du 19/12 (inscrites sans pass) paient le prix du stop où elles s'inscrivent : à confirmer avec Ahmed.
 - Liste d'attente : pas de paiement en ligne ; à encaisser par le club avant d'accepter.
+
+## 30/12/2026 — Joueurs du club sur un tournoi (décisions d'Ahmed)
+- Catégories concernées réglées par le dirigeant, avec jour et heure ; les autres voient « Réservé aux … ».
+- Le coach coche ses joueurs ; cocher un joueur d'une catégorie en dessous vaut validation du surclassement.
+- Le parent répond Oui / Non, modifiable jusqu'à 3 jours avant au plus ; « Oui » = inscrit.
+- Payant : le coach voit ça avec les parents (rien dans l'appli).
+- Visiteur non connecté : inscription par le lien seulement.
+- À faire : planning des matchs avec un jour par catégorie (aujourd'hui tout est planifié sur un seul jour).

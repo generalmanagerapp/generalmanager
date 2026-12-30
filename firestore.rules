@@ -1148,16 +1148,27 @@ service cloud.firestore {
       // Présent / absent (checkins/{eventId}_{playerId}) : le staff pour tous ; un parent ou un joueur
       // seulement pour SES enfants / lui-même (linkedPlayerIds ou rattachement par numéro) ; un bénévole
       // seulement pour ses propres réponses (eventId_ben_<uid>_<mission>, eventId_refus_<uid>_<mission>).
+      // Tournoi du club : après la date limite (events/{id}.trn.club.lim), la famille ne change plus sa réponse.
+      function repOuverte(clubId, d) {
+        return !exists(/databases/$(database)/documents/clubs/$(clubId)/events/$(string(d.get('eventId', '_'))))
+          || repAvant(get(/databases/$(database)/documents/clubs/$(clubId)/events/$(string(d.get('eventId', '_')))).data);
+      }
+      function repAvant(ev) {
+        return !(ev.get('trn', null) is map) || !(ev.trn.get('club', null) is map) || ev.trn.club.get('lim', 0) == 0
+          || request.time.toMillis() <= ev.trn.club.lim;
+      }
       match /checkins/{id}     { allow read: if readMember(clubId) && (!benevoleSeul() || resource.data.get('benUid', '') == request.auth.uid);
         allow create, update: if member(clubId) && (staff(clubId)
           || (request.resource.data.get('benUid', '') == request.auth.uid
               && id.matches('.*_(ben|refus)_' + request.auth.uid + '_.*'))
           || (request.resource.data.get('playerId', null) != null
               && id == string(request.resource.data.get('eventId', '')) + '_' + string(request.resource.data.playerId)
-              && monJoueur(clubId, string(request.resource.data.playerId))));
+              && monJoueur(clubId, string(request.resource.data.playerId))
+              && repOuverte(clubId, request.resource.data)));
         allow delete: if member(clubId) && (staff(clubId)
           || resource.data.get('benUid', '') == request.auth.uid
-          || (resource.data.get('playerId', null) != null && monJoueur(clubId, string(resource.data.playerId)))); }
+          || (resource.data.get('playerId', null) != null && monJoueur(clubId, string(resource.data.playerId))
+              && repOuverte(clubId, resource.data))); }
       // Appel à bénévoles : chacun crée et retire seulement SON inscription ; la Cloud Function onInscriptionBenevole
       // place la personne dans events/{id}.benevoles (ou répond « complet »). Pas de modification côté client.
       match /ben_inscriptions/{id} {

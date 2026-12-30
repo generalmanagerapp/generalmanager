@@ -783,6 +783,7 @@ function trnOuvrir(eid,onglet0){
     }));
     var teams=(typeof getTeams==="function")?getTeams():[];
     if(teams.length) row.appendChild(gmBtn("Ajouter nos équipes du club","soft",function(){ trnChoisirEquipesClub(eid,teams,rendre); }));
+    if(typeof tclubOuvrir==="function") row.appendChild(gmBtn("Joueurs du club (réponses des parents)","soft",function(){ document.querySelectorAll(".gm-sheet").forEach(function(m){ m.remove(); }); tclubOuvrir(eid); }));
     if(typeof trnRepPeut==="function"&&trnRepPeut()&&c.equipes.length){
       var ev0=getEvents().find(function(x){ return x.id===eid; });
       row.appendChild(gmBtn(ev0&&ev0.inscr?"Répartir les joueurs inscrits":"Inscription des joueurs du club","soft",function(){

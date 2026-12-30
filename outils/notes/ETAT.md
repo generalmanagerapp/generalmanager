@@ -1,5 +1,6 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.23.0 (30/12/2026)** : Joueurs du club sur un tournoi (js/14yg, e.trn.club, réponses dans checkins, limite J-3 dans les règles). Reste : planning des matchs sur plusieurs jours.
 **3.22.0 (30/12/2026)** : QR « Pour les joueurs » (sans code équipe) sur « Mon équipe » et après inscription ; bouton « S'inscrire » sur la page du club.
 **3.21.0 (30/12/2026)** : parents nommés « Famille Nom · Prénom » dans la Communauté (js/16) ; en-têtes en dégradé lisibles en thème sombre (écran des entrées, css/gm3.css).
 

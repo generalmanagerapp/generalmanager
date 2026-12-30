@@ -2206,6 +2206,16 @@ describe("Appel à bénévoles (ben_inscriptions)", () => {
     await setDoc(doc(await as("parentA"), "clubs/A/checkins/e1_p1"), { eventId: "e1", playerId: "p1", status: "present", ts: serverTimestamp() });
     await assertSucceeds(deleteDoc(doc(await as("parentA"), "clubs/A/checkins/e1_p1")));
   });
+  it("tournoi du club : après la date limite, seul l'encadrement change la réponse", async () => {
+    await (await getEnv()).withSecurityRulesDisabled(async (c) => { const d = c.firestore();
+      await setDoc(doc(d, "clubs/A/events/901"), { id: 901, trn: { club: { lim: Date.now() - 60000 } } });
+      await setDoc(doc(d, "clubs/A/events/902"), { id: 902, trn: { club: { lim: Date.now() + 3600000 } } }); });
+    const rep = async (qui, ev) => setDoc(doc(await as(qui), `clubs/A/checkins/${ev}_p1`), { eventId: ev, playerId: "p1", status: "present", ts: serverTimestamp() });
+    await assertSucceeds(rep("parentA", "902"));
+    await assertFails(rep("parentA", "901"));
+    await assertSucceeds(rep("coachA", "901"));
+    await assertFails(deleteDoc(doc(await as("parentA"), "clubs/A/checkins/901_p1")));
+  });
   it("réponse de bénévole : seulement la sienne", async () => {
     const ben = (db, uid, idUid) => setDoc(doc(db, `clubs/A/checkins/e1_ben_${idUid}_m1`), { eventId: "e1", missionId: "m1", benUid: uid, status: "present", source: "benevole", ts: serverTimestamp() });
     await assertSucceeds(ben(await as("parentA"), "parentA", "parentA"));

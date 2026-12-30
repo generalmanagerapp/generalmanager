@@ -129,7 +129,7 @@ function convocCarteCoachAfficher(el,team){
   if(!el||!el.parentNode) return;
   var box=document.getElementById("coach-convoc-zone");
   if(!box){ box=document.createElement("div"); box.id="coach-convoc-zone"; el.parentNode.insertBefore(box,el); }
-  box.innerHTML=convocCarteCoach(team)+assidAlerteCarte(team);
+  box.innerHTML=convocCarteCoach(team)+(typeof tclubCarteCoach==="function"?tclubCarteCoach(team):"")+assidAlerteCarte(team);
 }
 
 // ── Absences répétées : le coach est prévenu quand un joueur manque 3 entraînements d'affilée ──
