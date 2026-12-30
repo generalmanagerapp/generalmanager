@@ -80,7 +80,16 @@ function pclubDates(choix,auto,exclus){
   return pclubDatesPossibles().filter(function(e){ return oui[String(e.id)]||(auto===true&&PCLUB_AUTO[e.type]===1&&!non[String(e.id)]); }).slice(0,20).map(function(e){
     var d={id:String(e.id),date:e.date,heure:String(e.heure||"").slice(0,30),titre:pclubTitreDate(e).slice(0,100),lieu:String(e.lieu||"").slice(0,100)};
     if(e.inscr&&e.inscr.actif) d.evt=true;
-    else if(e.trn&&e.trn.publieLe&&typeof trnPageId==="function") d.trn=String(trnPageId(e.id)).slice(0,120);
+    else if(e.trn&&e.trn.publieLe&&typeof trnPageId==="function"){
+      d.trn=String(trnPageId(e.id)).slice(0,120);
+      var i=e.trn.inscr||{};
+      if(i.ouvert&&(i.cats||[]).length){
+        d.inscr={limite:String(i.limite||"")};
+        // 3x3 Series à paiement unique : le stop n'ouvre que le lendemain du précédent.
+        var s=e.f3&&typeof getSeries3==="function"&&getSeries3().filter(function(z){ return z.id===e.f3.serie; })[0];
+        if(s&&s.pass) d.inscr.debut=serieStopDebutMs(s,(s.stops||[]).findIndex(function(z){ return z.eventId===e.id; }),getEvents());
+      }
+    }
     return d;
   });
 }
@@ -444,7 +453,7 @@ function pclubVoir(){
   PCLUB_RETOUR={ecran:gmEcranCourant(),y:window.scrollY||0,my:main?main.scrollTop:0};
   el.innerHTML='<div class="pclub"><p class="pclub-mot">Chargement…</p></div>';
   showScr("vitrine"); window.scrollTo(0,0); if(main) main.scrollTop=0;
-  var dire=function(t){ el.innerHTML='<div class="pclub"><a class="pclub-retour" href="#" onclick="pclubQuitter();return false">‹ Retour à l\'appli</a><p class="pclub-mot">'+authEsc(t)+'</p></div>'; };
+  var dire=function(t){ el.innerHTML='<div class="pclub">'+(PCLUB_RETOUR||localStorage.getItem("asmb_profile")?'<a class="pclub-retour" href="#" onclick="pclubQuitter();return false">‹ Retour à l\'appli</a>':'')+'<p class="pclub-mot">'+authEsc(t)+'</p></div>'; };
   window.fbGetDoc(pclubRef()).then(function(snap){
     if(!PCLUB_RETOUR) return; // déjà reparti
     if(!snap.exists()||snap.data().actif!==true){ dire("Cette page n'est pas ouverte. Vérifiez le lien reçu."); return; }
@@ -532,7 +541,10 @@ function pclubRendre(el,p,clubId){
       var l=(p.dates||[]).filter(function(d){ return d.date>=auj; }).map(function(d){
         var lien=d.evt?base+"?evt="+encodeURIComponent(clubId+"__"+d.id):d.trn?base+"?trn="+encodeURIComponent(d.trn):"";
         var dedans='<div class="pclub-date">'+pclubDate(d.date)+'</div><div data-notr><b>'+authEsc(d.titre)+'</b><span>'+authEsc([d.heure,d.lieu].filter(Boolean).join(" · "))+'</span></div>';
-        return lien?'<a class="pclub-ligne" href="'+authEsc(lien)+'">'+dedans+'<i>›</i></a>':'<div class="pclub-ligne">'+dedans+'</div>';
+        // Inscriptions d'équipes ouvertes : la ligne mène au formulaire.
+        var ins=!d.evt&&d.trn&&d.inscr&&!(d.inscr.limite&&d.inscr.limite<auj)&&!(Number(d.inscr.debut)>Date.now());
+        if(ins) lien+="&inscrire=1";
+        return lien?'<a class="pclub-ligne" href="'+authEsc(lien)+'">'+dedans+(ins?'<em class="pclub-inscr">S\'inscrire</em>':'<i>›</i>')+'</a>':'<div class="pclub-ligne">'+dedans+'</div>';
       });
       return l.length?'<h2>À venir</h2>'+lignes(l):'';
     },

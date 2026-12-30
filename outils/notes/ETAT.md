@@ -1,5 +1,6 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.22.0 (30/12/2026)** : QR « Pour les joueurs » (sans code équipe) sur « Mon équipe » et après inscription ; bouton « S'inscrire » sur la page du club.
 **3.21.0 (30/12/2026)** : parents nommés « Famille Nom · Prénom » dans la Communauté (js/16) ; en-têtes en dégradé lisibles en thème sombre (écran des entrées, css/gm3.css).
 
 **3.20.2 (30/12/2026)** : inscription 3x3 Series, case « Le responsable joue dans l'équipe » (joueur 1) ; page en ligne : date d'ouverture au lieu du bouton.

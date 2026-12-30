@@ -1189,6 +1189,7 @@ html:not(.gm-desk,.gm-saisie,.gm-public)
 .pclub-ligne b{display:block;font-size:14px}
 .pclub-ligne span{display:block;font-size:12px;opacity:.82}
 .pclub-ligne i{font-style:normal;font-size:20px;opacity:.7}
+.pclub-ligne em.pclub-inscr{flex:0 0 auto;font-style:normal;background:#b85407;color:#fff;font-weight:900;font-size:13px;padding:9px 13px;border-radius:10px}
 .pclub-date{width:52px;flex:0 0 52px;text-align:center;text-transform:uppercase}
 .pclub-date b{font-size:12px}
 .pclub-sps{display:flex;flex-wrap:wrap;gap:8px}

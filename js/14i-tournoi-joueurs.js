@@ -279,6 +279,34 @@ function trnArriveeBloc(el,k,d){
     });
   });
 }
+// QR « Pour les joueurs » : planning de l'équipe en lecture seule. Jamais le code « Mon équipe » dedans.
+function trnLienJoueurs(d){ return TRN_URL_BASE+encodeURIComponent(d.clubId+"__"+d.eventId)+"&eq="+encodeURIComponent(d.equipeId); }
+function trnQrDessiner(hote,texte,taille){
+  if(typeof QRCode==="undefined") return false;
+  try{ new QRCode(hote,{text:texte,width:taille,height:taille,colorDark:"#0b1630",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M}); return true; }catch(e){ return false; }
+}
+function trnQrJoueurs(titre,d){
+  if(!d.clubId||!d.eventId||!d.equipeId) return;
+  var lien=trnLienJoueurs(d), b=document.createElement("button"); b.type="button"; b.id="te-qr";
+  b.style.cssText="flex:0 0 auto;border:none;background:none;padding:0;cursor:pointer;text-align:center;color:var(--mut);font-size:10.5px;font-weight:800;font-family:inherit";
+  var c=document.createElement("span"); c.style.cssText="display:inline-block;line-height:0;background:#fff;padding:4px;border-radius:8px;border:1px solid var(--bdr)";
+  var t=document.createElement("span"); t.style.cssText="display:block;margin-top:3px"; t.textContent="Pour les joueurs";
+  if(!trnQrDessiner(c,lien,40)) return;
+  b.appendChild(c); b.appendChild(t); titre.appendChild(b);
+  b.addEventListener("click",function(){
+    var f=document.createElement("div"); f.id="te-qr-grand"; f.setAttribute("role","dialog"); f.setAttribute("aria-modal","true");
+    f.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(5,10,25,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff";
+    var n=document.createElement("div"); n.style.cssText="font-size:22px;font-weight:900;overflow-wrap:anywhere"; n.setAttribute("data-notr",""); n.textContent=d.nom||"";
+    var q=document.createElement("div"); q.style.cssText="background:#fff;padding:16px;border-radius:18px;line-height:0"; trnQrDessiner(q,lien,220);
+    var m=document.createElement("div"); m.style.cssText="font-size:14px;font-weight:700"; m.textContent="Scannez pour suivre les matchs de l'équipe";
+    var x=document.createElement("button"); x.type="button"; x.textContent="Fermer"; x.style.cssText="padding:12px 24px;border-radius:12px;border:1.5px solid #fff;background:none;color:#fff;font-weight:800;font-size:15px;cursor:pointer";
+    function fermer(){ f.remove(); document.removeEventListener("keydown",touche); b.focus(); }
+    function touche(ev){ if(ev.key==="Escape") fermer(); }
+    x.addEventListener("click",fermer); document.addEventListener("keydown",touche);
+    [n,q,m,x].forEach(function(z){ f.appendChild(z); }); document.body.appendChild(f); x.focus();
+  });
+}
+
 // ── Page du responsable : ?trnequipe=CODE ─────────────────────────────
 function showTrnEquipe(code){
   if(typeof gmModePublic==="function") gmModePublic(true);
@@ -320,9 +348,10 @@ function showTrnEquipe(code){
     if(!d.verrou&&d.effectif&&(trnEffectifPlein(d.joueurs)||trnEffectifPlein(d.joueurs,4))) d=Object.assign({},d,{verrou:true,verrouEffectif:true});
     if(!d.verrou&&d.verrouMs&&Date.now()>=d.verrouMs) d=Object.assign({},d,{verrou:true,verrouAvant:true});
     el.innerHTML='<div style="max-width:520px;margin:0 auto;padding:24px 16px 40px"><div style="font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mut)">'+authEsc(d.cat||"")+'</div>'+
-      '<div style="font-size:24px;font-weight:900;color:var(--txt);margin:2px 0 6px">'+authEsc(d.nom||"Mon équipe")+'</div>'+
+      '<div id="te-titre" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:2px 0 6px"><div style="font-size:24px;font-weight:900;color:var(--txt);min-width:0;overflow-wrap:anywhere">'+authEsc(d.nom||"Mon équipe")+'</div></div>'+
       '<div style="font-size:13px;color:var(--txt2);line-height:1.45;margin-bottom:14px">'+(d.verrouEffectif?trnEffectifTxt((d.joueurs||[]).length):d.effectif&&!d.verrou?(d.effectif===4?"Inscrivez vos 4 joueurs. Une fois enregistrés, ils sont définitifs pour toute la saison.":"Inscrivez vos 7 joueurs. Une fois enregistrés, ils sont définitifs pour toute la saison."):d.verrouAvant?"La liste des joueurs est fermée avant le tournoi. Contactez l'organisateur en cas d'erreur.":d.verrou?"Le tournoi a commencé : la liste ne peut plus être modifiée. Voyez la table de marque en cas d'erreur.":"Numéro et prénom de chaque joueur (le nom de famille n'est jamais demandé). Modifiable jusqu'au premier match.")+'</div><div id="te-liste"></div></div>';
     var host=document.getElementById("te-liste");
+    trnQrJoueurs(document.getElementById("te-titre"),d);
     if(d.arriveeOn&&d.arriveeLimiteMs) trnArriveeBloc(el,k,d);
     if(d.clubId&&d.eventId){ var ap=document.createElement("a"); ap.href=TRN_URL_BASE+encodeURIComponent(d.clubId+"__"+d.eventId)+"&c="+encodeURIComponent(k); ap.textContent="Voir le planning de mon équipe"; ap.style.cssText="display:block;text-align:center;padding:12px;margin-bottom:14px;border-radius:12px;border:1.5px solid var(--dkg);color:var(--dkg);font-weight:800;text-decoration:none"; host.parentNode.insertBefore(ap,host); }
     if(d.verrou){

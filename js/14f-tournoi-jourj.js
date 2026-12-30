@@ -1263,11 +1263,11 @@ function trnInscritsResume(s,p,liste,frais,tel,autre){
       (x.code?'<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;margin-top:8px;opacity:.8">Code « Mon équipe »</div><div style="font-family:monospace;font-size:22px;font-weight:900;letter-spacing:4px">'+authEsc(x.code)+'</div>':'')+
       (x.attente?'<div style="font-size:12px;font-weight:900;margin-top:6px">⏳ Liste d\'attente</div>':'')+
       (i===0&&liste.length>1?'<div style="font-size:11px;font-weight:800;margin-top:6px">Nouvelle</div>':'')+'</div>'+
-      (x.code?'<div class="ti-qr" style="flex:0 0 auto;background:#fff;padding:6px;border-radius:10px"></div>':'')+'</div>';
+      (x.code?'<div style="flex:0 0 auto;text-align:center;font-size:10.5px;font-weight:800"><div class="ti-qr" style="background:#fff;padding:6px;border-radius:10px;line-height:0"></div><div style="margin-top:3px">Pour les joueurs</div></div>':'')+'</div>';
     s.body.appendChild(card);
     if(x.code){
       var q=card.querySelector(".ti-qr");
-      if(typeof QRCode!=="undefined"){ try{ new QRCode(q,{text:lien,width:96,height:96,colorDark:"#0b1630",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M}); }catch(e){ q.style.display="none"; } } else q.style.display="none";
+      if(typeof QRCode!=="undefined"){ try{ new QRCode(q,{text:TRN_URL_BASE+encodeURIComponent(pid),width:96,height:96,colorDark:"#0b1630",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M}); }catch(e){ q.style.display="none"; } } else q.style.display="none";
       var txt=(p.titre||"Tournoi")+" : équipe "+x.nom+" ("+x.cat+"). Planning de l'équipe : "+lien+" . Modifier les joueurs : "+lienEq+" (code "+x.code+").";
       var r=gmRow(card); r.style.marginTop="10px";
       r.appendChild(gmBtn("WhatsApp","primary",function(){ gmWhatsApp(txt); }));
