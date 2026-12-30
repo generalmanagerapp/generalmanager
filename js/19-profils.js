@@ -1641,6 +1641,8 @@ function buildCoachEquipe(){
     }
   }
   if(typeof coachBandeaux==="function") coachBandeaux();
+  // Avant le retour « aucune équipe » : un responsable de stage sans équipe doit aussi voir sa carte.
+  if(typeof respBandeau==="function") respBandeau("coach-matchday-banner","12px 0 0");
   if(!team){document.getElementById("coach-eq-name").textContent="Aucune équipe"; if(typeof gm3Tetes==="function") gm3Tetes(); return;}
   var logoEl=document.getElementById("coach-eq-logo");
   if(logoEl)logoEl.innerHTML=clubLogoHtml(80);
@@ -1649,7 +1651,6 @@ function buildCoachEquipe(){
   var coachTeamNames=getTeams().filter(function(t){return getCoachTeams().indexOf(t.id)>=0;}).map(function(t){return t.name;});
   renderMatchdayBanner("coach-matchday-banner",coachTeamNames.length?coachTeamNames:[team.name]);
   if(typeof benBandeau==="function") benBandeau("coach-matchday-banner","12px 0 0");
-  if(typeof respBandeau==="function") respBandeau("coach-matchday-banner","12px 0 0");
   buildCoachDashboard(document.getElementById("coach-presence-summary"));
   if(typeof renderEssaisCoach==="function") renderEssaisCoach(team);
   if(typeof gm3Tetes==="function") gm3Tetes();

@@ -178,7 +178,7 @@ function refreshCurrentScreen(){
     var id=(typeof stack!=="undefined"&&stack.length)?stack[stack.length-1]:null;
     if(!id) return;
     var map={
-      portal:window.buildPortal, "parent-home":window.buildParentHome, admin:window.buildAdminHome,
+      portal:window.buildPortal, "coach-equipe":window.buildCoachEquipe, "parent-home":window.buildParentHome, admin:window.buildAdminHome,
       equipes:window.buildTeams, planning:window.buildPlanning, licences:window.buildLicences,
       parametres:window.buildParametres, "live-eval":window.buildLiveEval, inscriptions:window.buildPlayers
     };

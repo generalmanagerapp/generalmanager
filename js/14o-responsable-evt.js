@@ -224,13 +224,14 @@ function coachBandeau(refId,marge){
     }).join("");
 }
 function coachBlocStage(e,uid,auj){
-      var jours=coachJours(e).filter(function(j){ return j>=auj; });
+      // Tous les jours du stage, passés compris : le coach corrige sa présence tant que le stage n'est pas fini.
+      var jours=coachJours(e);
       return '<div style="margin-top:8px"><div style="font-size:15px;font-weight:900;color:var(--txt)"><span data-noic data-notr>'+authEsc(e.titre||"")+'</span></div>'+
         jours.map(function(j){
           var r=COACH_REP[e.id+"|"+uid+"|"+j];
           return '<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="flex:1;font-size:13px;font-weight:700;color:var(--txt2)">'+authEsc(coachJourTxt(j))+'</div>'+coachBoutonRep(e.id,j,"oui",r==="oui")+coachBoutonRep(e.id,j,"non",r==="non")+'</div>';
         }).join("")+
-        (jours.length>1?'<button type="button" onclick="coachTousLesJours(\''+gmJs(e.id)+'\',\'oui\')" style="margin-top:8px;padding:9px 14px;border-radius:20px;background:var(--dkg);color:#fff;font-size:12px;font-weight:800;border:none;cursor:pointer">✓ Présent tous les jours</button>':'')+
+        (jours.filter(function(j){ return j>=auj; }).length>1?'<button type="button" onclick="coachTousLesJours(\''+gmJs(e.id)+'\',\'oui\')" style="margin-top:8px;padding:9px 14px;border-radius:20px;background:var(--dkg);color:#fff;font-size:12px;font-weight:800;border:none;cursor:pointer">✓ Présent tous les jours</button>':'')+
         '</div>';
 }
 // ── Suivi sur l'accueil du dirigeant ou du responsable du stage ───────

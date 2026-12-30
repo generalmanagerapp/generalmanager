@@ -2,6 +2,8 @@
 
 **3.19.1 (30/12/2026)** : coach non responsable = liste des inscrits et des présents en lecture seule (`evtTableauLecture`, js/14b), sans argent ni contacts. Verrou côté règles toujours à faire.
 
+**3.20.1 (30/12/2026)** : accueil coach redessiné à la synchro (`refreshCurrentScreen`), carte responsable même sans équipe, présence coach modifiable sur tous les jours du stage.
+
 **3.20.0 (30/12/2026)** : 3x3 Series, un seul paiement pour tous les stops restants (case dans « Modifier 3x3 Series », à cocher par Ahmed) ; détail dans tournois-3x3.md. Jamais essayé avec une vraie clé HelloAsso.
 **3.19.0 (30/12/2026)** : inscriptions d'un événement réservées au dirigeant et aux responsables (`evtAccesInscr`, js/14o) — masque côté appli seulement, à faire : verrouiller aussi dans les règles (evt_inscrits lisible par tout le staff) ; plusieurs responsables ; menus en bulle (js/09h) ; « Mes raccourcis » (js/20a) ; inscription tournoi (js/14fa, 7 joueurs en Series). Noms « Famille … » (js/16) non publiés, pas validés.
 
