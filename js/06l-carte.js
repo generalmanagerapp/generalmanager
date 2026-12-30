@@ -116,10 +116,8 @@ function carteVoir(pid,zone){
     var data=d&&String(d.data||"");
     if(data&&data.indexOf("data:image/jpeg;base64,")===0){ zone.innerHTML='<img src="'+authEsc(data)+'" alt="Licence FFBB" style="width:100%;border-radius:12px">'; return; }
     if(data&&data.indexOf("data:application/pdf;base64,")===0){
-      var b=atob(data.split(",")[1]), o=new Uint8Array(b.length); for(var k=0;k<b.length;k++) o[k]=b.charCodeAt(k);
-      var url=URL.createObjectURL(new Blob([o],{type:"application/pdf"}));
-      zone.innerHTML='<a target="_blank" rel="noopener" download="licence-ffbb.pdf" style="display:block;text-align:center;padding:12px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12px;font-weight:700;text-decoration:none">Ouvrir le PDF</a>';
-      zone.firstChild.href=url; return;
+      zone.innerHTML='<a data-pdf="licence-ffbb.pdf" download="licence-ffbb.pdf" style="display:block;text-align:center;padding:12px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12px;font-weight:700;text-decoration:none">Ouvrir le PDF</a>';
+      zone.firstChild.href=data; return;
     }
     zone.innerHTML='<div class="empty-state">Document introuvable.</div>';
   });

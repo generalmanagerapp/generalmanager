@@ -958,23 +958,32 @@ function dmOpenWith(p){
   }
 }
 
-// PDF d'une discussion : il s'affiche dans l'appli (pdf.js). Partage et enregistrement restent au choix.
+// Tout PDF de l'appli s'affiche d'abord à l'écran (pdf.js). Partage et enregistrement restent au choix.
 // false = fichier illisible, on laisse le lien agir.
 function gmOuvrirDocument(url, nom){
-  var o,f;
   try{
-    var bin=atob(String(url).split(",")[1]); o=new Uint8Array(bin.length);
+    var bin=atob(String(url).split(",")[1]), o=new Uint8Array(bin.length);
     for(var i=0;i<bin.length;i++) o[i]=bin.charCodeAt(i);
-    f=new File([o],nom||"document.pdf",{type:"application/pdf"});
+    gmVoirPdf(new File([o],nom||"document.pdf",{type:"application/pdf"}));
+    return true;
   }catch(e){ return false; }
+}
+// Un lien « data-pdf » ouvre la visionneuse.
+document.addEventListener("click",function(e){
+  var a=e.target&&e.target.closest&&e.target.closest("a[data-pdf]");
+  if(a&&gmOuvrirDocument(a.getAttribute("href"),a.getAttribute("data-pdf"))) e.preventDefault();
+});
+function gmVoirPdf(f){
   var telecharger=function(){
     var u=URL.createObjectURL(f), a=document.createElement("a");
     a.href=u; a.download=f.name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(u); },60000);
   };
+  // Téléphone : feuille de partage ; ailleurs ou si refusée : téléchargement.
   var partager=function(){
-    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))
-      navigator.share({files:[f]}).catch(function(e){ if(!e||e.name!=="AbortError") telecharger(); });
+    var tel=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"")&&("ontouchstart" in window);
+    if(tel&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))
+      navigator.share({files:[f],title:f.name.replace(/\.pdf$/i,"")}).catch(function(e){ if(!e||e.name!=="AbortError") telecharger(); });
     else telecharger();
   };
   var vue=document.createElement("div");
@@ -986,8 +995,7 @@ function gmOuvrirDocument(url, nom){
   vue.querySelector(".gm-pdf-x").onclick=function(){ vue.remove(); };
   vue.querySelector(".gm-pdf-part").onclick=partager;
   document.body.appendChild(vue);
-  gmPdfAfficher(vue,o);
-  return true;
+  f.arrayBuffer().then(function(b){ gmPdfAfficher(vue,new Uint8Array(b)); });
 }
 function gmPdfAfficher(vue,octets){
   var zone=vue.querySelector(".gm-pdf-pages"), compte=vue.querySelector(".gm-pdf-bas span"), pages=[];
@@ -1003,20 +1011,31 @@ function gmPdfAfficher(vue,octets){
       pages.forEach(function(c,i){ if(c.offsetTop<=milieu) n=i+1; });
       compte.textContent=n+" / "+total;
     });
-    function suivante(i){
-      if(i>total||!vue.isConnected) return;
-      return pdf.getPage(i).then(function(page){
-        var base=page.getViewport({scale:1});
-        var large=Math.min(zone.clientWidth-20,900), echelle=Math.min(large*Math.min(window.devicePixelRatio||1,2)*1.5,2200)/base.width;
-        var v=page.getViewport({scale:echelle}), c=document.createElement("canvas");
-        c.width=v.width; c.height=v.height;
+    // Une page n'est dessinée que près de l'écran, puis libérée : un long export ne sature pas le téléphone.
+    var large=Math.min(zone.clientWidth-20,900), px=Math.min(large*Math.min(window.devicePixelRatio||1,2)*1.5,2000);
+    var voir=new IntersectionObserver(function(es){
+      es.forEach(function(en){
+        var c=en.target;
+        if(!en.isIntersecting){ if(c.gmDessin){ c.width=1; c.height=1; c.gmDessin=false; } return; }
+        if(c.gmDessin) return;
+        c.gmDessin=true;
+        pdf.getPage(c.gmPage).then(function(page){
+          var v=page.getViewport({scale:px/page.getViewport({scale:1}).width});
+          c.width=v.width; c.height=v.height; c.style.aspectRatio=v.width+"/"+v.height;
+          return page.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
+        }).catch(function(){});
+      });
+    },{root:zone,rootMargin:"600px 0px"});
+    return pdf.getPage(1).then(function(p1){
+      var v1=p1.getViewport({scale:1});
+      for(var i=1;i<=total;i++){
+        var c=document.createElement("canvas");
+        c.width=1; c.height=1; c.gmPage=i; c.style.aspectRatio=v1.width+"/"+v1.height;
         // Toucher une page l'agrandit, toucher encore revient à la largeur de l'écran.
-        c.onclick=function(){ zone.classList.toggle("zoom"); zone.scrollTop=c.offsetTop-10; };
-        zone.appendChild(c); pages.push(c);
-        return page.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
-      }).then(function(){ return i<40?suivante(i+1):null; });
-    }
-    return suivante(1);
+        c.onclick=function(){ zone.classList.toggle("zoom"); zone.scrollTop=this.offsetTop-10; };
+        zone.appendChild(c); pages.push(c); voir.observe(c);
+      }
+    });
   }).catch(function(){
     zone.innerHTML="<p>Ce document ne peut pas s'afficher ici. Enregistrez-le pour l'ouvrir.</p>";
   });

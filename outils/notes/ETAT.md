@@ -1,5 +1,7 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.18.0 (30/12/2026)** : tous les PDF s'affichent dans l'appli avant partage/enregistrement (`gmVoirPdf`, js/16b ; `doc.save` de jsPDF y mène, js/01). Pages dessinées à la demande.
+
 **3.17.0 (30/12/2026)** : PDF des discussions lus dans l'appli (pdf.js, `gmOuvrirDocument`, js/16b). À essayer sur le téléphone d'Ahmed.
 
 **3.16.0 (29/12/2026)** : Licences, vue « Familles » (js/06o) : regroupement par téléphone/e-mail du responsable ou compte parent, total restant, relance et reçu préremplis. Premier essai, à valider par Ahmed avec ses vraies familles.

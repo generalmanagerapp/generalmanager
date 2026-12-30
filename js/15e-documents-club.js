@@ -185,6 +185,7 @@ async function docsOuvrir(id){
     // Le type du fichier est imposé (PDF ou image) : un document déclaré autrement ne s'ouvre jamais
     // dans le navigateur (une page HTML ouverte ainsi s'exécuterait avec les droits de l'appli), il se télécharge.
     var mimeSur=d.type==="pdf"?"application/pdf":(d.type==="image"&&/^image\/(png|jpe?g|gif|webp|heic|heif)$/i.test(String(d.mime||""))?String(d.mime):"application/octet-stream");
+    if(mimeSur==="application/pdf"){ var nomPdf=d.name||"document"; gmVoirPdf(new File([octets],/\.pdf$/i.test(nomPdf)?nomPdf:nomPdf+".pdf",{type:mimeSur})); return; }
     var url=URL.createObjectURL(new Blob([octets],{type:mimeSur}));
     if(mimeSur!=="application/octet-stream"){
       var w=null; try{ w=window.open(url,"_blank"); }catch(e){}

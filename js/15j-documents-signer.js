@@ -242,6 +242,7 @@ async function docsSignerEcran(octets,d,sg,initiales){
 }
 // Téléphone : feuille de partage ; ailleurs ou si refusée : téléchargement.
 function docsPartagerFichier(f){
+  if(f.type==="application/pdf"&&typeof gmVoirPdf==="function") return gmVoirPdf(f);
   var telecharger=function(){
     var u=URL.createObjectURL(f), a=document.createElement("a"); a.href=u; a.download=f.name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(u); },60000);

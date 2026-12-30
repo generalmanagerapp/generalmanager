@@ -771,7 +771,7 @@ function evtAffiche(eid){
   document.getElementById("af-save").addEventListener("click",function(){ garder(); showToast("Affiche enregistrée"); });
   function auFond(){ if(document.visibilityState==="hidden"&&document.body.contains(o)) garder(); }
   document.addEventListener("visibilitychange",auFond);
-  document.getElementById("af-dl").addEventListener("click",function(){ var f=fichierOuAlerte(); if(f) telecharger(f); });
+  document.getElementById("af-dl").addEventListener("click",function(){ var f=fichierOuAlerte(); if(!f) return; if(f.type==="application/pdf"&&typeof gmVoirPdf==="function") gmVoirPdf(f); else telecharger(f); });
   document.getElementById("af-share").addEventListener("click",partager);
   document.getElementById("af-wa").addEventListener("click",function(){
     var f=fichierOuAlerte(true); if(!f) return;
