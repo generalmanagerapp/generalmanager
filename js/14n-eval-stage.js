@@ -36,7 +36,7 @@ function evalParticipants(ev, inscrits, jour, players){
     if(!entre) return;
     var joueur=x.playerId?(players||[]).filter(function(p){return String(p.id)===String(x.playerId);})[0]:null;
     if(joueur) ajouter({key:String(joueur.id),prenom:joueur.prenom||"",nom:joueur.nom||"",ext:false});
-    else ajouter({key:"i_"+(x._id||evalNorm(x.nom+" "+x.prenom)),prenom:x.prenom||"",nom:x.nom||"",ext:/ext/i.test(x.tarifNom||"")});
+    else ajouter({key:"i_"+(x._id||evalNorm(x.nom+" "+x.prenom)),prenom:x.prenom||"",nom:x.nom||"",ext:!!x.ext||/ext/i.test(x.tarifNom||"")});
   });
   return out.sort(function(a,b){ return evalNorm(a.nom).localeCompare(evalNorm(b.nom))||evalNorm(a.prenom).localeCompare(evalNorm(b.prenom)); });
 }
@@ -46,7 +46,7 @@ function evalChargerInscrits(eventId){
   var ev=getEvents().find(function(e){return e.id===eventId;});
   if(!ev||!ev.inscr||!window.fbDb||!window.fbGetDocs||evalInscrits[eventId]!==undefined) return;
   evalInscrits[eventId]=null;   // chargement en cours
-  window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"evt_inscrits"),window.fbWhere("eventId","==",String(eventId))))
+  evtLireInscrits(eventId)
     .then(function(snap){
       var a=[]; snap.forEach(function(d){ var v=d.data(); v._id=d.id; a.push(v); });
       evalInscrits[eventId]=a;

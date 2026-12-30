@@ -44,6 +44,9 @@ Version en ligne : **3.9.0** (26/12 : PC allégé, Planning en tableau, « Toute
 
 > 22/12 soir : 2.7.0 poussée sur son accord (inscription 3x3 Series, anti-doublon, concours en direct, nouveau logo, règlement). Les fonctions et règles se déploient avec.
 
+## En attente de validation (branche locale `verrou-inscrits`, rien de poussé)
+- Verrouillage des inscriptions côté base : contacts, argent et dossiers = dirigeant seul ; coachs = copie `evt_presences` (fonction `onPresenceEvt`) ; responsable = entrées. Règles jamais testées à l'émulateur (bloqué ici) : lire le workflow « Tests automatiques » au premier push. Publier appli + fonction avant/avec les règles, puis le dirigeant ouvre l'appli une fois (rattrapage des billets existants).
+
 ## En attente de l'accord d'Ahmed
 
 - Rien à publier. À faire avec lui : scanner une fois le nouveau QR d'inscription et remplacer les anciens imprimés.

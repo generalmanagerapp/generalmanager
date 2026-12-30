@@ -15,12 +15,45 @@ function respUids(e){
   return Array.isArray(l)&&l[0]===e.responsableUid?l:[e.responsableUid];
 }
 
-// Inscriptions d'un événement (liste, contacts, entrées, réglages) : le dirigeant et ses responsables,
-// les autres coachs ne voient que les noms et les présents. Masque dans l'appli ; les règles Firestore laissent encore lire tout le staff.
-function evtAccesInscr(e){
+// Inscriptions complètes (contacts, argent, dossiers, réglages) : le dirigeant seul. Les règles Firestore
+// l'imposent ; les autres lisent la copie « noms et présences » (evt_presences).
+function evtEstDirigeant(){
   var u=window.ASMB_USER||{};
-  if((u.roles||[]).indexOf("dirigeant")>=0||(typeof isSuperAdmin==="function"&&isSuperAdmin())) return true;
-  return !!e&&!!u.uid&&respUids(e).indexOf(u.uid)>=0;
+  return (u.roles||[]).indexOf("dirigeant")>=0||(typeof isSuperAdmin==="function"&&isSuperAdmin());
+}
+function evtAccesInscr(){ return evtEstDirigeant(); }
+// Pointer les entrées : le dirigeant et les responsables de l'événement.
+function evtAccesEntrees(e){
+  var u=window.ASMB_USER||{};
+  return evtEstDirigeant()||(!!e&&!!u.uid&&respUids(e).indexOf(u.uid)>=0);
+}
+function evtLireInscrits(eid){
+  var coll=evtEstDirigeant()?"evt_inscrits":"evt_presences";
+  return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,coll),window.fbWhere("eventId","==",String(eid))));
+}
+// Billets créés avant la copie « noms et présences » : le dirigeant la complète, une fois par appareil.
+function evtPresencesRattraper(){
+  var cle="gm_presences_"+(window.CURRENT_CLUB_ID||"");
+  if(window.GM_DEMO||window.SUPPORT_MODE||!window.CURRENT_CLUB_ID||!window.fbGetDocs||!window.fbSetDoc) return;
+  if(((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")<0||localStorage.getItem(cle)) return;
+  localStorage.setItem(cle,"1");
+  window.fbGetDocs(window.fbCollection(window.fbDb,"evt_inscrits")).then(function(sn){
+    var t=[]; sn.forEach(function(d){ var p=evtPresenceDe(d.data()); if(p) t.push(window.fbSetDoc(window.fbDoc(window.fbDb,"evt_presences",d.id),p)); });
+    return Promise.all(t);
+  }).catch(function(){ localStorage.removeItem(cle); });
+}
+// Même contenu que functions/evt-presences.js (test : tests/metier/responsable-evt.test.js). Fonction pure.
+function evtPresenceDe(x){
+  if(!x||!x.eventId) return null;
+  var d={eventId:String(x.eventId),prenom:String(x.prenom||""),nom:String(x.nom||""),statut:String(x.statut||"inscrit"),present:x.present||false};
+  if(x.cat) d.cat=String(x.cat);
+  if(x.genre) d.genre=String(x.genre);
+  if(x.naissance) d.annee=String(x.naissance).slice(0,4);
+  if(Array.isArray(x.jours)) d.jours=x.jours;
+  if(x.presentJ) d.presentJ=x.presentJ;
+  if(x.playerId) d.playerId=String(x.playerId);
+  if(/ext/i.test(String(x.tarifNom||""))) d.ext=true;
+  return d;
 }
 
 function respJourLocal(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
@@ -55,7 +88,7 @@ function respPeindreChoix(){
     change:function(v){ respChoix=v; }});
 }
 function respLireChoix(){
-  if(!document.getElementById("ev-responsables")) return {uid:undefined};
+  if(!document.getElementById("ev-responsables")||!evtEstDirigeant()) return {uid:undefined};
   // Jamais l'e-mail dans l'événement (lu par tout le club) : un nom, ou « Responsable ».
   var noms=respChoix.map(function(uid){
     var u=(respUsers||[]).filter(function(x){return x._uid===uid;})[0], t=u?respNom(u):"";
@@ -87,6 +120,7 @@ function respBandeau(refId,marge){
     }).join("");
 }
 function respBandeaux(){
+  evtPresencesRattraper();
   respBandeau("dashboard-dirigeant","0 12px 14px");
   respBandeau("coach-matchday-banner","12px 0 0");
 }
@@ -101,7 +135,7 @@ function evtMenuOuvrir(eid){
   info.textContent=typeof evtDateTxt==="function"?evtDateTxt(e):e.date; s.body.appendChild(info);
   var row=gmRow(s.body);
   if(e.inscr){
-    if(evtAccesInscr(e)) row.appendChild(gmBtn("🎟️ Entrées","primary",function(){ s.modal.remove(); evtEntree(eid); }));
+    if(evtAccesEntrees(e)) row.appendChild(gmBtn("🎟️ Entrées","primary",function(){ s.modal.remove(); evtEntree(eid); }));
     row.appendChild(gmBtn("📋 Liste des inscrits","soft",function(){ s.modal.remove(); evtTableau(eid); }));
   }
   if(coachPeutDemander(e)) row.appendChild(gmBtn("👥 Demander les coachs","soft",function(){ s.modal.remove(); coachOuvrir(eid); }));

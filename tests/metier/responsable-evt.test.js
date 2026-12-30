@@ -2,6 +2,7 @@
 // que pour le responsable désigné, du jour J jusqu'à la dernière date de l'événement.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { charger } from "./contexte.js";
 
 const c = charger(["js/14o-responsable-evt.js"]);
@@ -32,10 +33,23 @@ describe("Bandeau du responsable", () => {
 
 describe("Accès aux inscriptions", () => {
   const e = { ...stage, responsableUid: "u1", responsables: ["u1", "u2"] };
-  const voit = (uid, roles) => { c.window.ASMB_USER = { uid, roles }; return c.evtAccesInscr(e); };
-  it("dirigeant et responsables : oui", () => {
-    assert.equal(voit("d", ["dirigeant"]), true);
-    assert.equal(voit("u2", ["coach"]), true);
+  const voit = (uid, roles, f) => { c.window.ASMB_USER = { uid, roles }; return c[f](e); };
+  it("fiche complète (contacts, argent) : le dirigeant seul", () => {
+    assert.equal(voit("d", ["dirigeant"], "evtAccesInscr"), true);
+    assert.equal(voit("u2", ["coach"], "evtAccesInscr"), false);
+    assert.equal(voit("u9", ["coach"], "evtAccesInscr"), false);
   });
-  it("un autre coach : non", () => assert.equal(voit("u9", ["coach"]), false));
+  it("entrées : dirigeant et responsables", () => {
+    assert.equal(voit("d", ["dirigeant"], "evtAccesEntrees"), true);
+    assert.equal(voit("u2", ["coach"], "evtAccesEntrees"), true);
+    assert.equal(voit("u9", ["coach"], "evtAccesEntrees"), false);
+  });
+  it("copie des coachs : ni contact, ni argent, ni date de naissance ; même contenu côté serveur", () => {
+    const billet = { eventId: "e1", prenom: "Léo", nom: "Kaci", naissance: "2016-05-04", tel: "0612345678", email: "a@b.fr",
+      montant: 40, paye: true, mode: "cb", tarifNom: "Extérieur", present: false, jours: ["2026-10-19"], statut: "inscrit" };
+    const d = c.evtPresenceDe(billet);
+    assert.deepEqual(Object.keys(d).sort(), ["annee", "eventId", "ext", "jours", "nom", "prenom", "present", "statut"]);
+    const serveur = createRequire(import.meta.url)("../../functions/evt-presences.js");
+    assert.deepEqual(JSON.parse(JSON.stringify(d)), serveur.presenceDe(billet));
+  });
 });
