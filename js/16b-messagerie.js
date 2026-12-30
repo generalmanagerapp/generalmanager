@@ -958,12 +958,12 @@ function dmOpenWith(p){
   }
 }
 
-// PDF d'une discussion : un lien « data: » ne s'ouvre pas sur beaucoup de téléphones (appli installée).
-// Téléphone : feuille « Ouvrir avec… » ; sinon téléchargement d'un vrai fichier. false = laisser le lien agir.
+// PDF d'une discussion : il s'affiche dans l'appli (pdf.js). Partage et enregistrement restent au choix.
+// false = fichier illisible, on laisse le lien agir.
 function gmOuvrirDocument(url, nom){
-  var f;
+  var o,f;
   try{
-    var bin=atob(String(url).split(",")[1]), o=new Uint8Array(bin.length);
+    var bin=atob(String(url).split(",")[1]); o=new Uint8Array(bin.length);
     for(var i=0;i<bin.length;i++) o[i]=bin.charCodeAt(i);
     f=new File([o],nom||"document.pdf",{type:"application/pdf"});
   }catch(e){ return false; }
@@ -972,9 +972,52 @@ function gmOuvrirDocument(url, nom){
     a.href=u; a.download=f.name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(u); },60000);
   };
-  var tactile=window.matchMedia&&window.matchMedia("(pointer:coarse)").matches;
-  if(tactile&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
-    navigator.share({files:[f]}).catch(function(e){ if(!e||e.name!=="AbortError") telecharger(); });
-  } else telecharger();
+  var partager=function(){
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))
+      navigator.share({files:[f]}).catch(function(e){ if(!e||e.name!=="AbortError") telecharger(); });
+    else telecharger();
+  };
+  var vue=document.createElement("div");
+  vue.className="gm-pdf";
+  vue.innerHTML='<div class="gm-pdf-top"><button type="button" class="gm-pdf-x" aria-label="Fermer">✕</button><b data-notr></b></div>'+
+    '<div class="gm-pdf-pages"><p>Chargement…</p></div>'+
+    '<div class="gm-pdf-bas"><span data-notr></span><button type="button" class="gm-pdf-part">Partager ou enregistrer</button></div>';
+  vue.querySelector("b").textContent=f.name;
+  vue.querySelector(".gm-pdf-x").onclick=function(){ vue.remove(); };
+  vue.querySelector(".gm-pdf-part").onclick=partager;
+  document.body.appendChild(vue);
+  gmPdfAfficher(vue,o);
   return true;
+}
+function gmPdfAfficher(vue,octets){
+  var zone=vue.querySelector(".gm-pdf-pages"), compte=vue.querySelector(".gm-pdf-bas span"), pages=[];
+  chargerPdfjs().then(function(){
+    // isEvalSupported:false : un PDF piégé ne doit pas pouvoir exécuter de code dans l'appli.
+    return window.pdfjsLib.getDocument({data:octets.slice(),isEvalSupported:false}).promise;
+  }).then(function(pdf){
+    zone.innerHTML="";
+    var total=pdf.numPages;
+    compte.textContent="1 / "+total;
+    zone.addEventListener("scroll",function(){
+      var milieu=zone.scrollTop+zone.clientHeight/2, n=1;
+      pages.forEach(function(c,i){ if(c.offsetTop<=milieu) n=i+1; });
+      compte.textContent=n+" / "+total;
+    });
+    function suivante(i){
+      if(i>total||!vue.isConnected) return;
+      return pdf.getPage(i).then(function(page){
+        var base=page.getViewport({scale:1});
+        var large=Math.min(zone.clientWidth-20,900), echelle=Math.min(large*Math.min(window.devicePixelRatio||1,2)*1.5,2200)/base.width;
+        var v=page.getViewport({scale:echelle}), c=document.createElement("canvas");
+        c.width=v.width; c.height=v.height;
+        // Toucher une page l'agrandit, toucher encore revient à la largeur de l'écran.
+        c.onclick=function(){ zone.classList.toggle("zoom"); zone.scrollTop=c.offsetTop-10; };
+        zone.appendChild(c); pages.push(c);
+        return page.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
+      }).then(function(){ return i<40?suivante(i+1):null; });
+    }
+    return suivante(1);
+  }).catch(function(){
+    zone.innerHTML="<p>Ce document ne peut pas s'afficher ici. Enregistrez-le pour l'ouvrir.</p>";
+  });
 }

@@ -1,5 +1,7 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.17.0 (30/12/2026)** : PDF des discussions lus dans l'appli (pdf.js, `gmOuvrirDocument`, js/16b). À essayer sur le téléphone d'Ahmed.
+
 **3.16.0 (29/12/2026)** : Licences, vue « Familles » (js/06o) : regroupement par téléphone/e-mail du responsable ou compte parent, total restant, relance et reçu préremplis. Premier essai, à valider par Ahmed avec ses vraies familles.
 
 **3.15.0 (29/12/2026)** : page du club en mise à jour automatique (matchs, tournois, plateaux, stages cochés seuls) ou manuelle ; rappel aux dirigeants après 30 jours sans changement (hors juillet-août, fonction `pclubRelance`). Canal Coachs : droits vérifiés bons sur l'ordinateur d'Ahmed (10 comptes listés le 29/12) ; panne du téléphone non reproduite, probablement session ancienne (non prouvé) : nouvel essai avec jeton neuf.
