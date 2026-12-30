@@ -105,6 +105,7 @@ function buildBottomNav(profile){
       '<button class="bni on" id="bni-j-home" onclick="navToJoueur(\'home\')"><span class="bni-ic">'+NAV_ICONS.home+'</span>Accueil</button>'+
       '<button class="bni" id="bni-j-communaute" onclick="navToJoueur(\'communaute\')"><span class="bni-ic">'+NAV_ICONS.communaute+'</span>Communauté</button>'+
       '<button class="bni" id="bni-j-params" onclick="navToJoueur(\'params\')"><span class="bni-ic">'+NAV_ICONS.params+'</span>Paramètres</button>';
+    if(typeof raccAppliquer==="function") raccAppliquer(profile);
     if(typeof gmDeskSync==="function") gmDeskSync();
     return;
   }
@@ -113,6 +114,7 @@ function buildBottomNav(profile){
       '<button class="bni on" id="bni-b-home" onclick="navToBenevole(\'home\')"><span class="bni-ic">'+NAV_ICONS.home+'</span>Accueil</button>'+
       '<button class="bni" id="bni-b-communaute" onclick="navToBenevole(\'communaute\')"><span class="bni-ic">'+NAV_ICONS.communaute+'</span>Communauté</button>'+
       '<button class="bni" id="bni-b-params" onclick="navToBenevole(\'params\')"><span class="bni-ic">'+NAV_ICONS.params+'</span>Paramètres</button>';
+    if(typeof raccAppliquer==="function") raccAppliquer(profile);
     if(typeof gmDeskSync==="function") gmDeskSync();
     return;
   }
@@ -148,6 +150,7 @@ function buildBottomNav(profile){
       '<button class="bni" id="bni-ev" onclick="navToParent(\'events\')"><span class="bni-ic">'+NAV_ICONS.events+'</span>Événement</button>'+
       '<button class="bni" id="bni-p-communaute" onclick="navToParent(\'communaute\')"><span class="bni-ic">'+NAV_ICONS.communaute+'</span>Communauté</button>';
   }
+  if(typeof raccAppliquer==="function") raccAppliquer(profile);
   if(typeof gmDeskSync==="function") gmDeskSync();
 }
 
@@ -159,12 +162,14 @@ function navToJoueur(which){
   else ouvrirEspaceJoueurRattache(0);
 }
 
+// L'onglet peut avoir été retiré de la barre (« Mes raccourcis », js/20a).
+function navParentOn(id){ var b=document.getElementById("bni-"+id); if(b) b.classList.add("on"); }
 function navToParent(which){
   document.querySelectorAll("#bnav-main .bni").forEach(function(b){b.classList.remove("on");});
-  if(which==="home"){document.getElementById("bni-portal").classList.add("on");stack=["parent-home"];showScr("parent-home");buildParentHome();}
-  else if(which==="equipe"){document.getElementById("bni-eq").classList.add("on");stack=["parent-equipe"];showScr("parent-equipe");buildParentEquipe();}
-  else if(which==="stats"){document.getElementById("bni-stats").classList.add("on");stack=["parent-stats"];showScr("parent-stats");buildParentStats();}
-  else if(which==="events"){document.getElementById("bni-ev").classList.add("on");stack=["parent-events"];showScr("parent-events");buildParentEvents();}
+  if(which==="home"){navParentOn("portal");stack=["parent-home"];showScr("parent-home");buildParentHome();}
+  else if(which==="equipe"){navParentOn("eq");stack=["parent-equipe"];showScr("parent-equipe");buildParentEquipe();}
+  else if(which==="stats"){navParentOn("stats");stack=["parent-stats"];showScr("parent-stats");buildParentStats();}
+  else if(which==="events"){navParentOn("ev");stack=["parent-events"];showScr("parent-events");buildParentEvents();}
   else if(which==="communaute"){
     // Liste des canaux comme pour tout le monde (Général, son équipe, Événements si inscrit).
     var b=document.getElementById("bni-p-communaute");if(b)b.classList.add("on");
@@ -298,6 +303,7 @@ function buildParentSettings(){
   var cache=enfant||!mesEnfants().length;
   if(carte){ carte.style.display=cache?"none":""; if(carte.previousElementSibling) carte.previousElementSibling.style.display=cache?"none":""; }
   var tel=document.getElementById("pp-phone"); if(tel&&tel.parentElement) tel.parentElement.style.display=enfant?"none":"";
+  if(typeof raccPeindre==="function") raccPeindre();
   buildAccesEnfants();
   chargerCodesEnfants();
   if(typeof famReglage==="function") famReglage();

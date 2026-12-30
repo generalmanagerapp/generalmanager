@@ -74,6 +74,7 @@ function entreeReporter(eid, items){
 // ── Source « staff » : les billets eux-mêmes ────────────────────────
 function evtEntree(eid){
   var e=entreeEvent(eid); if(!e) return;
+  if(!evtAccesInscr(e)){ showToast("Réservé au dirigeant et aux responsables de l'événement"); return; }
   var jj=(e.inscr&&e.inscr.parJour)?evtJoursPlage(e.date,e.dateFin):null;
   var src={
     titre:e.titre||eventTypeLabel(e.type), sous:(typeof evtDateTxt==="function"?evtDateTxt(e):e.date)+(e.lieu?" · "+e.lieu:""),

@@ -24,7 +24,7 @@ var GM3_IC={
   sortie:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>', maison:'<path d="M3 10.5L12 3l9 7.5M5 9.5V21h14V9.5"/>'
 };
 function gm3Svg(k){ return '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(GM3_IC[k]||(typeof PLUS_IC!=="undefined"&&PLUS_IC[k])||GM3_IC.chart)+'</svg>'; }
-var GM3_PROFILS=["dirigeant","coach","parent","joueur","benevole"];
+var GM3_PROFILS=["dirigeant","coach","parent","joueur","benevole","bureau"];
 function gm3Actif(){ return document.documentElement.hasAttribute("data-gm3"); }
 // Pages ouvertes par un lien, sans compte (3.4.0) : même style, à la couleur du club qui a envoyé le lien.
 var GM3_PUBLICS=["evt","essai","billet","trn","plateau","trnequipe","marque","entree"];
@@ -459,6 +459,9 @@ function gm3Profil(){
   if(voir("hdr-profile-btn")) haut.push(lien("users","Changer de profil","",switchProfile));
   if(gm3Dirigeant()) haut.push(lien("invit","Accès & invitations","",function(){ openAdminModule("invitations"); }));
   s.body.appendChild(gm3Verre(haut));
+  // Onglets retirés de la barre du bas (« Mes raccourcis ») : toujours accessibles ici.
+  var retires=typeof raccRetires==="function"?raccRetires():[];
+  if(retires.length) s.body.appendChild(gm3Verre(retires.map(function(x){ return gm3Ligne(x.ic,x.nom,"","",function(){ s.modal.remove(); x.el.click(); }); })));
   var bas=[];
   if(typeof visiteLancer==="function") bas.push(lien("aide","Aide sur cet écran","",function(){ visiteLancer(); }));
   if(voir("hdr-gm-btn")) bas.push(lien("chart","Plateforme General Manager","",showPlateformeHome));

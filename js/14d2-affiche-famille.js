@@ -27,9 +27,11 @@ function gmAfficheDessiner(e, cv){
   var club=window.CURRENT_CLUB||{};
   st.show.qr=false;
   var dessiner=function(){ if(st.modele==="libre"&&!st.libre) st.modele="degrade"; afRendre(cv,afContenu(e,st,null,imgs)); };
+  var photo=null; try{ photo=localStorage.getItem("gm_af_photo_"+(window.CURRENT_CLUB_ID||"")+"_"+e.id); }catch(x){}
   return Promise.all([
     afPolices(),
-    afImage(typeof club.logo==="string"&&/^data:image\//.test(club.logo)?club.logo:null).then(function(i){ imgs.logo=i; }),
+    afImage(photo).then(function(i){ imgs.photo=i; }),
+    afImage(afLogoSerie(e)||(typeof club.logo==="string"&&/^data:image\//.test(club.logo)?club.logo:null)).then(function(i){ imgs.logo=i; }),
     Promise.all(st.intervenants.map(function(x){ return afImage(x.photo); })).then(function(l){ imgs.interv=l; }),
     Promise.all(st.fichiers.map(function(f){ return afImage(f.src); })).then(function(l){ imgs.fichiers=l; }),
     afLibreCharger(st.libre)

@@ -8,6 +8,9 @@ function trnCleEquipe(nom, cat) {
   return n + "|" + net(cat).replace(/\s+/g, " ").trim();
 }
 const telNet = (v) => String(v || "").replace(/\D/g, "").replace(/^(0033|33)(?=\d{9}$)/, "0");
+// Équipe avec noms de famille (3x3 Series) : on compare les noms complets ; face à une liste de prénoms seuls, il en faut 6.
+const nommes = (l) => Array.isArray(l) && l.length > 0 && l.every((j) => j && j.nf);
+const complets = (l) => l.map((j) => trnCleEquipe(j.p, j.nf));
 const prenoms = (l) => [...new Set((Array.isArray(l) ? l : []).map((j) => trnCleEquipe(j && j.p, "")).filter((x) => x !== "|"))];
 // f : demande reçue ; attente : demandes pas encore traitées [{id, nom, cat, tel, code, joueurs}] ; equipes : équipes
 // acceptées ; serie : stop d'un 3x3 Series. → { deja } (renvoi par le même responsable), { motif: "nom"|"tel"|"joueurs" }, ou {}.
@@ -19,7 +22,12 @@ function trnDoublon(f, attente, equipes, serie) {
   if (l.some((q) => trnCleEquipe(q.nom, q.cat) === cle)) return { motif: "nom" };
   if (tel && l.some((q) => telNet(q.tel) === tel && (serie || memeCat(q)))) return { motif: "tel" };
   const mes = prenoms(f.joueurs);
-  if (l.some((q) => memeCat(q) && prenoms(q.joueurs).filter((p) => mes.includes(p)).length >= 3)) return { motif: "joueurs" };
+  const pareil = (q) => {
+    if (!nommes(f.joueurs)) return prenoms(q.joueurs).filter((p) => mes.includes(p)).length >= 3;
+    if (nommes(q.joueurs)) { const c = complets(f.joueurs); return complets(q.joueurs).filter((x) => c.includes(x)).length >= 3; }
+    return prenoms(q.joueurs).filter((p) => mes.includes(p)).length >= 6;
+  };
+  if (l.some((q) => memeCat(q) && pareil(q))) return { motif: "joueurs" };
   return {};
 }
 // Place d'une nouvelle demande dans sa catégorie. max = nombre d'équipes (0 = pas de limite), acceptees et attente =

@@ -1,0 +1,32 @@
+/* Menus déroulants (js/09h-liste.js). Chargé aussi par tournoi/index.html. */
+html.gm-bulles select:not([multiple]){pointer-events:none}
+html.gm-bulles select:not([multiple]):not(#_):not(.pv-rang *,#gm-demo-band *,.gm-lang-flottant *){-webkit-appearance:none;appearance:none;padding-inline-end:34px;text-overflow:ellipsis;font-weight:600;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238a90a5' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 13px center!important;background-size:12px 8px!important}
+html.gm-bulles[dir="rtl"] select:not([multiple]):not(#_):not(.pv-rang *,#gm-demo-band *,.gm-lang-flottant *){background-position:left 13px center!important}
+.gl-fond{position:fixed;inset:0;z-index:2147483000}
+.gl-bulle{position:fixed;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;border-radius:20px;background:var(--gl-fond,var(--card,#fff));color:var(--gl-txt,var(--txt,#16182d));box-shadow:0 18px 50px rgba(0,0,0,.34),0 0 0 1px var(--bdr,#dfe2ea);animation:gl-pop .15s ease-out}
+html[data-gm3][data-theme="dark"] .gl-bulle{--gl-fond:color-mix(in srgb,var(--gm3-b) 88%,#fff)}
+@keyframes gl-pop{from{opacity:0;transform:scale(.95)}}
+@media (prefers-reduced-motion:reduce){.gl-bulle{animation:none}}
+.gl-fond button,.gl-t{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-align:start;margin:0}
+.gl-bulle input{flex:none;margin:10px 10px 4px;padding:10px 14px;min-width:0;box-sizing:border-box;border:1.5px solid var(--bdr,#dfe2ea);border-radius:14px;background:transparent;color:inherit;font:inherit;font-size:16px}
+.gl-l{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px}
+.gl-g{padding:10px 10px 4px;font-size:12px;font-weight:800;color:var(--mut,#5b6070)}
+.gl-o{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:46px;padding:6px 10px!important;border-radius:13px}
+.gl-o:focus-visible{outline:2px solid var(--ltg,#2c5fa8);outline-offset:-2px}.gl-o:disabled{opacity:.45;cursor:default}
+.gl-o.on{background:color-mix(in srgb,var(--ltg,#2c5fa8) 13%,transparent)}
+@media (hover:hover){.gl-o:not(.on,:disabled):hover{background:color-mix(in srgb,var(--mut,#5b6070) 10%,transparent)}}
+.gl-o span{flex:1;min-width:0}.gl-o b{display:block;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}.gl-o small{font-size:12px;color:var(--mut,#5b6070)}
+.gl-o u{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:15px;font-weight:900;color:var(--ltg,#2c5fa8)}
+.gl-o .case{box-sizing:border-box;border:2px solid var(--bdr,#dfe2ea);border-radius:8px}.gl-o.on .case{background:var(--ltg,#2c5fa8);border-color:var(--ltg,#2c5fa8);color:var(--card,#fff)}
+html[data-gm3][data-theme="dark"] .gl-o.on .case{color:var(--gm3-b)}
+.gl-fond .gl-ok{flex:none;min-height:44px;margin:4px 10px 10px;border-radius:22px;background:var(--bdr,#dfe2ea);font-size:14px;font-weight:800;text-align:center}
+.gl-t{display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:54px;padding:8px 16px;border:1.5px solid var(--bdr);border-radius:18px;background:var(--card);color:var(--txt)}
+.gl-t.ouvert{border-color:var(--ltg)}
+.gl-t b{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gl-t .vide{color:var(--mut);font-weight:500}
+.gl-t em{flex:none;width:9px;height:9px;margin:-4px 3px 0;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.gl-t.ouvert em{transform:rotate(225deg);margin-top:5px}
+.gl-r{display:flex;flex:none}.gl-r .gl-i+.gl-i{margin-inline-start:-10px}
+.gl-i,.gl-p{flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;border-radius:50%}
+.gl-i{box-sizing:border-box;width:34px;height:34px;background:color-mix(in srgb,var(--ltg) 18%,var(--card));color:var(--ltg);border:2px solid var(--card);font-size:12px;font-weight:800}
+.gl-p{width:14px;height:14px;margin:0 6px}

@@ -90,12 +90,15 @@ function showScr(id){
  } else if(profile==="coach"){
    var coachMap={"coach-equipe":"c-equipe","player-history":"c-equipe",elite:"c-formation",u13home:"c-formation",cycle:"c-formation",seance:"c-formation","pole-competition":"c-competition","pole-evenement":"c-evenements",communaute:"c-communaute",chat:"c-communaute"};
    navKey=coachMap[id]||"c-equipe";
+ } else if(profile==="bureau"){
+   navKey={calendrier:"c-cal",communaute:"c-communaute",chat:"c-communaute"}[id]||"c-admin";
  } else {
    var map={"auth":"auth","role-select":"role-select","team-picker":"team-picker","parent-equipe":"portal","parent-events":"portal","parent-stats":"portal",portal:"portal",plan:"plan",elite:"plan",u13home:"plan",cycle:"plan",seance:"plan","communaute":"communaute","chat":"communaute","admin-comm":"admin","channel-detail":"admin","parametres":"admin","pole-elite":"portal","pole-competition":"portal","pole-3x3":"portal","pole-evenement":"portal","pole-entrainement":"portal","pole-basketpourtous":"portal","pole-basketsante":"portal","admin-login":"admin",admin:"admin",licences:"admin","licence-detail":"admin",inscriptions:"admin",equipes:"admin",planning:"admin",documents:"admin","live-eval":"admin",inscription:"inscription"};
    navKey=map[id]||(typeof stack!=="undefined"&&stack.indexOf("admin")>=0?"admin":"portal");
  }
  var nb=navKey?document.getElementById("bni-"+navKey):null;
  if(nb)nb.classList.add("on");
+ if(typeof raccAllumer==="function") raccAllumer(id);
  document.getElementById("hbk").classList.toggle("show", stack.length>1 && (!ROOTS.includes(id)||(id==="elite"&&window.__gmEliteRetour)) && SCR_PUBLICS.indexOf(id)<0);
  var navEl=document.getElementById("bnav-main");
  if(navEl)navEl.style.display=(id==="role-select"||id==="auth"||id==="plateforme"||SCR_PUBLICS.indexOf(id)>=0)?"none":"flex";

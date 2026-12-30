@@ -5,7 +5,23 @@
  * entrées (`evtEntree`) et la liste des inscrits (`evtTableau`) le jour J puis chaque jour jusqu'à
  * la fin de l'événement. Les accès restent ceux des règles Firestore (staff = dirigeant ou coach).
  */
-var respUsers=null;
+var respUsers=null, respChoix=[];
+
+// Responsables d'un événement. `responsableUid` reste le premier : si une appli pas encore à jour
+// l'a changé, la liste `responsables` est périmée et c'est lui qui compte. Fonction pure.
+function respUids(e){
+  if(!e||!e.responsableUid) return [];
+  var l=e.responsables;
+  return Array.isArray(l)&&l[0]===e.responsableUid?l:[e.responsableUid];
+}
+
+// Inscriptions d'un événement (liste, contacts, entrées, réglages) : le dirigeant et ses responsables,
+// pas les autres coachs. Masque dans l'appli ; les règles Firestore laissent encore lire tout le staff.
+function evtAccesInscr(e){
+  var u=window.ASMB_USER||{};
+  if((u.roles||[]).indexOf("dirigeant")>=0||(typeof isSuperAdmin==="function"&&isSuperAdmin())) return true;
+  return !!e&&!!u.uid&&respUids(e).indexOf(u.uid)>=0;
+}
 
 function respJourLocal(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 
@@ -13,38 +29,39 @@ function respJourLocal(){ var d=new Date(); return d.getFullYear()+"-"+String(d.
 function respMesEvenements(events, uid, auj){
   if(!uid) return [];
   return (events||[]).filter(function(e){
-    return e&&e.responsableUid===uid&&e.date&&e.statut!=="annule"&&auj>=e.date&&auj<=(e.dateFin&&e.dateFin>=e.date?e.dateFin:e.date);
+    return respUids(e).indexOf(uid)>=0&&e.date&&e.statut!=="annule"&&auj>=e.date&&auj<=(e.dateFin&&e.dateFin>=e.date?e.dateFin:e.date);
   }).sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });
 }
 
-// Liste déroulante du formulaire d'événement (comptes dirigeant/coach du club).
-function respRemplirChoix(valeur){
-  var sel=document.getElementById("ev-responsable"); if(!sel) return;
-  function peindre(){
-    var l=(respUsers||[]).slice();
-    if(valeur&&!l.some(function(u){return u._uid===valeur;})) l.push({_uid:valeur,prenom:"(compte introuvable)",nom:""});
-    sel.innerHTML='<option value="">— Aucun —</option>'+l.map(function(u){
-      var n=((u.prenom||"")+" "+(u.nom||"")).trim()||u.email||u._uid;
-      return '<option value="'+authEsc(u._uid)+'">'+authEsc(n)+'</option>';
-    }).join("");
-    sel.value=valeur||"";
-  }
-  peindre();
+// Choix dans le formulaire d'événement (comptes dirigeant/coach du club) : menu déroulant à plusieurs choix (js/09h).
+function respNom(u){ return ((u.prenom||"")+" "+(u.nom||"")).trim()||u.email||u._uid; }
+function respRemplirChoix(uids){
+  respChoix=(uids||[]).slice();
+  respPeindreChoix();
   if(respUsers!==null||!window.fbGetDocs||!window.fbDb||!window.CURRENT_CLUB_ID) return;
   respUsers=[];
   gmComptesClub().then(function(snap){
     var a=[]; snap.forEach(function(d){ var v=d.data(); v._uid=gmUidDoc(d); if((v.roles||[]).some(function(r){return r==="dirigeant"||r==="coach";})) a.push(v); });
     respUsers=a.sort(function(x,y){ return ((x.prenom||"")+(x.nom||"")).localeCompare((y.prenom||"")+(y.nom||"")); });
-    var cur=sel.value||valeur; valeur=cur; peindre();
+    respPeindreChoix();
   }).catch(function(){ respUsers=null; });
 }
+function respPeindreChoix(){
+  var box=document.getElementById("ev-responsables"); if(!box) return;
+  var l=(respUsers||[]).slice();
+  respChoix.forEach(function(uid){ if(!l.some(function(u){return u._uid===uid;})) l.push({_uid:uid,prenom:"(compte introuvable)",nom:""}); });
+  gmListe(box,{multi:true,vide:"Aucun responsable",valeurs:respChoix,
+    options:l.map(function(u){ return {v:u._uid,nom:respNom(u),rond:true,notr:true,sous:(u.roles||[]).indexOf("dirigeant")>=0?"Dirigeant":(u.roles||[]).indexOf("coach")>=0?"Coach":""}; }),
+    change:function(v){ respChoix=v; }});
+}
 function respLireChoix(){
-  var sel=document.getElementById("ev-responsable");
-  if(!sel) return {uid:undefined,nom:undefined};
-  var uid=sel.value||"", o=sel.options[sel.selectedIndex];
+  if(!document.getElementById("ev-responsables")) return {uid:undefined};
   // Jamais l'e-mail dans l'événement (lu par tout le club) : un nom, ou « Responsable ».
-  var txt=uid&&o?String(o.textContent||""):"";
-  return {uid:uid, nom:/@/.test(txt)||(uid&&txt===uid)?"Responsable":txt};
+  var noms=respChoix.map(function(uid){
+    var u=(respUsers||[]).filter(function(x){return x._uid===uid;})[0], t=u?respNom(u):"";
+    return !t||/@/.test(t)||t===uid?"Responsable":t;
+  });
+  return {uid:respChoix[0]||"", nom:noms.join(", "), uids:respChoix.slice()};
 }
 
 // Bandeau d'accueil : à poser devant le bloc repéré (même principe que benBandeau).
@@ -76,14 +93,14 @@ function respBandeaux(){
 
 // ── Menu d'un événement (carte « Prochain événement » de l'accueil) ──
 // Entrées, liste des inscrits, évaluation : seulement ce que l'événement propose.
-function evtMenuPossible(e){ return !!e&&(!!e.inscr||(e.type==="stage"&&!!e.evaluationEnabled)||(e.type!=="entrainement"&&typeof benOuvrir==="function"&&typeof benEstStaff==="function"&&benEstStaff())); }
+function evtMenuPossible(e){ return !!e&&((!!e.inscr&&evtAccesInscr(e))||(e.type==="stage"&&!!e.evaluationEnabled)||(e.type!=="entrainement"&&typeof benOuvrir==="function"&&typeof benEstStaff==="function"&&benEstStaff())); }
 function evtMenuOuvrir(eid){
   var e=getEvents().find(function(x){return x.id===eid;}); if(!evtMenuPossible(e)) return;
   var s=gmSheet(e.titre||eventTypeLabel(e.type));
   var info=document.createElement("div"); info.style.cssText="font-size:12px;color:var(--mut);margin:-6px 0 12px";
   info.textContent=typeof evtDateTxt==="function"?evtDateTxt(e):e.date; s.body.appendChild(info);
   var row=gmRow(s.body);
-  if(e.inscr){
+  if(e.inscr&&evtAccesInscr(e)){
     row.appendChild(gmBtn("🎟️ Entrées","primary",function(){ s.modal.remove(); evtEntree(eid); }));
     row.appendChild(gmBtn("📋 Liste des inscrits","soft",function(){ s.modal.remove(); evtTableau(eid); }));
   }
@@ -147,7 +164,7 @@ function coachMoi(){ return (window.ASMB_USER&&window.ASMB_USER.uid)||""; }
 function coachPeutDemander(e){
   if(!e||e.type!=="stage") return false;
   var r=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
-  return r.indexOf("dirigeant")>=0||(!!coachMoi()&&e.responsableUid===coachMoi());
+  return r.indexOf("dirigeant")>=0||(!!coachMoi()&&respUids(e).indexOf(coachMoi())>=0);
 }
 function coachJourTxt(j){
   try{ var t=new Date(j+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}); return t.charAt(0).toUpperCase()+t.slice(1); }catch(x){ return j; }

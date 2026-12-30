@@ -767,7 +767,7 @@ function evtAffiche(eid){
     var secours=function(ff){ telecharger(ff); copyToClipboard(message()); showToast("Image téléchargée et texte copié : collez-les dans votre publication"); };
     if(peutPartager(f)) partagerFichier(f,true,secours); else secours(f);
   }
-  document.getElementById("af-x").addEventListener("click",function(){ garder(); if(unsub) try{unsub();}catch(err){} document.removeEventListener("visibilitychange",auFond); o.remove(); });
+  document.getElementById("af-x").addEventListener("click",function(){ garder(); if(unsub) try{unsub();}catch(err){} document.removeEventListener("visibilitychange",auFond); o.remove(); if(!serieId&&e.type==="tournoi"&&e.trn&&e.trn.publieLe&&typeof trnAffichePublier==="function") trnAffichePublier(e).catch(function(){}); });
   document.getElementById("af-save").addEventListener("click",function(){ garder(); showToast("Affiche enregistrée"); });
   function auFond(){ if(document.visibilityState==="hidden"&&document.body.contains(o)) garder(); }
   document.addEventListener("visibilitychange",auFond);

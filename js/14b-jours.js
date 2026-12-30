@@ -9,7 +9,7 @@ var EVTJ_FN="https://europe-west1-asmb-app.cloudfunctions.net/evtJours", EVTJ_VU
 function evtjJour(){ return (typeof respJourLocal==="function")?respJourLocal():new Date().toISOString().slice(0,10); }
 function evtjPeut(e){
   var u=window.ASMB_USER||{};
-  return !!e&&((u.roles||[]).indexOf("dirigeant")>=0||(!!u.uid&&e.responsableUid===u.uid));
+  return !!e&&((u.roles||[]).indexOf("dirigeant")>=0||(!!u.uid&&(e.responsableUid===u.uid||(typeof respUids==="function"&&respUids(e).indexOf(u.uid)>=0))));
 }
 // Somme à régulariser quand un billet déjà payé change de prix : > 0 = la famille doit, < 0 = le club rend.
 function evtjEcart(x){ return (x&&x.paye&&x.regle!=null)?Math.round(((Number(x.montant)||0)-(Number(x.regle)||0))*100)/100:0; }

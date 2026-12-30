@@ -1387,6 +1387,7 @@ html.gm-desk:not([data-desk-theme="nuit"]) #hdr-search-btn::after{content:attr(a
 .bur-grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bur-grille button{cursor:pointer;min-height:96px}
 .bur-grille span{display:block;font-size:12px;color:var(--mut)}
+.bur-grille span:first-child{font-size:14px;font-weight:800;color:var(--txt)}
 .bur-grille strong{display:block;font-size:22px;margin:4px 0}
 .bur-champ{display:block;margin-top:10px}
 .bur-champ span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
@@ -1412,3 +1413,43 @@ html.gm-desk:not([data-desk-theme="nuit"]) #hdr-search-btn::after{content:attr(a
 .gm-pdf-pages canvas{display:block;width:100%;max-width:900px;height:auto;margin:0 auto 10px;background:#fff}
 .gm-pdf-pages.zoom canvas{width:220%;max-width:none}
 .gm-pdf-pages p{color:#fff;text-align:center;padding:40px 20px;font-size:14px}
+
+/* ── Inscription d'une équipe (js/14fa) ── */
+.ti-titre{font-size:16px;font-weight:900;color:var(--txt);margin:18px 0 10px}
+.ti-affiche{text-align:center;margin:0 0 14px;font-size:12px;color:var(--mut)}
+.ti-affiche button{display:block;margin:0 auto 6px;padding:0;border:0;background:none;cursor:zoom-in}
+.ti-affiche img{display:block;max-width:min(260px,70vw);max-height:360px;border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.22)}
+.ti-limite{padding:12px 14px;border-radius:12px;background:#fdeed8;color:#1f1608;font-size:14px;font-weight:800;line-height:1.4}
+.ti-cats{display:grid;gap:8px;margin-bottom:12px}
+.ti-prix{display:flex;justify-content:space-between;gap:10px;padding:13px 16px;border-radius:12px;background:var(--dkg);color:#fff;font-size:14px;font-weight:800}
+.ti-cat{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:58px;padding:10px 16px;border:1.5px solid var(--bdr);border-radius:12px;background:var(--card);color:var(--txt);font:inherit;text-align:start;cursor:pointer}
+.ti-cat.on{border-color:var(--ltg);background:color-mix(in srgb,var(--ltg) 14%,var(--card))}
+.ti-cat:disabled{opacity:.5;cursor:default}
+.ti-cat strong{display:block;font-size:15px}.ti-cat small{font-size:12px;color:var(--mut)}
+.ti-cat em{font-style:normal;font-size:15px;font-weight:900;color:var(--ltg);white-space:nowrap}
+.ti-deux{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ti-effectif details{border:1.5px solid var(--bdr);border-radius:12px;background:var(--card);margin-bottom:8px}
+.ti-effectif summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:0 14px;cursor:pointer;list-style:none;color:var(--txt);font-size:14px}
+.ti-effectif summary::-webkit-details-marker{display:none}
+.ti-effectif summary b{flex:none}
+.ti-effectif summary span{color:var(--mut);font-size:13px;text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ti-effectif summary .ok{color:var(--ltg);font-weight:800}
+.ti-j{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 14px}
+.ti-j .form-input{min-width:0;margin:0}.ti-j .large{grid-column:1/-1}
+.ti-j label{display:flex;gap:10px;font-size:12.5px;line-height:1.4;color:var(--txt);cursor:pointer}
+.ti-j label input{flex:0 0 20px;width:20px;height:20px;accent-color:var(--dkg)}
+.ti-avis{padding:12px 14px;border-radius:12px;background:#fbe3e1;color:#5c1410;font-size:13px;font-weight:800;line-height:1.45;margin:4px 0 14px}
+
+/* ── « Mes raccourcis » (js/20a) ── */
+html.gm-desk :is(.racc-param,.pgrp[data-grp="raccourcis"]){display:none!important}
+.racc-t{font-size:12px;font-weight:800;color:var(--mut);margin:10px 4px 6px}
+.racc-a{font-size:12px;color:var(--mut);margin:6px 4px 0;line-height:1.4}
+.pgrp .gm-racc-param{padding:0 12px 12px}
+.racc-l{border:1px solid var(--bdr);border-radius:var(--rs);background:var(--card);overflow:hidden}
+.racc-r{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 12px;color:var(--txt);background:var(--card)}
+.racc-r+.racc-r{border-top:1px solid var(--bdr)}
+.racc-r.leve{position:relative;z-index:1;box-shadow:0 6px 18px rgba(0,0,0,.25);outline:2px solid var(--ltg);outline-offset:-2px}
+.racc-r b{flex:1;font-size:14px}.racc-i{display:flex;color:var(--ltg)}
+.racc-p{width:40px;height:44px;margin-inline-start:-8px;border:0;background:none;color:var(--mut);font-size:22px;line-height:1;cursor:grab;touch-action:none}
+.racc-b{width:40px;height:40px;border:0;border-radius:50%;font-size:20px;font-weight:800;line-height:1;cursor:pointer}
+.racc-b.moins{background:rgba(192,57,43,.14);color:var(--red)}.racc-b.plus{background:color-mix(in srgb,var(--ltg) 16%,transparent);color:var(--ltg)}

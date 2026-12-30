@@ -267,6 +267,10 @@ function serieDureeTxt(e){
   return !d.length?"10":d[0]===d[d.length-1]?String(d[0]):d[0]+" à "+d[d.length-1];
 }
 // Résumé public (page du tournoi) : classement, stops et durée des matchs seulement.
+function serieIdDe(e){
+  if(!e||!serieDispo()) return ""; if(e.f3&&e.f3.serie) return String(e.f3.serie);
+  var s=getSeries3().filter(function(x){ return (x.stops||[]).some(function(st){ return st.eventId===e.id; }); })[0]; return s?String(s.id):"";
+}
 function seriePublique(e){
   if(!e) return null; var id=e.f3&&e.f3.serie, s=id?serieDe(id):getSeries3().filter(function(x){ return (x.stops||[]).some(function(st){ return st.eventId===e.id; }); })[0]; if(!s) return null;
   var ev=getEvents();

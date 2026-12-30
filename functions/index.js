@@ -2736,6 +2736,14 @@ function trnJoueurSrv(j, str, annee, ids) {
   }
   return o;
 }
+const { EFFECTIF, effectifAjouter, effectifPlein, effectifCle, effectifChange } = require("./trn-effectif");
+// Joueurs envoyés, nettoyés. Stop 3x3 Series (effectif) : 7 joueurs avec leur nom ; sinon 4 en 3x3, 15 au plus.
+function trnJoueursLire(l, titre, page, str) {
+  const eff = page.effectif === EFFECTIF, max = eff ? EFFECTIF : /3\s*[x×]\s*3/i.test(titre) ? 4 : 15;
+  const bruts = (Array.isArray(l) ? l : []).slice(0, max), propres = bruts.map((j) => trnJoueurSrv(j, str, page.annees === true, page.ids === true));
+  return (eff ? effectifAjouter(propres, bruts) : propres).filter((j) => j.n || j.p);
+}
+function trnPrixSrv(page, cat) { const v = (page.prixCat || {})[cat], n = typeof v === "number" ? v : Number(page.fraisEquipe); return n > 0 ? n : 0; }
 function trnJoueursMinSrv(cat, titre) {
   if (/3\s*[x×]\s*3/i.test(String(titre || "") + " " + String(cat || ""))) return 3;
   const m = String(cat || "").match(/U\s?(\d{1,2})/i);
@@ -2813,7 +2821,11 @@ exports.trnMarque = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       try {
         const ev = await db.collection("clubs").doc(clubId).collection("events").doc(String(m.eventId)).get();
         const r = ev.exists ? String(ev.get("responsableUid") || "") : "";
-        if (r) uids.add(r);
+        if (r) {
+          // Plusieurs responsables (liste périmée si le premier ne correspond plus).
+          const l = ev.get("responsables");
+          (Array.isArray(l) && l[0] === r ? l.slice(0, 10) : [r]).forEach((u) => uids.add(String(u)));
+        }
       } catch (e) { /* responsable facultatif */ }
       const dirs = await db.collection("users").where("clubId", "==", clubId).where("roles", "array-contains", "dirigeant").get();
       dirs.docs.forEach((d) => uids.add(uidDe(d)));
@@ -2985,9 +2997,10 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       if (p.image === true) f.imageOk = d.imageOk === true;
       let joueurs = null, code = "";
       const titre3 = String(p.titre || "") + (p.f3 === true ? " 3x3" : "");
-      if (p.ids === true && !Array.isArray(d.joueurs)) { res.status(400).json({ erreur: "ids" }); return; }
+      if ((p.ids === true || p.effectif === EFFECTIF) && !Array.isArray(d.joueurs)) { res.status(400).json({ erreur: "ids" }); return; }
       if (Array.isArray(d.joueurs)) {
-        joueurs = d.joueurs.slice(0, /3\s*[x×]\s*3/i.test(titre3 + " " + f.cat) ? 4 : 15).map((j) => trnJoueurSrv(j, str, p.annees === true, p.ids === true)).filter((j) => j.n || j.p);
+        joueurs = trnJoueursLire(d.joueurs, titre3 + " " + f.cat, p, str);
+        if (p.effectif === EFFECTIF) { if (!effectifPlein(joueurs)) { res.status(400).json({ erreur: "effectif" }); return; } f.imageOk = joueurs.every((j) => j.im); }
         if (joueurs.filter((j) => j.p).length < trnJoueursMinSrv(f.cat, titre3)) { res.status(400).json({ erreur: "joueurs" }); return; }
         if (p.annees === true && !trnAnneesOkSrv(joueurs, f.cat)) { res.status(400).json({ erreur: "annee" }); return; }
         if (p.ids === true && !trnIdsOkSrv(joueurs)) { res.status(400).json({ erreur: "ids" }); return; }
@@ -3023,6 +3036,12 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
         const d2 = trnDoublon(f, attente, acceptees, !!pg.serie);
         if (d2.deja) return { deja: d2.deja, attente: attente.some((x) => x.id === d2.deja.id && x.attente === true) };
         if (d2.motif) return { erreur: d2.motif === "nom" ? "doublon" : "doublon_" + d2.motif };
+        // 3x3 Series : l'effectif accepté à un stop précédent ne change plus.
+        const cleSerie = pg.effectif === EFFECTIF && pg.serieId ? effectifCle(pg.serieId, f.nom, f.cat) : "";
+        if (cleSerie) {
+          const connus = await tx.get(db.collection("trn_equipes").where("clubId", "==", f.clubId).where("cleSerie", "==", cleSerie));
+          if (effectifChange(joueurs, connus.docs.map((x) => x.data()))) return { erreur: "effectif_fige" };
+        }
         // Stop d'un 3x3 Series avec liste d'attente : une catégorie complète n'est pas refusée.
         const place = trnPlace(f.cat, pg.equipes, attente, maxC, pg.liste === true && !!pg.serie);
         if (place.complet) return { erreur: "complet" };
@@ -3030,7 +3049,7 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
         if (place.attente) f.attente = true;
         // Paiement en ligne (réglage du tournoi + clé du club) : pas pour la liste d'attente, rien à payer encore.
         delete f.paie; delete f.paieJusqua; delete f.montant;
-        const montant = Math.round((Number(pg.fraisEquipe) || 0) * 100);
+        const montant = Math.round(trnPrixSrv(pg, f.cat) * 100);
         const paie = pg.paiementEnLigne === true && montant >= 100 && montant <= 100000 && !place.attente;
         if (paie) {
           if (!(await tx.get(db.collection("helloasso_cles").doc(f.clubId))).exists) return { erreur: "paiement" };
@@ -3044,7 +3063,7 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
         }
         tx.set(verrouRef, { le: maintenant }, { merge: true });
         tx.set(ref, f);
-        if (code) tx.set(db.collection("trn_equipes").doc(code), { clubId: f.clubId, eventId: f.eventId, inscId: ref.id, nom: f.nom, cat: f.cat, joueurs, majLe: maintenant });
+        if (code) tx.set(db.collection("trn_equipes").doc(code), { clubId: f.clubId, eventId: f.eventId, inscId: ref.id, nom: f.nom, cat: f.cat, joueurs, majLe: maintenant, ...(cleSerie ? { cleSerie } : {}) });
         return { rang: place.attente || 0, paie };
       });
       // Même équipe, même responsable, paiement jamais terminé : on rouvre simplement une page de paiement.
@@ -3154,14 +3173,23 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       let pg = {};
       try { const ps = await db.collection("trn_pages").doc(e.clubId + "__" + e.eventId).get(); if (ps.exists) pg = ps.data(); } catch (x) { /* page facultative */ }
       const titre = String(pg.titre || "") + (pg.f3 === true ? " 3x3" : ""), annees = pg.annees === true, ids = pg.ids === true, verrouMs = Number(pg.verrouMs) || 0;
-      if (action === "equipe") { res.json({ ok: true, equipe: { clubId: e.clubId, eventId: e.eventId, equipeId: e.equipeId || "", nom: e.nom, cat: e.cat, joueurs: e.joueurs || [], verrou: !!e.verrou, titre, annees, ids, verrouMs, pageLue: true, presente: !!e.presente, arriveeOn: pg.arriveeOn === true, arriveeLimiteMs: Number(pg.arriveeLimiteMs) || 0 } }); return; }
+      if (action === "equipe") { res.json({ ok: true, equipe: { clubId: e.clubId, eventId: e.eventId, equipeId: e.equipeId || "", nom: e.nom, cat: e.cat, joueurs: e.joueurs || [], verrou: !!e.verrou, titre, annees, ids, verrouMs, effectif: pg.effectif === EFFECTIF ? EFFECTIF : 0, pageLue: true, presente: !!e.presente, arriveeOn: pg.arriveeOn === true, arriveeLimiteMs: Number(pg.arriveeLimiteMs) || 0 } }); return; }
       if (e.verrou || (verrouMs && Date.now() >= verrouMs)) { res.status(403).json({ erreur: "verrou" }); return; }
       const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
-      const joueurs = (Array.isArray(b.joueurs) ? b.joueurs : []).slice(0, /3\s*[x×]\s*3/i.test(titre) ? 4 : 15).map((j) => trnJoueurSrv(j, str, annees, ids)).filter((j) => j.n || j.p);
+      const eff = pg.effectif === EFFECTIF;
+      // 7 joueurs définitifs : une fois l'effectif complet, seul le club organisateur peut encore le corriger.
+      if (eff && effectifPlein(e.joueurs)) { res.status(403).json({ erreur: "effectif_fige" }); return; }
+      const joueurs = trnJoueursLire(b.joueurs, titre + " " + e.cat, pg, str);
+      if (eff && !effectifPlein(joueurs)) { res.status(400).json({ erreur: "effectif" }); return; }
       if (joueurs.filter((j) => j.p).length < trnJoueursMinSrv(e.cat, titre)) { res.status(400).json({ erreur: "joueurs" }); return; }
       if (annees && !trnAnneesOkSrv(joueurs, e.cat)) { res.status(400).json({ erreur: "annee" }); return; }
       if (ids && !trnIdsOkSrv(joueurs)) { res.status(400).json({ erreur: "ids" }); return; }
-      await ref.update({ joueurs, majLe: Date.now() });
+      const cleSerie = eff && pg.serieId ? effectifCle(pg.serieId, e.nom, e.cat) : "";
+      if (cleSerie) {
+        const connus = await db.collection("trn_equipes").where("clubId", "==", e.clubId).where("cleSerie", "==", cleSerie).get();
+        if (effectifChange(joueurs, connus.docs.map((x) => x.data()))) { res.status(409).json({ erreur: "effectif_fige" }); return; }
+      }
+      await ref.update({ joueurs, majLe: Date.now(), ...(cleSerie ? { cleSerie } : {}) });
       res.json({ ok: true }); return;
     }
     res.status(400).json({ erreur: "action" });

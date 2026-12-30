@@ -544,6 +544,7 @@ function buildParametresLayout(){ buildParamsAccordeon(); }
 var PARAMS_GROUPES=[
   {id:"compte", ic:"👤", titre:"Mon compte", secs:["@compte","@signature","notifications","notesfrais","avis"]},
   {id:"apparence", ic:"🎨", titre:"Langue & apparence", secs:["langue","taille","apparence","themes"]},
+  {id:"raccourcis", ic:"📌", titre:"Mes raccourcis", secs:["@raccourcis"]},
   {id:"plus", ic:"➕", titre:"Bouton +", staff:true, secs:["@plus"]},
   {id:"indispos", ic:"🗓️", titre:"Mes indisponibilités", staff:true, secs:["indispos"]},
   {id:"club", ic:"🏀", titre:"Mon club", dir:true, secs:["identite","couleurs","liens","stats","qr","equipepro"]},
@@ -562,6 +563,7 @@ function paramsResume(id){
   }
   if(id==="club") return "Logo · "+(clubCouleur()?(clubCouleur2()?"2 couleurs":"1 couleur"):"couleurs GM")+" · "+(clubLiens().length?clubLiens().length+" lien"+(clubLiens().length>1?"s":""):"réseaux")+" · QR codes";
   if(id==="indispos") return (typeof indispResume==="function")?indispResume():"";
+  if(id==="raccourcis") return "Onglets de la barre du bas et leur ordre";
   if(id==="plus") return (typeof plusResume==="function")?plusResume():"";
   if(id==="argent") return "Dossier d'inscription · paiement · Pass'Sport · relances";
   if(id==="factures") return "Factures · reçus fiscaux (CERFA)";
@@ -583,6 +585,7 @@ function paramsNoeuds(scr,key){
     return (sec&&sec.classList.contains("sec"))?[sec,cont]:[cont];
   }
   if(key==="@signature") return (typeof sigBlocParam==="function")?[sigBlocParam()]:[];
+  if(key==="@raccourcis") return (typeof raccBlocParam==="function")?[raccBlocParam()]:[];
   if(key==="@plus") return (typeof plusBlocParam==="function")?[plusBlocParam()]:[];
   if(key==="@abonnement") return (typeof aboBlocParam==="function")?[aboBlocParam()]:[];
   if(key==="@danger"){
@@ -652,6 +655,7 @@ function buildParamsAccordeon(){
     grp.style.display=vis?"":"none";
     var r=grp.querySelector(".pgrp-res"); if(r) r.textContent=paramsResume(g.id);
   });
+  if(typeof raccPeindre==="function") raccPeindre();
   if(typeof aboPeindre==="function") aboPeindre();
   if(typeof sigPeindreParams==="function") sigPeindreParams();
   if(typeof equipeProPeindreParams==="function") equipeProPeindreParams();

@@ -257,7 +257,6 @@ var evEditId=null; // événement en cours de modification (même formulaire que
 // Type d'événement : liste déroulante maison (point de couleur par type). Le <select> d'index.html
 // (masqué) reste la source de vérité et contient tous les types, « Assemblée générale » comprise.
 var EV_TYPE_PASTILLES=[["match","Match"],["entrainement","Entraînement"],["tournoi","Tournoi"],["plateau","Plateau baby"],["stage","Stage / Camp"],["soiree","Soirée"],["formation","Formation"],["ag","Assemblée générale"],["autre","Autre"]];
-var evTypeOuvert=false;
 function evTypePastilles(){
   var sel=document.getElementById("ev-type"); if(!sel) return;
   var z=document.getElementById("ev-type-pastilles");
@@ -265,25 +264,12 @@ function evTypePastilles(){
     z=document.createElement("div"); z.id="ev-type-pastilles";
     sel.parentNode.insertBefore(z,sel); sel.style.display="none";
   }
-  var col=function(k){ return (typeof eventTypeColor==="function")?eventTypeColor(k):"var(--dkg)"; };
-  var cur=EV_TYPE_PASTILLES.filter(function(t){ return t[0]===sel.value; })[0]||EV_TYPE_PASTILLES[EV_TYPE_PASTILLES.length-1];
-  var h='<button type="button" onclick="evTypeBascule()" aria-expanded="'+evTypeOuvert+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border-radius:var(--rs);cursor:pointer;font-size:15px;font-weight:700;border:1.5px solid var(--bdr);background:var(--card);color:var(--txt);text-align:left"><span style="width:12px;height:12px;border-radius:50%;flex:0 0 auto;background:'+col(cur[0])+'"></span><span style="flex:1">'+cur[1]+'</span><span aria-hidden="true" style="font-size:12px;color:var(--mut)">'+(evTypeOuvert?"▲":"▼")+'</span></button>';
-  if(evTypeOuvert){
-    h+='<div style="margin-top:6px;border:1.5px solid var(--bdr);border-radius:var(--rs);background:var(--card);overflow:hidden">'+EV_TYPE_PASTILLES.map(function(t,i){
-      var on=sel.value===t[0], c=col(t[0]);
-      return '<button type="button" onclick="evTypeChoisir(\''+gmJs(t[0])+'\')" aria-pressed="'+on+'" style="display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;cursor:pointer;font-size:14px;font-weight:'+(on?'800':'600')+';border:none;'+(i?'border-top:1px solid var(--bdr);':'')+'background:'+(on?'var(--bg)':'transparent')+';color:var(--txt);text-align:left"><span style="width:12px;height:12px;border-radius:50%;flex:0 0 auto;background:'+c+'"></span><span style="flex:1">'+t[1]+'</span>'+(on?'<span aria-hidden="true" style="color:'+c+'">✓</span>':'')+'</button>';
-    }).join("")+'</div>';
-  }
-  z.innerHTML=h;
-}
-function evTypeBascule(){ evTypeOuvert=!evTypeOuvert; evTypePastilles(); }
-function evTypeChoisir(t){
-  var sel=document.getElementById("ev-type"); if(!sel) return;
-  sel.value=t; evTypeOuvert=false; toggleEvEvalOption();
+  gmListe(z,{valeurs:[EV_TYPE_PASTILLES.some(function(t){ return t[0]===sel.value; })?sel.value:"autre"],
+    options:EV_TYPE_PASTILLES.map(function(t){ return {v:t[0],nom:t[1],coul:typeof eventTypeColor==="function"?eventTypeColor(t[0]):"var(--dkg)"}; }),
+    change:function(v){ sel.value=v[0]; toggleEvEvalOption(); }});
 }
 function toggleEvEvalOption(){
   var type=document.getElementById("ev-type").value;
-  evTypeOuvert=false;
   evTypePastilles();
   var box=document.getElementById("ev-eval-option");
   if(box)box.style.display=(type==="stage")?"block":"none";
@@ -372,7 +358,7 @@ function showAddEvent(type){
   document.getElementById("ev-canal").value="";
   document.getElementById("ev-eval-enabled").checked=false;
   var pm=document.getElementById("ev-plateau-max"); if(pm) pm.value="12";
-  if(typeof respRemplirChoix==="function") respRemplirChoix("");
+  if(typeof respRemplirChoix==="function") respRemplirChoix([]);
   toggleEvEvalOption();
   renderEvExternes();
   renderEvTeamChecks();
@@ -515,7 +501,7 @@ function saveEventFull(){
   var eventObj={
     id:Date.now().toString(),titre:titre,type:type,date:date,dateFin:dateFin||"",heure:heure||"",lieu:lieu||"",adresse:adresse,geo:geo,equipe:equipe||"",
     participantsClub:participantsClub,participantsExternes:evExternes.slice(),
-    responsableUid:(typeof respLireChoix==="function"?respLireChoix().uid:"")||"",responsableNom:(typeof respLireChoix==="function"?respLireChoix().nom:"")||"",
+    responsableUid:(typeof respLireChoix==="function"?respLireChoix().uid:"")||"",responsableNom:(typeof respLireChoix==="function"?respLireChoix().nom:"")||"",responsables:(typeof respLireChoix==="function"?respLireChoix().uids:null)||[],
     presences:{},evaluationEnabled:(type==="stage"&&document.getElementById("ev-eval-enabled").checked),
     canalId:canal||null, canalAutoTeamIds:(canal&&realSelectedTeamIds.length)?realSelectedTeamIds:[], equipesIds:realSelectedTeamIds.slice(),
     canalAccessGranted:false, canalAccessRevoked:false,
@@ -923,7 +909,7 @@ function editEventDateTime(eventId){
   document.getElementById("ev-canal").value=ev.canalId||"";
   document.getElementById("ev-eval-enabled").checked=!!ev.evaluationEnabled;
   var pm2=document.getElementById("ev-plateau-max"); if(pm2) pm2.value=(ev.plateau&&ev.plateau.max)||12;
-  if(typeof respRemplirChoix==="function") respRemplirChoix(ev.responsableUid||"");
+  if(typeof respRemplirChoix==="function") respRemplirChoix(typeof respUids==="function"?respUids(ev):[]);
   toggleEvEvalOption();
   var noms=String(ev.equipe||"").split(",").map(function(x){return x.trim();}).filter(Boolean);
   evSelectedTeams=getTeams().filter(function(t){return noms.indexOf(t.name)>=0;}).map(function(t){return t.id;});
@@ -944,7 +930,7 @@ function sauverModifEvent(eventId,v){
   ev.participantsClub=v.participantsClub; ev.participantsExternes=typeof trnpExternesSauver==="function"?trnpExternesSauver(ev.id,evExternes):evExternes.slice();
   ev.evaluationEnabled=(v.type==="stage"&&document.getElementById("ev-eval-enabled").checked);
   if(v.type==="plateau"&&v.plateauMax>=1){ ev.plateau=Object.assign({},ev.plateau||{},{max:v.plateauMax}); }
-  if(typeof respLireChoix==="function"){ var rc=respLireChoix(); if(rc.uid!==undefined){ ev.responsableUid=rc.uid; ev.responsableNom=rc.nom; } }
+  if(typeof respLireChoix==="function"){ var rc=respLireChoix(); if(rc.uid!==undefined){ ev.responsableUid=rc.uid; ev.responsableNom=rc.nom; ev.responsables=rc.uids; } }
   ev.equipesIds=(v.realSelectedTeamIds||[]).slice();
   if(v.canal!==undefined && v.canal!==(ev.canalId||"")){
     if(ev.canalAccessGranted&&!ev.canalAccessRevoked) revokeEventChannelAccess(Object.assign({},ev));

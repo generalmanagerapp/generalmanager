@@ -144,7 +144,7 @@ html[data-gm3] .scr button[style*=",.12);color:#" i]{color:#fff!important;backgr
 /* ═══ Lot 2 : tous les écrans du dirigeant ═══ */
 /* Boutons principaux et choix sélectionnés : blancs (--dkg), texte dans la teinte foncée du fond */
 html[data-gm3] :is([style*="background:var(--dkg)"],[style*="background: var(--dkg)"]):not([style*="color:var(--dkg)"],[style*="color: var(--dkg)"]),
-html[data-gm3] :is(.aplay,.cat-filter.on,.doc-icon,.gm-vide-b,.msg-out,.member-avatar,.ms-hdr,.ms-btn.plein,.ms-j.sel,.sl-top,.rech-chip.on,#gm-visite .gv-suiv,.comp-btn:not(.comp-btn-doux,.comp-btn-lien),.comp-rang,.comp-ph.on,.pap-tab.on,.pap-btn:not(.pap-btn2),.pap-pill.on,.pp-go:not(.pp-clair),#pv-ecran .pv-tete,#pv-ecran .pv-b.prim),
+html[data-gm3] :is(.evts-puce.on,.aplay,.cat-filter.on,.doc-icon,.gm-vide-b,.msg-out,.member-avatar,.ms-hdr,.ms-btn.plein,.ms-j.sel,.sl-top,.rech-chip.on,#gm-visite .gv-suiv,.comp-btn:not(.comp-btn-doux,.comp-btn-lien),.comp-rang,.comp-ph.on,.pap-tab.on,.pap-btn:not(.pap-btn2),.pap-pill.on,.pp-go:not(.pp-clair),#pv-ecran .pv-tete,#pv-ecran .pv-b.prim),
 html[data-gm3] .player-avatar:not([style*="background"]){color:var(--gm3-b)!important}
 html[data-gm3] :is([style*="background:var(--dkg)"],[style*="background: var(--dkg)"],.msg-out) *:not(input,select,textarea){color:inherit!important}
 html[data-gm3] :is([style*="background:var(--ltg)"],[style*="background: var(--ltg)"]){color:var(--gm3-c)!important}
@@ -382,6 +382,10 @@ html[data-gm3="clair"]{--card:#fff;--txt:#16182d;--txt2:#34384f;--mut:#5b6070;--
 html[data-gm3="clair"] .hdr{background:transparent!important;border-bottom:0!important}
 html[data-gm3="clair"] :is(.hbk,.theme-btn),html[data-gm3="clair"].gm3-chez #gm3-av,html[data-gm3="clair"] #hdr-search-btn{background:#fff!important;color:var(--txt)!important;box-shadow:var(--clr-om)}
 html[data-gm3="clair"] .htit{color:var(--txt)!important}
+/* Bandeau « mise à jour » : le blanc sur verre ne se lit pas sur fond clair */
+html[data-gm3="clair"] #update-banner{background:#fff!important;color:var(--txt)!important;box-shadow:var(--clr-om)}
+html[data-gm3="clair"] #update-banner button:not(#update-banner-btn){color:var(--txt2)!important}
+html[data-gm3="clair"] #update-banner-btn{background:var(--dkg)!important;color:#fff!important}
 html[data-gm3="clair"] .hsub{color:var(--mut)!important}
 html[data-gm3="clair"] #gm3-onglets{background:#e3e3e9}
 html[data-gm3="clair"] #gm3-onglets button{color:var(--txt)}
