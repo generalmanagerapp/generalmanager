@@ -81,7 +81,7 @@ function trnCartesCat(sel,p,detail){
 }
 
 // ── Effectif de 7 joueurs ─────────────────────────────────────────────
-function trnEffectifPlein(l){ var js=trnIdsNet(l); return js.length===TRN_EFFECTIF&&js.every(function(j){ return j.p&&j.nf; }); }
+function trnEffectifPlein(l,n){ var js=trnIdsNet(l); return js.length===(n||TRN_EFFECTIF)&&js.every(function(j){ return j.p&&j.nf; }); }
 // Deux mêmes prénoms : l'initiale du nom les distingue (seul le prénom est publié).
 function trnEffectifInitiales(l){
   var nb=function(f,j){ var k=trnCleEquipe(f(j),""); return l.filter(function(x){ return trnCleEquipe(f(x),"")===k; }).length; }, prenom=function(j){ return j.p; };
@@ -93,7 +93,7 @@ function trnEffectifInitiales(l){
 }
 // "" si l'effectif est complet, sinon ce qui manque.
 function trnEffectifVerif(l,cat){
-  for(var i=0;i<TRN_EFFECTIF;i++){
+  for(var i=0;i<l.length;i++){
     var j=l[i]||{}, qui="Joueur "+(i+1)+" : ";
     if(!j.p||!j.nf) return qui+gmT("indiquez son prénom et son nom.");
     var m=trnAnneeVerif(j,cat); if(m) return qui+m;
@@ -102,8 +102,8 @@ function trnEffectifVerif(l,cat){
   var vus={}, dbl=l.filter(function(j){ var k=trnCleEquipe(j.p,j.nf); if(vus[k]) return true; vus[k]=1; return false; })[0];
   return dbl?dbl.p+" "+dbl.nf+" : "+gmT("ce joueur est inscrit deux fois."):"";
 }
-function trnEditeurEffectif(host,joueurs){
-  var l=trnIdsNet(joueurs).slice(0,TRN_EFFECTIF); while(l.length<TRN_EFFECTIF) l.push({n:"",p:""});
+function trnEditeurEffectif(host,joueurs,nb){
+  nb=nb||TRN_EFFECTIF; var l=trnIdsNet(joueurs).slice(0,nb); while(l.length<nb) l.push({n:"",p:""});
   var box=document.createElement("div"); box.className="ti-effectif"; host.appendChild(box);
   l.forEach(function(j,i){
     var d=document.createElement("details"); d.open=i===0;
@@ -125,4 +125,24 @@ function trnEditeurEffectif(host,joueurs){
     brut:function(){ return l; }, lire:function(){ return trnEffectifInitiales(trnIdsNet(l)); },
     doublons:function(){ var v={}, d=[]; l.forEach(function(j){ if(!j.n) return; if(v[j.n]) d.push(j.n); v[j.n]=1; }); return d; }};
 }
-function trnEffectifAvis(host){ var d=document.createElement("div"); d.className="ti-avis"; d.textContent="Les 7 joueurs sont définitifs pour toute la saison : aucun remplacement."; host.appendChild(d); }
+function trnEffectifTxt(n){ return n===4?"Les 4 joueurs sont définitifs pour toute la saison : aucun remplacement.":"Les 7 joueurs sont définitifs pour toute la saison : aucun remplacement."; }
+function trnEffectifAvis(host,n){ var d=document.createElement("div"); d.className="ti-avis"; d.textContent=trnEffectifTxt(n); host.appendChild(d); }
+// Les joueurs d'un stop à effectif fixe. À un stop à 4, une équipe déjà venue coche la case et reprend ses 7 joueurs.
+function trnBlocEffectif(host,p,joueurs){
+  var z=document.createElement("div"), ed=null, n=p.effectif, cb=null;
+  function peindre(nb,l){
+    n=nb; z.innerHTML="";
+    gmSection(z,nb===4?"Les 4 joueurs":"Les 7 joueurs","Leurs noms et licences ne sont visibles que du club organisateur. Seul le prénom est publié.");
+    ed=trnEditeurEffectif(z,l,nb); trnEffectifAvis(z,nb);
+  }
+  if(p.passSerie&&p.effectif<TRN_EFFECTIF){
+    var lab=document.createElement("label"); lab.style.cssText="display:flex;align-items:flex-start;gap:10px;font-size:13px;font-weight:700;color:var(--txt);line-height:1.45;margin:10px 0;cursor:pointer";
+    cb=document.createElement("input"); cb.type="checkbox"; cb.style.cssText="width:20px;height:20px;flex:0 0 20px;accent-color:var(--dkg)";
+    cb.checked=trnIdsNet(joueurs).length===TRN_EFFECTIF;
+    cb.addEventListener("change",function(){ peindre(cb.checked?TRN_EFFECTIF:p.effectif,ed.brut().filter(function(j){ return j.p||j.nf; })); });
+    lab.appendChild(cb); lab.appendChild(document.createTextNode("Équipe déjà inscrite à un stop précédent, avec ses 7 joueurs"));
+    host.appendChild(lab);
+  }
+  host.appendChild(z); peindre(cb&&cb.checked?TRN_EFFECTIF:p.effectif,joueurs);
+  return {brut:function(){ return ed.brut(); }, lire:function(){ return ed.lire(); }, doublons:function(){ return ed.doublons(); }, ouvrir:function(i){ ed.ouvrir(i); }, repeindre:function(){}};
+}

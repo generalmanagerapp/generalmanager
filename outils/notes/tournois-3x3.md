@@ -55,4 +55,10 @@
 - Paiement : case « obligatoire » par tournoi (`trn.inscr.enLigne`). Clé API HelloAsso saisie par chaque club (Paramètres, Paiement), gardée dans `helloasso_cles/{clubId}` : aucun accès client, jamais réaffichée.
 - Le serveur fixe le montant et revérifie le paiement chez HelloAsso (functions/helloasso.js). Demande `paie:"attente"` gardée 60 min, retirée ensuite par `helloassoSuivi` ; gardée si HelloAsso ne répond pas. En liste d'attente : pas de paiement. Remboursement : à la main dans HelloAsso.
 - Concours à 3 points : spots bonus à 4 pts ; les 2 meilleurs en finale (par fille / garçon en 3x3 Series) ; égalité : barrage de 30 s (champs `q`, `f`, `fb` des résultats).
-- Pass saison (un paiement pour tous les stops) : pas codé.
+- Pass saison : codé en 3.20.0, voir la section du 30/12.
+
+## 30/12/2026 — 3x3 Series : un seul paiement pour tous les stops restants (3.20.0, demande d'Ahmed)
+- Case `pass` de la série (désactivée par défaut). Prix selon le stop d'arrivée : 100 / 70 / 40 / 20 € (`stops[].prix`), 4 joueurs au 4e stop (`stops[].joueurs`), 7 sinon. Finale (8 premiers) gratuite.
+- Inscriptions d'un stop ouvertes le lendemain du précédent (`trn_pages.inscrDebutMs`, contrôlé par `trnPublic`). La date vient de la publication de la page : un stop déplacé à la main dans l'agenda demande de republier le suivant.
+- Ne repaie pas : fiche `trn_equipes` acceptée par le club, `pass:true`, même nom + catégorie et même téléphone, autre stop (`passConnu`). Les équipes du 19/12 (inscrites sans pass) paient le prix du stop où elles s'inscrivent : à confirmer avec Ahmed.
+- Liste d'attente : pas de paiement en ligne ; à encaisser par le club avant d'accepter.

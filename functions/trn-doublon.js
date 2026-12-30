@@ -41,4 +41,4 @@ function trnPlace(cat, acceptees, attente, max, liste) {
   if (liste) return pris >= max || enListe ? { attente: enListe + 1 } : {};
   return pris + enListe >= max ? { complet: true } : {};
 }
-module.exports = { trnCleEquipe, trnDoublon, trnPlace };
+module.exports = { trnCleEquipe, trnDoublon, trnPlace, telNet };

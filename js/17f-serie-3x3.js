@@ -50,6 +50,24 @@ var SERIE_FRAIS=15, SERIE_FINALE=8;
 function serieFrais(s){ var n=s&&s.frais!=null?Number(s.frais):SERIE_FRAIS; return isFinite(n)?Math.max(0,Math.min(1000,Math.round(n*100)/100)):SERIE_FRAIS; }
 function serieFinaleNb(s){ return s&&s.finale!==0&&(s.stops||[]).length>1?SERIE_FINALE:0; }
 function serieFinaleId(s){ return serieFinaleNb(s)?s.stops[s.stops.length-1].id:""; }
+// ── Un seul paiement pour tous les stops restants (s.pass) ──
+// Le prix et le nombre de joueurs d'une NOUVELLE équipe dépendent du stop où elle arrive ; une équipe déjà acceptée
+// à un stop précédent ne repaie pas (contrôlé par la fonction trnPublic). La finale est gratuite.
+var SERIE_PASS_PRIX=[100,70,40,20];
+function serieStopPrix(st,i){ var n=st&&st.prix!=null&&st.prix!==""?Number(st.prix):SERIE_PASS_PRIX[Math.min(i,SERIE_PASS_PRIX.length-1)]; return isFinite(n)?Math.max(0,Math.min(1000,Math.round(n*100)/100)):0; }
+function serieStopJoueurs(st,i){ var n=Number(st&&st.joueurs); return n===4||n===7?n:(i===3?4:7); }
+// Inscriptions d'un stop : ouvertes le lendemain du stop précédent.
+function serieStopDebutMs(s,i,events){
+  var d=i>0?serieStopDate(s.stops[i-1],events):""; if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return 0;
+  var x=new Date(d+"T00:00:00"); x.setDate(x.getDate()+1); return x.getTime();
+}
+// null = la série n'est pas à paiement unique, ou ce tournoi n'est pas un de ses stops.
+function seriePass(s,eventId,events){
+  if(!s||!s.pass) return null;
+  var i=(s.stops||[]).findIndex(function(x){ return x.eventId===eventId; }); if(i<0) return null;
+  var st=s.stops[i], fin=serieFinaleId(s)===st.id;
+  return {prix:fin?0:serieStopPrix(st,i), joueurs:fin?7:serieStopJoueurs(st,i), finale:fin, debutMs:serieStopDebutMs(s,i,events)};
+}
 // Classement qui qualifie pour la finale : tous les stops sauf la finale. q = dans les 8 (égalité à la 8e place : tous).
 function serieQualif(s,genre){
   var f=serieFinaleId(s); if(!f) return [];

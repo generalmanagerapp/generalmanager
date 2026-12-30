@@ -264,6 +264,10 @@ function f3SerieEditer(id){
   gmSection(b,"Inscription et finale");
   var prixS=f3Champ(b,"Prix de base par équipe (€, vide = gratuit)","number",serieFrais(a)||"",{min:0,max:1000,step:"0.5"}), lienS=f3Champ(b,"Lien HelloAsso (facultatif)","url",a?a.lienPaie||"":"",{maxlength:300,placeholder:"https://www.helloasso.com/…"});
   var finS=f3Coche(b,"Le dernier stop est la finale : les 8 premiers de chaque classement",!a||a.finale!==0);
+  var passS=f3Coche(b,"Un seul paiement pour tous les stops restants",!!(a&&a.pass));
+  f3Aide(b,"Le prix dépend du stop où l'équipe arrive. Une équipe déjà acceptée ne repaie pas. Les inscriptions d'un stop ouvrent le lendemain du précédent.");
+  function prixBase(){ prixS.bloc.style.display=passS.checked?"none":""; }
+  passS.addEventListener("change",function(){ prixBase(); peindre(); }); prixBase(); finS.addEventListener("change",function(){ peindre(); });
   gmSection(b,"Stops","Un stop = un tournoi. La date est facultative ; dès qu'elle est fixée, le stop se met dans le calendrier du club.");
   var z=document.createElement("div"); b.appendChild(z); var ev=getEvents();
   var stops=a?a.stops.map(function(x){ return Object.assign({},x,{date:serieStopDate(x,ev)}); }):[1,2,3].map(function(n){ return {id:f3Id("st"+n),nom:"Stop "+n,date:"",eventId:""}; });
@@ -276,6 +280,14 @@ function f3SerieEditer(id){
       var k=document.createElement("button"); k.type="button"; k.textContent="✕"; k.setAttribute("aria-label","Retirer ce stop"); k.style.cssText="border:none;background:none;color:var(--red);font-size:15px;cursor:pointer;padding:8px";
       k.addEventListener("click",function(){ if(a&&(a.resultats||{})[x.id]) return askAlert("Ce stop a déjà des résultats : il ne peut pas être retiré."); if(stops.length<2) return askAlert("Il faut au moins un stop."); stops.splice(i,1); peindre(); });
       r.appendChild(n); r.appendChild(d); r.appendChild(k); z.appendChild(r);
+      if(!passS.checked) return;
+      var l=document.createElement("div"); l.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-2px 0 14px;font-size:12px;font-weight:700;color:var(--txt2)";
+      if(finS.checked&&stops.length>1&&i===stops.length-1){ l.textContent="Finale : gratuite"; z.appendChild(l); return; }
+      var lp=document.createElement("span"); lp.textContent="Prix en arrivant ici (€)";
+      var px=document.createElement("input"); px.type="number"; px.min=0; px.max=1000; px.step="0.5"; px.className="form-input"; px.style.cssText="width:86px"; px.setAttribute("aria-label","Prix en arrivant ici (€)"); px.value=serieStopPrix(x,i); px.addEventListener("input",function(){ x.prix=px.value; });
+      var sj=document.createElement("select"); sj.className="form-select"; sj.style.cssText="width:auto"; sj.setAttribute("aria-label","Joueurs par équipe");
+      [[7,"7 joueurs"],[4,"4 joueurs"]].forEach(function(o){ var op=document.createElement("option"); op.value=o[0]; op.textContent=o[1]; sj.appendChild(op); }); sj.value=serieStopJoueurs(x,i); sj.addEventListener("change",function(){ x.joueurs=Number(sj.value); });
+      l.appendChild(lp); l.appendChild(px); l.appendChild(sj); z.appendChild(l);
     });
     var aj=gmBtn("+ Ajouter un stop","soft",function(){ if(stops.length>=20) return; stops.push({id:f3Id("st"),nom:"Stop "+(stops.length+1),date:"",eventId:""}); peindre(); }); z.appendChild(aj);
     var v=ent?ent.value:entree0; if(ent){ ent.innerHTML='<option value="0"></option>'; ent.options[0].textContent="Tous les stops"; stops.forEach(function(x,i){ var o=document.createElement("option"); o.value=x.id; o.setAttribute("data-notr",""); o.textContent=x.nom||"Stop "+(i+1); ent.appendChild(o); }); ent.value=v; if(!ent.value) ent.value="0"; }
@@ -294,7 +306,7 @@ function f3SerieEditer(id){
     // Dates : celles des tournois déjà créés bougent aussi dans le planning.
     var bouge=[]; stops.forEach(function(x){ var e=x.eventId&&ev.filter(function(z){ return z.id===x.eventId; })[0]; if(e&&x.date&&e.date!==x.date) bouge.push({id:e.id,date:x.date}); });
     var frais=a?serieDe(a.id)||a:null;
-    var so=serieSauver(serieOrdonner(Object.assign(frais&&frais.affiche?{affiche:frais.affiche}:{},{id:a?a.id:f3Id("se"),nom:n,niveau:niv.value,saison:a?a.saison||getCurrentSeason():getCurrentSeason(),bareme:serieBareme(v),recompense:String(rec.value).trim().slice(0,140),frais:serieFrais({frais:String(prixS.value).trim()===""?0:prixS.value}),lienPaie:trnLienPaie(lienS.value),finale:finS.checked?SERIE_FINALE:0,entreeMax:0,stops:stops.map(function(x){ return Object.assign({id:x.id,nom:String(x.nom).trim().slice(0,40),date:x.date||"",eventId:x.eventId||""},x.cats?{cats:x.cats}:{},x.cat?{cat:x.cat}:{}); }),equipes:frais?frais.equipes||[]:[],resultats:frais?frais.resultats||{}:{}}),[],{premier:premier||(stops[0]&&stops[0].id),entree:ent.value}));
+    var so=serieSauver(serieOrdonner(Object.assign(frais&&frais.affiche?{affiche:frais.affiche}:{},{id:a?a.id:f3Id("se"),nom:n,niveau:niv.value,saison:a?a.saison||getCurrentSeason():getCurrentSeason(),bareme:serieBareme(v),recompense:String(rec.value).trim().slice(0,140),frais:serieFrais({frais:String(prixS.value).trim()===""?0:prixS.value}),lienPaie:trnLienPaie(lienS.value),finale:finS.checked?SERIE_FINALE:0,pass:passS.checked,entreeMax:0,stops:stops.map(function(x){ return Object.assign({id:x.id,nom:String(x.nom).trim().slice(0,40),date:x.date||"",eventId:x.eventId||""},x.cats?{cats:x.cats}:{},x.cat?{cat:x.cat}:{},passS.checked?{prix:serieStopPrix(x,stops.indexOf(x)),joueurs:serieStopJoueurs(x,stops.indexOf(x))}:{}); }),equipes:frais?frais.equipes||[]:[],resultats:frais?frais.resultats||{}:{}}),[],{premier:premier||(stops[0]&&stops[0].id),entree:ent.value}));
     bouge.forEach(function(x){ f3Maj(x.id,function(e){ e.date=x.date; }); });
     f3TitresStops(so);
     f3StopsCalendrier(so);

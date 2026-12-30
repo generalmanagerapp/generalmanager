@@ -5,7 +5,7 @@
    n'a besoin d'appeler cette fonction (voir js/22-push.js et sendMsg dans
    js/16-communaute.js). */
 
-const { trnDoublon, trnPlace } = require("./trn-doublon");
+const { trnDoublon, trnPlace, telNet } = require("./trn-doublon");
 const { onDocumentCreated, onDocumentUpdated, onDocumentDeleted, onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { onRequest } = require("firebase-functions/v2/https");
 const { setGlobalOptions } = require("firebase-functions/v2");
@@ -2736,10 +2736,10 @@ function trnJoueurSrv(j, str, annee, ids) {
   }
   return o;
 }
-const { EFFECTIF, effectifAjouter, effectifPlein, effectifCle, effectifChange } = require("./trn-effectif");
+const { EFFECTIF, effectifAjouter, effectifPlein, effectifComplet, effectifDe, passConnu, effectifCle, effectifChange } = require("./trn-effectif");
 // Joueurs envoyés, nettoyés. Stop 3x3 Series (effectif) : 7 joueurs avec leur nom ; sinon 4 en 3x3, 15 au plus.
 function trnJoueursLire(l, titre, page, str) {
-  const eff = page.effectif === EFFECTIF, max = eff ? EFFECTIF : /3\s*[x×]\s*3/i.test(titre) ? 4 : 15;
+  const eff = effectifDe(page) > 0, max = eff ? EFFECTIF : /3\s*[x×]\s*3/i.test(titre) ? 4 : 15;
   const bruts = (Array.isArray(l) ? l : []).slice(0, max), propres = bruts.map((j) => trnJoueurSrv(j, str, page.annees === true, page.ids === true));
   return (eff ? effectifAjouter(propres, bruts) : propres).filter((j) => j.n || j.p);
 }
@@ -2976,7 +2976,7 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       const auj = new Date().toISOString().slice(0, 10), l = [];
       s.forEach((x) => {
         const p = x.data();
-        if ((p.inscrFinMs && Date.now() >= p.inscrFinMs) || !(p.catsInscr || []).length || (p.date && String(p.dateFin || p.date) < auj)) return;
+        if ((p.inscrFinMs && Date.now() >= p.inscrFinMs) || (p.inscrDebutMs && Date.now() < p.inscrDebutMs) || !(p.catsInscr || []).length || (p.date && String(p.dateFin || p.date) < auj)) return;
         l.push({ pid: x.id, titre: String(p.titre || ""), date: String(p.date || ""), serie: !!p.serie });
       });
       l.sort((a, z) => a.date.localeCompare(z.date));
@@ -2991,17 +2991,17 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       const pageRef = db.collection("trn_pages").doc(f.clubId + "__" + f.eventId);
       const ps = await pageRef.get();
       const p = ps.exists ? ps.data() : null;
-      if (!p || p.inscrOuvertes !== true || !(p.catsInscr || []).includes(f.cat) || (p.inscrFinMs && Date.now() >= p.inscrFinMs)) { res.status(403).json({ erreur: "ferme" }); return; }
+      if (!p || p.inscrOuvertes !== true || !(p.catsInscr || []).includes(f.cat) || (p.inscrFinMs && Date.now() >= p.inscrFinMs) || (p.inscrDebutMs && Date.now() < p.inscrDebutMs)) { res.status(403).json({ erreur: "ferme" }); return; }
       if (String(p.reglement || "") && d.reglementOk !== true) { res.status(400).json({ erreur: "reglement" }); return; }
       if (String(p.reglement || "")) f.reglementOk = true;
       if (p.image === true) f.imageOk = d.imageOk === true;
       let joueurs = null, code = "";
       const titre3 = String(p.titre || "") + (p.f3 === true ? " 3x3" : "");
-      if ((p.ids === true || p.effectif === EFFECTIF) && !Array.isArray(d.joueurs)) { res.status(400).json({ erreur: "ids" }); return; }
+      if ((p.ids === true || effectifDe(p)) && !Array.isArray(d.joueurs)) { res.status(400).json({ erreur: "ids" }); return; }
       if (Array.isArray(d.joueurs)) {
         joueurs = trnJoueursLire(d.joueurs, titre3 + " " + f.cat, p, str);
-        if (p.effectif === EFFECTIF) { if (!effectifPlein(joueurs)) { res.status(400).json({ erreur: "effectif" }); return; } f.imageOk = joueurs.every((j) => j.im); }
-        if (joueurs.filter((j) => j.p).length < trnJoueursMinSrv(f.cat, titre3)) { res.status(400).json({ erreur: "joueurs" }); return; }
+        if (effectifDe(p)) { if (!effectifPlein(joueurs, effectifDe(p)) && !(p.passSerie === true && effectifPlein(joueurs))) { res.status(400).json({ erreur: "effectif" }); return; } f.imageOk = joueurs.every((j) => j.im); }
+        if (!effectifDe(p) && joueurs.filter((j) => j.p).length < trnJoueursMinSrv(f.cat, titre3)) { res.status(400).json({ erreur: "joueurs" }); return; }
         if (p.annees === true && !trnAnneesOkSrv(joueurs, f.cat)) { res.status(400).json({ erreur: "annee" }); return; }
         if (p.ids === true && !trnIdsOkSrv(joueurs)) { res.status(400).json({ erreur: "ids" }); return; }
         f.joueurs = joueurs;
@@ -3037,11 +3037,16 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
         if (d2.deja) return { deja: d2.deja, attente: attente.some((x) => x.id === d2.deja.id && x.attente === true) };
         if (d2.motif) return { erreur: d2.motif === "nom" ? "doublon" : "doublon_" + d2.motif };
         // 3x3 Series : l'effectif accepté à un stop précédent ne change plus.
-        const cleSerie = pg.effectif === EFFECTIF && pg.serieId ? effectifCle(pg.serieId, f.nom, f.cat) : "";
+        const cleSerie = effectifDe(pg) && pg.serieId ? effectifCle(pg.serieId, f.nom, f.cat) : "";
+        let dejaPaye = false;
         if (cleSerie) {
           const connus = await tx.get(db.collection("trn_equipes").where("clubId", "==", f.clubId).where("cleSerie", "==", cleSerie));
-          if (effectifChange(joueurs, connus.docs.map((x) => x.data()))) return { erreur: "effectif_fige" };
+          const fiches = connus.docs.map((x) => x.data());
+          if (effectifChange(joueurs, fiches)) return { erreur: "effectif_fige" };
+          dejaPaye = pg.passSerie === true && passConnu(fiches, telNet(f.tel), f.eventId);
         }
+        // Seule une équipe déjà connue peut garder un autre effectif que celui demandé à ce stop.
+        if (effectifDe(pg) && !dejaPaye && !effectifPlein(joueurs, effectifDe(pg))) return { erreur: "effectif" };
         // Stop d'un 3x3 Series avec liste d'attente : une catégorie complète n'est pas refusée.
         const place = trnPlace(f.cat, pg.equipes, attente, maxC, pg.liste === true && !!pg.serie);
         if (place.complet) return { erreur: "complet" };
@@ -3049,7 +3054,7 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
         if (place.attente) f.attente = true;
         // Paiement en ligne (réglage du tournoi + clé du club) : pas pour la liste d'attente, rien à payer encore.
         delete f.paie; delete f.paieJusqua; delete f.montant;
-        const montant = Math.round(trnPrixSrv(pg, f.cat) * 100);
+        const montant = dejaPaye ? 0 : Math.round(trnPrixSrv(pg, f.cat) * 100);
         const paie = pg.paiementEnLigne === true && montant >= 100 && montant <= 100000 && !place.attente;
         if (paie) {
           if (!(await tx.get(db.collection("helloasso_cles").doc(f.clubId))).exists) return { erreur: "paiement" };
@@ -3063,8 +3068,8 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
         }
         tx.set(verrouRef, { le: maintenant }, { merge: true });
         tx.set(ref, f);
-        if (code) tx.set(db.collection("trn_equipes").doc(code), { clubId: f.clubId, eventId: f.eventId, inscId: ref.id, nom: f.nom, cat: f.cat, joueurs, majLe: maintenant, ...(cleSerie ? { cleSerie } : {}) });
-        return { rang: place.attente || 0, paie };
+        if (code) tx.set(db.collection("trn_equipes").doc(code), { clubId: f.clubId, eventId: f.eventId, inscId: ref.id, nom: f.nom, cat: f.cat, joueurs, majLe: maintenant, ...(cleSerie ? { cleSerie } : {}), ...(cleSerie && pg.passSerie === true ? { pass: true, tel: telNet(f.tel) } : {}) });
+        return { rang: place.attente || 0, paie, passe: dejaPaye };
       });
       // Même équipe, même responsable, paiement jamais terminé : on rouvre simplement une page de paiement.
       const dj = sort.deja;
@@ -3090,7 +3095,7 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
           res.status(502).json({ erreur: "paiement" }); return;
         }
       }
-      res.json({ ok: true, id: ref.id, code, attente: sort.rang, payer }); return;
+      res.json({ ok: true, id: ref.id, code, attente: sort.rang, payer, passe: !!sort.passe }); return;
     }
     // Retour de HelloAsso : l'état est relu chez HelloAsso, jamais cru d'après l'adresse.
     if (action === "paiement") {
@@ -3173,14 +3178,14 @@ exports.trnPublic = onRequest({ cors: ["https://generalmanagerapp.fr", "https://
       let pg = {};
       try { const ps = await db.collection("trn_pages").doc(e.clubId + "__" + e.eventId).get(); if (ps.exists) pg = ps.data(); } catch (x) { /* page facultative */ }
       const titre = String(pg.titre || "") + (pg.f3 === true ? " 3x3" : ""), annees = pg.annees === true, ids = pg.ids === true, verrouMs = Number(pg.verrouMs) || 0;
-      if (action === "equipe") { res.json({ ok: true, equipe: { clubId: e.clubId, eventId: e.eventId, equipeId: e.equipeId || "", nom: e.nom, cat: e.cat, joueurs: e.joueurs || [], verrou: !!e.verrou, titre, annees, ids, verrouMs, effectif: pg.effectif === EFFECTIF ? EFFECTIF : 0, pageLue: true, presente: !!e.presente, arriveeOn: pg.arriveeOn === true, arriveeLimiteMs: Number(pg.arriveeLimiteMs) || 0 } }); return; }
+      if (action === "equipe") { res.json({ ok: true, equipe: { clubId: e.clubId, eventId: e.eventId, equipeId: e.equipeId || "", nom: e.nom, cat: e.cat, joueurs: e.joueurs || [], verrou: !!e.verrou, titre, annees, ids, verrouMs, effectif: effectifDe(pg), pageLue: true, presente: !!e.presente, arriveeOn: pg.arriveeOn === true, arriveeLimiteMs: Number(pg.arriveeLimiteMs) || 0 } }); return; }
       if (e.verrou || (verrouMs && Date.now() >= verrouMs)) { res.status(403).json({ erreur: "verrou" }); return; }
       const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
-      const eff = pg.effectif === EFFECTIF;
+      const eff = effectifDe(pg) > 0, taille = effectifPlein(e.joueurs, 4) ? 4 : effectifDe(pg);
       // 7 joueurs définitifs : une fois l'effectif complet, seul le club organisateur peut encore le corriger.
-      if (eff && effectifPlein(e.joueurs)) { res.status(403).json({ erreur: "effectif_fige" }); return; }
+      if (eff && effectifComplet(e.joueurs)) { res.status(403).json({ erreur: "effectif_fige" }); return; }
       const joueurs = trnJoueursLire(b.joueurs, titre + " " + e.cat, pg, str);
-      if (eff && !effectifPlein(joueurs)) { res.status(400).json({ erreur: "effectif" }); return; }
+      if (eff && !effectifPlein(joueurs, taille)) { res.status(400).json({ erreur: "effectif" }); return; }
       if (joueurs.filter((j) => j.p).length < trnJoueursMinSrv(e.cat, titre)) { res.status(400).json({ erreur: "joueurs" }); return; }
       if (annees && !trnAnneesOkSrv(joueurs, e.cat)) { res.status(400).json({ erreur: "annee" }); return; }
       if (ids && !trnIdsOkSrv(joueurs)) { res.status(400).json({ erreur: "ids" }); return; }
