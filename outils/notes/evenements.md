@@ -18,3 +18,5 @@
 - Jours d'un stage (2.17.0, `js/14b-jours.js`, fonction `evtJours`, demande d'Ahmed du 23/12) : la famille change ses jours UNE seule fois par billet, même après la clôture et jusqu'à la fin du stage (jours passés figés, places respectées) ; prévenue à la fin de l'inscription. Dirigeant et responsable de l'événement (pas les autres coachs) : modification libre et ajout d'un enfant, inscriptions fermées ou complètes comprises. Billet payé puis prix changé : `regle` garde la somme encaissée, « Différence réglée » solde.
 
 - 30/12/2026 (Ahmed) : un coach qui n'est pas responsable voit les noms des inscrits et des présents, sans rien modifier, sans argent ni contacts.
+
+- (30/12/2026) Argent, données personnelles des licenciés et gestion du club : dirigeant seul. Coach : noms des inscrits et présents. Responsable d'événement (même coach) : en plus, les entrées, sans l'argent.

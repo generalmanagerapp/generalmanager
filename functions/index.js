@@ -19,6 +19,7 @@ admin.initializeApp();
 const db = getFirestore();
 
 // Région proche de la majorité des utilisateurs visés (club basé en France).
+const { presenceDe } = require("./evt-presences");
 setGlobalOptions({ region: "europe-west1", maxInstances: 10 });
 
 // ── Plusieurs clubs pour un même compte ───────────────────────────────────
@@ -3268,6 +3269,15 @@ function parrAjouterMois(ts, n) {
   const r = new Date(d.getTime()); r.setMonth(r.getMonth() + n);
   return Timestamp.fromDate(r);
 }
+// Copie « noms et présences » de chaque billet, pour les coachs (js/14o) : la fiche complète
+// (contacts, argent) n'est lisible que du dirigeant.
+exports.onPresenceEvt = onDocumentWritten("clubs/{clubId}/evt_inscrits/{code}", async (event) => {
+  const apres = event.data && event.data.after;
+  const d = presenceDe(apres && apres.exists ? apres.data() : null);
+  const ref = db.collection("clubs").doc(event.params.clubId).collection("evt_presences").doc(event.params.code);
+  if (d) await ref.set(d);
+  else await ref.delete();
+});
 exports.onClubParrainage = onDocumentWritten("clubs/{clubId}", async (event) => {
   const id = event.params.clubId;
   const av = event.data.before.exists ? event.data.before.data() : null;

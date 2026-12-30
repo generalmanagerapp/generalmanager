@@ -276,7 +276,7 @@ function toggleEvEvalOption(){
   var pb=document.getElementById("ev-plateau-option");
   if(pb)pb.style.display=(type==="plateau")?"block":"none";
   var rb=document.getElementById("ev-resp-option");
-  if(rb)rb.style.display=(typeof EVT_TYPES_INSCR!=="undefined"&&EVT_TYPES_INSCR.indexOf(type)>=0)?"block":"none";
+  if(rb)rb.style.display=(typeof EVT_TYPES_INSCR!=="undefined"&&EVT_TYPES_INSCR.indexOf(type)>=0&&(typeof evtEstDirigeant!=="function"||evtEstDirigeant()))?"block":"none";
   evRepPeindre();
 }
 

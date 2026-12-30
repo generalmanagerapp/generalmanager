@@ -728,14 +728,14 @@ function evtTableau(eid){
   var pageRef=window.fbDoc(window.fbDb,"evt_pages",evtPageId(eid));
   Promise.all([
     window.fbGetDoc(pageRef),
-    window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"evt_inscrits"),window.fbWhere("eventId","==",String(eid))))
+    evtLireInscrits(eid)
   ]).then(function(r){
     var page=r[0].exists()?r[0].data():{nb:0};
     var items=[]; r[1].forEach(function(d){ var v=d.data(); v._id=d.id; items.push(v); });
     items.sort(function(a,b){ return ((a.at&&a.at.toMillis)?a.at.toMillis():0)-((b.at&&b.at.toMillis)?b.at.toMillis():0); });
     if(!lecture&&!evtResa(e)) evtRapprocher(items);
     exp.items=items; exp.page=page;
-    if(typeof entreeReporter==="function") entreeReporter(eid, items.filter(function(x){return x.statut!=="annule";})).then(function(){ peindre(); });
+    if(!lecture&&typeof entreeReporter==="function") entreeReporter(eid, items.filter(function(x){return x.statut!=="annule";})).then(function(){ peindre(); });
     var jourSel=null;
     function peindre(){
       var actifs=items.filter(function(x){return x.statut!=="annule";});

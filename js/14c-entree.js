@@ -74,19 +74,20 @@ function entreeReporter(eid, items){
 // ── Source « staff » : les billets eux-mêmes ────────────────────────
 function evtEntree(eid){
   var e=entreeEvent(eid); if(!e) return;
-  if(!evtAccesInscr(e)){ showToast("Réservé au dirigeant et aux responsables de l'événement"); return; }
+  if(!evtAccesEntrees(e)){ showToast("Réservé au dirigeant et aux responsables de l'événement"); return; }
   var jj=(e.inscr&&e.inscr.parJour)?evtJoursPlage(e.date,e.dateFin):null;
   var src={
     titre:e.titre||eventTypeLabel(e.type), sous:(typeof evtDateTxt==="function"?evtDateTxt(e):e.date)+(e.lieu?" · "+e.lieu:""),
     items:[], tous:[], docs:[], jours:jj, jour:entreeJourDefaut(jj),
     filtrer:function(){ entreeFiltrerJour(src); },
     charger:function(){
-      return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"evt_inscrits"),window.fbWhere("eventId","==",String(eid))))
+      return evtLireInscrits(eid)
         .then(function(snap){
           var l=[]; snap.forEach(function(d){ var v=d.data(); v._id=d.id; if(v.statut!=="annule") l.push(v); });
-          return entreeReporter(eid,l).then(function(docs){
+          // Codes bénévoles (ils portent les montants) : le dirigeant seul les lit et les reporte.
+          return (evtEstDirigeant()?entreeReporter(eid,l):Promise.resolve([])).then(function(docs){
             src.docs=docs.filter(function(d){ var t=d.expiresAt&&d.expiresAt.toMillis?d.expiresAt.toMillis():0; return t>Date.now(); });
-            src.tous=l.map(function(v){ return {c:v._id,p:v.prenom,n:v.nom,t:v.tarifNom,m:v.montant,mo:v.mode,py:!!v.paye,pr:v.present||0,j:v.jours||null,prj:v.presentJ||{},_x:v}; });
+            src.tous=l.map(function(v){ return {c:v._id,p:v.prenom,n:v.nom,t:v.tarifNom||v.cat||"",m:v.montant,mo:v.mode,py:!!v.paye,pr:v.present||0,j:v.jours||null,prj:v.presentJ||{},_x:v}; });
             src.filtrer();
           });
         });

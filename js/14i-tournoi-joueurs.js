@@ -419,7 +419,7 @@ function trnRepEquipeGenre(q){
 }
 function trnRepEnfantCat(x){
   var c=String((x&&x.cat)||"");
-  if(!c&&typeof categorieFromNaissance==="function") c=categorieFromNaissance(x&&x.naissance)||"";
+  if(!c&&typeof categorieFromNaissance==="function") c=categorieFromNaissance(x&&(x.naissance||(x.annee?x.annee+"-01-01":"")))||"";
   return c;
 }
 // Équipes du club dans le tournoi (toutes si aucune n'est reconnue comme telle).
@@ -488,7 +488,7 @@ function trnRepartir(eid){
   s.body.appendChild(intro);
   var zone=document.createElement("div"); zone.innerHTML='<div style="text-align:center;color:var(--mut);padding:20px;font-size:12px">Chargement…</div>';
   s.body.appendChild(zone);
-  window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"evt_inscrits"),window.fbWhere("eventId","==",String(eid)))).then(function(sn){
+  evtLireInscrits(eid).then(function(sn){
     var inscrits=[]; sn.forEach(function(d){ var v=d.data(); v._id=d.id; if(v.statut!=="annule") inscrits.push(v); });
     var cfg=trnCfg(e), equipes=trnRepNosEquipes(cfg.equipes);
     var rep={}, vieux=trnRepart(e); Object.keys(vieux).forEach(function(k){ var v=vieux[k]; if(inscrits.some(function(x){ return x._id===k; })&&equipes.some(function(q){ return q.id===v; })) rep[k]=v; });
