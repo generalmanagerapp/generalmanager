@@ -15,6 +15,8 @@ function seriePageDonnees(series,events,auj){
       var e=x.eventId&&(events||[]).filter(function(z){ return z.id===x.eventId; })[0], d=serieStopDate(x,events), t=(e&&e.trn)||{}, i=t.inscr||{};
       var fait=!!R[x.id], o={n:String(x.nom||"").slice(0,40),d:d,lieu:String((e&&e.lieu)||"").slice(0,80),fin:x.id===fin,fait:fait,pid:t.publieLe?(window.CURRENT_CLUB_ID||"")+"__"+e.id:"",ouvert:false,pod:{}};
       o.ouvert=!!(o.pid&&i.ouvert&&!fait&&(!d||d>=auj)&&!(i.limite&&i.limite<auj));
+      // Paiement unique : le bouton attend le lendemain du stop précédent (jugé à l'affichage, la page est un instantané).
+      if(s.pass) o.debut=serieStopDebutMs(s,(s.stops||[]).indexOf(x),events);
       if(fait) cls.forEach(function(c){
         var l=c.l.map(function(q){ var z=q.detail.filter(function(y){ return y.stop===x.id; })[0]; return z&&z.place>=1&&z.place<=3?{p:z.place,n:q.nom}:null; }).filter(Boolean).sort(function(a,b){ return a.p-b.p; });
         if(l.length) o.pod[c.g||"x"]=l.map(function(y){ return {p:y.p,n:String(y.n).slice(0,40)}; });
@@ -64,7 +66,7 @@ function seriePageHtml(p,choix){
     h+='<div style="'+carte+';border:2px solid #E8670A"><div style="font-size:11px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:#b85407">'+(proch.fin?"La finale":"Prochain stop")+'</div>'+
       '<div style="font-size:19px;font-weight:900;margin-top:3px" data-notr>'+authEsc(proch.n)+'</div><div style="font-size:13.5px;color:var(--txt2);margin-top:2px" data-noic>'+authEsc([proch.d?f3DateTxt(proch.d):"Date à venir",proch.lieu].filter(Boolean).join(" · "))+'</div>'+
       (proch.fin?'<div style="font-size:12.5px;margin-top:6px">Réservée aux '+(parseInt(s.finale,10)||8)+' premiers de chaque classement.</div>':'')+
-      (proch.ouvert?'<a href="'+authEsc(gmUrl("?trn="+encodeURIComponent(proch.pid)+"&inscrire=1"))+'" style="display:block;text-align:center;margin-top:12px;padding:13px;border-radius:12px;background:#E8670A;color:#fff;font-size:15px;font-weight:900;text-decoration:none">S\'inscrire</a>':'<div style="font-size:12.5px;color:var(--mut);margin-top:8px">Les inscriptions ouvrent bientôt.</div>')+'</div>';
+      (proch.ouvert&&!(Number(proch.debut)>Date.now())?'<a href="'+authEsc(gmUrl("?trn="+encodeURIComponent(proch.pid)+"&inscrire=1"))+'" style="display:block;text-align:center;margin-top:12px;padding:13px;border-radius:12px;background:#E8670A;color:#fff;font-size:15px;font-weight:900;text-decoration:none">S\'inscrire</a>':Number(proch.debut)>Date.now()?'<div style="font-size:12.5px;font-weight:700;margin-top:8px">'+authEsc(trnOuvertureTxt({inscrDebutMs:proch.debut}))+'</div>':'<div style="font-size:12.5px;color:var(--mut);margin-top:8px">Les inscriptions ouvrent bientôt.</div>')+'</div>';
   }
   if(s.recompense) h+='<div style="'+carte+';font-size:13.5px">🎁 <span>Pour le premier :</span> <b data-notr>'+authEsc(s.recompense)+'</b></div>';
   s.cls.forEach(function(c,ic){

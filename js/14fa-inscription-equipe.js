@@ -104,7 +104,7 @@ function trnEffectifVerif(l,cat){
 }
 function trnEditeurEffectif(host,joueurs,nb){
   nb=nb||TRN_EFFECTIF; var l=trnIdsNet(joueurs).slice(0,nb); while(l.length<nb) l.push({n:"",p:""});
-  var box=document.createElement("div"); box.className="ti-effectif"; host.appendChild(box);
+  var box=document.createElement("div"); box.className="ti-effectif"; host.appendChild(box); var noms1=[];
   l.forEach(function(j,i){
     var d=document.createElement("details"); d.open=i===0;
     d.innerHTML='<summary><b>Joueur '+(i+1)+'</b><span></span></summary><div class="ti-j"></div>';
@@ -114,14 +114,15 @@ function trnEditeurEffectif(host,joueurs,nb){
       var x=document.createElement("input"); x.className="form-input"; x.placeholder=lab; x.setAttribute("aria-label",lab.replace(" *","")); x.maxLength=max; x.value=val||""; x.autocomplete="off"; if(num) x.inputMode="numeric";
       x.addEventListener("input",function(){ if(num) x.value=x.value.replace(/[^0-9]/g,""); lire(x.value.trim()); maj(); }); z.appendChild(x); return x;
     }
-    champ("Prénom *",j.p,20,function(v){ j.p=v; }); champ("Nom *",j.nf,30,function(v){ j.nf=v; });
+    var cP=champ("Prénom *",j.p,20,function(v){ j.p=v; }), cN=champ("Nom *",j.nf,30,function(v){ j.nf=v; });
+    if(!i) noms1=function(p,nf){ j.p=cP.value=String(p||"").trim().slice(0,20); j.nf=cN.value=String(nf||"").trim().slice(0,30); maj(); };
     champ("Année de naissance *",j.a,4,function(v){ j.a=v; },true); champ("N° de maillot",j.n,3,function(v){ j.n=v; },true);
     champ("Licence FFBB ou profil FIBA 3x3 *",j.l||j.f,100,function(v){ delete j.l; delete j.f; if(!v) return; if(/^[A-Za-z0-9 ]{6,16}$/.test(v)&&trnLicOk(v)) j.l=trnLicNet(v); else j.f=trnFibaNet(v); }).classList.add("large");
     var lab=document.createElement("label"), cb=document.createElement("input"), t=document.createElement("span"); lab.className="large"; cb.type="checkbox"; cb.checked=j.im===true; j.im=cb.checked;
     cb.addEventListener("change",function(){ j.im=cb.checked; }); t.textContent="J'autorise les photos et vidéos de ce joueur pendant le tournoi (accord des parents s'il est mineur).";
     lab.appendChild(cb); lab.appendChild(t); z.appendChild(lab); maj(); box.appendChild(d);
   });
-  return {repeindre:function(){}, ouvrir:function(i){ var d=box.children[i]; if(d){ d.open=true; d.scrollIntoView({block:"center"}); } },
+  return {repeindre:function(){}, nommer:function(p,nf){ noms1(p,nf); }, ouvrir:function(i){ var d=box.children[i]; if(d){ d.open=true; d.scrollIntoView({block:"center"}); } },
     brut:function(){ return l; }, lire:function(){ return trnEffectifInitiales(trnIdsNet(l)); },
     doublons:function(){ var v={}, d=[]; l.forEach(function(j){ if(!j.n) return; if(v[j.n]) d.push(j.n); v[j.n]=1; }); return d; }};
 }
@@ -139,10 +140,25 @@ function trnBlocEffectif(host,p,joueurs){
     var lab=document.createElement("label"); lab.style.cssText="display:flex;align-items:flex-start;gap:10px;font-size:13px;font-weight:700;color:var(--txt);line-height:1.45;margin:10px 0;cursor:pointer";
     cb=document.createElement("input"); cb.type="checkbox"; cb.style.cssText="width:20px;height:20px;flex:0 0 20px;accent-color:var(--dkg)";
     cb.checked=trnIdsNet(joueurs).length===TRN_EFFECTIF;
-    cb.addEventListener("change",function(){ peindre(cb.checked?TRN_EFFECTIF:p.effectif,ed.brut().filter(function(j){ return j.p||j.nf; })); });
+    cb.addEventListener("change",function(){ peindre(cb.checked?TRN_EFFECTIF:p.effectif,ed.brut().filter(function(j){ return j.p||j.nf; })); if(cr.checked) reporter(); });
     lab.appendChild(cb); lab.appendChild(document.createTextNode("Équipe déjà inscrite à un stop précédent, avec ses 7 joueurs"));
     host.appendChild(lab);
   }
+  // Le responsable joue aussi : case à cocher, son prénom et son nom vont dans le joueur 1 (sinon il reste vide).
+  var lr=document.createElement("label"); lr.style.cssText="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--txt);margin:10px 0;cursor:pointer";
+  var cr=document.createElement("input"); cr.type="checkbox"; cr.style.cssText="width:20px;height:20px;flex:0 0 20px;accent-color:var(--dkg)";
+  lr.appendChild(cr); lr.appendChild(document.createTextNode("Le responsable joue dans l'équipe")); host.appendChild(lr);
+  function resp(){ return ["ti-prenom","ti-contact"].map(function(id){ return String((document.getElementById(id)||{}).value||"").trim(); }); }
+  var copie=null;
+  function reporter(){
+    var r=resp(), j=ed.brut()[0]||{};
+    if(cr.checked){ ed.nommer(r[0],r[1]); copie=[ed.brut()[0].p,ed.brut()[0].nf]; }
+    else if(copie&&j.p===copie[0]&&j.nf===copie[1]){ ed.nommer("",""); copie=null; }
+  }
+  cr.addEventListener("change",reporter);
+  ["ti-prenom","ti-contact"].forEach(function(id){ var x=document.getElementById(id); if(x) x.addEventListener("input",function(){ if(cr.checked) reporter(); }); });
   host.appendChild(z); peindre(cb&&cb.checked?TRN_EFFECTIF:p.effectif,joueurs);
+  // Équipe reprise : la case est déjà cochée si le joueur 1 est le responsable.
+  var r0=resp(), j0=ed.brut()[0]||{}; if(r0[0]&&j0.p===r0[0]&&j0.nf===r0[1]){ cr.checked=true; copie=r0; }
   return {brut:function(){ return ed.brut(); }, lire:function(){ return ed.lire(); }, doublons:function(){ return ed.doublons(); }, ouvrir:function(i){ ed.ouvrir(i); }, repeindre:function(){}};
 }

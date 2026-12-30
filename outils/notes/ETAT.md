@@ -1,5 +1,6 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.20.2 (30/12/2026)** : inscription 3x3 Series, case « Le responsable joue dans l'équipe » (joueur 1) ; page en ligne : date d'ouverture au lieu du bouton.
 **3.19.1 (30/12/2026)** : coach non responsable = liste des inscrits et des présents en lecture seule (`evtTableauLecture`, js/14b), sans argent ni contacts. Verrou côté règles toujours à faire.
 
 **3.20.1 (30/12/2026)** : accueil coach redessiné à la synchro (`refreshCurrentScreen`), carte responsable même sans équipe, présence coach modifiable sur tous les jours du stage.
