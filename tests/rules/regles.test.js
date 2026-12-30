@@ -890,7 +890,7 @@ describe("Communauté", () => {
   it("liste d'entrée d'un bénévole : illisible après expiration", async () => {
     await (await getEnv()).withSecurityRulesDisabled(async (ctx) => { const d = ctx.firestore(); for (const [k, t] of [["ABCD-2345", 3600000], ["WXYZ-2345", -3600000]]) await setDoc(doc(d, "evt_entrees/" + k), { clubId: "A", eventId: "e1", liste: [], presents: {}, payes: {}, expiresAt: Timestamp.fromMillis(Date.now() + t) }); });
     await assertSucceeds(getDoc(doc(await as(null), "evt_entrees/ABCD-2345"))); await assertFails(getDoc(doc(await as(null), "evt_entrees/WXYZ-2345")));
-    await assertSucceeds(getDoc(doc(await as("coachA"), "evt_entrees/WXYZ-2345")));
+    await assertSucceeds(getDoc(doc(await as("dirA"), "evt_entrees/WXYZ-2345")));
   });
   it("contacts des équipes de tournoi : staff seul", async () => {
     await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/trn_prives/e1"), { q: { q1: { tel: "0612345678" } } }, { merge: true }));
@@ -1389,7 +1389,24 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(inscrire(db, "STG-40002-AB7K", insc({ tarifIdx: 0, tarifNom: "Licencié", montant: 40, playerId: "p2", auteurUid: "parentA", source: "app" }), 2));
     await assertSucceeds(getDoc(doc(db, "clubs/A/evt_inscrits/STG-40001-AB7K")));
   });
-  it("dossier du participant : créé avec l'inscription, lu par le staff seul", async () => {
+  it("coach : noms et présences seulement ; le responsable pointe l'entrée, sans lire la fiche", async () => {
+    await assertSucceeds(inscrire(await as(null), "STG-80001-AB7K", insc(), 1));
+    const dir = await as("dirA"), coach = await as("coachA"), ref = "clubs/A/evt_inscrits/STG-80001-AB7K";
+    await setDoc(doc(dir, "clubs/A/events/e1"), { id: "e1", type: "stage" });
+    await setDoc(doc(dir, "clubs/A/evt_presences/STG-80001-AB7K"), { eventId: "e1", prenom: "Léo", nom: "Kaci", statut: "inscrit", present: false });
+    await assertSucceeds(getDoc(doc(coach, "clubs/A/evt_presences/STG-80001-AB7K")));
+    await assertFails(getDoc(doc(coach, ref)));
+    await assertFails(updateDoc(doc(coach, ref), { present: 1 }));
+    // Un coach ne se désigne pas lui-même.
+    await assertFails(updateDoc(doc(coach, "clubs/A/events/e1"), { responsableUid: "coachA" }));
+    await assertFails(setDoc(doc(coach, "clubs/A/events/e9"), { id: "e9", responsableUid: "coachA" }));
+    await updateDoc(doc(dir, "clubs/A/events/e1"), { responsableUid: "coachA", responsables: ["coachA"] });
+    await assertSucceeds(updateDoc(doc(coach, ref), { present: 1 }));
+    await assertFails(getDoc(doc(coach, ref)));
+    await assertFails(updateDoc(doc(coach, ref), { paye: true }));
+    await assertFails(updateDoc(doc(coach, ref), { present: 1, montant: 0 }));
+  });
+  it("dossier du participant : créé avec l'inscription, lu par le dirigeant seul", async () => {
     await updateDoc(doc(await as("dirA"), "evt_pages/A__e1"), { dossier: { sante: true, signature: true, photo: false, docs: [], purgeLe: "2026-11-05" } });
     const dos = (o = {}) => ({ eventId: "e1", sante: { allergies: "", infos: "", urgenceNom: "Mère", urgenceTel: "0611111111" },
       signature: "data:image/png;base64," + "A".repeat(120), signataire: "Mère", mineur: true, purgeLe: "2026-11-05", at: serverTimestamp(), ...o });
@@ -1418,7 +1435,8 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(setDoc(doc(db, "clubs/A/evt_dossiers/STG-79999-AB7K"), dos())); // pas d'inscription : refusé
     await assertFails(getDoc(doc(db, "clubs/A/evt_dossiers/STG-70001-AB7K")));
     await assertFails(getDoc(doc(await as("parentA"), "clubs/A/evt_dossiers/STG-70001-AB7K")));
-    await assertSucceeds(getDoc(doc(await as("coachA"), "clubs/A/evt_dossiers/STG-70001-AB7K")));
+    await assertFails(getDoc(doc(await as("coachA"), "clubs/A/evt_dossiers/STG-70001-AB7K")));
+    await assertSucceeds(getDoc(doc(await as("dirA"), "clubs/A/evt_dossiers/STG-70001-AB7K")));
     await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A/evt_dossiers/STG-70001-AB7K"), { sante: deleteField() }));
   });
   it("documents du club : le dirigeant les écrit, le coach les lit, le parent non", async () => {
@@ -1431,7 +1449,8 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertSucceeds(inscrire(await as(null), "STG-50001-AB7K", insc(), 1));
     await assertFails(getDoc(doc(await as(null), "clubs/A/evt_inscrits/STG-50001-AB7K")));
     await assertFails(getDoc(doc(await as("parent2A"), "clubs/A/evt_inscrits/STG-50001-AB7K")));
-    await assertSucceeds(getDocs(collection(await as("coachA"), "clubs/A/evt_inscrits")));
+    await assertFails(getDocs(collection(await as("coachA"), "clubs/A/evt_inscrits")));
+    await assertSucceeds(getDocs(collection(await as("dirA"), "clubs/A/evt_inscrits")));
     await assertSucceeds(updateDoc(doc(await as("dirA"), "clubs/A/evt_inscrits/STG-50001-AB7K"), { paye: true }));
     await assertFails(updateDoc(doc(await as("parentA"), "clubs/A/evt_inscrits/STG-50001-AB7K"), { paye: true }));
     // La famille ne change jamais ses jours en direct (fonction evtJours) ; le club ajoute un enfant, inscriptions fermées ou non.
@@ -1728,7 +1747,8 @@ describe("Entrée d'un événement : code bénévole", () => {
   beforeEach(async () => { await setDoc(doc(await as("dirA"), "evt_entrees/ABCD-EFGH"), entree()); });
 
   it("seul le staff du club crée un code ; format imposé", async () => {
-    await assertSucceeds(setDoc(doc(await as("coachA"), "evt_entrees/WXYZ-2345"), entree()));
+    await assertFails(setDoc(doc(await as("coachA"), "evt_entrees/WXYZ-2344"), entree()));
+    await assertSucceeds(setDoc(doc(await as("dirA"), "evt_entrees/WXYZ-2345"), entree()));
     await assertFails(setDoc(doc(await as("dirB"), "evt_entrees/WXYZ-2346"), entree()));
     await assertFails(setDoc(doc(await as("parentA"), "evt_entrees/WXYZ-2347"), entree()));
     await assertFails(setDoc(doc(await as("dirA"), "evt_entrees/court"), entree()));

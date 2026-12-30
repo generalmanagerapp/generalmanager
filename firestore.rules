@@ -125,6 +125,14 @@ service cloud.firestore {
     }
     function readFamille(clubId)   { return (member(clubId) && !parentSansEnfant(clubId)) || supportActive(clubId); }
     function readStaff(clubId)     { return staff(clubId)     || supportActive(clubId); }
+    // Responsable d'un événement (désigné par le dirigeant) : il pointe les entrées, rien de plus.
+    // `responsableUid` est le premier ; la liste `responsables` ne compte que si elle commence par lui.
+    function respEvt(clubId, eventId) {
+      let e = get(/databases/$(database)/documents/clubs/$(clubId)/events/$(eventId)).data;
+      let l = e.get('responsables', []);
+      return member(clubId) && (e.get('responsableUid', '') == request.auth.uid
+        || (l.size() > 0 && l[0] == e.get('responsableUid', '') && request.auth.uid in l));
+    }
     function readDirigeant(clubId) { return dirigeant(clubId) || supportActive(clubId); }
 
     // Indépendant (micro-entreprise) : même structure qu'un club (clubs/{id}),
@@ -867,16 +875,16 @@ service cloud.firestore {
     // presents / payes) ; le club les reporte ensuite sur les billets.
     match /evt_entrees/{code} {
       // Lisible avec son code jusqu'à son expiration (lendemain de l'événement), plus après.
-      allow get: if code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$') && (resource == null || resource.data.expiresAt > request.time || staff(resource.data.clubId));
-      allow list: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
-      allow create: if staff(request.resource.data.clubId) && code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$')
+      allow get: if code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$') && (resource == null || resource.data.expiresAt > request.time || dirigeant(resource.data.clubId));
+      allow list: if dirigeant(resource.data.clubId) || purgeWindow(resource.data.clubId);
+      allow create: if dirigeant(request.resource.data.clubId) && code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$')
         && request.resource.data.expiresAt is timestamp;
-      allow update: if (staff(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId)
+      allow update: if (dirigeant(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId)
         || (resource.data.expiresAt > request.time
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['presents','payes'])
             && request.resource.data.presents is map && request.resource.data.payes is map
             && request.resource.data.presents.size() <= 3000 && request.resource.data.payes.size() <= 3000);
-      allow delete: if staff(resource.data.clubId) || purgeWindow(resource.data.clubId);
+      allow delete: if dirigeant(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }
 
     // ── Page publique « Venir essayer » d'un club (id = clubId) ─────
@@ -1026,7 +1034,13 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['eventId', 'type', 'blocs', 'retires', 'police', 'taille', 'inter', 'le', 'par', 'data']);
       }
       match /teams/{id}        { allow read: if readFamille(clubId); allow create, update: if staff(clubId) && pasLimite(clubId); allow delete: if staff(clubId); }
-      match /events/{id}       { allow read: if readFamille(clubId); allow create, update: if (staff(clubId) || secretaire(clubId)) && pasLimite(clubId); allow delete: if staff(clubId) || secretaire(clubId); }
+      // Seul le dirigeant désigne les responsables (ils pointent les entrées, voir evt_inscrits).
+      match /events/{id}       { allow read: if readFamille(clubId);
+        allow create: if (staff(clubId) || secretaire(clubId)) && pasLimite(clubId)
+          && (dirigeant(clubId) || (request.resource.data.get('responsableUid', '') == '' && request.resource.data.get('responsables', []).size() == 0));
+        allow update: if (staff(clubId) || secretaire(clubId)) && pasLimite(clubId)
+          && (dirigeant(clubId) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['responsableUid', 'responsables']));
+        allow delete: if staff(clubId) || secretaire(clubId); }
       // Dernier billet créé d'un événement (preuve du +1 au compteur public) : écrit avec le billet, lu par le staff seul.
       match /evt_compteurs/{eventId} {
         allow read: if staff(clubId);
@@ -2030,7 +2044,7 @@ service cloud.firestore {
                        get(/databases/$(database)/documents/clubs/$(clubId)/rattachements/$(me().get('phone',''))).data.get('playerIds', [])));
         // Le club ajoute lui-même un participant (le jour du stage, inscriptions fermées ou complètes) : js/14b-jours.js.
         // APRÈS la règle publique : la réservation de soirée est au bord de la limite de 1000 expressions.
-        allow create: if request.resource.data.get('source', '') == 'club' && staff(clubId)
+        allow create: if request.resource.data.get('source', '') == 'club' && dirigeant(clubId)
           && code.matches('^(STG|TRN|SOI|EVT)-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$')
           && request.resource.data.keys().hasOnly(['eventId','prenom','nom','naissance','tel','tarifIdx','tarifNom','montant','jours','cat','mode','statut','paye','present','source','at','genre','auteurUid'])
           && request.resource.data.auteurUid == request.auth.uid
@@ -2038,8 +2052,19 @@ service cloud.firestore {
           && request.resource.data.prenom is string && request.resource.data.prenom.size() >= 1 && request.resource.data.prenom.size() <= 40
           && request.resource.data.nom is string && request.resource.data.nom.size() >= 1 && request.resource.data.nom.size() <= 60
           && request.resource.data.montant is number && request.resource.data.montant >= 0;
-        allow read: if readStaff(clubId) || (signedIn() && resource.data.get('auteurUid', '') == request.auth.uid);
-        allow update, delete: if staff(clubId);
+        // Contacts et argent : le dirigeant seul (et la famille pour son propre billet).
+        allow read: if readDirigeant(clubId) || (signedIn() && resource.data.get('auteurUid', '') == request.auth.uid);
+        allow update, delete: if dirigeant(clubId);
+        allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['present', 'presentJ'])
+          && respEvt(clubId, resource.data.eventId);
+      }
+
+      // Noms et présences seuls (copie tenue par la Cloud Function onPresenceEvt) : lu par le staff.
+      match /evt_presences/{code} {
+        allow read: if readStaff(clubId);
+        allow create, update: if dirigeant(clubId)
+          && request.resource.data.keys().hasOnly(['eventId','prenom','nom','statut','present','cat','genre','annee','jours','presentJ','playerId','ext']);
+        allow delete: if dirigeant(clubId) || purgeWindow(clubId);
       }
 
       // Dossier du participant (photo, fiche santé, documents acceptés, signature),
@@ -2074,8 +2099,8 @@ service cloud.firestore {
                   && request.resource.data.get('signataire', '').size() >= 2))
           && request.resource.data.get('mineur', false) is bool
           && request.resource.data.at == request.time;
-        allow read: if readStaff(clubId);
-        allow update, delete: if staff(clubId);
+        allow read: if readDirigeant(clubId);
+        allow update, delete: if dirigeant(clubId);
       }
 
       // Bibliothèque des documents à accepter (droit à l'image, règlement…) : le dirigeant

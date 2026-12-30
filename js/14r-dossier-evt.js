@@ -3,7 +3,7 @@
 // (allergies, points à savoir, contact d'urgence), documents à accepter, signature au doigt (le responsable
 // légal signe pour un mineur). Les documents viennent de la bibliothèque du club (clubs/{id}/docs_club),
 // avec des modèles génériques prêts à l'emploi, réutilisables partout.
-// Le dossier est rangé à part (clubs/{id}/evt_dossiers/{code du billet}), lisible par le staff seul.
+// Le dossier est rangé à part (clubs/{id}/evt_dossiers/{code du billet}), lisible par le dirigeant seul.
 // La fiche santé est effacée 10 jours après la fin de l'événement (Cloud Function dossiersPurge).
 
 var DOS_MODELES=[
