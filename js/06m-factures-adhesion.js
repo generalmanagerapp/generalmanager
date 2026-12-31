@@ -25,7 +25,7 @@ function factLicDoc(lic,joueur){
     playerId:String(joueur.id), saison:txt(saison,12), categorie:txt(lic.categorie||joueur.cat,20),
     typeLicence:lic.typeLicence==="competition"?"competition":"loisir",
     prenom:txt(f.prenom||joueur.prenom,60), nom:txt(f.nom||joueur.nom,80),
-    num:"L"+saison.slice(0,4)+"-"+String(lic.id).slice(-6),
+    num:"L"+saison.slice(0,4)+"-"+String(lic.id||lic.code).slice(-6),
     montant:Math.round(montant*100)/100, payee:payee,
     date:payee?txt(p.date,30):"", moyen:payee?txt(p.moyen,40):"",
     aides:payee&&typeof aidesTotalLicence==="function"?aidesTotalLicence(lic):0,
@@ -133,8 +133,22 @@ function factLicHtml(d){
       (sig.nom?'<div style="text-align:right">'+authEsc(sig.nom)+'</div>':''):'')+
   '</div>';
 }
-function factLicOuvrir(d){
-  var s=gmSheet(d.payee?"Ma facture":"Facture en attente");
+// Depuis la fiche de licence (dirigeant, secrétaire) : la même facture que la famille.
+function factLicPourStaff(lic){
+  if(!lic) return null;
+  return factLicDoc(lic,(lic.fiche&&joueurDeFiche(getPlayers(),lic.fiche))||{id:""});
+}
+function factLicStaffOuvrir(code){
+  var lic=getLicences().find(function(l){ return l.code===code; }), d=factLicPourStaff(lic); if(!d) return;
+  var ouvrir=function(){ factLicOuvrir(d,"Facture"); };
+  if(window.GM_DEMO||!window.fbDb||!window.fbGetDoc) return ouvrir();
+  // La signature et le cachet sont posés sur la copie publiée.
+  window.fbGetDoc(window.fbDoc(window.fbDb,"factures_lic",String(lic.id))).then(function(s){
+    var p=s.exists()?s.data():null; if(p&&p.payee&&d.payee&&p.sig) d.sig=p.sig; ouvrir();
+  }).catch(ouvrir);
+}
+function factLicOuvrir(d, titre){
+  var s=gmSheet(titre||(d.payee?"Ma facture":"Facture en attente"));
   var v=document.createElement("div");
   v.style.cssText="border:1px solid var(--bdr);border-radius:var(--rs);overflow:hidden"+(d.payee?"":";filter:grayscale(1);opacity:.6;user-select:none");
   v.innerHTML=factLicHtml(d);

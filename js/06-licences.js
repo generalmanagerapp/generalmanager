@@ -791,6 +791,7 @@ function renderLicenceDetail(lic){
     }
     if(typeof aidesBlockHtml==="function"&&licEstJoueur(lic)) paiementHtml+=aidesBlockHtml(lic);
     paiementHtml+=renderImpayesBlock(lic);
+    if(typeof factLicPourStaff==="function"&&factLicPourStaff(lic)) paiementHtml+='<button onclick="factLicStaffOuvrir(\''+gmJs(lic.code)+'\')" style="width:100%;padding:11px;border-radius:var(--rx);background:rgba(26,46,90,.12);color:#1A2E5A;font-size:12px;font-weight:700;border:none;cursor:pointer;margin-top:8px">Voir la facture</button>';
   }
 
   // Actions
