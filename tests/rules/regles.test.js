@@ -1457,11 +1457,12 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(updateDoc(doc(await as("parentA"), "clubs/A/evt_inscrits/STG-50001-AB7K"), { jours: ["2027-02-22"] }));
     const ajout = (uid, o = {}) => ({ eventId: "ferme1", prenom: "Léo", nom: "Test", naissance: "2015-03-02", tel: "0612345678", tarifIdx: 0, tarifNom: "Ext", montant: 10, mode: "especes",
       statut: "inscrit", paye: false, present: false, source: "club", auteurUid: uid, at: serverTimestamp(), ...o });
-    await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/evt_inscrits/STG-50010-AB7K"), ajout("coachA")));
+    await assertFails(setDoc(doc(await as("coachA"), "clubs/A/evt_inscrits/STG-50010-AB7K"), ajout("coachA")));
+    await assertSucceeds(setDoc(doc(await as("dirA"), "clubs/A/evt_inscrits/STG-50010-AB7K"), ajout("dirA")));
     await assertFails(setDoc(doc(await as("parentA"), "clubs/A/evt_inscrits/STG-50011-AB7K"), ajout("parentA")));
     await assertFails(setDoc(doc(await as(null), "clubs/A/evt_inscrits/STG-50012-AB7K"), ajout("x")));
     await assertFails(setDoc(doc(await as("dirB"), "clubs/A/evt_inscrits/STG-50013-AB7K"), ajout("dirB")));
-    await assertFails(setDoc(doc(await as("coachA"), "clubs/A/evt_inscrits/STG-50014-AB7K"), ajout("coachA", { joursModifLe: 1 })));
+    await assertFails(setDoc(doc(await as("dirA"), "clubs/A/evt_inscrits/STG-50014-AB7K"), ajout("dirA", { joursModifLe: 1 })));
   });
 });
 
@@ -1774,7 +1775,12 @@ describe("Entrée d'un événement : code bénévole", () => {
   it("le staff liste, actualise et révoque les codes de son club", async () => {
     await assertSucceeds(getDocs(query(collection(await as("dirA"), "evt_entrees"), where("clubId", "==", "A"))));
     await assertFails(getDocs(query(collection(await as("dirB"), "evt_entrees"), where("clubId", "==", "A"))));
-    await assertSucceeds(updateDoc(doc(await as("coachA"), "evt_entrees/ABCD-EFGH"), { liste: [] }));
+    await assertFails(updateDoc(doc(await as("coachA"), "evt_entrees/ABCD-EFGH"), { liste: [] }));
+    await assertFails(getDocs(query(collection(await as("coachA"), "evt_entrees"), where("clubId", "==", "A"))));
+    await assertSucceeds(updateDoc(doc(await as("dirA"), "evt_entrees/ABCD-EFGH"), { liste: [] }));
+    // La secrétaire lit les codes et crée les siens ; révoquer reste au dirigeant.
+    await assertSucceeds(getDocs(query(collection(await as("secretaireA"), "evt_entrees"), where("clubId", "==", "A"))));
+    await assertFails(deleteDoc(doc(await as("secretaireA"), "evt_entrees/ABCD-EFGH")));
     await assertSucceeds(deleteDoc(doc(await as("dirA"), "evt_entrees/ABCD-EFGH")));
   });
 });
