@@ -48,6 +48,18 @@ function bilanPublier(jour,oui){
   saveAllEvaluations(all); buildLiveEval();
   showToast(oui?"Journée publiée : les parents la voient.":"Journée retirée.");
 }
+// « Envoyé » : ce que le club a déjà envoyé à la famille (retenu pour tout le staff).
+function bilanEnvois(ev){ return getAllEvaluations()[ev.id+"__envois"]||{}; }
+function bilanMarquer(ev,cle){
+  var all=getAllEvaluations(), k=ev.id+"__envois";
+  all[k]=all[k]||{}; all[k][cle]=Date.now(); saveAllEvaluations(all);
+}
+function bilanSigle(nom){
+  if(nom.querySelector(".bilan-envoye")) return;
+  var v=document.createElement("span"); v.className="bilan-envoye"; v.textContent=gmT("✓ Envoyé");
+  v.style.cssText="display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;background:#16803c;color:#fff;font-size:11px;font-weight:800;vertical-align:middle";
+  nom.appendChild(v);
+}
 var bilanFeuille=null;
 function bilanSheet(titre){ bilanFeuille=gmSheet(titre); return bilanFeuille; }
 function bilanFermer(){ if(bilanFeuille) bilanFeuille.modal.remove(); bilanFeuille=null; }
@@ -112,7 +124,8 @@ function bilanVoirClassement(tri,essai){
     var row=document.createElement("button"); row.type="button"; row.className="bilan-ligne"; row.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 0;width:100%;background:none;border:0;text-align:left;cursor:pointer";
     row.addEventListener("click",function(){ bilanFiche(x.p); });
     row.innerHTML='<div style="width:20px;font-weight:900;color:var(--mut)">'+(tri==="nom"?"":i+1)+'</div><div style="flex:1;font-size:13px;font-weight:700;color:var(--txt)"><span data-notr>'+authEsc((x.p.prenom+" "+x.p.nom).trim())+
-      '</span><div style="font-size:11px;font-weight:500;color:var(--mut)">présent '+x.presents+'/'+x.jours+'</div></div><div style="font-size:13px;font-weight:900;color:var(--txt)" data-notr>'+bilanNb(x.score)+'/'+max+'</div><div style="color:var(--mut)">›</div>';
+      '</span><span class="bilan-nom"></span><div style="font-size:11px;font-weight:500;color:var(--mut)">présent '+x.presents+'/'+x.jours+'</div></div><div style="font-size:13px;font-weight:900;color:var(--txt)" data-notr>'+bilanNb(x.score)+'/'+max+'</div><div style="color:var(--mut)">›</div>';
+    if(bilanEnvois(ev)[x.p.key]) bilanSigle(row.querySelector(".bilan-nom"));
     c.appendChild(row);
   });
   gmRow(s.body).appendChild(gmBtn("Voir le PDF","primary",function(){ bilanPdf(ev,l,max,tri); }));
@@ -157,6 +170,7 @@ function bilanFiche(p){
   var d=bilanFicheDonnees(ev,p,getAllEvaluations(),getEvalCriteria()), dir=typeof evtEstDirigeant==="function"&&evtEstDirigeant();
   var etoiles=dir&&bilanEtoiles(), s=bilanSheet("Fiche d'évaluation");
   var n=document.createElement("div"); n.setAttribute("data-notr",""); n.style.cssText="font-size:16px;font-weight:900;color:var(--txt);margin-bottom:8px"; n.textContent=d.enfant; s.body.appendChild(n);
+  if(bilanEnvois(ev)[p.key]) bilanSigle(n);
   if(dir){
     var r=gmRow(s.body);
     [["Chiffres",false],["Étoiles",true]].forEach(function(o){ r.appendChild(gmBtn(o[0],etoiles===o[1]?"primary":"ghost",function(){ localStorage.setItem("gm_bilan_etoiles",o[1]?"1":"0"); s.modal.remove(); bilanFiche(p); })); });
@@ -179,7 +193,7 @@ function bilanFiche(p){
   if(dir) bas.appendChild(gmBtn("Envoyer son PDF","primary",function(){
     var f=bilanFichePdf(ev,d,etoiles); if(!f) return;
     var peut=false; try{ peut=!!(navigator.canShare&&navigator.canShare({files:[f]})); }catch(e){}
-    if(peut) navigator.share({files:[f]}).catch(function(e){ if(!e||e.name!=="AbortError") gmVoirPdf(f); });
+    if(peut) navigator.share({files:[f]}).then(function(){ bilanMarquer(ev,p.key); bilanSigle(n); }).catch(function(e){ if(!e||e.name!=="AbortError") gmVoirPdf(f); });
     else gmVoirPdf(f);
   }));
   bas.appendChild(gmBtn("Voir son PDF","soft",function(){ var f=bilanFichePdf(ev,d,etoiles); if(f) gmVoirPdf(f); }));
@@ -236,6 +250,8 @@ function bilanEnvoyer(essai){
     var tel=b?String(b.tel||"").replace(/[^+0-9]/g,""):"";
     var c=gmCard(); c.style.marginTop="8px"; s.body.appendChild(c);
     var n=document.createElement("div"); n.setAttribute("data-notr",""); n.style.cssText="font-size:13px;font-weight:800;color:var(--txt)"; n.textContent=(p.prenom+" "+p.nom).trim(); c.appendChild(n);
+    if(bilanEnvois(ev)[p.key]) bilanSigle(n);
+    function envoye(){ bilanMarquer(ev,p.key); bilanSigle(n); }
     var d=document.createElement("div"); d.style.cssText="font-size:11px;color:var(--mut)"; c.appendChild(d);
     gmRow(c).appendChild(gmBtn("Son PDF","soft",function(){ s.modal.remove(); bilanFiche(p); }));
     if(!b){ d.textContent="Pas d'inscription au stage : pas de code. Inscrivez l'enfant pour lui en donner un."; return; }
@@ -244,8 +260,8 @@ function bilanEnvoyer(essai){
     // Inscrit par le club : la famille n'a jamais vu son code, on le joint à son message.
     var msg=b.source==="club"?txt+"\n"+gmT("Votre code :")+" "+b._id:txt;
     var r=gmRow(c);
-    r.appendChild(gmBtn("SMS","primary",function(btn){ window.location.href="sms:"+tel+"?&body="+encodeURIComponent(msg); btn.textContent="SMS ✓"; }));
-    r.appendChild(gmBtn("WhatsApp","soft",function(btn){ gmWhatsApp(msg,tel); btn.textContent="WhatsApp ✓"; }));
+    r.appendChild(gmBtn("SMS","primary",function(){ envoye(); window.location.href="sms:"+tel+"?&body="+encodeURIComponent(msg); }));
+    r.appendChild(gmBtn("WhatsApp","soft",function(){ envoye(); gmWhatsApp(msg,tel); }));
   });
 }
 function bilanCanal(ev){
