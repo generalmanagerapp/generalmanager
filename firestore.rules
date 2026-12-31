@@ -2005,6 +2005,8 @@ service cloud.firestore {
           return d.get('cat', '') == '' || !(d.cat in b) || (age >= b[d.cat][0] && age <= b[d.cat][1]);
         }
         allow create: if clubStatus(clubId) == 'active'
+          // Ajout par le club : règle suivante seule (sinon celle-ci épuise le budget de calcul avant d'y arriver).
+          && request.resource.data.get('source', '') != 'club'
           // Code complet obligatoire : une ancienne version de l'appli (code court, sans dossier) est refusée.
           && code.matches('^(STG|TRN|SOI|EVT)-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$')
           // Dossier demandé par l'événement : une inscription publique (sans compte) le joint toujours.
