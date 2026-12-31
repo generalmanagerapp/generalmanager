@@ -1,5 +1,7 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.29.2 (31/12/2026)** : accès du secrétaire limités au secrétariat (compta/sponsors/inventaire/notes de frais sur case) ; bloc Secrétariat retiré de l'accueil du dirigeant ; chiffres du secrétaire déplaçables.
+**3.29.1 (31/12/2026)** : accès du secrétaire limités au secrétariat (compta/sponsors/inventaire/notes de frais sur case) ; bloc Secrétariat retiré de l'accueil du dirigeant ; chiffres du secrétaire déplaçables.
 **3.29.0 (31/12/2026)** : ajout au stage par catégorie (js/14ba) et fiche individuelle d'évaluation avec PDF, chiffres ou étoiles (js/14na). Envois SMS/WhatsApp et partage du PDF jamais essayés sur téléphone. À faire : confirmation de paiement HelloAsso pour les stages.
 **3.28.0 (31/12/2026)** : secrétariat (js/11e) : comptes rendus, convocation, liste adhérents, attestations, note d'information, démarches. Accueil du dirigeant (onglet Club) et du secrétaire.
 **3.27.0 (30/12/2026)** : Secrétaire juste sous le dirigeant (gerant() dans les règles, gmGerant() côté appli)

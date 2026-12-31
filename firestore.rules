@@ -84,11 +84,10 @@ service cloud.firestore {
       return signedIn() && exists(userPath()) && me().get('clubId', null) == clubId && notSuspended(clubId);
     }
     function hasRole(r) { return me().get('roles', []).hasAny([r]); }
-    // Secrétaire : juste sous le dirigeant (décision du 31/12/2026). Il voit et gère tout ce qui est donnée du club ;
-    // les comptes et leurs accès, l'abonnement, la fiche du club et le support restent au dirigeant seul (dirigeant()).
+    // Secrétaire (titre posé par le dirigeant) : fiches et licences comme le staff, et ses modules d'office
+    // (hasPermission). Compta, sponsors, inventaire, notes de frais : seulement si le dirigeant coche la case.
     function chefSecretaire() { return me().get('titre', null) == 'secretaire' && (hasRole('bureau') || hasRole('coach')); }
     function staff(clubId)     { return member(clubId) && (hasRole('dirigeant') || hasRole('coach') || chefSecretaire()); }
-    function gerant(clubId)    { return member(clubId) && (hasRole('dirigeant') || chefSecretaire()); }
     function dirigeant(clubId) { return member(clubId) && hasRole('dirigeant'); }
     // Secrétaire du club (users/{uid}.titre, posé par le dirigeant seul) : importe les championnats
     // (export FBI, lien FFBB) et gère les matchs du planning, comme le staff.
@@ -103,8 +102,9 @@ service cloud.firestore {
     // C'est toujours le dirigeant qui pose permissions.<id>=true sur le compte
     // visé — jamais le compte lui-même (voir la règle update de /users/{uid}).
     function hasPermission(clubId, id) {
-      return secretaire(clubId) || (member(clubId) && (hasRole('coach') || hasRole('bureau'))
-        && me().get('permissions', {}).get(id, false) == true);
+      return member(clubId) && (hasRole('coach') || hasRole('bureau'))
+        && (me().get('permissions', {}).get(id, false) == true
+          || (chefSecretaire() && id in ['licences', 'inscriptions', 'fiches', 'equipes', 'planning', 'documents', 'communaute']));
     }
 
     // Accès support : le super admin lit un club UNIQUEMENT s'il a ouvert une
@@ -137,7 +137,7 @@ service cloud.firestore {
       return member(clubId) && (e.get('responsableUid', '') == request.auth.uid
         || (l.size() > 0 && l[0] == e.get('responsableUid', '') && request.auth.uid in l));
     }
-    function readDirigeant(clubId) { return gerant(clubId) || supportActive(clubId); }
+    function readDirigeant(clubId) { return dirigeant(clubId) || supportActive(clubId); }
 
     // Indépendant (micro-entreprise) : même structure qu'un club (clubs/{id}),
     // avec type 'independant', posé par le super admin à la création.
@@ -561,8 +561,8 @@ service cloud.firestore {
     // ── Codes d'accès caisse buvette (générés par le club) ───────────
     match /buvette_codes/{code} {
       allow get: if true;                                 // le site caisse buvette n'a pas de connexion : le code protège l'accès
-      allow list: if gerant(resource.data.clubId) || purgeWindow(resource.data.clubId);      // le club voit ses codes actifs pour les révoquer
-      allow create: if gerant(request.resource.data.clubId);
+      allow list: if dirigeant(resource.data.clubId) || purgeWindow(resource.data.clubId);      // le club voit ses codes actifs pour les révoquer
+      allow create: if dirigeant(request.resource.data.clubId);
       // La caisse (même barrière : le code) tient à jour, sur le code lui-même, la liste des bénévoles du jour
       // (prénom + initiale) et les compteurs d'articles offerts : rien d'autre ne peut changer.
       allow update: if resource.data.expiresAt > request.time
@@ -570,7 +570,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['equipe', 'offerts'])
         && request.resource.data.get('equipe', []) is list && request.resource.data.get('equipe', []).size() <= 200
         && request.resource.data.get('offerts', {}) is map && request.resource.data.get('offerts', {}).size() <= 200;
-      allow delete: if gerant(resource.data.clubId) || purgeWindow(resource.data.clubId);    // révocation, ou purge du club
+      allow delete: if dirigeant(resource.data.clubId) || purgeWindow(resource.data.clubId);    // révocation, ou purge du club
     }
 
     // ── Page publique d'un événement à inscription (stage, tournoi, soirée) ──
@@ -879,17 +879,17 @@ service cloud.firestore {
     // presents / payes) ; le club les reporte ensuite sur les billets.
     match /evt_entrees/{code} {
       // Lisible avec son code jusqu'à son expiration (lendemain de l'événement), plus après.
-      allow get: if code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$') && (resource == null || resource.data.expiresAt > request.time || gerant(resource.data.clubId) || secretaire(resource.data.clubId));
-      allow list: if gerant(resource.data.clubId) || secretaire(resource.data.clubId) || purgeWindow(resource.data.clubId);
-      allow create: if (gerant(request.resource.data.clubId) || secretaire(request.resource.data.clubId)) && code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$')
+      allow get: if code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$') && (resource == null || resource.data.expiresAt > request.time || dirigeant(resource.data.clubId) || secretaire(resource.data.clubId));
+      allow list: if dirigeant(resource.data.clubId) || secretaire(resource.data.clubId) || purgeWindow(resource.data.clubId);
+      allow create: if (dirigeant(request.resource.data.clubId) || secretaire(request.resource.data.clubId)) && code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$')
         && request.resource.data.expiresAt is timestamp;
-      allow update: if (gerant(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId)
+      allow update: if (dirigeant(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId)
         || (secretaire(resource.data.clubId) && resource.data.get('creePar', '') == request.auth.uid && request.resource.data.clubId == resource.data.clubId)
         || (resource.data.expiresAt > request.time
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['presents','payes'])
             && request.resource.data.presents is map && request.resource.data.payes is map
             && request.resource.data.presents.size() <= 3000 && request.resource.data.payes.size() <= 3000);
-      allow delete: if gerant(resource.data.clubId) || purgeWindow(resource.data.clubId);
+      allow delete: if dirigeant(resource.data.clubId) || purgeWindow(resource.data.clubId);
     }
 
     // ── Page publique « Venir essayer » d'un club (id = clubId) ─────
@@ -899,27 +899,27 @@ service cloud.firestore {
     // Page publique du club (?vitrine=clubId) : ce que le dirigeant choisit d'y recopier.
     match /club_pages/{clubId} {
       allow get: if true;
-      allow create, update: if gerant(clubId) || superAdmin();
-      allow delete: if gerant(clubId) || purgeWindow(clubId);
+      allow create, update: if dirigeant(clubId) || superAdmin();
+      allow delete: if dirigeant(clubId) || purgeWindow(clubId);
     }
 
     // Affiches de la page du club : six cases, images réduites ; visibles quand la page est ouverte.
     match /club_pages/{clubId}/affiches/{id} {
-      allow get: if gerant(clubId) || superAdmin()
+      allow get: if dirigeant(clubId) || superAdmin()
         || get(/databases/$(database)/documents/club_pages/$(clubId)).data.get('actif', false) == true;
-      allow create, update: if (gerant(clubId) || superAdmin())
+      allow create, update: if (dirigeant(clubId) || superAdmin())
         && id.matches('^a[1-6]$')
         && request.resource.data.keys().hasOnly(['img','at'])
         && request.resource.data.img is string && request.resource.data.img.size() <= 450000
         && request.resource.data.img.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$')
         && request.resource.data.at is int;
-      allow delete: if gerant(clubId) || superAdmin() || purgeWindow(clubId);
+      allow delete: if dirigeant(clubId) || superAdmin() || purgeWindow(clubId);
     }
 
     match /essai_pages/{clubId} {
       allow get: if true;
-      allow create, update: if gerant(clubId) || secretaire(clubId) || superAdmin();
-      allow delete: if gerant(clubId) || purgeWindow(clubId);
+      allow create, update: if dirigeant(clubId) || secretaire(clubId) || superAdmin();
+      allow delete: if dirigeant(clubId) || purgeWindow(clubId);
     }
 
     // ── Clubs ───────────────────────────────────────────────────────
@@ -1020,7 +1020,7 @@ service cloud.firestore {
       }
       // Signature du président ou du secrétaire (js/08e) : une image que son propriétaire seul lit et écrit.
       match /signatures/{uid} {
-        function sigMoi() { return signedIn() && request.auth.uid == uid && (gerant(clubId) || secretaire(clubId)); }
+        function sigMoi() { return signedIn() && request.auth.uid == uid && (dirigeant(clubId) || secretaire(clubId)); }
         function sigImage(v) { return v is string && v.size() < 300000 && (v == '' || v.matches('^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$')); }
         allow get: if sigMoi();
         allow create, update: if sigMoi()
@@ -1033,7 +1033,7 @@ service cloud.firestore {
       }
       // PV d'assemblée générale (js/14z-ag-pv) : brouillon et pièces jointes, réservé au dirigeant et au secrétaire.
       match /ag_pv/{id} {
-        function pvMoi() { return gerant(clubId) || secretaire(clubId); }
+        function pvMoi() { return dirigeant(clubId) || secretaire(clubId); }
         allow read, delete: if pvMoi();
         allow create, update: if pvMoi()
           && request.resource.data.keys().hasOnly(['eventId', 'type', 'blocs', 'retires', 'police', 'taille', 'inter', 'le', 'par', 'data']);
@@ -1042,9 +1042,9 @@ service cloud.firestore {
       // Seul le dirigeant désigne les responsables (ils pointent les entrées, voir evt_inscrits).
       match /events/{id}       { allow read: if readFamille(clubId);
         allow create: if (staff(clubId) || secretaire(clubId)) && pasLimite(clubId)
-          && (gerant(clubId) || (request.resource.data.get('responsableUid', '') == '' && request.resource.data.get('responsables', []).size() == 0));
+          && (dirigeant(clubId) || (request.resource.data.get('responsableUid', '') == '' && request.resource.data.get('responsables', []).size() == 0));
         allow update: if (staff(clubId) || secretaire(clubId)) && pasLimite(clubId)
-          && (gerant(clubId) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['responsableUid', 'responsables']));
+          && (dirigeant(clubId) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['responsableUid', 'responsables']));
         allow delete: if staff(clubId) || secretaire(clubId); }
       // Dernier billet créé d'un événement (preuve du +1 au compteur public) : écrit avec le billet, lu par le staff seul.
       match /evt_compteurs/{eventId} {
@@ -1082,19 +1082,19 @@ service cloud.firestore {
       match /club_docs/{id} {
         allow read: if readDirigeant(clubId) || hasPermission(clubId, 'documents')
           || (member(clubId) && resource.data.get('publie', false) == true);
-        allow create, update: if (gerant(clubId) || hasPermission(clubId, 'documents'))
+        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'documents'))
           && request.resource.data.publie is bool
           && request.resource.data.name is string && request.resource.data.name.size() <= 200
           && request.resource.data.get('octets', 0) <= 3145728;
-        allow delete: if gerant(clubId) || hasPermission(clubId, 'documents');
+        allow delete: if dirigeant(clubId) || hasPermission(clubId, 'documents');
       }
       match /club_docs_parts/{id} {
         allow read: if readDirigeant(clubId) || hasPermission(clubId, 'documents')
           || (member(clubId) && get(/databases/$(database)/documents/clubs/$(clubId)/club_docs/$(id.split('_')[0])).data.get('publie', false) == true);
-        allow create, update: if (gerant(clubId) || hasPermission(clubId, 'documents'))
+        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'documents'))
           && request.resource.data.keys().hasOnly(['n','data'])
           && request.resource.data.data is string && request.resource.data.data.size() <= 900000;
-        allow delete: if gerant(clubId) || hasPermission(clubId, 'documents');
+        allow delete: if dirigeant(clubId) || hasPermission(clubId, 'documents');
       }
       // Stats de match (saisie du coach) : staff seulement. Un parent ne lit jamais
       // les chiffres des autres enfants ; sa vue « mon enfant » viendra d'un document à part.
@@ -1137,7 +1137,7 @@ service cloud.firestore {
       // Corbeille (js/08d-corbeille.js) : copie de ce qui est supprimé, gardée 30 jours (fonction corbeillePurge).
       // Écrite par ceux qui suppriment (staff, bureau, secrétaire), lue, restaurée et vidée par le dirigeant.
       match /corbeille/{id} {
-        allow read, delete: if gerant(clubId) || supportActive(clubId);
+        allow read, delete: if dirigeant(clubId) || supportActive(clubId);
         allow create, update: if (staff(clubId) || (member(clubId) && hasRole('bureau')) || secretaire(clubId))
           && request.resource.data.coll is string && request.resource.data.supprimeLe is number;
       }
@@ -1150,17 +1150,17 @@ service cloud.firestore {
       // en « validé » (la licence est créée à ce moment-là) ou touche un dossier déjà validé.
       match /papiers/{id} {
         allow read: if papSaisie(clubId) || supportActive(clubId);
-        allow create, update: if gerant(clubId) || (papSaisie(clubId)
+        allow create, update: if dirigeant(clubId) || (papSaisie(clubId)
           && request.resource.data.get('etat', '') != 'valide'
           && (resource == null || resource.data.get('etat', '') != 'valide'));
-        allow delete: if gerant(clubId) || (papSaisie(clubId) && resource.data.get('etat', '') != 'valide');
+        allow delete: if dirigeant(clubId) || (papSaisie(clubId) && resource.data.get('etat', '') != 'valide');
       }
       // Scans des papiers (une page par document, preuve de la charte signée) : jamais modifiés ;
       // supprimés seulement tant que leur dossier n'est pas validé (sauf par le dirigeant).
       match /papiers_scans/{id} {
         allow read: if papSaisie(clubId) || supportActive(clubId);
         allow create: if papSaisie(clubId) && request.resource.data.data is string && request.resource.data.data.size() < 1000000;
-        allow delete: if gerant(clubId) || (papSaisie(clubId)
+        allow delete: if dirigeant(clubId) || (papSaisie(clubId)
           && !(exists(/databases/$(database)/documents/clubs/$(clubId)/papiers/$(resource.data.dossier))
                && get(/databases/$(database)/documents/clubs/$(clubId)/papiers/$(resource.data.dossier)).data.get('etat', '') == 'valide'));
       }
@@ -1273,7 +1273,7 @@ service cloud.firestore {
         return ch.get('members', []).size() > 0 ? canalReserveOk(clubId, chanId, ch) : canalOuvertOk(clubId, chanId, ch);
       }
       function canalAcces(clubId, chanId) {
-        return gerant(clubId) || (staff(clubId) && !exists(chPath(clubId, chanId))) || canalLisible(clubId, chanId);
+        return dirigeant(clubId) || (staff(clubId) && !exists(chPath(clubId, chanId))) || canalLisible(clubId, chanId);
       }
       function canalDeMonEquipe(clubId, chanId) {
         let ch = get(/databases/$(database)/documents/clubs/$(clubId)/channels/$(chanId)).data;
@@ -1288,15 +1288,15 @@ service cloud.firestore {
       match /channels/{chanId} {
         allow read: if readMember(clubId);
         // La liste des admins du canal (« admins ») ne se modifie que par le dirigeant.
-        allow create: if staff(clubId) && (gerant(clubId) || !('admins' in request.resource.data));
+        allow create: if staff(clubId) && (dirigeant(clubId) || !('admins' in request.resource.data));
         // Un coach qui n'a pas accès à un canal réservé ne peut ni s'y ajouter, ni l'ouvrir, ni supprimer sa fiche.
         function canalMembresOk() {
           return resource.data.get('members', []).size() == 0 || evtCanal(clubId, chanId) || canalReserveOk(clubId, chanId, resource.data)
             || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['members', 'tels', 'teamId', 'clubWide', 'evt']);
         }
         allow update: if staff(clubId)
-          && (gerant(clubId) || (request.resource.data.get('admins', []) == resource.data.get('admins', []) && canalMembresOk()));
-        allow delete: if gerant(clubId) || (staff(clubId)
+          && (dirigeant(clubId) || (request.resource.data.get('admins', []) == resource.data.get('admins', []) && canalMembresOk()));
+        allow delete: if dirigeant(clubId) || (staff(clubId)
           && (resource.data.get('members', []).size() == 0 || evtCanal(clubId, chanId) || canalReserveOk(clubId, chanId, resource.data)));
         match /messages/{msgId} {
           function evtLecture(clubId, chanId, msg) {
@@ -1320,9 +1320,9 @@ service cloud.firestore {
             && msgOk(request.resource.data) && moduleOuvert(clubId, 'messagerie')
             && (evtCanal(clubId, chanId) ? (staff(clubId) || evtEcriture(clubId, chanId)) : canalAcces(clubId, chanId))
             && (!enfantSeul() || evtCanal(clubId, chanId) || canalDeMonEquipe(clubId, chanId));
-          allow update: if member(clubId) && (gerant(clubId) || canalAdmin(clubId, chanId) || auteurPeut() || champsPartages())
+          allow update: if member(clubId) && (dirigeant(clubId) || canalAdmin(clubId, chanId) || auteurPeut() || champsPartages())
             && (evtCanal(clubId, chanId) ? (staff(clubId) || evtEcriture(clubId, chanId)) : canalAcces(clubId, chanId));
-          allow delete: if gerant(clubId) || canalAdmin(clubId, chanId);
+          allow delete: if dirigeant(clubId) || canalAdmin(clubId, chanId);
         }
         // Messages programmés : chacun les siens ; envoyés par la fonction messagesProgrammes, qui revérifie les droits.
         match /programmes/{pid} {
@@ -1371,18 +1371,18 @@ service cloud.firestore {
       // Budget prévisionnel et subventions (un seul document « budget »), même accès que la compta.
       match /budgetPrev/{id} {
         allow read: if readDirigeant(clubId) || hasPermission(clubId, 'comptabilite');
-        allow create, update: if (gerant(clubId) || hasPermission(clubId, 'comptabilite')) && premium(clubId);
-        allow delete: if gerant(clubId) || hasPermission(clubId, 'comptabilite');
+        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'comptabilite')) && premium(clubId);
+        allow delete: if dirigeant(clubId) || hasPermission(clubId, 'comptabilite');
       }
       match /comptabilite/{id} {
         allow read: if readDirigeant(clubId) || hasPermission(clubId, 'comptabilite');
         // Hors Premium, l'appli continue d'écrire en arrière-plan (paiement d'une licence, buvette…) des lignes cachées,
         // marquées horsPremium : c'est tout ce qui peut s'ajouter. Les lignes déjà là se corrigent, sans changer de marque.
-        allow create: if (gerant(clubId) || hasPermission(clubId, 'comptabilite'))
+        allow create: if (dirigeant(clubId) || hasPermission(clubId, 'comptabilite'))
           && (premium(clubId) || (request.resource.data.get('horsPremium', false) == true && moduleOuvert(clubId, 'inventaire')));
-        allow update: if (gerant(clubId) || hasPermission(clubId, 'comptabilite'))
+        allow update: if (dirigeant(clubId) || hasPermission(clubId, 'comptabilite'))
           && (premium(clubId) || (request.resource.data.get('horsPremium', false) == resource.data.get('horsPremium', false) && moduleOuvert(clubId, 'inventaire')));
-        allow delete: if gerant(clubId) || hasPermission(clubId, 'comptabilite');
+        allow delete: if dirigeant(clubId) || hasPermission(clubId, 'comptabilite');
         allow create: if buvetteCodeValid(clubId, request.resource.data.get('viaCode',''))
           && request.resource.data.type == 'recette'
           && request.resource.data.categorie == 'Buvette/Événements'
@@ -1395,8 +1395,8 @@ service cloud.firestore {
       }
       match /inventaire/{id} {
         allow read: if readDirigeant(clubId) || resource.data.get('categorie', null) == 'buvette' || hasPermission(clubId, 'inventaire');
-        allow create, update: if (gerant(clubId) || hasPermission(clubId, 'inventaire')) && moduleOuvert(clubId, 'inventaire');
-        allow delete: if gerant(clubId) || hasPermission(clubId, 'inventaire');
+        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'inventaire')) && moduleOuvert(clubId, 'inventaire');
+        allow delete: if dirigeant(clubId) || hasPermission(clubId, 'inventaire');
         // La caisse (sans compte) baisse le stock seulement avec la vente (ou l'article offert) enregistrée dans la même
         // opération : c'est elle qui porte le code. Jamais le code ici : cette fiche se lit sans connexion.
         allow update: if resource.data.categorie == 'buvette'
@@ -1411,7 +1411,7 @@ service cloud.firestore {
       // pack. Le bénévole avec un code valide peut seulement AJOUTER une vente.
       match /buvette_ventes/{id} {
         allow read: if readDirigeant(clubId) || hasPermission(clubId, 'inventaire');
-        allow delete: if gerant(clubId);
+        allow delete: if dirigeant(clubId);
         allow create: if buvetteCodeValid(clubId, request.resource.data.get('viaCode',''))
           && request.resource.data.keys().hasOnly(['id','viaCode','benevole','service','date','t','mode','total','lignes'])
           && request.resource.data.total is number && request.resource.data.total > 0
@@ -1422,25 +1422,25 @@ service cloud.firestore {
       // sensible : des consignes). Le bénévole ne peut rien y écrire.
       match /buvette_procedure/{id} {
         allow get: if true;
-        allow create, update: if (gerant(clubId) || hasPermission(clubId, 'inventaire'))
+        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'inventaire'))
           && request.resource.data.keys().hasOnly(['blocs','maj'])
           && request.resource.data.blocs is list && request.resource.data.blocs.size() <= 20;
-        allow delete: if gerant(clubId) || hasPermission(clubId, 'inventaire');
+        allow delete: if dirigeant(clubId) || hasPermission(clubId, 'inventaire');
       }
       // Produits offerts aux bénévoles : réglage du club (maximum par personne ou par produit), lisible sans
       // connexion par la caisse (rien de sensible : un mode et un nombre), écrit par le dirigeant ou l'inventaire.
       match /buvette_reglages/{id} {
         allow get: if true;
-        allow create, update: if (gerant(clubId) || hasPermission(clubId, 'inventaire'))
+        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'inventaire'))
           && request.resource.data.keys().hasOnly(['mode', 'max', 'maj'])
           && request.resource.data.mode in ['personne', 'produit']
           && request.resource.data.max is int && request.resource.data.max >= 0 && request.resource.data.max <= 20;
-        allow delete: if gerant(clubId) || hasPermission(clubId, 'inventaire');
+        allow delete: if dirigeant(clubId) || hasPermission(clubId, 'inventaire');
       }
       // Articles offerts en caisse (une ligne par remise) : la caisse ne peut qu'ajouter.
       match /buvette_offerts/{id} {
         allow read: if readDirigeant(clubId) || hasPermission(clubId, 'inventaire');
-        allow delete: if gerant(clubId);
+        allow delete: if dirigeant(clubId);
         allow create: if buvetteCodeValid(clubId, request.resource.data.get('viaCode',''))
           && request.resource.data.keys().hasOnly(['id','viaCode','benevole','service','date','t','pour','lignes','valeur'])
           && request.resource.data.pour is string && request.resource.data.pour.size() <= 60
@@ -1451,7 +1451,7 @@ service cloud.firestore {
       // un créneau et poser sa fin.
       match /buvette_services/{id} {
         allow read: if readDirigeant(clubId) || hasPermission(clubId, 'inventaire');
-        allow delete: if gerant(clubId);
+        allow delete: if dirigeant(clubId);
         allow create: if buvetteCodeValid(clubId, request.resource.data.get('viaCode',''))
           && request.resource.data.keys().hasOnly(['id','viaCode','benevole','date','debut','fin'])
           && request.resource.data.debut is number;
@@ -1460,14 +1460,14 @@ service cloud.firestore {
       }
       match /sponsors/{id} {
         allow read: if readDirigeant(clubId) || hasPermission(clubId, 'sponsors');
-        allow create, update: if (gerant(clubId) || hasPermission(clubId, 'sponsors')) && moduleOuvert(clubId, 'sponsors');
-        allow delete: if gerant(clubId) || hasPermission(clubId, 'sponsors');
+        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'sponsors')) && moduleOuvert(clubId, 'sponsors');
+        allow delete: if dirigeant(clubId) || hasPermission(clubId, 'sponsors');
       }
       // Formules de partenariat (Or, Argent, Bronze…) : même droit que les sponsors.
       match /sponsor_formules/{id} {
         allow read: if readDirigeant(clubId) || hasPermission(clubId, 'sponsors');
-        allow create, update: if (gerant(clubId) || hasPermission(clubId, 'sponsors')) && moduleOuvert(clubId, 'sponsors');
-        allow delete: if gerant(clubId) || hasPermission(clubId, 'sponsors');
+        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'sponsors')) && moduleOuvert(clubId, 'sponsors');
+        allow delete: if dirigeant(clubId) || hasPermission(clubId, 'sponsors');
       }
       // Signalement d'un message : le membre n'envoie qu'une référence (la fonction onSignalement recopie le texte) ; lu par le dirigeant.
       match /signalements/{id} {
@@ -1480,11 +1480,11 @@ service cloud.firestore {
           && request.resource.data.par == request.auth.uid
           && id == request.resource.data.msgId + '_' + request.auth.uid
           && request.resource.data.at == request.time;
-        allow read, delete: if gerant(clubId);
+        allow read, delete: if dirigeant(clubId);
       }
       // Rappel de cotisation : le club demande l'envoi, la fonction onRappelClub notifie les familles.
       match /rappels/{id} {
-        allow create: if (gerant(clubId) || hasPermission(clubId, 'licences')) && moduleOuvert(clubId, 'licences')
+        allow create: if (dirigeant(clubId) || hasPermission(clubId, 'licences')) && moduleOuvert(clubId, 'licences')
           && request.resource.data.keys().hasOnly(['type','items','comment','par','at'])
           && request.resource.data.type == 'cotisation'
           && request.resource.data.items is list && request.resource.data.items.size() <= 200
@@ -1492,33 +1492,33 @@ service cloud.firestore {
           && request.resource.data.par == request.auth.uid
           && request.resource.data.at == request.time;
         allow read: if readDirigeant(clubId) || hasPermission(clubId, 'licences');
-        allow delete: if gerant(clubId);
+        allow delete: if dirigeant(clubId);
       }
       // Factures du club (statut, paiement) : même droit que la comptabilité.
       match /factures/{id} {
         allow read: if readDirigeant(clubId) || hasPermission(clubId, 'comptabilite');
-        allow create, update: if (gerant(clubId) || hasPermission(clubId, 'comptabilite')) && premium(clubId);
-        allow delete: if gerant(clubId) || hasPermission(clubId, 'comptabilite');
+        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'comptabilite')) && premium(clubId);
+        allow delete: if dirigeant(clubId) || hasPermission(clubId, 'comptabilite');
       }
       // Compteur de numérotation des factures : à part de la fiche
       // club (réservée au dirigeant) pour qu'un trésorier/bureau délégué sur
       // la compta puisse réserver un numéro sans toucher au doc clubs/{clubId}.
       match /facturation_compteur/{id} {
-        allow read, delete: if gerant(clubId) || hasPermission(clubId, 'comptabilite');
-        allow create, update: if (gerant(clubId) || hasPermission(clubId, 'comptabilite')) && premium(clubId);
+        allow read, delete: if dirigeant(clubId) || hasPermission(clubId, 'comptabilite');
+        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'comptabilite')) && premium(clubId);
       }
       // Plan comptable du club (exercice, comptes par catégorie) : même droit
       // que la compta, pour que le trésorier délégué puisse le régler.
       match /compta_reglages/{id} {
         allow read: if readDirigeant(clubId) || hasPermission(clubId, 'comptabilite');
-        allow create, update: if (gerant(clubId) || hasPermission(clubId, 'comptabilite')) && premium(clubId);
-        allow delete: if gerant(clubId) || hasPermission(clubId, 'comptabilite');
+        allow create, update: if (dirigeant(clubId) || hasPermission(clubId, 'comptabilite')) && premium(clubId);
+        allow delete: if dirigeant(clubId) || hasPermission(clubId, 'comptabilite');
       }
       match /backups/{id}      { allow read: if readDirigeant(clubId); allow write: if dirigeant(clubId); }
       // Notes de frais : chacun (coach, bureau) voit et envoie les siennes, sans pouvoir en changer le statut ; le dirigeant
       // et l'accès comptabilité les voient et les traitent toutes.
       match /notes_frais/{id} {
-        function ndfTout() { return gerant(clubId) || hasPermission(clubId, 'comptabilite'); }
+        function ndfTout() { return dirigeant(clubId) || hasPermission(clubId, 'comptabilite'); }
         function ndfMienne(d) { return d.get('demandeurEmail', '') != '' && d.demandeurEmail == request.auth.token.get('email', ''); }
         allow read: if readDirigeant(clubId) || ndfTout() || (member(clubId) && ndfMienne(resource.data));
         allow create: if ndfTout() || (member(clubId) && (hasRole('coach') || hasRole('bureau')) && ndfMienne(request.resource.data) && request.resource.data.statut == 'soumise');
@@ -1566,8 +1566,8 @@ service cloud.firestore {
 
       // Poules du club trouvées à la FFBB (Function seule en création) : le dirigeant ou la secrétaire les valide ou les ignore.
       match /ffbb_decouvertes/{id} {
-        allow read: if gerant(clubId) || secretaire(clubId);
-        allow update: if (gerant(clubId) || secretaire(clubId)) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['etat','champId','equipeGm'])
+        allow read: if dirigeant(clubId) || secretaire(clubId);
+        allow update: if (dirigeant(clubId) || secretaire(clubId)) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['etat','champId','equipeGm'])
           && request.resource.data.etat in ['nouveau','lie','ignore'];
         allow create, delete: if false;
       }
@@ -1579,21 +1579,21 @@ service cloud.firestore {
         allow read: if staff(clubId);
         allow create: if staff(clubId) && request.resource.data.keys().hasOnly(['uid','nom','debut','fin','jours','creneaux','eq','par','creeLe'])
           && (!('creneaux' in request.resource.data) || request.resource.data.creneaux.size() <= 4)
-          && (gerant(clubId) || request.resource.data.uid == request.auth.uid);
+          && (dirigeant(clubId) || request.resource.data.uid == request.auth.uid);
         allow update: if staff(clubId) && request.resource.data.keys().hasOnly(['uid','nom','debut','fin','jours','creneaux','eq','par','creeLe'])
           && (!('creneaux' in request.resource.data) || request.resource.data.creneaux.size() <= 4)
           && request.resource.data.uid == resource.data.uid
-          && (gerant(clubId) || resource.data.uid == request.auth.uid);
-        allow delete: if staff(clubId) && (gerant(clubId) || resource.data.uid == request.auth.uid);
+          && (dirigeant(clubId) || resource.data.uid == request.auth.uid);
+        allow delete: if staff(clubId) && (dirigeant(clubId) || resource.data.uid == request.auth.uid);
       }
       match /indispos_motifs/{id} {
-        allow read: if staff(clubId) && (gerant(clubId) || resource.data.uid == request.auth.uid);
+        allow read: if staff(clubId) && (dirigeant(clubId) || resource.data.uid == request.auth.uid);
         allow create: if staff(clubId) && request.resource.data.keys().hasOnly(['uid','motif'])
-          && (gerant(clubId) || request.resource.data.uid == request.auth.uid);
+          && (dirigeant(clubId) || request.resource.data.uid == request.auth.uid);
         allow update: if staff(clubId) && request.resource.data.keys().hasOnly(['uid','motif'])
           && request.resource.data.uid == resource.data.uid
-          && (gerant(clubId) || resource.data.uid == request.auth.uid);
-        allow delete: if staff(clubId) && (gerant(clubId) || resource.data.uid == request.auth.uid);
+          && (dirigeant(clubId) || resource.data.uid == request.auth.uid);
+        allow delete: if staff(clubId) && (dirigeant(clubId) || resource.data.uid == request.auth.uid);
       }
 
       // ── Discussions privées (2 personnes : un membre du staff et un adulte du
@@ -1933,11 +1933,11 @@ service cloud.firestore {
       // rattaché). Le compteur de la page publique monte dans la même opération.
       // Id = code du billet (STG-12345, TRN-…, SOI-…, EVT-…).
       // Bureau du club (js/11d) : tâches et prochaine réunion, entre dirigeant et membres du bureau.
-      function duBureau() { return gerant(clubId) || (member(clubId) && (hasRole('bureau') || me().get('titre', '') != '')); }
+      function duBureau() { return dirigeant(clubId) || (member(clubId) && (hasRole('bureau') || me().get('titre', '') != '')); }
       match /bureau_taches/{id} { allow read, create, update: if duBureau(); allow delete: if duBureau() || purgeWindow(clubId); }
       // Chiffres de l'accueil de la secrétaire : des nombres, écrits par le serveur seul (onLicenceChiffres).
       match /bureau_chiffres/{id} { allow read: if duBureau(); allow write: if false; }
-      match /bureau_reunions/{id} { allow read, create, update: if duBureau(); allow delete: if gerant(clubId) || purgeWindow(clubId); }
+      match /bureau_reunions/{id} { allow read, create, update: if duBureau(); allow delete: if dirigeant(clubId) || purgeWindow(clubId); }
 
       // Le joueur demande à participer, le parent rattaché confirme ou refuse (js/14d2). Id = playerId__eventId.
       match /participations/{id} {
@@ -1948,19 +1948,19 @@ service cloud.firestore {
             && request.resource.data.playerId == id.split('__')[0] && request.resource.data.eventId == id.split('__')[1]
             && request.resource.data.prenom is string && request.resource.data.prenom.size() <= 40;
         }
-        allow get: if sien() || gerant(clubId);
+        allow get: if sien() || dirigeant(clubId);
         allow create: if sien() && fiche() && request.resource.data.statut == 'attente' && request.resource.data.uid == request.auth.uid;
         allow update: if sien() && fiche() && parentIci() && request.resource.data.statut in ['attente', 'refusee'];
-        allow delete: if (sien() && parentIci()) || gerant(clubId) || purgeWindow(clubId);
+        allow delete: if (sien() && parentIci()) || dirigeant(clubId) || purgeWindow(clubId);
       }
       // « Peut s'inscrire seul » : écrit par le parent, jamais par le compte de l'enfant.
       match /autorisations/{pid} {
-        allow get: if (member(clubId) && monEnfant(clubId, pid)) || gerant(clubId);
+        allow get: if (member(clubId) && monEnfant(clubId, pid)) || dirigeant(clubId);
         allow create, update: if member(clubId) && hasRole('parent') && monEnfant(clubId, pid)
           && request.resource.data.keys().hasOnly(['seul','tel','par'])
           && request.resource.data.seul is bool && request.resource.data.tel is string && request.resource.data.tel.size() <= 16
           && request.resource.data.par == request.auth.uid;
-        allow delete: if gerant(clubId) || purgeWindow(clubId);
+        allow delete: if dirigeant(clubId) || purgeWindow(clubId);
       }
 
       match /evt_inscrits/{code} {
@@ -2051,7 +2051,7 @@ service cloud.firestore {
                        get(/databases/$(database)/documents/clubs/$(clubId)/rattachements/$(me().get('phone',''))).data.get('playerIds', [])));
         // Le club ajoute lui-même un participant (le jour du stage, inscriptions fermées ou complètes) : js/14b-jours.js.
         // APRÈS la règle publique : la réservation de soirée est au bord de la limite de 1000 expressions.
-        allow create: if request.resource.data.get('source', '') == 'club' && gerant(clubId)
+        allow create: if request.resource.data.get('source', '') == 'club' && dirigeant(clubId)
           && code.matches('^(STG|TRN|SOI|EVT)-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$')
           && request.resource.data.keys().hasOnly(['eventId','prenom','nom','naissance','tel','tarifIdx','tarifNom','montant','jours','cat','mode','statut','paye','present','source','at','genre','auteurUid'])
           && request.resource.data.auteurUid == request.auth.uid
@@ -2061,7 +2061,7 @@ service cloud.firestore {
           && request.resource.data.montant is number && request.resource.data.montant >= 0;
         // Contacts et argent : le dirigeant seul (et la famille pour son propre billet).
         allow read: if readDirigeant(clubId) || (signedIn() && resource.data.get('auteurUid', '') == request.auth.uid);
-        allow update, delete: if gerant(clubId);
+        allow update, delete: if dirigeant(clubId);
         allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['present', 'presentJ'])
           && respEvt(clubId, resource.data.eventId);
       }
@@ -2069,17 +2069,17 @@ service cloud.firestore {
       // Noms et présences seuls (copie tenue par la Cloud Function onPresenceEvt) : lu par le staff.
       match /evt_presences/{code} {
         allow read: if readStaff(clubId) || secretaire(clubId);
-        allow create, update: if gerant(clubId)
+        allow create, update: if dirigeant(clubId)
           && request.resource.data.keys().hasOnly(['eventId','prenom','nom','statut','present','cat','genre','annee','jours','presentJ','playerId','ext']);
-        allow delete: if gerant(clubId) || purgeWindow(clubId);
+        allow delete: if dirigeant(clubId) || purgeWindow(clubId);
       }
 
       // Allergies et numéro d'urgence (copie tenue par onSanteEvt) : dirigeant et responsable de l'événement.
       match /evt_sante/{code} {
         allow read: if readDirigeant(clubId) || respEvt(clubId, resource.data.eventId);
-        allow create, update: if gerant(clubId)
+        allow create, update: if dirigeant(clubId)
           && request.resource.data.keys().hasOnly(['eventId','allergies','urgenceNom','urgenceTel']);
-        allow delete: if gerant(clubId) || purgeWindow(clubId);
+        allow delete: if dirigeant(clubId) || purgeWindow(clubId);
       }
 
       // Dossier du participant (photo, fiche santé, documents acceptés, signature),
@@ -2115,14 +2115,14 @@ service cloud.firestore {
           && request.resource.data.get('mineur', false) is bool
           && request.resource.data.at == request.time;
         allow read: if readDirigeant(clubId);
-        allow update, delete: if gerant(clubId);
+        allow update, delete: if dirigeant(clubId);
       }
 
       // Bibliothèque des documents à accepter (droit à l'image, règlement…) : le dirigeant
       // les écrit, le staff les lit ; ils sont recopiés sur la page publique d'un événement.
       match /docs_club/{id} {
         allow read: if readStaff(clubId);
-        allow write: if gerant(clubId);
+        allow write: if dirigeant(clubId);
       }
 
       // Demande de partenariat, déposée sans compte depuis la page du club, seulement quand

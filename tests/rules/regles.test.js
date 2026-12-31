@@ -162,13 +162,19 @@ describe("Rôles à l'intérieur d'un club", () => {
     await assertFails(deleteDoc(doc(sec, "clubs/A/signatures/dirA")));
     await assertSucceeds(deleteDoc(doc(dirA, "clubs/A/signatures/dirA")));
   });
-  it("reprise des papiers : la secrétaire saisit et valide, un membre du bureau non, un parent ne voit rien", async () => {
+  it("reprise des papiers : la secrétaire saisit, seul le dirigeant valide, un parent ne voit rien", async () => {
     const sec = await as("secretaireA");
     await assertSucceeds(setDoc(doc(sec, "clubs/A/papiers_scans/p1_1"), { id: "p1_1", dossier: "p1", page: 1, data: "data:image/jpeg;base64,AAAA" }));
     await assertSucceeds(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "lu", scans: ["p1_1"], champs: { nom: "X" } }));
     await assertSucceeds(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "saisi", scans: ["p1_1"], champs: { nom: "X" } }));
-    await assertSucceeds(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "valide", scans: ["p1_1"] }));
+    await assertFails(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "valide", scans: ["p1_1"] }));
     await assertFails(setDoc(doc(sec, "clubs/A/papiers_scans/p1_1"), { id: "p1_1", dossier: "p1", data: "autre" }));
+    const dirA = await as("dirA");
+    await assertSucceeds(setDoc(doc(dirA, "clubs/A/papiers/p1"), { id: "p1", etat: "valide", scans: ["p1_1"] }));
+    // Validé : la secrétaire ne peut plus ni le modifier, ni le supprimer, ni effacer son scan.
+    await assertFails(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "lu" }));
+    await assertFails(deleteDoc(doc(sec, "clubs/A/papiers/p1")));
+    await assertFails(deleteDoc(doc(sec, "clubs/A/papiers_scans/p1_1")));
     const par = await as("parentA");
     await assertFails(getDoc(doc(par, "clubs/A/papiers/p1")));
     await assertFails(getDoc(doc(par, "clubs/A/papiers_scans/p1_1")));
@@ -1776,9 +1782,10 @@ describe("Entrée d'un événement : code bénévole", () => {
     await assertFails(updateDoc(doc(await as("coachA"), "evt_entrees/ABCD-EFGH"), { liste: [] }));
     await assertFails(getDocs(query(collection(await as("coachA"), "evt_entrees"), where("clubId", "==", "A"))));
     await assertSucceeds(updateDoc(doc(await as("dirA"), "evt_entrees/ABCD-EFGH"), { liste: [] }));
-    // La secrétaire (juste sous le dirigeant) lit, crée et révoque les codes.
+    // La secrétaire lit les codes et crée les siens ; révoquer reste au dirigeant.
     await assertSucceeds(getDocs(query(collection(await as("secretaireA"), "evt_entrees"), where("clubId", "==", "A"))));
-    await assertSucceeds(deleteDoc(doc(await as("secretaireA"), "evt_entrees/ABCD-EFGH")));
+    await assertFails(deleteDoc(doc(await as("secretaireA"), "evt_entrees/ABCD-EFGH")));
+    await assertSucceeds(deleteDoc(doc(await as("dirA"), "evt_entrees/ABCD-EFGH")));
   });
 });
 
@@ -2765,24 +2772,12 @@ describe("Parent sans enfant rattaché", () => {
   });
 });
 
-describe("Secrétaire sous le dirigeant", () => {
-  it("secrétaire : toutes les données du club comme le dirigeant, jamais les accès, l'abonnement ni le support", async () => {
-  const s = await as("secretaireA");
-  await assertSucceeds(setDoc(doc(s, "clubs/A/licences/sec1"), { statut: "validee" }));
-  await assertSucceeds(getDoc(doc(s, "clubs/A/licences/sec1")));
-  await assertSucceeds(setDoc(doc(s, "clubs/A/teams/sec1"), { name: "U11" }));
-  await assertSucceeds(setDoc(doc(s, "clubs/A/sponsors/sec1"), { nom: "X" }));
-  await assertSucceeds(setDoc(doc(s, "clubs/A/comptabilite/sec1"), { montant: 1 }));
-  await assertSucceeds(getDocs(collection(s, "clubs/A/evt_inscrits")));
-  await assertSucceeds(getDocs(collection(s, "clubs/A/inscription_submissions")));
-  await assertFails(setDoc(doc(s, "clubs/A"), { name: "Autre" }, { merge: true }));
-  await assertFails(updateDoc(doc(s, "users/secretaireA"), { permissions: { x: true } }));
-  await assertFails(updateDoc(doc(s, "users/secretaireA"), { roles: ["dirigeant"] }));
-  await assertFails(updateDoc(doc(s, "users/coachA"), { titre: "secretaire" }));
-  await assertFails(updateDoc(doc(s, "users/coachA"), { roles: ["dirigeant"] }));
-  await assertFails(deleteDoc(doc(s, "users/coachA")));
-  await assertFails(setDoc(doc(s, "club_invites/ABCD-2345"), { clubId: "A", role: "dirigeant", usedBy: null, createdBy: "secretaireA" }));
-  await assertFails(setDoc(doc(s, "support_grants/ABCD-2345"), { clubId: "A" }));
-  await assertFails(getDoc(doc(s, "clubs/B/licences/x")));
+describe("Secrétaire : ses modules d'office, pas la compta", () => {
+  it("lit les licences ; compta, sponsors et inventaire restent fermés sans la case", async () => {
+    const sec = await as("secretaireA");
+    await assertSucceeds(getDocs(collection(sec, "clubs/A/licences")));
+    await assertFails(getDocs(collection(sec, "clubs/A/comptabilite")));
+    await assertFails(getDocs(collection(sec, "clubs/A/sponsors")));
+    await assertFails(setDoc(doc(sec, "clubs/A/inventaire/i9"), { id: "i9", nom: "Ballon" }));
   });
 });

@@ -98,8 +98,8 @@ function syncInscriptionCodes(lics){
 }
 
 // Vrai si l'utilisateur courant est connecte avec un role staff (peut ecrire dans licences)
-// Secrétaire : juste sous le dirigeant. Toutes les données du club ; les comptes, l'abonnement et la fiche du club
-// restent au dirigeant (mêmes limites dans firestore.rules, fonction gerant()).
+// Le secrétaire (titre posé par le dirigeant) lit et tient les fiches comme le staff ; compta, sponsors,
+// inventaire et notes de frais ne lui sont ouverts que si le dirigeant coche la case.
 function gmSecretaire(){
   var u=window.ASMB_USER||{}, r=u.roles||[];
   return u.titre==="secretaire"&&(r.indexOf("bureau")>=0||r.indexOf("coach")>=0);

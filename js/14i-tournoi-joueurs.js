@@ -405,7 +405,7 @@ function showTrnEquipe(code){
 // ══════════════════════════════════════════════════════════════
 function trnRepPeut(){
   var r=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
-  return gmGerant()||(typeof isSuperAdmin==="function"&&isSuperAdmin());
+  return r.indexOf("dirigeant")>=0||(typeof isSuperAdmin==="function"&&isSuperAdmin());
 }
 function trnRepNorm(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]/g,""); }
 // Catégorie (U9, U11…) et genre (F, M, ou null = mixte) d'une équipe, lus dans sa catégorie et son nom.

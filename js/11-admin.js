@@ -249,10 +249,11 @@ function hasModulePermission(id){
   var roles=window.ASMB_USER.roles||[];
   if(roles.indexOf("dirigeant")>=0) return true;
   if(BUREAU_GRANTABLE.indexOf(id)<0) return false;
-  if(typeof gmSecretaire==="function"&&gmSecretaire()) return true;
   // Réservé aux comptes coach ou "bureau" — jamais un simple parent (même si
   // un champ permissions traînait par erreur sur son compte, voir firestore.rules).
   if(roles.indexOf("coach")<0 && roles.indexOf("bureau")<0) return false;
+  // Secrétaire : ses modules sont ouverts d'office, sans case à cocher.
+  if(typeof gmSecretaire==="function"&&gmSecretaire()&&BUREAU_TITRES.secretaire.autoCheck.indexOf(id)>=0) return true;
   var perms=window.ASMB_USER.permissions||{};
   return !!perms[id];
 }
@@ -1064,12 +1065,14 @@ function renderAccesFiche(list,u,users,phoneToName,retirer){
     var permChecks={};
     var permBox=document.createElement("div"); permBox.style.display="none";
     var permBtn=volet("",permBox);
+    // Les modules d'office du secrétaire restent cochés : les décocher ne fermerait rien.
+    function dOffice(id){ return state.titre==="secretaire"&&BUREAU_TITRES.secretaire.autoCheck.indexOf(id)>=0; }
     function compter(){
-      var n=BUREAU_GRANTABLE.filter(function(id){ return state.permissions[id]; }).length;
+      var n=BUREAU_GRANTABLE.filter(function(id){ return state.permissions[id]||dOffice(id); }).length;
       permBtn.libelle.textContent="Personnaliser les accès ("+n+")";
     }
     function paintPerms(){
-      BUREAU_GRANTABLE.forEach(function(id){if(permChecks[id])permChecks[id].checked=!!state.permissions[id];});
+      BUREAU_GRANTABLE.forEach(function(id){ var c=permChecks[id]; if(c){ c.checked=!!state.permissions[id]||dOffice(id); c.disabled=dOffice(id); } });
       compter();
     }
     bureauBox.appendChild(permBtn); bureauBox.appendChild(permBox); compter();
@@ -1084,7 +1087,7 @@ function renderAccesFiche(list,u,users,phoneToName,retirer){
       ids.forEach(function(id){
         var lbl=document.createElement("label");
         lbl.style.cssText="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px;color:var(--txt);cursor:pointer";
-        var chk=document.createElement("input");chk.type="checkbox";chk.checked=!!state.permissions[id];
+        var chk=document.createElement("input");chk.type="checkbox";chk.checked=!!state.permissions[id]||dOffice(id);chk.disabled=dOffice(id);
         chk.style.cssText="width:16px;height:16px;accent-color:var(--dkg)";
         permChecks[id]=chk;
         chk.addEventListener("change",function(){state.permissions[id]=chk.checked;updateSuggestion();compter();});
@@ -1315,7 +1318,7 @@ function renderFichesRecues(list,items){
 
 // ── AVIS & SUGGESTIONS (retours des membres) ──────────────────────
 function openAvisModule(){
-  if(!window.ASMB_USER || !gmGerant()){askAlert("Réservé au dirigeant.");return;}
+  if(!window.ASMB_USER || (window.ASMB_USER.roles||[]).indexOf("dirigeant")<0){askAlert("Réservé au dirigeant.");return;}
   if(!window.fbDb||!window.fbGetDocs){askAlert("Firestore indisponible.");return;}
   var modal=document.createElement("div");
   modal.className="avis-modal";
@@ -1635,7 +1638,7 @@ function getNotesFrais(){try{return JSON.parse(localStorage.getItem("asmb_notes_
 function saveNotesFrais(list){localStorage.setItem("asmb_notes_frais",JSON.stringify(list));fsWriteCollection("notes_frais",list);}
 
 function openNotesFrais(){
-  var isDir=isStaffUser()&&gmGerant();
+  var isDir=isStaffUser()&&(window.ASMB_USER.roles||[]).indexOf("dirigeant")>=0;
   var modal=document.createElement("div");
   modal.className="notesfrais-modal";
   modal.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:flex;align-items:flex-end";
@@ -1860,7 +1863,7 @@ function saveNoteFrais(modal,parentModal){
   modal.remove();
   if(parentModal){
     var list=parentModal.querySelector("div[style*='overflow-y']");
-    var isDir=isStaffUser()&&gmGerant();
+    var isDir=isStaffUser()&&(window.ASMB_USER.roles||[]).indexOf("dirigeant")>=0;
     if(list) renderNotesFraisList(list,isDir);
   }
 }

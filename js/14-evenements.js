@@ -495,7 +495,7 @@ function saveEventFull(){
   var participantsClub=Array.from(document.querySelectorAll(".ev-player-cb:checked")).map(function(cb){return cb.value;});
   var players=getPlayers();
   var participantsNoms=participantsClub.map(function(id){var p=players.find(function(x){return x.id===id;});return p?p.prenom+" "+p.nom:id;});
-  var isDirigeant=gmGerant();
+  var isDirigeant=(window.ASMB_USER&&window.ASMB_USER.roles||[]).indexOf("dirigeant")>=0;
   if(evEditId){ sauverModifEvent(evEditId,{titre:titre,type:type,date:date,dateFin:dateFin,heure:heure,lieu:lieu,adresse:adresse,geo:geo,equipe:equipe,
     participantsClub:participantsClub,canal:canal,realSelectedTeamIds:realSelectedTeamIds,plateauMax:plateauMax}); return; }
   var eventObj={
