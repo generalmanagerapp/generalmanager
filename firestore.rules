@@ -1119,7 +1119,7 @@ service cloud.firestore {
         function factSig(v) { return v is string && v.size() < 300000 && (v == '' || v.matches('^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$')); }
         allow read: if readStaff(clubId) || (member(clubId) && monJoueur(clubId, resource.data.playerId));
         allow create, update: if staff(clubId) && moduleOuvert(clubId, 'licences')
-          && request.resource.data.keys().hasOnly(['playerId','saison','categorie','typeLicence','prenom','nom','num','montant','payee','date','moyen','aides','club','sig','silencieux','maj'])
+          && request.resource.data.keys().hasOnly(['playerId','saison','categorie','typeLicence','prenom','nom','num','montant','payee','date','moyen','aides','club','dest','sig','silencieux','maj'])
           && request.resource.data.playerId is string && request.resource.data.payee is bool && request.resource.data.montant is number
           && (!('sig' in request.resource.data) || (request.resource.data.payee == true
               && factSig(request.resource.data.sig.get('img', '')) && factSig(request.resource.data.sig.get('cachet', ''))));

@@ -777,7 +777,6 @@ function renderLicenceDetail(lic){
         '<div style="font-size:12px;color:var(--txt2);margin-top:4px">'+authEsc(p.moyen)+' · '+(p.montant||0).toFixed(2)+' €'+(lic.cheques&&lic.cheques.length?'':' · '+(p.date?new Date(p.date).toLocaleDateString("fr-FR"):""))+'</div>'+
         (typeof chqHtmlLicence==="function"?chqHtmlLicence(lic):"")+
         '<div style="display:flex;gap:8px;margin-top:10px">'+
-          '<button onclick="printFactureLicence(\''+gmJs(lic.code)+'\')" style="flex:1;padding:9px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:11px;font-weight:700;border:none;cursor:pointer">Imprimer</button>'+
           '<button onclick="sendFactureLicenceMail(\''+gmJs(lic.code)+'\')" style="flex:1;padding:9px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:11px;font-weight:700;border:none;cursor:pointer">Envoyer</button>'+
           '<button onclick="openPaiementLicenceModal(\''+gmJs(lic.code)+'\')" style="flex:1;padding:9px;border-radius:var(--rx);background:transparent;border:1px solid var(--bdr);color:var(--mut);font-size:11px;font-weight:700;cursor:pointer">Modifier</button>'+
         '</div></div>';
@@ -1094,34 +1093,6 @@ function setLicenceSuspendue(code,suspendue){
   renderLicenceDetail(lics[idx]);
   buildLicences();
   showToast(suspendue?"Licence suspendue.":"Licence réactivée.");
-}
-function generateFactureHtml(lic){
-  var p=lic.paiement||{};
-  var f=lic.fiche||{};
-  var nom=((f.prenom||"")+" "+(f.nom||"")).trim();
-  return '<h1>Reçu de paiement — '+authEsc(clubLabel())+'</h1>'+
-    '<div class="row"><span>Licencié(e)</span><b>'+authEsc(nom)+'</b></div>'+
-    '<div class="row"><span>Code licence</span><b>'+authEsc(lic.code)+'</b></div>'+
-    '<div class="row"><span>Catégorie</span><b>'+authEsc(lic.categorie||"-")+'</b></div>'+
-    '<div class="row"><span>Type</span><b>'+(lic.typeLicence==="competition"?"Compétition":"Loisir")+'</b></div>'+
-    '<div class="row"><span>Date de paiement</span><b>'+(p.date?new Date(p.date).toLocaleDateString("fr-FR"):"")+'</b></div>'+
-    '<div class="row"><span>Moyen de paiement</span><b>'+authEsc(p.moyen||"")+'</b></div>'+
-    (p.reference?'<div class="row"><span>Référence</span><b>'+authEsc(p.reference)+'</b></div>':'')+
-    '<div class="row" style="font-size:16px"><span>Montant réglé</span><b style="color:#1A2E5A">'+(p.montant||0).toFixed(2)+' €</b></div>';
-}
-function printFactureLicence(code){
-  var lic=getLicences().find(function(l){return l.code===code;});
-  if(!lic||!lic.paiement)return;
-  var win=window.open("","_blank");
-  var html='<html><head><title>Reçu de paiement</title><style>'+
-    'body{font-family:system-ui,-apple-system,sans-serif;padding:30px;color:#1a2438}'+
-    'h1{font-size:20px;border-bottom:2px solid #1A2E5A;padding-bottom:10px}'+
-    '.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee;font-size:14px}'+
-    '.row b{color:#1A2E5A}'+
-    '</style></head><body>'+generateFactureHtml(lic)+'</body></html>';
-  win.document.write(html);
-  win.document.close();
-  setTimeout(function(){win.print();},400);
 }
 function sendFactureLicenceMail(code){
   var lic=getLicences().find(function(l){return l.code===code;});

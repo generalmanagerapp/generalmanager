@@ -411,10 +411,10 @@ function clubCerfaInfos(){
 // Sponsors — il vit donc à part, dans clubs/{clubId}/facturation_compteur,
 // une collection avec sa propre règle hasPermission(clubId,'sponsors')
 // (voir firestore.rules et reserverNumeroFacture() dans 17-sponsors.js).
+var FACT_CHAMPS=["nom","forme","adresse","siret","rna","ape","tel","mail","site","titulaire","iban","bic"];
 function remplirFormFacturation(){
   var f=(window.CURRENT_CLUB && window.CURRENT_CLUB.facturation)||{};
-  var adrEl=document.getElementById("fact-adresse"); if(adrEl)adrEl.value=f.adresse||"";
-  var siretEl=document.getElementById("fact-siret"); if(siretEl)siretEl.value=f.siret||"";
+  FACT_CHAMPS.forEach(function(c){ var e=document.getElementById("fact-"+c); if(e) e.value=f[c]!=null?f[c]:(c==="nom"?clubLabel(""):(c==="forme"&&!(window.CURRENT_CLUB&&window.CURRENT_CLUB.type==="independant")?"Association loi 1901":"")); });
   var tvaEl=document.getElementById("fact-tva-active"); if(tvaEl)tvaEl.checked=!!f.tvaActive;
   var tauxBox=document.getElementById("fact-tva-taux-box"); if(tauxBox)tauxBox.style.display=f.tvaActive?"block":"none";
   var tauxEl=document.getElementById("fact-tva-taux"); if(tauxEl)tauxEl.value=(f.tvaTaux!=null?f.tvaTaux:20);
@@ -424,11 +424,10 @@ function enregistrerInfosFacturation(){
   if(localStorage.getItem("asmb_profile")!=="dirigeant"){ askAlert("Réservé au dirigeant."); return; }
   if(!window.CURRENT_CLUB_ID||!window.fbUpdateDoc){ askAlert("Club en cours de chargement, réessayez dans un instant."); return; }
   var fact={
-    adresse:((document.getElementById("fact-adresse")||{}).value||"").trim(),
-    siret:((document.getElementById("fact-siret")||{}).value||"").trim(),
     tvaActive:!!(document.getElementById("fact-tva-active")||{}).checked,
     tvaTaux:parseFloat((document.getElementById("fact-tva-taux")||{}).value)||20
   };
+  FACT_CHAMPS.forEach(function(c){ var e=document.getElementById("fact-"+c); fact[c]=((e&&e.value)||"").trim(); });
   var num=document.getElementById("fact-prochain-numero"), v=num?num.value.trim():"";
   if(v&&v!==num.dataset.avant){
     if(!/\d$/.test(v)){ askAlert("Le numéro de facture doit finir par des chiffres."); return; }

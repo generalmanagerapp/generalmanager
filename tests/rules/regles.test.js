@@ -2639,6 +2639,9 @@ describe("facture de licence", () => {
     await assertFails(getDoc(doc(await as("parentA"), "clubs/A/factures_lic/l2")));
     await assertFails(setDoc(doc(await as("parentA"), "clubs/A/factures_lic/l1"), { ...fac, payee: true }));
   });
+  it("la facture porte le destinataire", async () => {
+    await assertSucceeds(setDoc(doc(await as("dirA"), "clubs/A/factures_lic/l1"), { ...fac, dest: { nom: "Famille Test", adresse: "", mail: "" } }));
+  });
   it("pas de signature sur une facture non payée", async () => {
     await assertFails(setDoc(doc(await as("dirA"), "clubs/A/factures_lic/l1"), { ...fac, sig: { img: "", cachet: "" } }));
   });

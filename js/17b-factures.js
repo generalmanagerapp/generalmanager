@@ -17,43 +17,26 @@ function factStatut(f){
   return (f.echeance&&f.echeance<factAujourdhui())?"retard":"attente";
 }
 
-// PDF de la facture (même mise en page qu'avant, générée à partir de la facture gardée).
+// PDF de la facture : modèle commun du club (js/06n), à partir de la facture gardée.
+// Les factures d'avant les lignes n'ont qu'une désignation et un montant.
+function factLignes(rec){
+  return (rec.lignes&&rec.lignes.length)?rec.lignes:[{d:rec.designation||"", q:1, pu:Number(rec.montantHt)||0}];
+}
 function factTelechargerPdf(rec, factInfos, sg){
   if(sg===undefined) return sigAvant(function(s){ factTelechargerPdf(rec,factInfos,s); });
   if(typeof window.jspdf==="undefined"){ askAlert("Chargement du générateur PDF, réessayez dans quelques secondes."); return; }
-  factInfos=factInfos||((typeof clubFacturationInfos==="function")?clubFacturationInfos():null);
-  if(!factInfos){ askAlert("Informations de facturation manquantes (Paramètres)."); return; }
-  var doc=new window.jspdf.jsPDF(), y=20, numero=rec.numero;
-  doc.setFontSize(16); doc.setTextColor.apply(doc,clubPdfRgb());
-  doc.text("FACTURE "+numero,14,y); y+=6;
-  doc.setFontSize(9); doc.setTextColor(100,100,100);
-  doc.text("Date : "+factFr(rec.date),14,y); y+=14;
-  doc.setFontSize(10); doc.setTextColor(30,30,30);
-  doc.setFont(undefined,"bold"); doc.text("Émetteur",14,y); doc.setFont(undefined,"normal"); y+=6;
-  doc.text(clubLabel(),14,y); y+=5;
-  doc.text(factInfos.adresse,14,y,{maxWidth:182}); y+=5;
-  if(factInfos.siret){ doc.text("SIRET : "+factInfos.siret,14,y); y+=5; }
-  y+=6;
-  doc.setFont(undefined,"bold"); doc.text("Client",14,y); doc.setFont(undefined,"normal"); y+=6;
-  doc.text(rec.client||"",14,y,{maxWidth:182}); y+=5;
-  if(rec.contactNom){ doc.text("Contact : "+rec.contactNom,14,y,{maxWidth:182}); y+=5; }
-  y+=8;
-  doc.setFont(undefined,"bold"); doc.text("Désignation",14,y); doc.setFont(undefined,"normal"); y+=6;
-  var lignes=doc.splitTextToSize(rec.designation||"",182);
-  doc.text(lignes,14,y); y+=lignes.length*5+6;
-  doc.text("Montant HT : "+Number(rec.montantHt).toFixed(2)+" €",14,y); y+=6;
-  if(rec.tvaActive){
-    doc.text("TVA ("+rec.tauxTva+"%) : "+Number(rec.montantTva).toFixed(2)+" €",14,y); y+=6;
-    doc.setFont(undefined,"bold"); doc.text("Total TTC : "+Number(rec.montantTtc).toFixed(2)+" €",14,y); doc.setFont(undefined,"normal"); y+=10;
-  } else {
-    doc.setFont(undefined,"bold"); doc.text("Total : "+Number(rec.montantHt).toFixed(2)+" €",14,y); doc.setFont(undefined,"normal"); y+=6;
-    doc.setFontSize(9); doc.text("TVA non applicable, article 293 B du Code général des impôts.",14,y,{maxWidth:182}); y+=10;
-    doc.setFontSize(10);
-  }
-  y+=8; doc.setFontSize(9); doc.setTextColor(80,80,80);
-  doc.text("Paiement sous 30 jours"+(rec.echeance?", avant le "+factFr(rec.echeance):"")+".",14,y);
-  if(sg){ y+=12; if(y>250){ doc.addPage(); y=20; } sigDessiner(doc,sg,120,y); }
-  doc.save(clubSlug()+"_"+String(numero).toLowerCase()+"_"+String(rec.client||"").replace(/[^a-z0-9]+/gi,"-").toLowerCase()+".pdf");
+  if(!factInfos&&!((typeof clubFacturationInfos==="function")&&clubFacturationInfos())){ askAlert("Informations de facturation manquantes (Paramètres)."); return; }
+  var lignesClient=factAdresseLignes(rec.clientAdresse);
+  if(rec.clientId) lignesClient.unshift("SIRET / ID : "+rec.clientId);
+  if(rec.contactNom) lignesClient.push("Contact : "+rec.contactNom);
+  if(rec.contactEmail) lignesClient.push(rec.contactEmail);
+  var payee=rec.statut==="payee";
+  facturePdfModele({
+    num:rec.numero, date:factFr(rec.date), echeance:rec.comptant?"Comptant":factFr(rec.echeance),
+    client:{nom:rec.client||"", lignes:lignesClient}, lignes:factLignes(rec), tva:!!rec.tvaActive, taux:rec.tauxTva,
+    payee:payee?{date:factFr(rec.payeeLe)}:null, mode:"Virement bancaire"+(rec.comptant?" (paiement comptant)":""), rib:true,
+    signature:sg?function(doc,x,y){ sigDessiner(doc,sg,x,y); }:null
+  }).save(factNomFichier(rec.numero,rec.client));
 }
 
 function factMaj(id, champs){
@@ -69,7 +52,7 @@ function factEnvoyer(id, relance, sg){
   var bonjour="Bonjour"+(f.contactNom?" "+f.contactNom:"")+",\n\n";
   var corps=relance
     ? bonjour+"Sauf erreur de notre part, la facture n° "+f.numero+" du "+factFr(f.date)+" ("+factEur(f.montantTtc)+") n'a pas encore été réglée. Elle était à régler avant le "+factFr(f.echeance)+".\n\nMerci de nous indiquer si le paiement est en cours.\n\nCordialement,\n"+club
-    : bonjour+"Veuillez trouver ci-joint la facture n° "+f.numero+" ("+factEur(f.montantTtc)+"), à régler avant le "+factFr(f.echeance)+".\n\n"+(f.sponsorId?"Merci pour votre soutien.":"Merci.")+"\n\nCordialement,\n"+club;
+    : bonjour+"Veuillez trouver ci-joint la facture n° "+f.numero+" ("+factEur(f.montantTtc)+"), "+(f.comptant?"à régler dès réception":"à régler avant le "+factFr(f.echeance))+".\n\n"+(f.sponsorId?"Merci pour votre soutien.":"Merci.")+"\n\nCordialement,\n"+club;
   var sujet=(relance?"Relance facture ":"Facture ")+f.numero+" – "+club;
   if(!relance) factTelechargerPdf(f,null,sg);
   if(!f.contactEmail) askAlert("Pas d'adresse e-mail sur cette facture : envoie le PDF autrement.");
@@ -135,18 +118,52 @@ function openFactureModal(sponsorId){
     document.getElementById("fact-client").value=sp?sp.nom||"":"";
     document.getElementById("fact-contact").value=sp?sp.contactNom||"":"";
     document.getElementById("fact-email").value=sp?sp.contactEmail||"":"";
-    document.getElementById("fact-designation").value="";
-    document.getElementById("fact-montant-ht").value="";
+    document.getElementById("fact-client-adresse").value="";
+    document.getElementById("fact-client-id").value="";
+    document.getElementById("fact-echeance").value="30";
+    document.getElementById("fact-lignes").innerHTML="";
+    factAjouterLigne();
     updateFactureApercu();
     var num=document.getElementById("fact-numero"); num.value=""; num.readOnly=!factPeutNumeroter();
     loadFactureCounter(function(){ if(!num.value) num.value=factNumeroLibre(); num.dataset.propose=num.value; });
   }
   document.getElementById("modal-facture").style.display="flex";
 }
+// Une ligne de la facture : désignation, quantité, prix unitaire.
+function factAjouterLigne(){
+  var boite=document.getElementById("fact-lignes"); if(!boite||boite.children.length>=30) return;
+  var l=document.createElement("div"); l.className="fact-ligne"; l.style.cssText="border:1px solid var(--bdr);border-radius:var(--rs);padding:10px;margin-bottom:10px";
+  var champ=function(cls,lib,type,valeur){
+    var w=document.createElement("label"); w.style.cssText="display:block;font-size:11px;font-weight:700;color:var(--mut);min-width:0";
+    var t=document.createElement("span"); t.textContent=lib; w.appendChild(t);
+    var i=document.createElement("input"); i.className="form-input "+cls; i.type=type; i.autocomplete="off"; i.value=valeur;
+    if(type==="number"){ i.step="0.01"; i.inputMode="decimal"; } else i.maxLength=200;
+    i.addEventListener("input",updateFactureApercu); w.appendChild(i); return w;
+  };
+  l.appendChild(champ("fact-l-d","Désignation","text",""));
+  var bas=document.createElement("div"); bas.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px;margin-top:8px";
+  bas.appendChild(champ("fact-l-q","Quantité","number","1")); bas.appendChild(champ("fact-l-pu","Prix unitaire (€)","number",""));
+  l.appendChild(bas);
+  if(boite.children.length){
+    var x=document.createElement("button"); x.type="button"; x.textContent="Retirer la ligne";
+    x.style.cssText="background:none;border:none;color:var(--mut);font-size:11px;font-weight:700;cursor:pointer;margin-top:8px;padding:0";
+    x.addEventListener("click",function(){ l.remove(); updateFactureApercu(); }); l.appendChild(x);
+  }
+  boite.appendChild(l);
+}
+// Les lignes remplies du formulaire (une ligne laissée vide est ignorée).
+function factLignesSaisies(){
+  var out=[];
+  document.querySelectorAll("#fact-lignes .fact-ligne").forEach(function(l){
+    var d=l.querySelector(".fact-l-d").value.trim(), q=parseFloat(l.querySelector(".fact-l-q").value), pu=parseFloat(l.querySelector(".fact-l-pu").value);
+    if(d||pu) out.push({d:d, q:q||0, pu:pu||0});
+  });
+  return out;
+}
 function updateFactureApercu(){
   var apercuEl=document.getElementById("facture-apercu"); if(!apercuEl) return;
   var factInfos=(typeof clubFacturationInfos==="function")?clubFacturationInfos():null;
-  var ht=parseFloat((document.getElementById("fact-montant-ht")||{}).value)||0;
+  var ht=factTotaux({lignes:factLignesSaisies()}).ht;
   if(!ht){ apercuEl.textContent=""; return; }
   if(factInfos && factInfos.tvaActive){
     var taux=factInfos.tvaTaux||20;
@@ -161,10 +178,13 @@ function genererFacturePdf(){
   var factInfos=(typeof clubFacturationInfos==="function")?clubFacturationInfos():null;
   if(!factInfos){ askAlert("Informations de facturation manquantes."); return; }
   var val=function(id){ return ((document.getElementById(id)||{}).value||"").trim(); };
-  var client=val("fact-client"), designation=val("fact-designation"), montantHt=parseFloat(val("fact-montant-ht"));
+  var client=val("fact-client"), lignes=factLignesSaisies();
   if(!client){ askAlert("Le nom du client est obligatoire"); return; }
-  if(!designation){ askAlert("La désignation de la prestation est obligatoire"); return; }
-  if(!montantHt||montantHt<=0){ askAlert("Montant invalide"); return; }
+  if(!lignes.length||lignes.some(function(l){ return !l.d; })){ askAlert("La désignation de la prestation est obligatoire"); return; }
+  var montantHt=factTotaux({lignes:lignes}).ht;
+  if(lignes.some(function(l){ return l.q<=0; })||!(montantHt>0)){ askAlert("Montant invalide"); return; }
+  var designation=lignes.map(function(l){ return l.d; }).join(", ");
+  var clientAdresse=val("fact-client-adresse"), clientId=val("fact-client-id"), comptant=val("fact-echeance")==="0";
   var tvaActive=!!factInfos.tvaActive;
   var tauxTva=factInfos.tvaTaux||20;
   var montantTva=tvaActive?montantHt*tauxTva/100:0;
@@ -177,7 +197,7 @@ function genererFacturePdf(){
     var auj=new Date(), ech=new Date(auj.getTime()+30*86400000);
     var iso=function(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); };
     var rec={id:"f"+Date.now().toString(36), numero:numero, sponsorId:sponsorId, client:client, contactNom:contactNom, contactEmail:contactEmail,
-      date:iso(auj), echeance:iso(ech), designation:designation, montantHt:montantHt, tvaActive:tvaActive, tauxTva:tauxTva,
+      date:iso(auj), echeance:iso(ech), designation:designation, lignes:lignes, clientAdresse:clientAdresse, clientId:clientId, comptant:comptant, montantHt:montantHt, tvaActive:tvaActive, tauxTva:tauxTva,
       montantTva:montantTva, montantTtc:montantHt+montantTva, statut:"brouillon"};
     var fl=getFactures(); fl.push(rec); saveFactures(fl);
     closeModal("modal-facture");
@@ -222,7 +242,7 @@ function factOuvrir(){
   }
   vues.forEach(function(f){
     var st=factStatut(f), lib=FACT_STATUTS[st], card=gmCard();
-    var sous=st==="payee"?"payée le "+factFr(f.payeeLe):(st==="brouillon"?"pas encore envoyée":"échéance "+factFr(f.echeance));
+    var sous=st==="payee"?"payée le "+factFr(f.payeeLe):(st==="brouillon"?"pas encore envoyée":(f.comptant&&st!=="retard"?"paiement comptant":"échéance "+factFr(f.echeance)));
     card.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:13px;min-width:0">'+authEsc(f.client)+'</b><b>'+authEsc(factEur(f.montantTtc))+'</b></div>'
       +'<div style="font-size:11px;color:var(--mut);margin:2px 0 6px">'+authEsc(f.numero)+' · '+authEsc(factFr(f.date))+' · '+authEsc(sous)+'</div>'
       +'<span style="display:inline-block;font-size:10px;font-weight:800;padding:3px 9px;border-radius:10px;color:#fff;background:'+lib[1]+'">'+lib[0]+'</span>';
