@@ -219,7 +219,7 @@ function pushDemarrer(n){
     if(n>=2&&navigator.onLine!==false&&pushStatus()==="granted") pushBandeau(true);
     var att=[5000,20000,60000,300000][n];
     if(att) pushMinuterie=setTimeout(function(){ pushDemarrer(n+1); },att);
-    else if(pushStatus()==="granted"&&navigator.onLine!==false&&window.gmSignalerErreur) gmSignalerErreur(window.GM_PUSH_ERREUR||"Firebase Messaging absent","notifications");
+    else if(pushStatus()==="granted"&&navigator.onLine!==false&&window.gmSignalerErreur) gmSignalerErreur(window.GM_PUSH_ERREUR||"fcm-absent","notifications");
   }).catch(function(e){ console.log("pushDemarrer:",e); });
 }
 function pushRevoir(){
