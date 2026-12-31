@@ -31,14 +31,14 @@ function bureauAccueilSecretaire(el){
   fillTodayHero("bureau-evt","bureau-sans-evt",null);
   el.appendChild(bureauTitre("Chiffres clés"));
   var g=document.createElement("div"); g.className="bur-grille"; g.id="bureau-chiffres";
-  var attente=staff?getLicences().filter(function(l){ return l.statut&&l.statut!=="validee"; }).length:(BUREAU_CHIFFRES?BUREAU_CHIFFRES.attente:null);
-  var ass=dashAssiduite(events,auj);
-  [[staff?getPlayers().length:getRoster().length,"Licenciés",staff?showLicenciesList:null,"var(--dkg)"],
-   [attente==null?"—":attente,"Licences en attente",staff?showPendingLicences:null,attente>0?"#C2560A":"var(--txt)"],
-   [getTeams().length,"Équipes actives",showTeamsList,"var(--txt)"],
-   [ass==null?"—":ass+"%","Assiduité 30 derniers jours",showAssiduiteChart,"var(--txt)"]].forEach(function(x){
+  var lics=staff?getLicences():null, saison=getCurrentSeason(), srv=BUREAU_CHIFFRES||{};
+  var actives=lics?lics.filter(function(l){ return l.statut==="validee"&&(l.saison||saison)===saison; }).length:srv.actives;
+  var attente=lics?lics.filter(function(l){ return l.statut&&l.statut!=="validee"; }).length:srv.attente;
+  [[actives,"Licences actives",staff?showLicenciesList:null,"var(--dkg)"],
+   [attente,"Licences en attente",staff?showPendingLicences:null,attente>0?"#C2560A":"var(--txt)"],
+   [getTeams().length,"Équipes actives",showTeamsList,"var(--txt)"]].forEach(function(x){
     var c=document.createElement(x[2]?"button":"div"); c.className="bur-carte"; if(x[2]){ c.type="button"; c.onclick=x[2]; }
-    var n=document.createElement("strong"); n.setAttribute("data-notr",""); n.textContent=x[0]; n.style.color=x[3];
+    var n=document.createElement("strong"); n.setAttribute("data-notr",""); n.textContent=x[0]==null?"—":x[0]; n.style.color=x[3];
     var t=document.createElement("em"); t.textContent=x[1]; c.appendChild(n); c.appendChild(t); g.appendChild(c);
   });
   el.appendChild(g);

@@ -1,6 +1,8 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.26.1 (31/12/2026)** : notifications d'inscription retirées (décision d'Ahmed : trop de notifs, le chiffre sur l'accueil suffit). Accueil secrétaire : licences actives, en attente, équipes actives (bureau_chiffres {actives, attente}), sans assiduité ni « licenciés ».
 **3.26.0 (31/12/2026)** : bilan de stage pour les parents (page /bilan, fonction `bilanStage`, js/14na) et verrou des inscriptions (copies evt_presences/evt_sante, argent et contacts au dirigeant). À vérifier : le dirigeant ouvre l'appli une fois (rattrapage des copies) ; bilan jamais essayé avec la vraie fonction. À faire : ajout au stage depuis une liste d'enfants par catégorie.
+**3.25.1 (30/12/2026)** : Accueil secrétaire : 3 chiffres, notifications d'inscription retirées
 **3.25.0 (31/12/2026)** : notification d'inscription (dirigeants + secrétaire, prevenirInscription), chiffres clés sur l'accueil du secrétaire (bureau_chiffres, nombres seulement : fiches de licence toujours fermées à un compte Bureau), bandeau si notifications jamais autorisées.
 **3.24.0 (31/12/2026)** : notifications sur tous les appareils, réparation automatique, bandeau d'alerte (voir « Notifications » plus bas).
 **3.23.0 (30/12/2026)** : Joueurs du club sur un tournoi (js/14yg, e.trn.club, réponses dans checkins, limite J-3 dans les règles). Reste : planning des matchs sur plusieurs jours.
