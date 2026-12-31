@@ -552,6 +552,9 @@ async function profil(navigateur, base, nom, taille, libTaille) {
           for (let i = 0; i < 50 && !document.querySelector("#live-eval-players > div button"); i++) await new Promise((r) => setTimeout(r, 100));
           window.bilanVoirClassement();
           if (!/présent \d\/\d/.test((fenetre() || {}).textContent || "")) throw new Error("classement vide");
+          document.querySelector(".bilan-ligne").click();
+          if (!/Voir son PDF/.test((fenetre() || {}).textContent || "")) throw new Error("fiche individuelle absente");
+          window.bilanFermer();
           window.bilanFermer();
           window.bilanEnvoyer();
           if (!/WhatsApp/.test((fenetre() || {}).textContent || "")) throw new Error("envoi aux parents : aucun bouton WhatsApp");
