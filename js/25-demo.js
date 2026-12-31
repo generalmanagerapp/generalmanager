@@ -269,6 +269,7 @@ function demoDonnees(){
   evts.forEach(function(x,k){
     var e={id:x.id,titre:x.titre,type:x.type,date:x.date,heure:x.heure,lieu:"Gymnase Démo",equipe:"",presences:{},demo:true};
     if(x.dateFin) e.dateFin=x.dateFin;
+    if(x.id==="demo-stage-ts") e.evaluationEnabled=true;
     if(x.type==="ag") e.ag={nature:"ordinaire",resolutions:[{id:"demo-r1",texte:"Approbation des comptes de la saison (Démo)",mainLevee:{pour:28,contre:0,abst:2}}]};
     if(x.ben) e.benevoles=[["Buvette","Camille Durand (Démo)"],["Accueil","Karim Petit (Démo)"],["Table de marque","Julie Martin (Démo)"],["Rangement","Paul Robin (Démo)"]].map(function(b,i){ return {id:"demo-b"+k+i,poste:b[0],heure:"",nom:b[1]}; });
     if(x.tarifs){
@@ -278,7 +279,7 @@ function demoDonnees(){
       for(var i=0;i<x.nb;i++){
         var t=x.tarifs[i%x.tarifs.length], pers=x.resa?1+(i%3):1, code=(x.resa?"SOI":"STG")+"-"+(10000+k*1000+i)+"-DEMO";
         nb+=pers;
-        db.evt_inscrits[code]={eventId:x.id,prenom:prenoms[(i*7+k)%prenoms.length],nom:noms[(i*3+k)%noms.length]+" (Démo)",tel:"",tarifIdx:i%x.tarifs.length,tarifNom:t[0],
+        db.evt_inscrits[code]={eventId:x.id,prenom:prenoms[(i*7+k)%prenoms.length],nom:noms[(i*3+k)%noms.length]+" (Démo)",tel:x.type==="stage"?"0600000000":"",naissance:x.type==="stage"?(saisonDebut-9)+"-03-1"+(i%9):"",tarifIdx:i%x.tarifs.length,tarifNom:t[0],
           montant:t[1]*pers,personnes:pers,mode:["especes","cheque","cb"][i%3],statut:"inscrit",paye:i%4!==3,present:x.date<auj,source:"public",at:+plus(new Date(x.date),-20+i%15)};
       }
       db.evt_pages[pid]={clubId:"demo",eventId:x.id,actif:true,type:x.type,titre:x.titre,date:x.date,dateFin:x.dateFin||"",heure:x.heure,lieu:"Gymnase Démo",
@@ -411,6 +412,22 @@ function demoDonnees(){
       champs:{nom:"BENALI",prenom:"Yanis",naissance:"2011-09-02",genre:"M",adresse:"3 place Jean Jaurès, 42000 Saint-Étienne",telephone:"06 98 76 54 32",email:"",respNom:"Karim Benali",respTel:"06 98 76 54 32",respEmail:"",resp2Nom:"",resp2Tel:""},
       doute:[]}
   ]));
+  // Stage de la Toussaint : des notes, une journée publiée et un mot du coach (bilan des parents).
+  var stg=events.filter(function(e){ return e.id==="demo-stage-ts"; })[0];
+  if(stg){
+    var evals={}, jours=[stg.date,iso(plus(new Date(stg.date+"T12:00:00"),1)),iso(plus(new Date(stg.date+"T12:00:00"),2))];
+    var crit=["Tir","Dribble","Défense","Vitesse","Physique","Esprit d'équipe"];
+    var codes=Object.keys(db.evt_inscrits).filter(function(c){ return db.evt_inscrits[c].eventId===stg.id; }).slice(0,8);
+    jours.forEach(function(j,n){
+      evals[stg.id+"__"+j]={};
+      codes.forEach(function(c,i){ if(n===2&&i===1) return; var s={}; crit.forEach(function(k,m){ s[k]=2+(i+m+n)%4; }); evals[stg.id+"__"+j]["i_"+c]=s; });
+    });
+    evals[stg.id+"__publie"]={jours:jours.slice(0,2),criteres:crit};
+    evals[stg.id+"__mots"]={}; if(codes[0]) evals[stg.id+"__mots"]["i_"+codes[0]]={fort:"Très bon esprit d'équipe (Démo)",travail:"La main faible (Démo)"};
+    localStorage.setItem("asmb_evaluations",JSON.stringify(evals));
+    // la synchro en direct lit la base de démo : sans elle, les notes seraient effacées.
+    db.evaluations={}; Object.keys(evals).forEach(function(k){ db.evaluations[k]={scores:evals[k]}; });
+  }
   localStorage.setItem("asmb_events",JSON.stringify(events));
   localStorage.setItem("asmb_comptabilite",JSON.stringify(compta));
   localStorage.setItem("asmb_sponsors",JSON.stringify(sponsors));

@@ -1,5 +1,7 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**Branche `bilan-stage` (31/12/2026), PAS publiée, attend le « publie » d'Ahmed** : bilan de stage pour les parents (page /bilan, fonction `bilanStage`, js/14na) + verrou des inscriptions (branche `verrou-inscrits`, incluse). À la publication : version, changelog, fusion dans main, puis le dirigeant ouvre l'appli une fois.
+
 **3.24.0 (30/12/2026)** : notifications sur tous les appareils, réparation automatique, bandeau d'alerte (voir « Notifications » plus bas).
 **3.23.0 (30/12/2026)** : Joueurs du club sur un tournoi (js/14yg, e.trn.club, réponses dans checkins, limite J-3 dans les règles). Reste : planning des matchs sur plusieurs jours.
 **3.22.0 (30/12/2026)** : QR « Pour les joueurs » (sans code équipe) sur « Mon équipe » et après inscription ; bouton « S'inscrire » sur la page du club.

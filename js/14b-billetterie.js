@@ -1497,6 +1497,7 @@ function evtConfirmation(el,p,pid,b){
     '<div style="padding:18px 16px 40px">'+
       '<div style="text-align:center;font-size:18px;font-weight:900;color:var(--txt);margin-bottom:4px">✅ '+(p.resa?"Réservation enregistrée":"Inscription enregistrée")+'</div>'+
       '<div style="text-align:center;font-size:13px;color:var(--mut);line-height:1.5;margin-bottom:14px">Gardez ce billet : il sera scanné à l\'entrée. Enregistrez l\'image ou envoyez-vous le lien.</div>'+
+      (p.type==="stage"?'<div style="font-size:13px;line-height:1.5;color:var(--txt);text-align:center;font-weight:700;margin-bottom:14px">Conservez le code : avec l\'année de naissance, il ouvre la fiche d\'évaluation de votre enfant.</div>':'')+
       (typeof evtjProposable==="function"&&evtjProposable(b,p)?'<div style="background:rgba(232,103,10,.12);border-radius:var(--rs);padding:11px 13px;margin-bottom:14px;font-size:13px;line-height:1.5;color:var(--txt);text-align:center"><b>Un empêchement ?</b> Vous pourrez changer vos jours <b>une seule fois</b>, avec le bouton sous le billet, même après la fermeture des inscriptions.</div>':'')+
       evtBilletHtml(b,p)+evtBoutonsBillet(b,p,pid)+pay+
       '<button id="evt-autre" style="width:100%;padding:13px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:14px;font-weight:700;border:none;cursor:pointer">'+(p.resa?"Faire une autre réservation":"Inscrire une autre personne")+'</button>'+
