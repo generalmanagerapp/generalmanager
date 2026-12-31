@@ -14,7 +14,7 @@ function bureauOuvrir(){
   if(!window.fbGetDocs||!window.fbDb) return;
   Promise.all([
     window.fbGetDocs(bureauCol("bureau_taches")).then(function(s){ var l=[]; s.forEach(function(d){ l.push(Object.assign({},d.data(),{id:d.id})); }); BUREAU_TACHES=l; }),
-    window.fbGetDocs(bureauCol("bureau_reunions")).then(function(s){ var r=null; s.forEach(function(d){ if(d.id==="prochaine") r=d.data(); }); BUREAU_REUNION=r; })
+    window.fbGetDocs(bureauCol("bureau_reunions")).then(function(s){ var r=null, cr=[]; s.forEach(function(d){ if(d.id==="prochaine") r=d.data(); else if(d.id.indexOf("cr_")===0) cr.push(Object.assign({},d.data(),{id:d.id})); }); BUREAU_REUNION=r; BUREAU_CR=cr; })
   ]).then(bureauDessiner).catch(function(){});
   if(bureauSecretaire()) window.fbGetDoc(bureauRef("bureau_chiffres","accueil")).then(function(s){ BUREAU_CHIFFRES=(s&&s.exists()&&s.data())||null; bureauDessiner(); }).catch(function(){});
 }
@@ -91,9 +91,16 @@ function bureauDessiner(){
       window.fbSetDoc(bureauRef("bureau_reunions","prochaine"),{presents:p},{merge:true}).then(function(){ r.presents=Object.assign({},r.presents,p); bureauDessiner(); }).catch(bureauErreur);
     });
     carte.appendChild(b);
+    if(gmGerant()){
+      var rang=gmRow(carte);
+      rang.appendChild(gmBtn("Convocation","ghost",function(){ secConvocation(r); }));
+      rang.appendChild(gmBtn("Compte rendu","ghost",function(){ secRediger({titre:r.titre,date:r.date,presents:r.presents,ordre:r.ordre}); }));
+    }
   } else { carte.innerHTML='<div class="bur-vide">Aucune réunion prévue</div>'; }
   el.appendChild(carte);
   var fixer=gmBtn(r?"Changer la réunion":"Fixer une réunion","ghost",bureauReunionForm); fixer.style.cssText+=";width:100%;margin-top:8px"; el.appendChild(fixer);
+
+  if(typeof secretariatDessiner==="function") secretariatDessiner(el);
 
   var acces=ADMIN_MODULES.filter(function(m){ return BUREAU_GRANTABLE.indexOf(m.id)>=0&&hasModulePermission(m.id); });
   if(acces.length){
@@ -111,14 +118,14 @@ function bureauDessiner(){
 }
 
 // Petit formulaire en feuille : champs [clé, libellé, type].
-function bureauFeuille(titre, champs, valider){
+function bureauFeuille(titre, champs, valider, bouton){
   var s=gmSheet(titre), v={};
   champs.forEach(function(c){
     var l=document.createElement("label"); l.className="bur-champ"; var n=document.createElement("span"); n.textContent=c[1];
-    var i=document.createElement("input"); i.className="form-input"; i.type=c[2]; if(c[2]==="text") i.maxLength=100; i.value=c[3]||"";
+    var i=document.createElement(c[2]==="textarea"?"textarea":"input"); i.className="form-input"; if(c[2]==="textarea"){ i.rows=4; i.maxLength=4000; } else { i.type=c[2]; if(c[2]==="text") i.maxLength=100; } i.value=c[3]||"";
     l.appendChild(n); l.appendChild(i); s.body.appendChild(l); v[c[0]]=i;
   });
-  var ok=gmBtn("Enregistrer","primary",function(){ var o={}; Object.keys(v).forEach(function(k){ o[k]=v[k].value.trim(); }); valider(o,s); });
+  var ok=gmBtn(bouton||"Enregistrer","primary",function(){ var o={}; Object.keys(v).forEach(function(k){ o[k]=v[k].value.trim(); }); valider(o,s); });
   ok.style.cssText+=";width:100%;margin-top:14px"; s.body.appendChild(ok);
 }
 function bureauNouvelleTache(){
@@ -130,9 +137,9 @@ function bureauNouvelleTache(){
 }
 function bureauReunionForm(){
   var r=BUREAU_REUNION||{};
-  bureauFeuille("Réunion",[["titre","Titre","text",r.titre||"Réunion du bureau"],["date","Date","date",r.date],["heure","Heure","time",r.heure],["lieu","Lieu","text",r.lieu]],function(o,s){
+  bureauFeuille("Réunion",[["titre","Titre","text",r.titre||"Réunion du bureau"],["date","Date","date",r.date],["heure","Heure","time",r.heure],["lieu","Lieu","text",r.lieu],["ordre","Ordre du jour","textarea",r.ordre]],function(o,s){
     if(!o.titre||!o.date) return askAlert("Indiquez un titre et une date.");
-    var d={titre:o.titre,date:o.date,heure:o.heure,lieu:o.lieu,presents:{}};
+    var d={titre:o.titre,date:o.date,heure:o.heure,lieu:o.lieu,ordre:o.ordre,presents:{}};
     window.fbSetDoc(bureauRef("bureau_reunions","prochaine"),d).then(function(){ BUREAU_REUNION=d; s.modal.remove(); bureauDessiner(); }).catch(bureauErreur);
   });
 }

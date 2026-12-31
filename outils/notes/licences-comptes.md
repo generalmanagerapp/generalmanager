@@ -44,4 +44,4 @@
 - Le titre secrétaire (compte Bureau ou Coach) voit et gère toutes les données du club, santé et argent compris.
 - Restent au dirigeant seul : comptes et accès (invitations, rôles, titres), abonnement, fiche du club (réglages), codes support, clé HelloAsso, sauvegardes en écriture, nouvelle saison.
 - Règles : `gerant()` et `staff()` incluent le secrétaire ; `dirigeant()` non. Appli : `gmGerant()` (js/06-licences.js).
-- À venir (validé) : convocations et comptes rendus, export des adhérents, rappels des démarches, attestations, note d'information.
+- Bloc « Secrétariat » (3.28.0, js/11e) sur l'accueil du secrétaire et du dirigeant : comptes rendus (`bureau_reunions/cr_*`), convocation, export des adhérents (sans numéros de licence), attestations PDF, note d'information (canal Général), démarches ajoutées aux tâches du Bureau.

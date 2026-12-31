@@ -800,6 +800,7 @@ function buildDashboard(){
   }
 
   el.innerHTML=html;
+  if(typeof secretariatDessiner==="function") secretariatDessiner(el); // js/11e
   var gc=document.getElementById("chiffresCles");
   if(gc&&typeof gmOrdreActiver==="function"&&typeof gmOrdreAppliquer==="function"){ gmOrdreAppliquer(gc,"chiffres"); gmOrdreActiver(gc,"chiffres"); }
 

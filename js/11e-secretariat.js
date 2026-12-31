@@ -1,0 +1,164 @@
+/* ===== 11e-secretariat.js — Secrétariat (accueil du Bureau, dirigeant et secrétaire) ===== */
+// Comptes rendus de réunion (bureau_reunions/cr_*), convocation, liste des adhérents (Excel),
+// attestations (PDF), note d'information (canal Général) et rappels des démarches (bureau_taches).
+
+var BUREAU_CR=[];
+
+function secNomClub(){ return (typeof clubLabel==="function"&&clubLabel())||""; }
+function secDateFr(d){ return d?new Date(d+"T12:00:00").toLocaleDateString("fr-FR"):""; }
+function secBouton(titre, sous, action){
+  var c=document.createElement("button"); c.type="button"; c.className="bur-carte";
+  var a=document.createElement("span"); a.textContent=titre; var b=document.createElement("span"); b.textContent=sous;
+  c.appendChild(a); c.appendChild(b); c.onclick=action; return c;
+}
+function secretariatDessiner(el){
+  if(!gmGerant()) return;
+  el.appendChild(bureauTitre("Secrétariat"));
+  var g=document.createElement("div"); g.className="bur-grille"; g.id="bureau-secretariat";
+  [["Comptes rendus","Réunions passées",secComptesRendus],
+   ["Liste des adhérents","Coordonnées en Excel",secExporterAdherents],
+   ["Attestations","PDF pour les familles",secAttestations],
+   ["Note d'information","À tout le club",secNote],
+   ["Démarches","Rappels à ne pas oublier",secDemarches]].forEach(function(x){ g.appendChild(secBouton(x[0],x[1],x[2])); });
+  el.appendChild(g);
+}
+
+// Texte en plusieurs pages, avec le nom du club en tête.
+function secPdf(titre, blocs, fichier, signature){
+  var doc=new window.jspdf.jsPDF(), y=20;
+  function ligne(t, taille, gras){
+    doc.setFont("helvetica",gras?"bold":"normal"); doc.setFontSize(taille); doc.setTextColor(30,30,30);
+    doc.splitTextToSize(String(t),170).forEach(function(l){ if(y>275){ doc.addPage(); y=20; } doc.text(l,20,y); y+=taille*0.5; });
+  }
+  ligne(secNomClub(),11,true); y+=6; ligne(titre,16,true); y+=4;
+  blocs.forEach(function(b){ if(b[0]){ y+=4; ligne(b[0],11,true); } ligne(b[1],11,false); });
+  if(signature){ if(y>235){ doc.addPage(); y=20; } y+=12; sigDessiner(doc,signature,110,y); }
+  doc.save(fichier);
+}
+function secSigner(faire){ if(typeof sigAvant==="function") sigAvant(faire); else faire(null); }
+
+// ── Convocation et compte rendu ──
+function secConvocation(r){
+  var t=r.titre+"\n"+bureauJour(r.date)+(r.heure?" · "+r.heure:"")+(r.lieu?" · "+r.lieu:"")+(r.ordre?"\n\nOrdre du jour :\n"+r.ordre:"")+"\n\n"+secNomClub();
+  if(navigator.share) return navigator.share({text:t}).catch(function(){});
+  navigator.clipboard.writeText(t).then(function(){ showToast("Convocation copiée"); });
+}
+function secRediger(r, apres){
+  var noms=Object.keys(r.presents||{}).filter(function(k){ return r.presents[k]; });
+  var avec=(typeof gmComptesClub==="function"&&noms.length)?gmComptesClub().then(function(snap){
+    var par={}; snap.forEach(function(d){ par[typeof gmUidDoc==="function"?gmUidDoc(d):d.id]=compteNom(d.data()); });
+    return noms.map(function(k){ return par[k]; }).filter(Boolean).join(", ");
+  }).catch(function(){ return ""; }):Promise.resolve("");
+  avec.then(function(presents){
+    bureauFeuille("Compte rendu",[["titre","Titre","text",r.titre||"Réunion du bureau"],["date","Date","date",r.date],["presents","Présents","textarea",typeof r.presents==="string"?r.presents:presents],["ordre","Ordre du jour","textarea",r.ordre],["texte","Ce qui a été décidé","textarea",r.texte]],function(o,s){
+      if(!o.titre||!o.date) return askAlert("Indiquez un titre et une date.");
+      var id=r.id||("cr_"+o.date+"_"+Date.now()), d={titre:o.titre,date:o.date,presents:o.presents,ordre:o.ordre,texte:o.texte,par:bureauUid(),at:Date.now()};
+      window.fbSetDoc(bureauRef("bureau_reunions",id),d).then(function(){
+        BUREAU_CR=BUREAU_CR.filter(function(x){ return x.id!==id; }).concat([Object.assign({id:id},d)]);
+        s.modal.remove(); showToast("Compte rendu enregistré"); if(apres) apres();
+      }).catch(bureauErreur);
+    });
+  });
+}
+function secCrPdf(c){
+  secSigner(function(sg){
+    secPdf("Compte rendu : "+c.titre,[["Date",secDateFr(c.date)],["Présents",c.presents||"-"],["Ordre du jour",c.ordre||"-"],["Décisions",c.texte||"-"]],"compte-rendu-"+c.date+".pdf",sg);
+  });
+}
+// Relus à l'ouverture : on peut venir de l'accueil du dirigeant, sans être passé par le Bureau.
+function secComptesRendus(){
+  if(!window.fbGetDocs||!window.fbDb) return secListeCr();
+  window.fbGetDocs(bureauCol("bureau_reunions")).then(function(s){
+    var l=[]; s.forEach(function(d){ if(d.id.indexOf("cr_")===0) l.push(Object.assign({},d.data(),{id:d.id})); }); BUREAU_CR=l; secListeCr();
+  }).catch(secListeCr);
+}
+function secListeCr(){
+  var s=gmSheet("Comptes rendus");
+  var rouvrir=function(){ s.modal.remove(); secListeCr(); };
+  s.body.appendChild(gmBtn("+ Nouveau compte rendu","primary",function(){ secRediger({date:new Date().toISOString().slice(0,10)},rouvrir); }));
+  var l=BUREAU_CR.slice().sort(function(a,b){ return a.date<b.date?1:-1; });
+  if(!l.length){ var v=document.createElement("div"); v.className="bur-vide"; v.style.marginTop="14px"; v.textContent="Aucun compte rendu pour le moment"; s.body.appendChild(v); }
+  l.forEach(function(c){
+    var d=document.createElement("div"); d.className="bur-carte"; d.style.marginTop="10px";
+    d.innerHTML='<b data-notr></b><div class="bur-vide" data-notr></div>';
+    d.firstChild.textContent=c.titre; d.lastChild.textContent=secDateFr(c.date);
+    var r=gmRow(d);
+    r.appendChild(gmBtn("PDF","primary",function(){ secCrPdf(c); }));
+    r.appendChild(gmBtn("Modifier","ghost",function(){ secRediger(c,rouvrir); }));
+    s.body.appendChild(d);
+  });
+}
+
+// ── Liste des adhérents ──
+function secAdherents(){
+  var saison=getCurrentSeason();
+  return getLicences().filter(function(l){ return l.fiche&&(l.saison||saison)===saison; })
+    .sort(function(a,b){ return String(a.fiche.nom||"").localeCompare(String(b.fiche.nom||""),"fr"); });
+}
+function secLignesAdherents(liste){
+  return liste.map(function(l){ var f=l.fiche||{};
+    return [f.nom||"",f.prenom||"",secDateFr(f.naissance),l.categorie||"",l.statut==="validee"?"Validée":"En attente",f.telephone||"",f.emailLic||l.email||"",f.respNom||"",f.respTel||"",f.respEmail||"",[f.adresse,f.cp,f.ville].filter(Boolean).join(" ")];
+  });
+}
+function secExporterAdherents(){
+  var l=secAdherents(); if(!l.length) return askAlert("Aucune fiche à exporter.");
+  exporterXlsx(clubSlug()+"_adherents_"+exportDateStr()+".xlsx",[{nom:"Adhérents",entetes:["Nom","Prénom","Naissance","Catégorie","Fiche","Téléphone","E-mail","Responsable","Tél responsable","E-mail responsable","Adresse"],lignes:secLignesAdherents(l)}]);
+}
+
+// ── Attestations ──
+function secTexteAttestation(l, saison){
+  var f=l.fiche||{}, paye=typeof licenceMontantPaye==="function"?Number(licenceMontantPaye(l))||0:0;
+  return "Je soussigné(e), représentant(e) de "+secNomClub()+", atteste que "+(f.prenom||"")+" "+(f.nom||"")+
+    (f.naissance?", né(e) le "+secDateFr(f.naissance)+",":"")+" est adhérent(e) du club pour la saison "+saison+"."+
+    (paye>0?"\n\nMontant réglé : "+paye.toFixed(2).replace(".",",")+" €.":"")+
+    "\n\nAttestation établie pour servir et valoir ce que de droit.";
+}
+function secAttestations(){
+  var s=gmSheet("Attestations"), saison=getCurrentSeason();
+  var tous=secAdherents().filter(function(l){ return l.statut==="validee"; });
+  var i=document.createElement("input"); i.className="form-input"; i.type="search"; i.placeholder="Rechercher un nom"; s.body.appendChild(i);
+  var liste=document.createElement("div"); s.body.appendChild(liste);
+  function dessiner(){
+    liste.innerHTML="";
+    var q=i.value.trim().toLowerCase(), l=tous.filter(function(x){ return !q||((x.fiche.prenom||"")+" "+(x.fiche.nom||"")).toLowerCase().indexOf(q)>=0; });
+    if(!l.length){ var v=document.createElement("div"); v.className="bur-vide"; v.style.marginTop="14px"; v.textContent="Aucune licence validée trouvée"; liste.appendChild(v); }
+    l.slice(0,30).forEach(function(x){
+      var b=document.createElement("button"); b.type="button"; b.className="bur-carte"; b.style.marginTop="8px"; b.setAttribute("data-notr","");
+      b.textContent=(x.fiche.nom||"")+" "+(x.fiche.prenom||"");
+      b.onclick=function(){ secSigner(function(sg){ secPdf("Attestation d'adhésion",[["",secTexteAttestation(x,saison)],["","Fait le "+new Date().toLocaleDateString("fr-FR")]],"attestation-"+String(x.fiche.nom||"").replace(/[^A-Za-z0-9]+/g,"-")+".pdf",sg); }); };
+      liste.appendChild(b);
+    });
+  }
+  i.oninput=dessiner; dessiner();
+}
+
+// ── Note d'information : publiée dans le canal Général (notification comme tout message) ──
+function secNote(){
+  bureauFeuille("Note d'information",[["titre","Titre","text"],["texte","Message","textarea"]],function(o,s){
+    if(!o.titre||!o.texte) return askAlert("Indiquez un titre et un message.");
+    askConfirm("Envoyer cette note à tout le club ?").then(function(ok){
+      if(!ok) return;
+      var p=Object.assign({text:"📢 "+o.titre+"\n\n"+o.texte,pseudo:clubPseudo("Secrétariat"),ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]},typeof mySenderMeta==="function"?mySenderMeta():{});
+      window.fbAddDoc(window.fbCollection(window.fbDb,"channels","general","messages"),p).then(function(){ s.modal.remove(); showToast("Note envoyée"); }).catch(bureauErreur);
+    });
+  },"Envoyer");
+}
+
+// ── Démarches : ajoutées aux tâches, avec leur échéance ──
+var SEC_DEMARCHES=["Déclarer en préfecture les changements de dirigeants (sous 3 mois)","Renouveler l'assurance du club","Renouveler l'affiliation à la fédération","Envoyer les convocations de l'assemblée générale","Déposer les demandes de subventions","Réserver les créneaux des gymnases"];
+function secDemarches(){
+  var s=gmSheet("Démarches"), champs=[];
+  SEC_DEMARCHES.forEach(function(t){
+    var l=document.createElement("label"); l.className="bur-champ"; var n=document.createElement("span"); n.textContent=t;
+    var i=document.createElement("input"); i.className="form-input"; i.type="date"; l.appendChild(n); l.appendChild(i); s.body.appendChild(l); champs.push([t,i]);
+  });
+  var ok=gmBtn("Ajouter à mes tâches","primary",function(){
+    var choisies=champs.filter(function(c){ return c[1].value; });
+    if(!choisies.length) return askAlert("Mettez une date sur au moins une démarche.");
+    Promise.all(choisies.map(function(c){
+      var t={titre:c[0],echeance:c[1].value,fait:false,par:bureauUid(),at:Date.now()};
+      return window.fbAddDoc(bureauCol("bureau_taches"),t).then(function(d){ BUREAU_TACHES.push(Object.assign({id:d.id},t)); });
+    })).then(function(){ s.modal.remove(); showToast("Tâches ajoutées au Bureau"); bureauDessiner(); }).catch(bureauErreur);
+  });
+  ok.style.cssText+=";width:100%;margin-top:14px"; s.body.appendChild(ok);
+}

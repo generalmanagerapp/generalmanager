@@ -164,6 +164,7 @@ const PRECACHE = [
   './js/10-annuaire-galerie.js',
   './js/11-admin.js',
   './js/11d-bureau.js',
+  './js/11e-secretariat.js',
   './js/12-equipes-planning.js',
   './js/13-firestore-sync.js',
   './js/14-evenements.js',
