@@ -38,3 +38,10 @@
 - Profils dirigeant, coach, bureau : seulement si le compte a le rôle.
 - Message « parent sans numéro » : une seule fois par compte.
 - Pas de coachs de pôle (retiré à la demande d'Ahmed).
+
+## Secrétaire : juste sous le dirigeant (décision d'Ahmed, 31/12/2026)
+
+- Le titre secrétaire (compte Bureau ou Coach) voit et gère toutes les données du club, santé et argent compris.
+- Restent au dirigeant seul : comptes et accès (invitations, rôles, titres), abonnement, fiche du club (réglages), codes support, clé HelloAsso, sauvegardes en écriture, nouvelle saison.
+- Règles : `gerant()` et `staff()` incluent le secrétaire ; `dirigeant()` non. Appli : `gmGerant()` (js/06-licences.js).
+- À venir (validé) : convocations et comptes rendus, export des adhérents, rappels des démarches, attestations, note d'information.

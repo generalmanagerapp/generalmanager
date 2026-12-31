@@ -803,7 +803,7 @@ function buildInventaire(){
   document.getElementById("inv-count").textContent=all.length+" article"+(all.length>1?"s":"");
   var accessBtn=document.getElementById("inv-btn-buvette-access");
   if(accessBtn){
-    var isDir=window.ASMB_USER&&(window.ASMB_USER.roles||[]).indexOf("dirigeant")>=0;
+    var isDir=window.ASMB_USER&&gmGerant();
     accessBtn.style.display=(isDir&&invActiveTab==="buvette")?"inline-block":"none";
   }
   var journBtn=document.getElementById("inv-btn-buvette-journees");
@@ -931,7 +931,7 @@ function adjustInvQte(id,delta){
 // jamais toucher aux prix, au matériel ou à une ligne existante).
 var BUVETTE_SITE_URL="https://generalmanagerapp.fr/buvette/";
 function openBuvetteAccessSettings(){
-  if(!window.ASMB_USER || (window.ASMB_USER.roles||[]).indexOf("dirigeant")<0){ askAlert("Réservé au dirigeant."); return; }
+  if(!window.ASMB_USER || !gmGerant()){ askAlert("Réservé au dirigeant."); return; }
   var clubId=window.CURRENT_CLUB_ID;
   if(!clubId) return;
   var clubName=(window.CURRENT_CLUB&&window.CURRENT_CLUB.name)||"";
@@ -1065,7 +1065,7 @@ function buvetteProcDepuisSaisie(saisie){
   }).filter(function(b){return b.etapes.length;}).slice(0,20);
 }
 function openBuvetteProcedure(){
-  if(!window.ASMB_USER || (window.ASMB_USER.roles||[]).indexOf("dirigeant")<0){ askAlert("Réservé au dirigeant."); return; }
+  if(!window.ASMB_USER || !gmGerant()){ askAlert("Réservé au dirigeant."); return; }
   var clubId=window.CURRENT_CLUB_ID; if(!clubId) return;
   var ref=window.fbDoc(window.fbDb,"clubs",clubId,"buvette_procedure","main");
   var s=gmSheet("Procédure de la caisse");

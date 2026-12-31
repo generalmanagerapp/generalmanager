@@ -14,7 +14,7 @@ function chqDateFr(iso){ var d=new Date((iso||"")+"T12:00:00"); return isNaN(d)?
 function chqMoisPlus(iso, n){ var d=new Date((iso||chqAuj())+"T12:00:00"); var j=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+n); var fin=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(j,fin)); return d.toISOString().slice(0,10); }
 function chqEuro(v){ return (Math.round((Number(v)||0)*100)/100).toFixed(2).replace(".",",")+" €"; }
 function chqPeutCompta(){
-  var dir=((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")>=0;
+  var dir=gmGerant();
   return (dir||(typeof hasModulePermission==="function"&&hasModulePermission("comptabilite")));
 }
 function chqNomLic(lic){ var f=lic.fiche||{}; return ((f.prenom||"")+" "+(f.nom||"")).trim(); }

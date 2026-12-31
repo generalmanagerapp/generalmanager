@@ -19,7 +19,7 @@ function respUids(e){
 // l'imposent ; les autres lisent la copie « noms et présences » (evt_presences).
 function evtEstDirigeant(){
   var u=window.ASMB_USER||{};
-  return (u.roles||[]).indexOf("dirigeant")>=0||(typeof isSuperAdmin==="function"&&isSuperAdmin());
+  return gmGerant()||(typeof isSuperAdmin==="function"&&isSuperAdmin());
 }
 function evtAccesInscr(){ return evtEstDirigeant(); }
 // Codes bénévoles de l'entrée : le dirigeant ou la secrétaire.
@@ -45,7 +45,7 @@ function evtLireInscrits(eid){
 function evtPresencesRattraper(){
   var cle="gm_presences_"+(window.CURRENT_CLUB_ID||"");
   if(window.GM_DEMO||window.SUPPORT_MODE||!window.CURRENT_CLUB_ID||!window.fbGetDocs||!window.fbSetDoc) return;
-  if(((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")<0||localStorage.getItem(cle)) return;
+  if(!gmGerant()||localStorage.getItem(cle)) return;
   localStorage.setItem(cle,"1");
   window.fbGetDocs(window.fbCollection(window.fbDb,"evt_inscrits")).then(function(sn){
     var t=[]; sn.forEach(function(d){ var p=evtPresenceDe(d.data()); if(p) t.push(window.fbSetDoc(window.fbDoc(window.fbDb,"evt_presences",d.id),p)); });

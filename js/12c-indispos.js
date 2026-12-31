@@ -16,7 +16,7 @@ function indispStaff(){
   if(vue==="parent"||vue==="joueur"||vue==="benevole") return false;
   var r=indispRoles(); return r.indexOf("dirigeant")>=0||r.indexOf("coach")>=0;
 }
-function indispDirigeant(){ return indispRoles().indexOf("dirigeant")>=0; }
+function indispDirigeant(){ return gmGerant(); }
 function indispMoi(){ return (window.ASMB_USER&&window.ASMB_USER.uid)||""; }
 function indispNomMoi(){
   var u=window.ASMB_USER||{}, n=((u.prenom||"")+" "+(u.nom||"")).trim();

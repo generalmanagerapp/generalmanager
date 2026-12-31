@@ -249,6 +249,7 @@ function hasModulePermission(id){
   var roles=window.ASMB_USER.roles||[];
   if(roles.indexOf("dirigeant")>=0) return true;
   if(BUREAU_GRANTABLE.indexOf(id)<0) return false;
+  if(typeof gmSecretaire==="function"&&gmSecretaire()) return true;
   // Réservé aux comptes coach ou "bureau" — jamais un simple parent (même si
   // un champ permissions traînait par erreur sur son compte, voir firestore.rules).
   if(roles.indexOf("coach")<0 && roles.indexOf("bureau")<0) return false;
@@ -1314,7 +1315,7 @@ function renderFichesRecues(list,items){
 
 // ── AVIS & SUGGESTIONS (retours des membres) ──────────────────────
 function openAvisModule(){
-  if(!window.ASMB_USER || (window.ASMB_USER.roles||[]).indexOf("dirigeant")<0){askAlert("Réservé au dirigeant.");return;}
+  if(!window.ASMB_USER || !gmGerant()){askAlert("Réservé au dirigeant.");return;}
   if(!window.fbDb||!window.fbGetDocs){askAlert("Firestore indisponible.");return;}
   var modal=document.createElement("div");
   modal.className="avis-modal";
@@ -1634,7 +1635,7 @@ function getNotesFrais(){try{return JSON.parse(localStorage.getItem("asmb_notes_
 function saveNotesFrais(list){localStorage.setItem("asmb_notes_frais",JSON.stringify(list));fsWriteCollection("notes_frais",list);}
 
 function openNotesFrais(){
-  var isDir=isStaffUser()&&(window.ASMB_USER.roles||[]).indexOf("dirigeant")>=0;
+  var isDir=isStaffUser()&&gmGerant();
   var modal=document.createElement("div");
   modal.className="notesfrais-modal";
   modal.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:flex;align-items:flex-end";
@@ -1859,7 +1860,7 @@ function saveNoteFrais(modal,parentModal){
   modal.remove();
   if(parentModal){
     var list=parentModal.querySelector("div[style*='overflow-y']");
-    var isDir=isStaffUser()&&(window.ASMB_USER.roles||[]).indexOf("dirigeant")>=0;
+    var isDir=isStaffUser()&&gmGerant();
     if(list) renderNotesFraisList(list,isDir);
   }
 }

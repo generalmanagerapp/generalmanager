@@ -98,9 +98,16 @@ function syncInscriptionCodes(lics){
 }
 
 // Vrai si l'utilisateur courant est connecte avec un role staff (peut ecrire dans licences)
+// Secrétaire : juste sous le dirigeant. Toutes les données du club ; les comptes, l'abonnement et la fiche du club
+// restent au dirigeant (mêmes limites dans firestore.rules, fonction gerant()).
+function gmSecretaire(){
+  var u=window.ASMB_USER||{}, r=u.roles||[];
+  return u.titre==="secretaire"&&(r.indexOf("bureau")>=0||r.indexOf("coach")>=0);
+}
+function gmGerant(){ return (((window.ASMB_USER||{}).roles)||[]).indexOf("dirigeant")>=0||gmSecretaire(); }
 function isStaffUser(){
   var r=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
-  return r.indexOf("dirigeant")>=0||r.indexOf("coach")>=0;
+  return gmGerant()||r.indexOf("coach")>=0;
 }
 // Ouvrir ou fermer les essais et les réinscriptions : le dirigeant ou la secrétaire.
 function gmPeutOuvrir(){

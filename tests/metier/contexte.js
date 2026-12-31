@@ -22,6 +22,9 @@ export function charger(fichiers, extra = {}) {
   ctx.getCurrentSeason = () => "2026-2027";
   ctx.licences = [];
   ctx.getLicences = () => ctx.licences;
+  // js/06-licences.js (dirigeant ou secrétaire) : remplacé par le vrai s'il est chargé.
+  ctx.gmGerant = () => { const u = ctx.ASMB_USER || {}, r = u.roles || []; return r.includes("dirigeant") || (u.titre === "secretaire" && (r.includes("bureau") || r.includes("coach"))); };
+  ctx.gmSecretaire = () => ctx.gmGerant() && !((ctx.ASMB_USER || {}).roles || []).includes("dirigeant");
   Object.assign(ctx, extra);
   vm.createContext(ctx);
   for (const f of fichiers) vm.runInContext(readFileSync(new URL(f, RACINE), "utf8"), ctx, { filename: f });

@@ -44,7 +44,7 @@ function essaiMajSeances(){
   clearTimeout(ESSAI_MAJ_MINUTEUR);
   ESSAI_MAJ_MINUTEUR=setTimeout(function(){
     var u=window.ASMB_USER;
-    if(!u||(u.roles||[]).indexOf("dirigeant")<0||!ESSAI_PAGE||ESSAI_PAGE.actif!==true||!window.fbSetDoc) return;
+    if(!u||!gmGerant()||!ESSAI_PAGE||ESSAI_PAGE.actif!==true||!window.fbSetDoc) return;
     if(!getEvents().length) return; // planning pas encore chargé : ne rien effacer
     var noms={}; getTeams().forEach(function(t){ noms[String(t.id)]=t.name; });
     var change=false;
@@ -61,7 +61,7 @@ function essaiMajSeances(){
 // Le planning peut changer depuis un autre appareil : on revérifie peu après l'ouverture, puis toutes les 10 minutes.
 function essaiVerifierSeances(){
   var u=window.ASMB_USER;
-  if(window.GM_DEMO||!u||(u.roles||[]).indexOf("dirigeant")<0) return;
+  if(window.GM_DEMO||!u||!gmGerant()) return;
   chargerEssaiPage().then(function(p){ if(p) essaiMajSeances(); });
 }
 if(typeof setInterval==="function"){ setTimeout(essaiVerifierSeances,20000); setInterval(essaiVerifierSeances,600000); }

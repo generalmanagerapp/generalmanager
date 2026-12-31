@@ -859,7 +859,7 @@ async function resetAllData(){
 }
 
 async function resetComptabilite(){
-  if(!isStaffUser() || (window.ASMB_USER.roles||[]).indexOf("dirigeant")<0){askAlert("Réservé au dirigeant.");return;}
+  if(!isStaffUser() || !gmGerant()){askAlert("Réservé au dirigeant.");return;}
   var count=getComptabilite().length;
   var ok=await askConfirm("Ceci va supprimer les "+count+" ligne(s) de comptabilité (recettes et dépenses), dans le cloud partagé. Action définitive et IRRÉVERSIBLE.", {title:"Attention — action destructive", confirmText:"Continuer", danger:true});
   if(!ok)return;

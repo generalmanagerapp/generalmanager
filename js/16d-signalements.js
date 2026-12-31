@@ -22,7 +22,7 @@ function sigSignaler(convId,msgId){
       .catch(function(e){ btn.disabled=false; askAlert(e&&e.code==="permission-denied"?"Vous avez déjà signalé ce message.":"Envoi impossible (connexion ?)."); });
   }));
 }
-function sigDirigeant(){ var u=window.ASMB_USER; return !!u&&(u.roles||[]).indexOf("dirigeant")>=0; }
+function sigDirigeant(){ var u=window.ASMB_USER; return !!u&&gmGerant(); }
 // Bandeau en haut de Communauté, pour le dirigeant seul.
 function sigEcouter(){
   if(window.GM_DEMO||!sigDirigeant()||!window.fbOnSnapshot||!window.CURRENT_CLUB_ID) return;

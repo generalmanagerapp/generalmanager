@@ -95,7 +95,7 @@ function tclubEl(tag,css,texte){ var x=document.createElement(tag); if(css) x.st
 function tclubOuvrir(eid){
   var e0=getEvents().filter(function(x){ return x.id===eid; })[0]; if(!e0) return;
   var s=gmSheet("Joueurs du club"), zone=tclubEl("div"); s.body.appendChild(zone);
-  var dirigeant=((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")>=0, coches={}, reglage=false;
+  var dirigeant=gmGerant(), coches={}, reglage=false;
   function ev(){ return getEvents().filter(function(x){ return x.id===eid; })[0]||e0; }
   function reglages(){
     var e=ev(), c=tclubDe(e), tr=e.trn||{};

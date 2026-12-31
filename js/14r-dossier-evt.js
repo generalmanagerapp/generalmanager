@@ -35,7 +35,7 @@ function dosBiblioCharger(force){
 }
 function dosBibliotheque(apres){
   var roles=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
-  if(roles.indexOf("dirigeant")<0){ askAlert("Seul le dirigeant modifie les documents du club."); return; }
+  if(!gmGerant()){ askAlert("Seul le dirigeant modifie les documents du club."); return; }
   dosBiblioCharger(true).then(function(liste){
     var docs=liste.map(function(d){ return {id:d.id,titre:d.titre||"",texte:d.texte||""}; });
     var s=gmSheet("Documents du club");

@@ -10,7 +10,7 @@ var PCLUB_URL="https://generalmanagerapp.fr/?vitrine=";
 var PCLUB_PAGE=null, PCLUB_MINUTEUR=null, PCLUB_LOGOS={};
 
 function pclubLien(){ return PCLUB_URL+encodeURIComponent(window.CURRENT_CLUB_ID||""); }
-function pclubDirigeant(){ var u=window.ASMB_USER; return !!u&&(u.roles||[]).indexOf("dirigeant")>=0; }
+function pclubDirigeant(){ var u=window.ASMB_USER; return !!u&&gmGerant(); }
 function pclubRef(){ return window.fbDoc(window.fbDb,"club_pages",window.CURRENT_CLUB_ID); }
 function pclubCharger(){
   if(!window.fbGetDoc||!window.CURRENT_CLUB_ID) return Promise.resolve(null);

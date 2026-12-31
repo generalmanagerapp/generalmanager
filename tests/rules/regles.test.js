@@ -2769,3 +2769,25 @@ describe("Parent sans enfant rattaché", () => {
     await assertSucceeds(getDocs(collection(await as("seulA"), "clubs/A/events")));
   });
 });
+
+describe("Secrétaire sous le dirigeant", () => {
+  it("secrétaire : toutes les données du club comme le dirigeant, jamais les accès, l'abonnement ni le support", async () => {
+  const s = await as("secretaireA");
+  await assertSucceeds(setDoc(doc(s, "clubs/A/licences/sec1"), { statut: "validee" }));
+  await assertSucceeds(getDoc(doc(s, "clubs/A/licences/sec1")));
+  await assertSucceeds(setDoc(doc(s, "clubs/A/teams/sec1"), { name: "U11" }));
+  await assertSucceeds(setDoc(doc(s, "clubs/A/sponsors/sec1"), { nom: "X" }));
+  await assertSucceeds(setDoc(doc(s, "clubs/A/comptabilite/sec1"), { montant: 1 }));
+  await assertSucceeds(getDocs(collection(s, "clubs/A/evt_inscrits")));
+  await assertSucceeds(getDocs(collection(s, "clubs/A/inscription_submissions")));
+  await assertFails(setDoc(doc(s, "clubs/A"), { name: "Autre" }, { merge: true }));
+  await assertFails(updateDoc(doc(s, "users/secretaireA"), { permissions: { x: true } }));
+  await assertFails(updateDoc(doc(s, "users/secretaireA"), { roles: ["dirigeant"] }));
+  await assertFails(updateDoc(doc(s, "users/coachA"), { titre: "secretaire" }));
+  await assertFails(updateDoc(doc(s, "users/coachA"), { roles: ["dirigeant"] }));
+  await assertFails(deleteDoc(doc(s, "users/coachA")));
+  await assertFails(setDoc(doc(s, "club_invites/ABCD-2345"), { clubId: "A", role: "dirigeant", usedBy: null, createdBy: "secretaireA" }));
+  await assertFails(setDoc(doc(s, "support_grants/ABCD-2345"), { clubId: "A" }));
+  await assertFails(getDoc(doc(s, "clubs/B/licences/x")));
+  });
+});

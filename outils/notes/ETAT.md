@@ -1,5 +1,6 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.27.0 (30/12/2026)** : Secrétaire juste sous le dirigeant (gerant() dans les règles, gmGerant() côté appli)
 **3.26.1 (31/12/2026)** : notifications d'inscription retirées (décision d'Ahmed : trop de notifs, le chiffre sur l'accueil suffit). Accueil secrétaire : licences actives, en attente, équipes actives (bureau_chiffres {actives, attente}), sans assiduité ni « licenciés ».
 **3.26.0 (31/12/2026)** : bilan de stage pour les parents (page /bilan, fonction `bilanStage`, js/14na) et verrou des inscriptions (copies evt_presences/evt_sante, argent et contacts au dirigeant). À vérifier : le dirigeant ouvre l'appli une fois (rattrapage des copies) ; bilan jamais essayé avec la vraie fonction. À faire : ajout au stage depuis une liste d'enfants par catégorie.
 **3.25.1 (30/12/2026)** : Accueil secrétaire : 3 chiffres, notifications d'inscription retirées
