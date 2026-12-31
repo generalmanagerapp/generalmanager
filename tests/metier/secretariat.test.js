@@ -21,3 +21,13 @@ describe("Secrétariat", () => {
     for (const x of ["Club Test", "Lina Martin", "2026-2027", "120,00 €"]) assert.ok(t.includes(x), x);
   });
 });
+
+describe("Cartes de l'accueil du dirigeant", () => {
+  const c = charger(["js/11e-secretariat.js"]);
+  it("par défaut : les chiffres et la courbe, pas les cartes du secrétariat ; ensuite, son choix", () => {
+    c.ASMB_USER = { roles: ["dirigeant"] };
+    assert.equal(c.accueilChoix().join(), "licencies,attente,equipes,assiduite,courbe");
+    c.ASMB_USER.accueil = ["cr"];
+    assert.equal(c.accueilChoix().join(), "cr");
+  });
+});

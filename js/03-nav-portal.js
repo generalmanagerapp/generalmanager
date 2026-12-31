@@ -800,6 +800,7 @@ function buildDashboard(){
   }
 
   el.innerHTML=html;
+  if(typeof accueilCartes==="function") accueilCartes(el); // cartes choisies par le dirigeant (js/11e)
   var gc=document.getElementById("chiffresCles");
   if(gc&&typeof gmOrdreActiver==="function"&&typeof gmOrdreAppliquer==="function"){ gmOrdreAppliquer(gc,"chiffres"); gmOrdreActiver(gc,"chiffres"); }
 
@@ -835,7 +836,7 @@ function assiduiteHebdo(nbSemaines){
 
 function buildAssiduiteChartCard(){
   var pts=assiduiteHebdo(8).filter(function(p){return p.pct!==null;});
-  var card='<div style="margin-top:10px;background:var(--card);border:1px solid var(--bdr);border-radius:18px;padding:16px">'+
+  var card='<div id="carte-assiduite" style="margin-top:10px;background:var(--card);border:1px solid var(--bdr);border-radius:18px;padding:16px">'+
     '<div style="font-size:13px;font-weight:800;color:var(--txt);margin-bottom:2px">Évolution de l\'assiduité</div>'+
     '<div style="font-size:10px;color:var(--mut);margin-bottom:10px">% de présence par semaine</div>';
   if(pts.length<2){

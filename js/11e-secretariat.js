@@ -11,15 +11,18 @@ function secBouton(titre, sous, action){
   var a=document.createElement("span"); a.textContent=titre; var b=document.createElement("span"); b.textContent=sous;
   c.appendChild(a); c.appendChild(b); c.onclick=action; return c;
 }
-function secretariatDessiner(el){
+// Sans liste : tout (écran Bureau). Avec liste : seulement les cartes choisies (accueil du dirigeant).
+function secretariatDessiner(el, ids){
   if(!gmGerant()) return;
+  var cartes=[["cr","Comptes rendus","Réunions passées",secComptesRendus],
+   ["adherents","Liste des adhérents","Coordonnées en Excel",secExporterAdherents],
+   ["attestations","Attestations","PDF pour les familles",secAttestations],
+   ["note","Note d'information","À tout le club",secNote],
+   ["demarches","Démarches","Rappels à ne pas oublier",secDemarches]].filter(function(x){ return !ids||ids.indexOf(x[0])>=0; });
+  if(!cartes.length) return;
   el.appendChild(bureauTitre("Secrétariat"));
   var g=document.createElement("div"); g.className="bur-grille"; g.id="bureau-secretariat";
-  [["Comptes rendus","Réunions passées",secComptesRendus],
-   ["Liste des adhérents","Coordonnées en Excel",secExporterAdherents],
-   ["Attestations","PDF pour les familles",secAttestations],
-   ["Note d'information","À tout le club",secNote],
-   ["Démarches","Rappels à ne pas oublier",secDemarches]].forEach(function(x){ g.appendChild(secBouton(x[0],x[1],x[2])); });
+  cartes.forEach(function(x){ g.appendChild(secBouton(x[1],x[2],x[3])); });
   el.appendChild(g);
 }
 
@@ -159,6 +162,44 @@ function secDemarches(){
       var t={titre:c[0],echeance:c[1].value,fait:false,par:bureauUid(),at:Date.now()};
       return window.fbAddDoc(bureauCol("bureau_taches"),t).then(function(d){ BUREAU_TACHES.push(Object.assign({id:d.id},t)); });
     })).then(function(){ s.modal.remove(); showToast("Tâches ajoutées au Bureau"); bureauDessiner(); }).catch(bureauErreur);
+  });
+  ok.style.cssText+=";width:100%;margin-top:14px"; s.body.appendChild(ok);
+}
+
+// ── Cartes de l'accueil du dirigeant : ajoutées ou retirées par lui, gardées sur son compte (users/{uid}.accueil) ──
+var ACCUEIL_CARTES=[["licencies","Licenciés"],["attente","Licences en attente"],["equipes","Équipes actives"],["assiduite","Assiduité 30 derniers jours"],["courbe","Évolution de l'assiduité"],
+  ["cr","Comptes rendus"],["adherents","Liste des adhérents"],["attestations","Attestations"],["note","Note d'information"],["demarches","Démarches"]];
+var ACCUEIL_DEFAUT=["licencies","attente","equipes","assiduite","courbe"];
+function accueilChoix(){
+  var u=window.ASMB_USER||{}; if(Array.isArray(u.accueil)) return u.accueil;
+  try{ var l=JSON.parse(localStorage.getItem("gm_accueil_cartes")||"null"); if(Array.isArray(l)) return l; }catch(e){}
+  return ACCUEIL_DEFAUT;
+}
+function accueilEnregistrer(ids){
+  var u=window.ASMB_USER; if(!u) return;
+  u.accueil=ids;
+  try{ localStorage.setItem("gm_accueil_cartes",JSON.stringify(ids)); }catch(e){}
+  if(window.GM_DEMO||!u.uid||!window.fbUpdateDoc||!window.fbDb) return;
+  window.fbUpdateDoc(window.fbDoc(window.fbDb,"users",u.uid),{accueil:ids}).catch(bureauErreur);
+}
+function accueilCartes(el){
+  if((((window.ASMB_USER||{}).roles)||[]).indexOf("dirigeant")<0) return;
+  var ids=accueilChoix();
+  Array.prototype.slice.call(el.querySelectorAll("#chiffresCles>[data-ordre]")).forEach(function(c){ if(ids.indexOf(c.getAttribute("data-ordre"))<0) c.remove(); });
+  var courbe=el.querySelector("#carte-assiduite"); if(courbe&&ids.indexOf("courbe")<0) courbe.remove();
+  secretariatDessiner(el, ids);
+  var b=gmBtn("Modifier mon accueil","ghost",accueilModifier); b.id="accueil-modifier"; b.style.cssText+=";width:100%;margin-top:12px"; el.appendChild(b);
+}
+function accueilModifier(){
+  var s=gmSheet("Modifier mon accueil"), ids=accueilChoix(), cases={};
+  ACCUEIL_CARTES.forEach(function(x){
+    var l=document.createElement("label"); l.style.cssText="display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--bdr);font-size:14px;font-weight:700;color:var(--txt);cursor:pointer";
+    var c=document.createElement("input"); c.type="checkbox"; c.checked=ids.indexOf(x[0])>=0; c.style.cssText="width:22px;height:22px;accent-color:var(--dkg);flex:none";
+    var t=document.createElement("span"); t.textContent=x[1]; l.appendChild(c); l.appendChild(t); s.body.appendChild(l); cases[x[0]]=c;
+  });
+  var ok=gmBtn("Enregistrer","primary",function(){
+    accueilEnregistrer(ACCUEIL_CARTES.map(function(x){ return x[0]; }).filter(function(id){ return cases[id].checked; }));
+    s.modal.remove(); buildDashboard();
   });
   ok.style.cssText+=";width:100%;margin-top:14px"; s.body.appendChild(ok);
 }
