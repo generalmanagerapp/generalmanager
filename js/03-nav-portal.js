@@ -708,6 +708,28 @@ function relancerSansReponse(eventId){
   });
 }
 
+// Morceaux partagés par l'accueil du dirigeant et celui de la secrétaire (js/11d).
+function dashAssiduite(events,todayStr){
+ var d30=new Date();d30.setDate(d30.getDate()-30);
+ var d30str=d30.toISOString().slice(0,10), ok=0, tot=0;
+ events.filter(function(e){return e.presences&&e.date>=d30str&&e.date<=todayStr;})
+  .forEach(function(e){Object.keys(e.presences).forEach(function(k){tot++;if(e.presences[k]==="present")ok++;});});
+ return tot?Math.round(ok/tot*100):null;
+}
+function dashEnCours(events,todayStr){
+  var html="";
+  var enCoursL=events.filter(function(e){return !e.cancelled&&evtEnCours(e,todayStr);}).sort(function(a,b){return a.dateFin>b.dateFin?1:-1;});
+  enCoursL.forEach(function(ev){
+    var cl=(typeof evtMenuOuvrir==="function"&&evtMenuPossible(ev));
+    html+='<div'+(cl?' role="button" onclick="evtMenuOuvrir(\''+authEsc(ev.id)+'\')"':'')+' style="margin-top:10px;background:var(--card);border:1px solid var(--bdr);border-radius:18px;padding:14px;box-shadow:0 2px 8px var(--shadow);display:flex;align-items:center;gap:12px'+(cl?';cursor:pointer':'')+'">'+
+      '<div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#E8670A,#c2410c);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>'+
+      '<div style="flex:1;min-width:0"><div style="font-size:10px;font-weight:700;color:#E8670A;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px">En cours</div>'+
+      '<div style="font-size:13px;font-weight:700;color:var(--txt)"><span data-noic>'+authEsc(ev.titre)+'</span></div>'+
+      '<div style="font-size:11px;color:var(--mut);margin-top:2px">'+authEsc(evtPlageFr(ev))+'</div></div>'+(cl?'<div style="font-size:18px;color:var(--mut)">›</div>':'')+'</div>';
+  });
+  return html;
+}
+
 function buildDashboard(){
  var el=document.getElementById("dashboard-dirigeant");if(!el)return;
  updateCountdownBanner("portal-countdown");
@@ -727,15 +749,9 @@ function buildDashboard(){
 
  var events=getEvents();
  var todayStr=new Date().toISOString().slice(0,10);
- var enCoursL=events.filter(function(e){return !e.cancelled&&evtEnCours(e,todayStr);}).sort(function(a,b){return a.dateFin>b.dateFin?1:-1;});
  var upcoming=events.filter(function(e){return e.date>=todayStr;}).sort(function(a,b){return a.date>b.date?1:-1;})[0];
 
- var d30=new Date();d30.setDate(d30.getDate()-30);
- var d30str=d30.toISOString().slice(0,10);
- var recentEvents=events.filter(function(e){return e.presences&&Object.keys(e.presences).length&&e.date>=d30str&&e.date<=todayStr;});
- var totPres=0,totSlots=0;
- recentEvents.forEach(function(e){Object.keys(e.presences).forEach(function(k){totSlots++;if(e.presences[k]==="present")totPres++;});});
- var avgPresence=totSlots?Math.round(totPres/totSlots*100):null;
+ var avgPresence=dashAssiduite(events,todayStr);
 
  var html='<div id="chiffresCles" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">';
 
@@ -758,14 +774,7 @@ function buildDashboard(){
   html+='</div>';
   if(typeof plCarteAccueil==="function") html+=plCarteAccueil(); // bénévoles J-7, conflits de salle (js/12b)
 
-  enCoursL.forEach(function(ev){
-    var cl=(typeof evtMenuOuvrir==="function"&&evtMenuPossible(ev));
-    html+='<div'+(cl?' role="button" onclick="evtMenuOuvrir(\''+authEsc(ev.id)+'\')"':'')+' style="margin-top:10px;background:var(--card);border:1px solid var(--bdr);border-radius:18px;padding:14px;box-shadow:0 2px 8px var(--shadow);display:flex;align-items:center;gap:12px'+(cl?';cursor:pointer':'')+'">'+
-      '<div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#E8670A,#c2410c);display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>'+
-      '<div style="flex:1;min-width:0"><div style="font-size:10px;font-weight:700;color:#E8670A;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px">En cours</div>'+
-      '<div style="font-size:13px;font-weight:700;color:var(--txt)"><span data-noic>'+authEsc(ev.titre)+'</span></div>'+
-      '<div style="font-size:11px;color:var(--mut);margin-top:2px">'+authEsc(evtPlageFr(ev))+'</div></div>'+(cl?'<div style="font-size:18px;color:var(--mut)">›</div>':'')+'</div>';
-  });
+  html+=dashEnCours(events,todayStr);
   if(upcoming&&!(typeof gm3Actif==="function"&&gm3Actif())){ // style 3.0 : déjà dans « À venir »
     var typeLabels={match:"Prochain match",entrainement:"Prochain entraînement",tournoi:"Prochain tournoi"};
     var upcomingLabel=typeLabels[upcoming.type]||"Prochain événement";

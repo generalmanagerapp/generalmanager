@@ -1387,6 +1387,14 @@ html.gm-desk:not([data-desk-theme="nuit"]) #hdr-search-btn::after{content:attr(a
 .bur-reunion div>span{display:block}
 .bur-grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bur-grille button{cursor:pointer;min-height:96px}
+#bureau-chiffres>*{min-height:84px}
+#bureau-chiffres em{display:block;font-style:normal;font-size:12px;color:var(--mut)}
+#bureau-chiffres strong{font-size:26px;font-weight:900;margin:0 0 4px}
+.bur-hero{padding:20px 18px;border-radius:var(--r);background:linear-gradient(135deg,var(--dkg),#1b2233);color:#fff}
+.bur-grille>*{font-family:inherit}
+.bur-hero .js-club-name{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;opacity:.75;margin-bottom:10px}
+.bur-h1{font-size:22px;font-weight:900;line-height:1.1;color:#fff}
+.bur-h2{font-size:13px;font-weight:700;color:#F2D57E;margin-top:6px}
 .bur-grille span{display:block;font-size:12px;color:var(--mut)}
 .bur-grille span:first-child{font-size:14px;font-weight:800;color:var(--txt)}
 .bur-grille strong{display:block;font-size:22px;margin:4px 0}

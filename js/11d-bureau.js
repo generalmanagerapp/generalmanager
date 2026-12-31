@@ -1,7 +1,7 @@
 /* ===== 11d-bureau.js — Accueil du Bureau : à faire, prochaine réunion, accès ===== */
 // bureau_taches/{id} {titre, echeance, fait, par, at} · bureau_reunions/prochaine {titre, date, heure, lieu, presents:{uid:true}}
 
-var BUREAU_TACHES=[], BUREAU_REUNION=null;
+var BUREAU_TACHES=[], BUREAU_REUNION=null, BUREAU_CHIFFRES=null;
 
 function bureauUid(){ return String((window.ASMB_USER&&window.ASMB_USER.uid)||""); }
 function bureauCol(c){ return window.fbCollection(window.fbDb,c); }
@@ -16,6 +16,33 @@ function bureauOuvrir(){
     window.fbGetDocs(bureauCol("bureau_taches")).then(function(s){ var l=[]; s.forEach(function(d){ l.push(Object.assign({},d.data(),{id:d.id})); }); BUREAU_TACHES=l; }),
     window.fbGetDocs(bureauCol("bureau_reunions")).then(function(s){ var r=null; s.forEach(function(d){ if(d.id==="prochaine") r=d.data(); }); BUREAU_REUNION=r; })
   ]).then(bureauDessiner).catch(function(){});
+  if(bureauSecretaire()) window.fbGetDoc(bureauRef("bureau_chiffres","accueil")).then(function(s){ BUREAU_CHIFFRES=(s&&s.exists()&&s.data())||null; bureauDessiner(); }).catch(function(){});
+}
+function bureauSecretaire(){ return ((window.ASMB_USER||{}).titre)==="secretaire"; }
+
+// Secrétaire : le haut de l'accueil du dirigeant (jour, chiffres clés, événement en cours). Les fiches de licence
+// (santé, mineurs) restent fermées à un compte Bureau : le nombre en attente vient du serveur, sans ouvrir la liste.
+function bureauAccueilSecretaire(el){
+  var auj=new Date().toISOString().slice(0,10), events=getEvents(), staff=isStaffUser(), h=document.createElement("div");
+  h.className="bur-hero"; h.id="bureau-hero";
+  h.innerHTML='<div class="js-club-name" data-notr></div><div id="bureau-evt" style="display:none"><div id="bureau-evt-title" class="bur-h1" data-notr></div><div id="bureau-evt-sub" class="bur-h2"></div></div>'+
+    '<div id="bureau-sans-evt" style="display:none"><div data-line1 class="bur-h1"></div><div data-line2 class="bur-h2"></div></div>';
+  h.firstChild.textContent=clubLabel(); el.appendChild(h);
+  fillTodayHero("bureau-evt","bureau-sans-evt",null);
+  el.appendChild(bureauTitre("Chiffres clés"));
+  var g=document.createElement("div"); g.className="bur-grille"; g.id="bureau-chiffres";
+  var attente=staff?getLicences().filter(function(l){ return l.statut&&l.statut!=="validee"; }).length:(BUREAU_CHIFFRES?BUREAU_CHIFFRES.attente:null);
+  var ass=dashAssiduite(events,auj);
+  [[staff?getPlayers().length:getRoster().length,"Licenciés",staff?showLicenciesList:null,"var(--dkg)"],
+   [attente==null?"—":attente,"Licences en attente",staff?showPendingLicences:null,attente>0?"#C2560A":"var(--txt)"],
+   [getTeams().length,"Équipes actives",showTeamsList,"var(--txt)"],
+   [ass==null?"—":ass+"%","Assiduité 30 derniers jours",showAssiduiteChart,"var(--txt)"]].forEach(function(x){
+    var c=document.createElement(x[2]?"button":"div"); c.className="bur-carte"; if(x[2]){ c.type="button"; c.onclick=x[2]; }
+    var n=document.createElement("strong"); n.setAttribute("data-notr",""); n.textContent=x[0]; n.style.color=x[3];
+    var t=document.createElement("em"); t.textContent=x[1]; c.appendChild(n); c.appendChild(t); g.appendChild(c);
+  });
+  el.appendChild(g);
+  var ec=document.createElement("div"); ec.innerHTML=dashEnCours(events,auj); el.appendChild(ec);
 }
 
 // Le chiffre d'une case d'accès : [valeur, légende].
@@ -35,6 +62,8 @@ function bureauDessiner(){
   var el=document.getElementById("bureau-content"); if(!el) return;
   el.innerHTML="";
   var auj=new Date().toISOString().slice(0,10);
+
+  if(bureauSecretaire()) bureauAccueilSecretaire(el);
 
   el.appendChild(bureauTitre("À faire"));
   var liste=document.createElement("div"); liste.className="bur-carte";

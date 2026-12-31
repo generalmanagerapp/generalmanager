@@ -2720,6 +2720,10 @@ describe("Bureau : tâches et réunion", () => {
       await assertSucceeds(setDoc(doc(await as(u), "clubs/A/bureau_reunions/prochaine"), { titre: "r", date: "2027-01-05" }));
     }
     for (const u of ["parentA", "joueurA", "coachA", "dirB", null]) await assertFails(getDoc(doc(await as(u), "clubs/A/bureau_taches/t_dirA")));
+    await (await getEnv()).withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), "clubs/A/bureau_chiffres/accueil"), { attente: 2 }));
+    await assertSucceeds(getDoc(doc(await as("secretaireA"), "clubs/A/bureau_chiffres/accueil")));
+    for (const u of ["parentA", "coachA", "dirB", null]) await assertFails(getDoc(doc(await as(u), "clubs/A/bureau_chiffres/accueil")));
+    await assertFails(setDoc(doc(await as("secretaireA"), "clubs/A/bureau_chiffres/accueil"), { attente: 0 }));
   });
 });
 

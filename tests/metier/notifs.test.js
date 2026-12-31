@@ -66,3 +66,12 @@ test("Google en panne : l'appli le sait et réessaiera ; notifications coupées 
   const a = appli({ jetons: [new Error("reseau")] }); assert.equal(await a.c.pushAutoClub(), false); assert.equal(a.w.ecrits.length, 0);
   const b = appli({ jetons: ["x"], off: true }); assert.equal(await b.c.pushAutoClub(), true); assert.equal(b.w.ecrits.length, 0); assert.equal(b.c.pushActif(), false);
 });
+test("jamais autorisées (appli réinstallée, « Plus tard ») : le bandeau le dit, et la croix ne le range qu'un jour", async () => {
+  const a = appli({ jetons: ["x"], perm: "default" }), b = { style: {}, kids: [], appendChild(x) { this.kids.push(x); } };
+  a.c.document.getElementById = (id) => (id === "push-banner" ? b : null);
+  a.c.document.createElement = () => ({ style: {}, addEventListener() {}, setAttribute() {} });
+  a.ls.set("gm_push_invite", String(Date.now()));
+  assert.equal(await a.c.pushAutoClub(), true); assert.equal(b.style.display, "flex"); assert.match(b.kids[0].textContent, /pas activées/);
+  a.ls.set("gm_push_bandeau_jamais", String(Date.now() - 3600000)); a.c.pushBandeau(); assert.equal(b.style.display, "none");
+  a.ls.set("gm_push_bandeau_jamais", String(Date.now() - 90000000)); a.c.pushBandeau(); assert.equal(b.style.display, "flex");
+});

@@ -1916,6 +1916,8 @@ service cloud.firestore {
       // Bureau du club (js/11d) : tâches et prochaine réunion, entre dirigeant et membres du bureau.
       function duBureau() { return dirigeant(clubId) || (member(clubId) && (hasRole('bureau') || me().get('titre', '') != '')); }
       match /bureau_taches/{id} { allow read, create, update: if duBureau(); allow delete: if duBureau() || purgeWindow(clubId); }
+      // Chiffres de l'accueil de la secrétaire : des nombres, écrits par le serveur seul (onLicenceChiffres).
+      match /bureau_chiffres/{id} { allow read: if duBureau(); allow write: if false; }
       match /bureau_reunions/{id} { allow read, create, update: if duBureau(); allow delete: if dirigeant(clubId) || purgeWindow(clubId); }
 
       // Le joueur demande à participer, le parent rattaché confirme ou refuse (js/14d2). Id = playerId__eventId.

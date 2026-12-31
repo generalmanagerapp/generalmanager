@@ -126,20 +126,21 @@ async function pushRetirer(){
 }
 
 // Bandeau rouge : les notifications ne peuvent pas arriver sur cet appareil. La croix le range 7 jours (30 si la
-// personne les a coupées elle-même).
+// personne les a coupées elle-même, 1 si elles n'ont jamais été autorisées).
 function pushBandeau(erreur){
   var b=document.getElementById("push-banner"); if(!b) return;
   var cas="", vu=0;
   if(window.ASMB_USER&&window.CURRENT_CLUB_ID&&!window.SUPPORT_MODE&&localStorage.getItem("gm_ordi_partage")!=="1"){
     if(pushStatus()==="denied") cas="bloque";
+    else if((pushStatus()==="default"&&pushSupported())||pushIosAInstaller()) cas="jamais";   // réinstallée, ou « Plus tard »
     else if(pushStatus()==="granted"&&localStorage.getItem("gm_push_off")) cas="coupe";
     else if(pushStatus()==="granted"&&erreur) cas="erreur";
   }
   try{ vu=parseInt(localStorage.getItem("gm_push_bandeau_"+cas)||"0",10)||0; }catch(e){}
-  if(!cas||Date.now()-vu<(cas==="coupe"?30:7)*86400000){ b.style.display="none"; return; }
+  if(!cas||Date.now()-vu<({coupe:30,jamais:1}[cas]||7)*86400000){ b.style.display="none"; return; }
   b.innerHTML="";
-  var t=document.createElement("span"); t.textContent=cas==="bloque"?"Notifications bloquées sur cet appareil : vous ne recevez rien.":cas==="coupe"?"Notifications coupées sur cet appareil : vous ne recevez rien.":"Les notifications ne marchent pas sur cet appareil.";
-  var r=document.createElement("button"); r.type="button"; r.textContent=cas==="coupe"?"Réactiver":"Réparer";
+  var t=document.createElement("span"); t.textContent=cas==="jamais"?"Notifications pas activées sur cet appareil : vous ne recevez rien.":cas==="bloque"?"Notifications bloquées sur cet appareil : vous ne recevez rien.":cas==="coupe"?"Notifications coupées sur cet appareil : vous ne recevez rien.":"Les notifications ne marchent pas sur cet appareil.";
+  var r=document.createElement("button"); r.type="button"; r.textContent=cas==="jamais"?"Activer":cas==="coupe"?"Réactiver":"Réparer";
   r.style.cssText="padding:7px 16px;border-radius:20px;border:none;background:#fff;color:#8f1d14;font-size:12.5px;font-weight:800;cursor:pointer";
   r.addEventListener("click",function(){ if(cas==="bloque") pushAideBloque(); else enablePushNotifications(); });
   var x=document.createElement("button"); x.type="button"; x.textContent="✕"; x.setAttribute("aria-label","Fermer");
@@ -202,7 +203,7 @@ async function pushAutoClub(){
   if(st==="denied"){ pushBandeau(); return true; }
   if((st==="default"&&pushSupported())||pushIosAInstaller()){
     var vu=parseInt(localStorage.getItem("gm_push_invite")||"0",10);
-    if(Date.now()-vu<7*24*3600*1000) return true;
+    if(Date.now()-vu<7*24*3600*1000){ pushBandeau(); return true; }
     localStorage.setItem("gm_push_invite",String(Date.now()));
     pushInviter();
     return true;
@@ -244,7 +245,7 @@ function pushInviter(){
   non.textContent="Plus tard";
   non.style.cssText="width:100%;margin-top:6px;padding:10px;background:none;border:none;color:var(--mut);font-size:12px;font-weight:700;cursor:pointer";
   ok.addEventListener("click",function(){ modal.remove(); enablePushNotifications(); });
-  non.addEventListener("click",function(){ modal.remove(); });
+  non.addEventListener("click",function(){ modal.remove(); pushBandeau(); });
   box.appendChild(ok); box.appendChild(non); modal.appendChild(box); document.body.appendChild(modal);
 }
 

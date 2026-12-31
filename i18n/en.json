@@ -3895,6 +3895,7 @@
 "Notifications désactivées":"Notifications turned off",
 "Notifications non activées.":"Notifications not turned on.",
 "Notifications non supportées sur ce navigateur.":"Notifications not supported on this browser.",
+"Notifications pas activées sur cet appareil : vous ne recevez rien.":"Notifications are not turned on for this device: you receive nothing.",
 "Notifications pas encore configurées côté serveur.":"Notifications not yet set up on the server.",
 "Notifications refusées (modifiable dans les réglages du navigateur).":"Notifications refused (can be changed in the browser settings).",
 "Notifications refusées. Tu peux les autoriser dans les réglages du navigateur.":"Notifications refused. You can allow them in your browser settings.",

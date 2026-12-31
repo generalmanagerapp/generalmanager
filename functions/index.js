@@ -1515,8 +1515,41 @@ const NOTIF_BENEVOLE_TPL = {
 
 // Fiche publique envoyée en dehors des dates d'inscription du club : gardée, mais signalée au club.
 // (La règle d'écriture est au bord de sa limite : le contrôle se fait ici.)
+const { essaiDestinataires, essaiTexte, inscriptionDestinataires, inscriptionTexte } = require("./essais");
+// Formulaire public : pas plus de `max` notifications par heure et par club (true = on peut encore envoyer).
+async function sousPlafond(cle, max) {
+  const ref = db.collection("presence_essais").doc(cle), t = Date.now();
+  const n = await db.runTransaction(async (tx) => {
+    const s = await tx.get(ref), d = s.exists && t - (s.get("depuis") || 0) < 3600000 ? s.data() : { n: 0, depuis: t };
+    tx.set(ref, { n: (d.n || 0) + 1, depuis: d.depuis, expire: new Date(t + 7200000) }); return (d.n || 0) + 1;
+  });
+  return n <= max;
+}
+// Fiche d'inscription (lien public) ou réinscription (famille connectée) : les dirigeants et la secrétaire sont prévenus.
+async function prevenirInscription(clubId, fiche, re) {
+  try {
+    if (!(await sousPlafond("inscr_" + clubId, 20))) return;
+    const users = db.collection("users").where("clubId", "==", clubId);
+    const snaps = await Promise.all([users.where("roles", "array-contains", "dirigeant").get(), users.where("titre", "==", "secretaire").get()]);
+    const comptes = snaps.flatMap((s) => s.docs).map((d) => ({ uid: uidDe(d), roles: d.get("roles"), titre: d.get("titre") }));
+    for (const uid of inscriptionDestinataires(comptes)) await notifierCompte(clubId, uid, (l) => inscriptionTexte(l, fiche, re));
+  } catch (e) { console.error("prevenirInscription", clubId, e && e.message); }
+}
+exports.onReinscription = onDocumentCreated("clubs/{clubId}/reinscriptions/{id}", async (event) => {
+  if (event.data) await prevenirInscription(event.params.clubId, event.data.get("fiche"), true);
+});
+// Accueil de la secrétaire (js/11d) : le nombre de licences en attente, sans lui ouvrir les fiches (santé, mineurs).
+async function chiffresBureau(clubRef) {
+  const n = await clubRef.collection("licences").where("statut", "!=", "validee").count().get();
+  await clubRef.collection("bureau_chiffres").doc("accueil").set({ attente: n.data().count, maj: Date.now() });
+}
+exports.onLicenceChiffres = onDocumentWritten("clubs/{clubId}/licences/{id}", async (event) => {
+  const a = event.data.before.exists ? event.data.before.get("statut") || "" : null, b = event.data.after.exists ? event.data.after.get("statut") || "" : null;
+  if (a !== b) await chiffresBureau(db.collection("clubs").doc(event.params.clubId));
+});
 exports.onInscriptionHorsDelai = onDocumentCreated("clubs/{clubId}/inscription_submissions/{id}", async (event) => {
   if (!event.data) return;
+  await prevenirInscription(event.params.clubId, event.data.get("fiche"), false);
   const club = await db.collection("clubs").doc(event.params.clubId).get();
   const d = (club.exists && club.get("dossier") && club.get("dossier").dates) || {};
   const t = Date.now();
@@ -1525,7 +1558,6 @@ exports.onInscriptionHorsDelai = onDocumentCreated("clubs/{clubId}/inscription_s
 
 // Séance d'essai demandée sur la page publique du club, puis confirmée par le club : le coach de l'équipe est prévenu
 // (le dirigeant si aucun coach n'est rattaché à l'équipe). 10 envois par heure et par club : le formulaire est public.
-const { essaiDestinataires, essaiTexte } = require("./essais");
 exports.onEssaiDemande = onDocumentWritten("clubs/{clubId}/essais/{id}", async (event) => {
   const avant = event.data && event.data.before.data(), e = event.data && event.data.after.data();
   if (!e || !e.equipeId) return;
@@ -1935,6 +1967,7 @@ async function comptageClubs() {
         if (plein && club.plan === "standard") await alerteSuperAdmin("Club Standard à la limite", (club.name || c.id) + " : " + st.licences + "/300 licences");
       }
       await c.ref.set(maj, { merge: true });
+      await chiffresBureau(c.ref);
       fait++;
     } catch (e) { console.error("comptageClub", c.id, e); }
   }

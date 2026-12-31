@@ -27,4 +27,21 @@ function essaiTexte(l, essai, equipe, confirme) {
   const x = TPL[l] || TPL.fr, p = prenomPropre(essai.prenom) || "?", q = quand(essai.seance, TPL[l] ? l : "fr");
   return { titre: confirme ? x.c : x.t, corps: (confirme ? x.k : x.d)(p, String(equipe || "").slice(0, 40), q) };
 }
-module.exports = { essaiDestinataires, essaiTexte };
+// Fiche d'inscription ou réinscription reçue : dirigeants et secrétaire. comptes : [{uid, roles, titre}].
+function inscriptionDestinataires(comptes) {
+  const a = (c, r) => (c.roles || []).includes(r);
+  return [...new Set(comptes.filter((c) => a(c, "dirigeant") || (c.titre === "secretaire" && (a(c, "bureau") || a(c, "coach")))).map((c) => c.uid))];
+}
+const TPL_INS = {
+  fr: { t: "Nouvelle inscription reçue", r: "Réinscription reçue", d: (p) => `${p} : fiche à vérifier.` },
+  en: { t: "New registration received", r: "Renewal received", d: (p) => `${p}: form to check.` },
+  ar: { t: "تم استلام تسجيل جديد", r: "تم استلام تجديد تسجيل", d: (p) => `${p}: استمارة يجب التحقق منها.` },
+  es: { t: "Nueva inscripción recibida", r: "Reinscripción recibida", d: (p) => `${p}: ficha por revisar.` },
+  it: { t: "Nuova iscrizione ricevuta", r: "Rinnovo ricevuto", d: (p) => `${p}: scheda da verificare.` },
+  de: { t: "Neue Anmeldung eingegangen", r: "Wiederanmeldung eingegangen", d: (p) => `${p}: Formular prüfen.` }
+};
+function inscriptionTexte(l, fiche, re) {
+  const x = TPL_INS[l] || TPL_INS.fr;
+  return { titre: re ? x.r : x.t, corps: x.d([prenomPropre(fiche && fiche.prenom), prenomPropre(fiche && fiche.nom)].filter(Boolean).join(" ") || "?") };
+}
+module.exports = { essaiDestinataires, essaiTexte, inscriptionDestinataires, inscriptionTexte };
