@@ -161,19 +161,20 @@ function bilanFicheDonnees(ev,p,evals,criteres){
     moyenne:faits.length?bilanArrondi(faits.reduce(function(a,j){ return a+j.total; },0)/faits.length):null,
     mot:(evals[ev.id+"__mots"]||{})[p.key]||{}};
 }
-// Notes en chiffres ou en étoiles, au choix du dirigeant (retenu sur son appareil).
-function bilanEtoiles(){ return localStorage.getItem("gm_bilan_etoiles")==="1"; }
+// Notes en chiffres ou en étoiles, au choix du dirigeant pour ce stage : les parents (/bilan) suivent.
+function bilanEtoiles(ev){ return !!(getAllEvaluations()[ev.id+"__style"]||{}).etoiles; }
+function bilanEtoilesChoisir(ev,oui){ var all=getAllEvaluations(); all[ev.id+"__style"]={etoiles:!!oui}; saveAllEvaluations(all); }
 function bilanEtoilesTexte(n){ n=Math.max(0,Math.min(5,Math.round(n))); return "★★★★★".slice(0,n)+"☆☆☆☆☆".slice(0,5-n); }
 function bilanJJ(d){ return d.slice(8,10)+"/"+d.slice(5,7); }
 function bilanFiche(p){
   var ev=bilanEvt(); if(!ev) return;
   var d=bilanFicheDonnees(ev,p,getAllEvaluations(),getEvalCriteria()), dir=typeof evtEstDirigeant==="function"&&evtEstDirigeant();
-  var etoiles=dir&&bilanEtoiles(), s=bilanSheet("Fiche d'évaluation");
+  var etoiles=bilanEtoiles(ev), s=bilanSheet("Fiche d'évaluation");
   var n=document.createElement("div"); n.setAttribute("data-notr",""); n.style.cssText="font-size:16px;font-weight:900;color:var(--txt);margin-bottom:8px"; n.textContent=d.enfant; s.body.appendChild(n);
   if(bilanEnvois(ev)[p.key]) bilanSigle(n);
   if(dir){
     var r=gmRow(s.body);
-    [["Chiffres",false],["Étoiles",true]].forEach(function(o){ r.appendChild(gmBtn(o[0],etoiles===o[1]?"primary":"ghost",function(){ localStorage.setItem("gm_bilan_etoiles",o[1]?"1":"0"); s.modal.remove(); bilanFiche(p); })); });
+    [["Chiffres",false],["Étoiles",true]].forEach(function(o){ r.appendChild(gmBtn(o[0],etoiles===o[1]?"primary":"ghost",function(){ bilanEtoilesChoisir(ev,o[1]); s.modal.remove(); bilanFiche(p); })); });
   }
   var c=gmCard(); c.style.cssText+=";margin-top:10px;overflow-x:auto"; s.body.appendChild(c);
   var td='<td style="padding:5px 4px;text-align:center;border-bottom:1px solid var(--bdr);white-space:nowrap" data-notr>', tg='<td style="padding:5px 4px 5px 0;border-bottom:1px solid var(--bdr)" data-notr>';

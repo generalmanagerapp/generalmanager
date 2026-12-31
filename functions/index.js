@@ -616,7 +616,7 @@ exports.bilanStage = onRequest({ cors: ["https://generalmanagerapp.fr", "https:/
     if (!ev || ev.type !== "stage" || !ev.date || (enCours && saisonDe(ev.date) < enCours)) { res.status(404).json({ erreur: "ferme" }); return; }
     const cles = [bil.playerId ? String(bil.playerId) : "", "i_" + code].filter(Boolean);
     const col = clubRef.collection("evaluations");
-    const ids = [eventId, eventId + "__publie", eventId + "__mots"].concat(joursDuStage(ev.date, ev.dateFin).map((j) => eventId + "__" + j));
+    const ids = [eventId, eventId + "__publie", eventId + "__mots", eventId + "__style"].concat(joursDuStage(ev.date, ev.dateFin).map((j) => eventId + "__" + j));
     const snaps = await db.getAll(...ids.map((id) => col.doc(id)));
     const evals = {};
     snaps.forEach((d) => { if (d.exists) evals[d.id] = d.data().scores || {}; });

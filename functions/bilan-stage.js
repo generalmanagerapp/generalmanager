@@ -44,6 +44,7 @@ function ficheDe({ eventId, date, dateFin, evals, cles, aujourdhui }) {
     criteres, max: criteres.length * 5, jours: lignes, nbJours: lignes.length, presents: notes.length,
     moyenne: fini && notes.length ? arrondi(notes.reduce((x, l) => x + l.total, 0) / notes.length) : null,
     mot: publies.length ? mot : null,
+    etoiles: !!(evals[eventId + "__style"] || {}).etoiles,
   };
 }
 module.exports = { joursDuStage, saisonDe, cleEval, notesDuJour, ficheDe };
