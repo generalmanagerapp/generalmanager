@@ -3,9 +3,7 @@
 import { describe, it, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
-import {
-  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, writeBatch, Timestamp, serverTimestamp, deleteField,
-} from "firebase/firestore";
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, writeBatch, Timestamp, serverTimestamp, deleteField } from "firebase/firestore";
 import { getEnv, seed, as, SUPER_ADMIN, futur, SG_EXP } from "./helpers.js";
 
 beforeEach(async () => { await seed(); });
@@ -1400,7 +1398,11 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     // Un coach ne se désigne pas lui-même.
     await assertFails(updateDoc(doc(coach, "clubs/A/events/e1"), { responsableUid: "coachA" }));
     await assertFails(setDoc(doc(coach, "clubs/A/events/e9"), { id: "e9", responsableUid: "coachA" }));
+    await setDoc(doc(dir, "clubs/A/evt_sante/STG-80001-AB7K"), { eventId: "e1", allergies: "arachide", urgenceNom: "Sara", urgenceTel: "0611111111" });
+    const sante = () => getDocs(query(collection(coach, "clubs/A/evt_sante"), where("eventId", "==", "e1")));
+    await assertFails(sante());
     await updateDoc(doc(dir, "clubs/A/events/e1"), { responsableUid: "coachA", responsables: ["coachA"] });
+    await assertSucceeds(sante());
     await assertSucceeds(updateDoc(doc(coach, ref), { present: 1 }));
     await assertFails(getDoc(doc(coach, ref)));
     await assertFails(updateDoc(doc(coach, ref), { paye: true }));
@@ -1748,6 +1750,7 @@ describe("Entrée d'un événement : code bénévole", () => {
 
   it("seul le staff du club crée un code ; format imposé", async () => {
     await assertFails(setDoc(doc(await as("coachA"), "evt_entrees/WXYZ-2344"), entree()));
+    await assertSucceeds(setDoc(doc(await as("secretaireA"), "evt_entrees/WXYZ-2343"), entree()));
     await assertSucceeds(setDoc(doc(await as("dirA"), "evt_entrees/WXYZ-2345"), entree()));
     await assertFails(setDoc(doc(await as("dirB"), "evt_entrees/WXYZ-2346"), entree()));
     await assertFails(setDoc(doc(await as("parentA"), "evt_entrees/WXYZ-2347"), entree()));

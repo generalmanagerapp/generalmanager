@@ -20,7 +20,7 @@ admin.initializeApp();
 const db = getFirestore();
 
 // Région proche de la majorité des utilisateurs visés (club basé en France).
-const { presenceDe } = require("./evt-presences");
+const { presenceDe, santeDe } = require("./evt-presences");
 setGlobalOptions({ region: "europe-west1", maxInstances: 10 });
 
 // ── Plusieurs clubs pour un même compte ───────────────────────────────────
@@ -3284,6 +3284,14 @@ exports.onPresenceEvt = onDocumentWritten("clubs/{clubId}/evt_inscrits/{code}", 
   const apres = event.data && event.data.after;
   const d = presenceDe(apres && apres.exists ? apres.data() : null);
   const ref = db.collection("clubs").doc(event.params.clubId).collection("evt_presences").doc(event.params.code);
+  if (d) await ref.set(d);
+  else await ref.delete();
+});
+// Allergies et urgence, à part, pour le responsable de l'événement (le dossier reste au dirigeant).
+exports.onSanteEvt = onDocumentWritten("clubs/{clubId}/evt_dossiers/{code}", async (event) => {
+  const apres = event.data && event.data.after;
+  const d = santeDe(apres && apres.exists ? apres.data() : null);
+  const ref = db.collection("clubs").doc(event.params.clubId).collection("evt_sante").doc(event.params.code);
   if (d) await ref.set(d);
   else await ref.delete();
 });
