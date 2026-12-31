@@ -887,7 +887,7 @@ function openSenderIdentityModal(msg){
   if(!ident)html+='<div style="font-size:11px;color:var(--mut);margin-top:6px">Identité non disponible (ancien message ou compte introuvable)</div>';
   html+='<div style="font-size:11px;color:var(--mut);margin-top:8px">Pseudo affiché : '+authEsc(msg.pseudo||"")+'</div>';
   inner.innerHTML=html;
-  var isDirigeant=(window.ASMB_USER&&gmGerant());
+  var isDirigeant=(window.ASMB_USER&&(window.ASMB_USER.roles||[]).indexOf("dirigeant")>=0);
   if(isDirigeant && msg.senderUid){
     var badgeWrap=document.createElement("div");
     badgeWrap.style.cssText="margin-top:16px;padding-top:14px;border-top:1px solid var(--bdr);text-align:left";

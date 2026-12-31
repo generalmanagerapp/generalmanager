@@ -187,7 +187,7 @@ function evtCat(x){
 }
 function evtNorm(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z]/g,""); }
 function evtPeutCompta(){
-  var dir=gmGerant();
+  var dir=((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")>=0;
   var ok=dir||(typeof hasModulePermission==="function"&&hasModulePermission("comptabilite"));
   return ok && typeof FS_PREV!=="undefined" && !!FS_PREV.comptabilite;
 }

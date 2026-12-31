@@ -251,7 +251,7 @@ function initFirestoreSync(){
   fsStartSync("annuaire","asmb_annuaire");
   // Notes de frais : toutes pour le dirigeant et l'accès comptabilité, les siennes pour les autres (règles comprises).
   var ndfU=window.ASMB_USER||{}, ndfMail=(window.fbAuth&&window.fbAuth.currentUser&&window.fbAuth.currentUser.email)||ndfU.email||"";
-  if(gmGerant()||(ndfU.permissions||{}).comptabilite||window.SUPPORT_MODE) fsStartSync("notes_frais","asmb_notes_frais");
+  if((ndfU.roles||[]).indexOf("dirigeant")>=0||(ndfU.permissions||{}).comptabilite||window.SUPPORT_MODE) fsStartSync("notes_frais","asmb_notes_frais");
   else if((ndfU.roles||[]).some(function(r){ return r==="coach"||r==="bureau"; })&&ndfMail) fsStartSync("notes_frais","asmb_notes_frais",window.fbQuery(window.fbCollection(window.fbDb,"notes_frais"),window.fbWhere("demandeurEmail","==",ndfMail)));
   // Notes des coachs sur les enfants : staff seul (règles comprises). Une copie d'une ancienne version est retirée.
   if(typeof isStaffUser==="function" && isStaffUser()) fsStartSyncEvaluations();
@@ -261,7 +261,7 @@ function initFirestoreSync(){
   // sinon sa carte Admin s'ouvrirait sur une liste vide tant qu'aucune
   // écriture locale n'a eu lieu. Même règle que côté Firestore (hasPermission).
   var fsUser=window.ASMB_USER, fsRoles=(fsUser&&fsUser.roles)||[], fsPerms=(fsUser&&fsUser.permissions)||{};
-  var fsIsDirigeant=gmGerant();
+  var fsIsDirigeant=fsRoles.indexOf("dirigeant")>=0;
   if(fsIsDirigeant || fsPerms.comptabilite) { fsStartSync("comptabilite","asmb_comptabilite"); fsStartSync("factures","asmb_factures"); }
   if(fsIsDirigeant || fsPerms.inventaire) fsStartSync("inventaire","asmb_inventaire");
   if(fsIsDirigeant || fsPerms.sponsors){ fsStartSync("sponsors","asmb_sponsors"); fsStartSync("sponsor_formules","asmb_sponsor_formules"); }

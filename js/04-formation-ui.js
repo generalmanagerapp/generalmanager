@@ -213,7 +213,7 @@ function buildU13Home(){
 }
 // ── EDITION DES CYCLES ET SEANCES (reserve dirigeant) ───────────────
 function canEditCycles(){
-  return gmGerant();
+  return (window.ASMB_USER&&window.ASMB_USER.roles||[]).indexOf("dirigeant")>=0;
 }
 function isCustomCycle(cy){
   var ov=getCycleOverrides();

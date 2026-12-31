@@ -35,7 +35,7 @@ var PAP_SCANS={};   // cache mémoire des pages (jamais dans localStorage)
 // Un champ de la base peut avoir n'importe quelle forme : on ne compte que de vraies listes.
 function papNbDoute(d){ return d&&Array.isArray(d.doute)?d.doute.length:0; }
 function papRoles(){ return (window.ASMB_USER&&window.ASMB_USER.roles)||[]; }
-function papEstDirigeant(){ return gmGerant(); }
+function papEstDirigeant(){ return papRoles().indexOf("dirigeant")>=0; }
 function papPeutSaisir(){
   var r=papRoles(), u=window.ASMB_USER||{};
   if(r.indexOf("dirigeant")>=0||r.indexOf("coach")>=0) return true;

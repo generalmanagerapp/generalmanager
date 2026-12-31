@@ -39,9 +39,9 @@
 - Message « parent sans numéro » : une seule fois par compte.
 - Pas de coachs de pôle (retiré à la demande d'Ahmed).
 
-## Secrétaire : juste sous le dirigeant (décision d'Ahmed, 31/12/2026)
+## Secrétaire : ses compétences de secrétaire (décision d'Ahmed, 31/12/2026, remplace « juste sous le dirigeant »)
 
-- Le titre secrétaire (compte Bureau ou Coach) voit et gère toutes les données du club, santé et argent compris.
-- Restent au dirigeant seul : comptes et accès (invitations, rôles, titres), abonnement, fiche du club (réglages), codes support, clé HelloAsso, sauvegardes en écriture, nouvelle saison.
-- Règles : `gerant()` et `staff()` incluent le secrétaire ; `dirigeant()` non. Appli : `gmGerant()` (js/06-licences.js).
-- Bloc « Secrétariat » (3.28.0, js/11e) sur l'accueil du secrétaire et du dirigeant : comptes rendus (`bureau_reunions/cr_*`), convocation, export des adhérents (sans numéros de licence), attestations PDF, note d'information (canal Général), démarches ajoutées aux tâches du Bureau.
+- D'office : licences et fiches (santé comprise), inscriptions, équipes, planning, documents, communauté (`BUREAU_TITRES.secretaire.autoCheck` et `hasPermission` dans les règles).
+- Comptabilité, sponsors, inventaire, notes de frais : seulement si le dirigeant coche la case.
+- Comptes et accès, réglages du club : dirigeant. Abonnement : super admin.
+- Bloc « Secrétariat » (js/11e) sur l'écran Bureau : comptes rendus, convocation, export des adhérents (sans numéros de licence), attestations PDF, note d'information, démarches. Pas sur l'accueil du dirigeant.

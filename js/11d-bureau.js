@@ -38,10 +38,13 @@ function bureauAccueilSecretaire(el){
    [attente,"Licences en attente",staff?showPendingLicences:null,attente>0?"#C2560A":"var(--txt)"],
    [getTeams().length,"Équipes actives",showTeamsList,"var(--txt)"]].forEach(function(x){
     var c=document.createElement(x[2]?"button":"div"); c.className="bur-carte"; if(x[2]){ c.type="button"; c.onclick=x[2]; }
+    c.setAttribute("data-ordre",x[1]==="Licences actives"?"licencies":x[1]==="Licences en attente"?"attente":"equipes");
     var n=document.createElement("strong"); n.setAttribute("data-notr",""); n.textContent=x[0]==null?"—":x[0]; n.style.color=x[3];
     var t=document.createElement("em"); t.textContent=x[1]; c.appendChild(n); c.appendChild(t); g.appendChild(c);
   });
   el.appendChild(g);
+  // Appui long puis glisser pour changer l'ordre, comme chez le dirigeant (js/03d).
+  if(typeof gmOrdreActiver==="function"){ gmOrdreAppliquer(g,"chiffres"); gmOrdreActiver(g,"chiffres"); }
   var ec=document.createElement("div"); ec.innerHTML=dashEnCours(events,auj); el.appendChild(ec);
 }
 

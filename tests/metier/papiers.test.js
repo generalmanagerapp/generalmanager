@@ -56,10 +56,10 @@ describe("Qui fait quoi", () => {
     assert.equal(role({ roles: ["bureau"], titre: "bureau" }), false);
     assert.equal(role({ roles: ["parent"] }), false);
   });
-  it("seuls le dirigeant et le secrétaire valident", () => {
+  it("seul le dirigeant valide", () => {
     const c = nouveau();
     c.localStorage.setItem("asmb_papiers", JSON.stringify([{ id: "p1", etat: "saisi", scans: ["p1_1"], champs: { nom: "A", prenom: "B", naissance: "2014-01-01", genre: "F" }, charte: true }]));
-    c.ASMB_USER = { roles: ["coach"] };
+    c.ASMB_USER = { roles: ["bureau"], titre: "secretaire" };
     assert.equal(c.papValider("p1", true), false);
     assert.equal(c.licences.length, 0);
   });

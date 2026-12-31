@@ -321,7 +321,7 @@ function ppEquipeProHtml(){
   var c=window.CURRENT_CLUB||{};
   if(c.equipePro||c.type==="independant") return "";
   var roles=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
-  if(!gmGerant()||localStorage.getItem("asmb_profile")==="coach") return "";
+  if(roles.indexOf("dirigeant")<0||localStorage.getItem("asmb_profile")==="coach") return "";
   if(typeof isLimite==="function"&&isLimite()) return "";
   return '<div class="pp-card"><div class="pp-t"><b>Équipe professionnelle</b></div>'+
     '<div class="pp-sub">Avez-vous une équipe professionnelle ? La comptabilité peut séparer ses recettes de celles du reste du club.</div>'+

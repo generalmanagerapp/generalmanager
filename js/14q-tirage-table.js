@@ -303,7 +303,7 @@ function tirPdf(du, au, prefs){
 
 function tirageOuvrir(){
   var roles=(window.ASMB_USER&&window.ASMB_USER.roles)||[];
-  if(!gmGerant()){ askAlert("Seul le dirigeant peut lancer le tirage."); return; }
+  if(roles.indexOf("dirigeant")<0){ askAlert("Seul le dirigeant peut lancer le tirage."); return; }
   var prefs=tirPrefs(), s=gmSheet("Tirage table de marque et arbitrage");
   var ajd=tirAujourdhui();
   var info=document.createElement("div"); info.style.cssText="font-size:12px;color:var(--mut);line-height:1.5;margin-bottom:12px";

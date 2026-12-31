@@ -857,7 +857,7 @@ function compImporter(equipe,phase){
 function compAmical(){
   if(!champPeutEcrire()){ askAlert("Réservé au staff du club."); return; }
   var u=window.ASMB_USER||{}, roles=u.roles||[], tous=(getTeams()||[]).filter(function(t){ return t.name; });
-  var teams=(gmGerant()||champPeutImporter())?tous:tous.filter(function(t){ return (u.linkedTeamIds||[]).indexOf(t.id)>=0; });
+  var teams=(roles.indexOf("dirigeant")>=0||champPeutImporter())?tous:tous.filter(function(t){ return (u.linkedTeamIds||[]).indexOf(t.id)>=0; });
   if(!teams.length) teams=tous;
   if(!teams.length){ askAlert("Créez d'abord vos équipes (Admin › Équipes)."); return; }
   var s=gmSheet("Match amical"), c=gmCard(), st="width:100%;padding:10px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:13px;margin-bottom:10px;box-sizing:border-box";
