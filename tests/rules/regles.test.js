@@ -162,19 +162,13 @@ describe("Rôles à l'intérieur d'un club", () => {
     await assertFails(deleteDoc(doc(sec, "clubs/A/signatures/dirA")));
     await assertSucceeds(deleteDoc(doc(dirA, "clubs/A/signatures/dirA")));
   });
-  it("reprise des papiers : la secrétaire saisit, seul le dirigeant valide, un parent ne voit rien", async () => {
+  it("reprise des papiers : la secrétaire saisit et valide, un membre du bureau non, un parent ne voit rien", async () => {
     const sec = await as("secretaireA");
     await assertSucceeds(setDoc(doc(sec, "clubs/A/papiers_scans/p1_1"), { id: "p1_1", dossier: "p1", page: 1, data: "data:image/jpeg;base64,AAAA" }));
     await assertSucceeds(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "lu", scans: ["p1_1"], champs: { nom: "X" } }));
     await assertSucceeds(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "saisi", scans: ["p1_1"], champs: { nom: "X" } }));
-    await assertFails(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "valide", scans: ["p1_1"] }));
+    await assertSucceeds(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "valide", scans: ["p1_1"] }));
     await assertFails(setDoc(doc(sec, "clubs/A/papiers_scans/p1_1"), { id: "p1_1", dossier: "p1", data: "autre" }));
-    const dirA = await as("dirA");
-    await assertSucceeds(setDoc(doc(dirA, "clubs/A/papiers/p1"), { id: "p1", etat: "valide", scans: ["p1_1"] }));
-    // Validé : la secrétaire ne peut plus ni le modifier, ni le supprimer, ni effacer son scan.
-    await assertFails(setDoc(doc(sec, "clubs/A/papiers/p1"), { id: "p1", etat: "lu" }));
-    await assertFails(deleteDoc(doc(sec, "clubs/A/papiers/p1")));
-    await assertFails(deleteDoc(doc(sec, "clubs/A/papiers_scans/p1_1")));
     const par = await as("parentA");
     await assertFails(getDoc(doc(par, "clubs/A/papiers/p1")));
     await assertFails(getDoc(doc(par, "clubs/A/papiers_scans/p1_1")));
@@ -1780,10 +1774,9 @@ describe("Entrée d'un événement : code bénévole", () => {
     await assertFails(updateDoc(doc(await as("coachA"), "evt_entrees/ABCD-EFGH"), { liste: [] }));
     await assertFails(getDocs(query(collection(await as("coachA"), "evt_entrees"), where("clubId", "==", "A"))));
     await assertSucceeds(updateDoc(doc(await as("dirA"), "evt_entrees/ABCD-EFGH"), { liste: [] }));
-    // La secrétaire lit les codes et crée les siens ; révoquer reste au dirigeant.
+    // La secrétaire (juste sous le dirigeant) lit, crée et révoque les codes.
     await assertSucceeds(getDocs(query(collection(await as("secretaireA"), "evt_entrees"), where("clubId", "==", "A"))));
-    await assertFails(deleteDoc(doc(await as("secretaireA"), "evt_entrees/ABCD-EFGH")));
-    await assertSucceeds(deleteDoc(doc(await as("dirA"), "evt_entrees/ABCD-EFGH")));
+    await assertSucceeds(deleteDoc(doc(await as("secretaireA"), "evt_entrees/ABCD-EFGH")));
   });
 });
 
