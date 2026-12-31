@@ -124,8 +124,7 @@ function bilanVoirClassement(tri,essai){
     var row=document.createElement("button"); row.type="button"; row.className="bilan-ligne"; row.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 0;width:100%;background:none;border:0;text-align:left;cursor:pointer";
     row.addEventListener("click",function(){ bilanFiche(x.p); });
     row.innerHTML='<div style="width:20px;font-weight:900;color:var(--mut)">'+(tri==="nom"?"":i+1)+'</div><div style="flex:1;font-size:13px;font-weight:700;color:var(--txt)"><span data-notr>'+authEsc((x.p.prenom+" "+x.p.nom).trim())+
-      '</span><span class="bilan-nom"></span><div style="font-size:11px;font-weight:500;color:var(--mut)">présent '+x.presents+'/'+x.jours+'</div></div><div style="font-size:13px;font-weight:900;color:var(--txt)" data-notr>'+bilanNb(x.score)+'/'+max+'</div><div style="color:var(--mut)">›</div>';
-    if(bilanEnvois(ev)[x.p.key]) bilanSigle(row.querySelector(".bilan-nom"));
+      '</span><div style="font-size:11px;font-weight:500;color:var(--mut)">présent '+x.presents+'/'+x.jours+'</div></div><div style="font-size:13px;font-weight:900;color:var(--txt)" data-notr>'+bilanNb(x.score)+'/'+max+'</div><div style="color:var(--mut)">›</div>';
     c.appendChild(row);
   });
   gmRow(s.body).appendChild(gmBtn("Voir le PDF","primary",function(){ bilanPdf(ev,l,max,tri); }));
@@ -171,7 +170,6 @@ function bilanFiche(p){
   var d=bilanFicheDonnees(ev,p,getAllEvaluations(),getEvalCriteria()), dir=typeof evtEstDirigeant==="function"&&evtEstDirigeant();
   var etoiles=bilanEtoiles(ev), s=bilanSheet("Fiche d'évaluation");
   var n=document.createElement("div"); n.setAttribute("data-notr",""); n.style.cssText="font-size:16px;font-weight:900;color:var(--txt);margin-bottom:8px"; n.textContent=d.enfant; s.body.appendChild(n);
-  if(bilanEnvois(ev)[p.key]) bilanSigle(n);
   if(dir){
     var r=gmRow(s.body);
     [["Chiffres",false],["Étoiles",true]].forEach(function(o){ r.appendChild(gmBtn(o[0],etoiles===o[1]?"primary":"ghost",function(){ bilanEtoilesChoisir(ev,o[1]); s.modal.remove(); bilanFiche(p); })); });
@@ -194,7 +192,7 @@ function bilanFiche(p){
   if(dir) bas.appendChild(gmBtn("Envoyer son PDF","primary",function(){
     var f=bilanFichePdf(ev,d,etoiles); if(!f) return;
     var peut=false; try{ peut=!!(navigator.canShare&&navigator.canShare({files:[f]})); }catch(e){}
-    if(peut) navigator.share({files:[f]}).then(function(){ bilanMarquer(ev,p.key); bilanSigle(n); }).catch(function(e){ if(!e||e.name!=="AbortError") gmVoirPdf(f); });
+    if(peut) navigator.share({files:[f]}).then(function(){ bilanMarquer(ev,p.key); }).catch(function(e){ if(!e||e.name!=="AbortError") gmVoirPdf(f); });
     else gmVoirPdf(f);
   }));
   bas.appendChild(gmBtn("Voir son PDF","soft",function(){ var f=bilanFichePdf(ev,d,etoiles); if(f) gmVoirPdf(f); }));

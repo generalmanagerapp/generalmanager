@@ -141,20 +141,19 @@ function ajlEnvoyer(e,ajoutes,fini){
     var c=gmCard(); c.style.marginBottom="8px"; s.body.appendChild(c);
     var n=document.createElement("div"); n.style.cssText="font-size:14px;font-weight:800;color:var(--txt)"; n.setAttribute("data-notr",""); n.textContent=(x.prenom+" "+x.nom).trim()+" · "+x.code; c.appendChild(n);
     var etat=ajlNote(c,"Chargement…");
-    function envoye(){ bilanMarquer(e,x.playerId); bilanSigle(n); }
     ajlParent(x.tel).then(function(parent){
       var texte=ajlMessage(e,x);
       if(parent){
         etat.textContent="Parent sur l'appli";
         gmRow(c).appendChild(gmBtn("Envoyer dans l'appli","primary",function(btn){
           btn.disabled=true;
-          ajlDansAppli(parent,texte).then(function(){ btn.textContent="Message envoyé ✓"; envoye(); }).catch(function(){ btn.disabled=false; askAlert("Le message n'est pas parti."); });
+          ajlDansAppli(parent,texte).then(function(){ btn.textContent="Message envoyé ✓"; }).catch(function(){ btn.disabled=false; askAlert("Le message n'est pas parti."); });
         }));
       } else if(x.tel){
         etat.textContent="Parent pas sur l'appli";
         var r=gmRow(c);
-        r.appendChild(gmBtn("SMS","primary",function(){ envoye(); window.location.href="sms:"+x.tel+"?&body="+encodeURIComponent(texte); }));
-        r.appendChild(gmBtn("WhatsApp","soft",function(){ envoye(); gmWhatsApp(texte,x.tel); }));
+        r.appendChild(gmBtn("SMS","primary",function(){ window.location.href="sms:"+x.tel+"?&body="+encodeURIComponent(texte); }));
+        r.appendChild(gmBtn("WhatsApp","soft",function(){ gmWhatsApp(texte,x.tel); }));
       } else {
         etat.textContent="Numéro manquant sur sa fiche";
         gmRow(c).appendChild(gmBtn("Copier le message","soft",function(){ navigator.clipboard.writeText(texte).then(function(){ showToast("Message copié"); }); }));
