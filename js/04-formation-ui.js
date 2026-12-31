@@ -61,6 +61,8 @@ function showPendingLicences(){
   document.getElementById("modal-pending-licences").style.display="flex";
 }
 
+// Secrétaire (compte Bureau) : prénoms et noms du trombinoscope, jamais la fiche complète (naissance, licence).
+function dashJoueurs(){ return isStaffUser()?getPlayers():getRoster(); }
 function showTeamsList(){
   var teams=getTeams();
   var el=document.getElementById("teams-list-content");
@@ -69,7 +71,7 @@ function showTeamsList(){
   else{
     el.innerHTML="";
     teams.forEach(function(t){
-      var count=(t.members&&t.members.length)?t.members.length:getPlayers().filter(function(p){return p.cat===t.cat;}).length;
+      var count=(t.members&&t.members.length)?t.members.length:dashJoueurs().filter(function(p){return p.cat===t.cat;}).length;
       var div=document.createElement("div");
       div.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:12px 4px;border-bottom:1px solid var(--bdr);cursor:pointer";
       div.onclick=function(){showTeamRoster(t.id);};
@@ -84,7 +86,7 @@ function showTeamRoster(teamId){
   var team=getTeams().find(function(t){return t.id===teamId;});
   if(!team)return;
   document.getElementById("teams-list-title").textContent=team.name;
-  var players=(team.members&&team.members.length)?getPlayers().filter(function(p){return team.members.indexOf(p.id)>=0;}):getPlayers().filter(function(p){return p.cat===team.cat;});
+  var players=(team.members&&team.members.length)?dashJoueurs().filter(function(p){return team.members.indexOf(p.id)>=0;}):dashJoueurs().filter(function(p){return p.cat===team.cat;});
   var el=document.getElementById("teams-list-content");
   var backBtn='<button onclick="showTeamsList()" style="margin-bottom:10px;padding:6px 12px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:600;border:none;cursor:pointer">← Toutes les équipes</button>';
   if(!players.length){el.innerHTML=backBtn+'<div class="empty-state"><div>Aucun joueur</div></div>';return;}
@@ -92,7 +94,7 @@ function showTeamRoster(teamId){
   players.forEach(function(p){
     html+='<div style="padding:10px 4px;border-bottom:1px solid var(--bdr)">'+
       '<div style="font-size:13px;font-weight:700;color:var(--txt)">'+authEsc(p.prenom)+' '+authEsc(p.nom)+'</div>'+
-      '<div style="font-size:11px;color:var(--mut);margin-top:2px">Né(e) le '+(authEsc(p.naissance||"?"))+' · N° licence '+(authEsc(p.numLicence||"0C"))+' ('+(p.typeLicence==="competition"?"Compétition":"Loisir")+')</div>'+
+      (isStaffUser()?'<div style="font-size:11px;color:var(--mut);margin-top:2px">Né(e) le '+(authEsc(p.naissance||"?"))+' · N° licence '+(authEsc(p.numLicence||"0C"))+' ('+(p.typeLicence==="competition"?"Compétition":"Loisir")+')</div>':'')+
     '</div>';
   });
   el.innerHTML=html;
