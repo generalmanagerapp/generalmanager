@@ -2053,12 +2053,13 @@ service cloud.firestore {
         // APRÈS la règle publique : la réservation de soirée est au bord de la limite de 1000 expressions.
         allow create: if request.resource.data.get('source', '') == 'club' && gerant(clubId)
           && code.matches('^(STG|TRN|SOI|EVT)-[0-9]{5}-[A-HJ-NP-Z2-9]{4}$')
-          && request.resource.data.keys().hasOnly(['eventId','prenom','nom','naissance','tel','tarifIdx','tarifNom','montant','jours','cat','mode','statut','paye','present','source','at','genre','auteurUid'])
+          && request.resource.data.keys().hasOnly(['eventId','prenom','nom','naissance','tel','tarifIdx','tarifNom','montant','jours','cat','mode','statut','paye','present','source','at','genre','auteurUid','playerId'])
           && request.resource.data.auteurUid == request.auth.uid
           && request.resource.data.statut == 'inscrit' && request.resource.data.at == request.time
           && request.resource.data.prenom is string && request.resource.data.prenom.size() >= 1 && request.resource.data.prenom.size() <= 40
           && request.resource.data.nom is string && request.resource.data.nom.size() >= 1 && request.resource.data.nom.size() <= 60
-          && request.resource.data.montant is number && request.resource.data.montant >= 0;
+          && request.resource.data.montant is number && request.resource.data.montant >= 0
+          && request.resource.data.get('playerId', '') is string && request.resource.data.get('playerId', '').size() <= 40;
         // Contacts et argent : le dirigeant seul (et la famille pour son propre billet).
         allow read: if readDirigeant(clubId) || (signedIn() && resource.data.get('auteurUid', '') == request.auth.uid);
         allow update, delete: if gerant(clubId);

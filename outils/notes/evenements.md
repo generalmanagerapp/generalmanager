@@ -28,3 +28,8 @@
 - Classement : club seul, sur tout le stage, jour d'absence = 0. Pas de tri par progression (refusé par Ahmed).
 - Envoi : dirigeant, parent par parent (SMS / WhatsApp) ou dans un canal. Le code n'est ajouté au message que pour un enfant inscrit par le club.
 - Rangement : `evaluations/{événement}__publie` et `__mots`. Fermé quand une nouvelle saison est démarrée.
+
+## Stages : ajout et fiches (3.29.0, 31/12/2026)
+
+- « Ajouter un enfant » sur un stage : licenciés cochés par catégorie (billet club avec playerId), « Hors club » = saisie à la main.
+- Fiche individuelle depuis le classement ; le dirigeant choisit chiffres ou étoiles (écran et PDF). Ce PDF contient toutes les journées notées, publiées ou non.

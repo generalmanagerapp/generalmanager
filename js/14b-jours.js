@@ -148,7 +148,8 @@ function evtjSolder(x,e,fini){
       .catch(function(err){ askAlert("Erreur : "+((err&&err.code)||err)); });
   });
 }
-function evtjAjouter(e,page,fini){
+function evtjAjouter(e,page,fini,aLaMain){
+  if(e.type==="stage"&&!aLaMain&&typeof ajlDisponible==="function"&&ajlDisponible()) return ajlOuvrir(e,page,fini);
   var s=gmSheet(e.type==="stage"?"Ajouter un enfant":"Ajouter une personne");
   var parJour=!!e.inscr.parJour, jours=parJour?((page.jours&&page.jours.length)?page.jours:evtJoursPlage(e.date,e.dateFin)):[], tarifs=e.inscr.tarifs||[], modes=e.inscr.modes||[];
   var auj=evtjJour(), sel=jours.filter(function(j){ return j>=auj; }), tIdx=0, mode=modes.length===1?modes[0]:null, genre="", demG=!!page.genre;

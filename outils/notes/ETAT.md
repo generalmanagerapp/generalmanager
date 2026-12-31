@@ -1,5 +1,6 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.29.0 (31/12/2026)** : ajout au stage par catégorie (js/14ba) et fiche individuelle d'évaluation avec PDF, chiffres ou étoiles (js/14na). Envois SMS/WhatsApp et partage du PDF jamais essayés sur téléphone. À faire : confirmation de paiement HelloAsso pour les stages.
 **3.28.0 (31/12/2026)** : secrétariat (js/11e) : comptes rendus, convocation, liste adhérents, attestations, note d'information, démarches. Accueil du dirigeant (onglet Club) et du secrétaire.
 **3.27.0 (30/12/2026)** : Secrétaire juste sous le dirigeant (gerant() dans les règles, gmGerant() côté appli)
 **3.26.1 (31/12/2026)** : notifications d'inscription retirées (décision d'Ahmed : trop de notifs, le chiffre sur l'accueil suffit). Accueil secrétaire : licences actives, en attente, équipes actives (bureau_chiffres {actives, attente}), sans assiduité ni « licenciés ».

@@ -35,3 +35,10 @@ test("rien sans journée publiée ; saison au 1er juillet",()=>{
   assert.strictEqual(f.jours.length,0); assert.strictEqual(f.mot,null);
   assert.strictEqual(serveur.saisonDe("2027-02-15"),"2026-2027"); assert.strictEqual(serveur.saisonDe("2027-07-02"),"2027-2028");
 });
+
+test("fiche club : les notes d'un seul enfant, moyenne sur ses jours présents",()=>{
+  const d=ctx.bilanFicheDonnees(ev,gens[0],evals,C);
+  assert.equal(JSON.stringify(d.jours.map(j=>j.total)),"[8,9,null]");
+  assert.strictEqual(d.moyenne,8.5);
+  assert.ok(!JSON.stringify(d).includes("Secret de B"));
+});

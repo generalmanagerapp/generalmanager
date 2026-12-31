@@ -109,9 +109,10 @@ function bilanVoirClassement(tri,essai){
   if(!l.length){ var v=document.createElement("div"); v.style.cssText="margin-top:12px;font-size:13px;color:var(--mut)"; v.textContent="Aucune note pour le moment."; s.body.appendChild(v); return; }
   var c=gmCard(); c.style.marginTop="12px"; s.body.appendChild(c);
   l.forEach(function(x,i){
-    var row=document.createElement("div"); row.style.cssText="display:flex;align-items:center;gap:10px;padding:7px 0";
+    var row=document.createElement("button"); row.type="button"; row.className="bilan-ligne"; row.style.cssText="display:flex;align-items:center;gap:10px;padding:9px 0;width:100%;background:none;border:0;text-align:left;cursor:pointer";
+    row.addEventListener("click",function(){ bilanFiche(x.p); });
     row.innerHTML='<div style="width:20px;font-weight:900;color:var(--mut)">'+(tri==="nom"?"":i+1)+'</div><div style="flex:1;font-size:13px;font-weight:700;color:var(--txt)"><span data-notr>'+authEsc((x.p.prenom+" "+x.p.nom).trim())+
-      '</span><div style="font-size:11px;font-weight:500;color:var(--mut)">présent '+x.presents+'/'+x.jours+'</div></div><div style="font-size:13px;font-weight:900;color:var(--txt)" data-notr>'+bilanNb(x.score)+'/'+max+'</div>';
+      '</span><div style="font-size:11px;font-weight:500;color:var(--mut)">présent '+x.presents+'/'+x.jours+'</div></div><div style="font-size:13px;font-weight:900;color:var(--txt)" data-notr>'+bilanNb(x.score)+'/'+max+'</div><div style="color:var(--mut)">›</div>';
     c.appendChild(row);
   });
   gmRow(s.body).appendChild(gmBtn("Voir le PDF","primary",function(){ bilanPdf(ev,l,max,tri); }));
@@ -134,6 +135,84 @@ function bilanPdf(ev,l,max,tri){
     doc.text(x.presents+"/"+x.jours,170,y); doc.text(bilanNb(x.score),192,y); y+=6.5;
   });
   gmVoirPdf(new File([doc.output("blob")],"classement-stage.pdf",{type:"application/pdf"}));
+}
+// Fiche d'un enfant (fonction pure, testée) : ses notes jour par jour, son mot et sa moyenne. Aucun autre enfant.
+function bilanFicheDonnees(ev,p,evals,criteres){
+  var tous=bilanJours(ev).filter(function(j){ var m=evals[bilanCle(ev,j)]||{}; return Object.keys(m).some(function(k){ return bilanTotal(m[k],criteres)!==null; }); });
+  var jours=tous.map(function(j){
+    var s=(evals[bilanCle(ev,j)]||{})[p.key], total=bilanTotal(s,criteres);
+    return {date:j, total:total, notes:total===null?null:criteres.map(function(c){ return Number(s[c])||0; })};
+  });
+  var faits=jours.filter(function(j){ return j.total!==null; });
+  return {enfant:(p.prenom+" "+p.nom).trim(), criteres:criteres, max:criteres.length*5, jours:jours, presents:faits.length,
+    moyenne:faits.length?bilanArrondi(faits.reduce(function(a,j){ return a+j.total; },0)/faits.length):null,
+    mot:(evals[ev.id+"__mots"]||{})[p.key]||{}};
+}
+// Notes en chiffres ou en étoiles, au choix du dirigeant (retenu sur son appareil).
+function bilanEtoiles(){ return localStorage.getItem("gm_bilan_etoiles")==="1"; }
+function bilanEtoilesTexte(n){ n=Math.max(0,Math.min(5,Math.round(n))); return "★★★★★".slice(0,n)+"☆☆☆☆☆".slice(0,5-n); }
+function bilanJJ(d){ return d.slice(8,10)+"/"+d.slice(5,7); }
+function bilanFiche(p){
+  var ev=bilanEvt(); if(!ev) return;
+  var d=bilanFicheDonnees(ev,p,getAllEvaluations(),getEvalCriteria()), dir=typeof evtEstDirigeant==="function"&&evtEstDirigeant();
+  var etoiles=dir&&bilanEtoiles(), s=bilanSheet("Fiche d'évaluation");
+  var n=document.createElement("div"); n.setAttribute("data-notr",""); n.style.cssText="font-size:16px;font-weight:900;color:var(--txt);margin-bottom:8px"; n.textContent=d.enfant; s.body.appendChild(n);
+  if(dir){
+    var r=gmRow(s.body);
+    [["Chiffres",false],["Étoiles",true]].forEach(function(o){ r.appendChild(gmBtn(o[0],etoiles===o[1]?"primary":"ghost",function(){ localStorage.setItem("gm_bilan_etoiles",o[1]?"1":"0"); s.modal.remove(); bilanFiche(p); })); });
+  }
+  var c=gmCard(); c.style.cssText+=";margin-top:10px;overflow-x:auto"; s.body.appendChild(c);
+  var td='<td style="padding:5px 4px;text-align:center;border-bottom:1px solid var(--bdr);white-space:nowrap" data-notr>', tg='<td style="padding:5px 4px 5px 0;border-bottom:1px solid var(--bdr)" data-notr>';
+  var h='<table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--txt)"><tr>'+tg+'</td>'+d.jours.map(function(j){ return td+'<b>'+bilanJJ(j.date)+'</b></td>'; }).join("")+'</tr>';
+  d.criteres.forEach(function(cr,i){ h+='<tr>'+tg+authEsc(cr)+'</td>'+d.jours.map(function(j){ return td+(!j.notes?"–":etoiles?'<span style="color:#d99a00;font-size:11px">'+bilanEtoilesTexte(j.notes[i])+'</span>':bilanNb(j.notes[i]))+'</td>'; }).join("")+'</tr>'; });
+  h+='<tr>'+tg+'<b>/'+d.max+'</b></td>'+d.jours.map(function(j){ return td+'<b>'+(j.total===null?"–":bilanNb(j.total))+'</b></td>'; }).join("")+'</tr></table>';
+  h+='<div style="display:flex;align-items:flex-end;gap:10px;height:96px;margin-top:14px;border-bottom:1px solid var(--bdr)" data-notr>'+d.jours.map(function(j){
+    return '<div style="flex:1;text-align:center;font-size:12px;font-weight:800;color:var(--txt)">'+(j.total===null?"":bilanNb(j.total)+'<div style="height:'+Math.round(j.total/(d.max||1)*70)+'px;background:var(--dkg);border-radius:4px 4px 0 0"></div>')+'</div>'; }).join("")+'</div>';
+  c.innerHTML=h;
+  function ligne(titre,texte){ if(!texte) return; var x=document.createElement("div"); x.style.cssText="font-size:13px;margin-top:10px;color:var(--txt)"; var t=document.createElement("b"); t.textContent=titre; var v=document.createElement("div"); v.setAttribute("data-notr",""); v.textContent=texte; x.appendChild(t); x.appendChild(v); c.appendChild(x); }
+  ligne("Point fort",d.mot.fort); ligne("À travailler",d.mot.travail);
+  if(d.moyenne!==null){
+    ligne("Moyenne du stage",bilanNb(d.moyenne)+"/"+d.max);
+    ligne("Jours présents",d.presents+"/"+d.jours.length);
+  }
+  var bas=gmRow(s.body);
+  if(dir) bas.appendChild(gmBtn("Envoyer son PDF","primary",function(){
+    var f=bilanFichePdf(ev,d,etoiles); if(!f) return;
+    var peut=false; try{ peut=!!(navigator.canShare&&navigator.canShare({files:[f]})); }catch(e){}
+    if(peut) navigator.share({files:[f]}).catch(function(e){ if(!e||e.name!=="AbortError") gmVoirPdf(f); });
+    else gmVoirPdf(f);
+  }));
+  bas.appendChild(gmBtn("Voir son PDF","soft",function(){ var f=bilanFichePdf(ev,d,etoiles); if(f) gmVoirPdf(f); }));
+  gmRow(s.body).appendChild(gmBtn("Retour au classement","ghost",function(){ s.modal.remove(); bilanVoirClassement(); }));
+}
+// Étoile dessinée : la police des PDF n'a pas le caractère ★.
+function bilanPdfEtoile(doc,cx,cy,r,pleine){
+  var pts=[]; for(var i=0;i<10;i++){ var a=-Math.PI/2+i*Math.PI/5, q=i%2?r*0.45:r; pts.push([cx+q*Math.cos(a),cy+q*Math.sin(a)]); }
+  var rel=pts.slice(1).map(function(p,i){ return [p[0]-pts[i][0],p[1]-pts[i][1]]; });
+  doc.lines(rel,pts[0][0],pts[0][1],[1,1],pleine?"FD":"S",true);
+}
+function bilanFichePdf(ev,d,etoiles){
+  if(!window.jspdf){ askAlert("Le PDF n'est pas disponible pour le moment. Réessayez avec une connexion."); return null; }
+  var doc=new window.jspdf.jsPDF({orientation:d.jours.length>5?"landscape":"portrait"}), y=18;
+  var larg=d.jours.length>5?215:126, pas=Math.min(25,larg/(d.jours.length||1)), r=Math.min(1.7,(pas-3)/11);
+  doc.setFontSize(15); doc.text(String(ev.titre||"Stage"),14,y); y+=8;
+  doc.setFontSize(11); doc.text("Fiche d'évaluation de "+d.enfant,14,y); y+=10;
+  doc.setFontSize(10); doc.text("Critère (sur 5)",14,y);
+  d.jours.forEach(function(j,k){ doc.text(bilanJJ(j.date),70+k*pas,y); }); y+=7;
+  d.criteres.forEach(function(c,i){
+    doc.text(String(c).slice(0,28),14,y);
+    d.jours.forEach(function(j,k){
+      if(!j.notes) return doc.text("-",70+k*pas,y);
+      if(!etoiles) return doc.text(bilanNb(j.notes[i]),70+k*pas,y);
+      doc.setDrawColor(217,154,0); doc.setFillColor(217,154,0);
+      for(var e=0;e<5;e++) bilanPdfEtoile(doc,70+k*pas+r+e*r*2.15,y-1.3,r,e<j.notes[i]);
+    });
+    y+=6.5;
+  });
+  doc.setFont(undefined,"bold"); doc.text("Total /"+d.max,14,y); d.jours.forEach(function(j,k){ doc.text(j.total===null?"abs.":bilanNb(j.total),70+k*pas,y); }); doc.setFont(undefined,"normal"); y+=12;
+  [["Point fort : ",d.mot.fort],["À travailler : ",d.mot.travail]].forEach(function(m){ if(!m[1]) return; var l=doc.splitTextToSize(m[0]+m[1],180); doc.text(l,14,y); y+=6*l.length; });
+  if(d.moyenne!==null){ y+=4; doc.setFont(undefined,"bold"); doc.text("Moyenne du stage : "+bilanNb(d.moyenne)+"/"+d.max+" ("+d.presents+" jours sur "+d.jours.length+")",14,y); }
+  return new File([doc.output("blob")],"fiche-"+evalNorm(d.enfant).replace(/[^a-z0-9]+/g,"-")+".pdf",{type:"application/pdf"});
 }
 // Le billet d'un enfant évalué (même clé que evalParticipants).
 function bilanBillet(p,inscrits){
@@ -158,6 +237,7 @@ function bilanEnvoyer(essai){
     var c=gmCard(); c.style.marginTop="8px"; s.body.appendChild(c);
     var n=document.createElement("div"); n.setAttribute("data-notr",""); n.style.cssText="font-size:13px;font-weight:800;color:var(--txt)"; n.textContent=(p.prenom+" "+p.nom).trim(); c.appendChild(n);
     var d=document.createElement("div"); d.style.cssText="font-size:11px;color:var(--mut)"; c.appendChild(d);
+    gmRow(c).appendChild(gmBtn("Son PDF","soft",function(){ s.modal.remove(); bilanFiche(p); }));
     if(!b){ d.textContent="Pas d'inscription au stage : pas de code. Inscrivez l'enfant pour lui en donner un."; return; }
     if(!tel){ d.textContent="Numéro manquant sur l'inscription."; return; }
     d.setAttribute("data-notr",""); d.textContent=b.tel;
