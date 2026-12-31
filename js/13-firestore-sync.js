@@ -150,7 +150,7 @@ function fsStartSyncEvaluations(){
       var map={};
       snap.forEach(function(d){ var v=d.data(); map[d.id]=(v&&v.scores)?v.scores:{}; });
       FS_PREV_EVAL=JSON.parse(JSON.stringify(map));
-      localStorage.setItem("asmb_evaluations", JSON.stringify(map));
+      evalGarder(map);
       refreshCurrentScreen();
     },
     function(err){ console.log("sync evaluations:", (err&&err.code)||err); }
@@ -255,7 +255,7 @@ function initFirestoreSync(){
   else if((ndfU.roles||[]).some(function(r){ return r==="coach"||r==="bureau"; })&&ndfMail) fsStartSync("notes_frais","asmb_notes_frais",window.fbQuery(window.fbCollection(window.fbDb,"notes_frais"),window.fbWhere("demandeurEmail","==",ndfMail)));
   // Notes des coachs sur les enfants : staff seul (règles comprises). Une copie d'une ancienne version est retirée.
   if(typeof isStaffUser==="function" && isStaffUser()) fsStartSyncEvaluations();
-  else localStorage.removeItem("asmb_evaluations");
+  else { localStorage.removeItem("asmb_evaluations"); EVAL_MEM=null; }
   // Démarre la synchro pour le dirigeant, mais aussi pour tout coach/bureau
   // à qui l'accès a été accordé individuellement (permissions.<id>=true) —
   // sinon sa carte Admin s'ouvrirait sur une liste vide tant qu'aucune

@@ -76,6 +76,11 @@ function showScr(id){
  document.documentElement.classList.toggle("gm-connecte", !!window.ASMB_USER && id!=="auth" && SCR_PUBLICS.indexOf(id)<0);
  // Plateforme, connexion et choix du rôle n'appartiennent à aucun club : couleurs GM, pas celles du club du compte.
  if(horsClub!==etaitHors && typeof applyClubColor==="function") applyClubColor();
+ // Écran du club ouvert sans passer par l'accueil (super admin : notification touchée depuis la Plateforme) :
+ // la barre du bas n'est pas encore construite, on la construit ici.
+ if(!horsClub && window.ASMB_USER && SCR_PUBLICS.indexOf(id)<0 && typeof RACC!=="undefined" && !RACC.profil){
+   var pr=localStorage.getItem("asmb_profile"); if(pr&&typeof buildBottomNav==="function") buildBottomNav(pr);
+ }
  document.querySelectorAll(".scr").forEach(function(s){s.classList.remove("on");});
  var el=document.getElementById("scr-"+id);
  if(el)el.classList.add("on");
