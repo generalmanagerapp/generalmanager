@@ -381,7 +381,7 @@ function entreeResultat(src, code, host, suivant, fermer){
 
 // ── Codes bénévoles (staff) ─────────────────────────────────────────
 function entreeListeFigee(eid){
-  return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"evt_inscrits"),window.fbWhere("eventId","==",String(eid)))).then(function(snap){
+  return evtLireInscrits(eid).then(function(snap){
     var l=[]; snap.forEach(function(d){ var v=d.data(); if(v.statut!=="annule") l.push({c:d.id,p:v.prenom||"",n:v.nom||"",t:v.tarifNom||"",m:Number(v.montant)||0,mo:v.mode||"",py:!!v.paye,pr:v.jours?0:(v.present||0),j:v.jours||null,pj:v.presentJ||{}}); });
     return l;
   });
@@ -425,12 +425,13 @@ function evtCodesBenevoles(eid){
         card.appendChild(h); card.appendChild(m);
         var r=gmRow(card);
         r.appendChild(gmBtn("Envoyer","primary",function(){ entreeEnvoyerCode(d.id,e); }));
-        r.appendChild(gmBtn("Actualiser la liste","soft",function(bb){
+        var mien=v.creePar===(window.ASMB_USER&&window.ASMB_USER.uid);
+        if(evtEstDirigeant()||mien) r.appendChild(gmBtn("Actualiser la liste","soft",function(bb){
           bb.disabled=true;
           entreeListeFigee(eid).then(function(l){ return window.fbUpdateDoc(window.fbDoc(window.fbDb,"evt_entrees",d.id),{liste:l,majLe:Date.now()}); })
             .then(function(){ showToast("Liste à jour"); charger(); }).catch(function(err){ bb.disabled=false; askAlert("Erreur : "+((err&&err.code)||err)); });
         }));
-        r.appendChild(gmBtn("Révoquer","danger",function(){
+        if(evtEstDirigeant()) r.appendChild(gmBtn("Révoquer","danger",function(){
           askConfirm("Révoquer le code "+d.id+" ? Le bénévole n'aura plus accès à la liste.",{danger:true,confirmText:"Révoquer"}).then(function(ok){
             if(!ok) return;
             entreeReporterDoc(eid).then(function(){ return window.fbDeleteDoc(window.fbDoc(window.fbDb,"evt_entrees",d.id)); }).then(charger)

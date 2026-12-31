@@ -875,11 +875,12 @@ service cloud.firestore {
     // presents / payes) ; le club les reporte ensuite sur les billets.
     match /evt_entrees/{code} {
       // Lisible avec son code jusqu'à son expiration (lendemain de l'événement), plus après.
-      allow get: if code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$') && (resource == null || resource.data.expiresAt > request.time || dirigeant(resource.data.clubId));
-      allow list: if dirigeant(resource.data.clubId) || purgeWindow(resource.data.clubId);
-      allow create: if dirigeant(request.resource.data.clubId) && code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$')
+      allow get: if code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$') && (resource == null || resource.data.expiresAt > request.time || dirigeant(resource.data.clubId) || secretaire(resource.data.clubId));
+      allow list: if dirigeant(resource.data.clubId) || secretaire(resource.data.clubId) || purgeWindow(resource.data.clubId);
+      allow create: if (dirigeant(request.resource.data.clubId) || secretaire(request.resource.data.clubId)) && code.matches('^[A-Z2-9]{4}-[A-Z2-9]{4}$')
         && request.resource.data.expiresAt is timestamp;
       allow update: if (dirigeant(resource.data.clubId) && request.resource.data.clubId == resource.data.clubId)
+        || (secretaire(resource.data.clubId) && resource.data.get('creePar', '') == request.auth.uid && request.resource.data.clubId == resource.data.clubId)
         || (resource.data.expiresAt > request.time
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['presents','payes'])
             && request.resource.data.presents is map && request.resource.data.payes is map
@@ -2060,9 +2061,17 @@ service cloud.firestore {
 
       // Noms et présences seuls (copie tenue par la Cloud Function onPresenceEvt) : lu par le staff.
       match /evt_presences/{code} {
-        allow read: if readStaff(clubId);
+        allow read: if readStaff(clubId) || secretaire(clubId);
         allow create, update: if dirigeant(clubId)
           && request.resource.data.keys().hasOnly(['eventId','prenom','nom','statut','present','cat','genre','annee','jours','presentJ','playerId','ext']);
+        allow delete: if dirigeant(clubId) || purgeWindow(clubId);
+      }
+
+      // Allergies et numéro d'urgence (copie tenue par onSanteEvt) : dirigeant et responsable de l'événement.
+      match /evt_sante/{code} {
+        allow read: if readDirigeant(clubId) || respEvt(clubId, resource.data.eventId);
+        allow create, update: if dirigeant(clubId)
+          && request.resource.data.keys().hasOnly(['eventId','allergies','urgenceNom','urgenceTel']);
         allow delete: if dirigeant(clubId) || purgeWindow(clubId);
       }
 

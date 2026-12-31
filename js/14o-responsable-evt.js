@@ -22,6 +22,16 @@ function evtEstDirigeant(){
   return (u.roles||[]).indexOf("dirigeant")>=0||(typeof isSuperAdmin==="function"&&isSuperAdmin());
 }
 function evtAccesInscr(){ return evtEstDirigeant(); }
+// Codes bénévoles de l'entrée : le dirigeant ou la secrétaire.
+function evtPeutCodes(){
+  var u=window.ASMB_USER||{}, r=u.roles||[];
+  return evtEstDirigeant()||(u.titre==="secretaire"&&(r.indexOf("bureau")>=0||r.indexOf("coach")>=0));
+}
+// Responsable : allergies et numéro d'urgence des inscrits (billet → fiche).
+function evtLireSante(eid){
+  return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"evt_sante"),window.fbWhere("eventId","==",String(eid))))
+    .then(function(sn){ var o={}; sn.forEach(function(d){ o[d.id]=d.data(); }); return o; }).catch(function(){ return {}; });
+}
 // Pointer les entrées : le dirigeant et les responsables de l'événement.
 function evtAccesEntrees(e){
   var u=window.ASMB_USER||{};
@@ -39,7 +49,14 @@ function evtPresencesRattraper(){
   localStorage.setItem(cle,"1");
   window.fbGetDocs(window.fbCollection(window.fbDb,"evt_inscrits")).then(function(sn){
     var t=[]; sn.forEach(function(d){ var p=evtPresenceDe(d.data()); if(p) t.push(window.fbSetDoc(window.fbDoc(window.fbDb,"evt_presences",d.id),p)); });
-    return Promise.all(t);
+    return window.fbGetDocs(window.fbCollection(window.fbDb,"evt_dossiers")).then(function(dos){
+      dos.forEach(function(d){
+        var x=d.data(), s=x.sante;
+        if(x.eventId&&s&&(s.allergies||s.urgenceTel)) t.push(window.fbSetDoc(window.fbDoc(window.fbDb,"evt_sante",d.id),
+          {eventId:String(x.eventId),allergies:String(s.allergies||""),urgenceNom:String(s.urgenceNom||""),urgenceTel:String(s.urgenceTel||"")}));
+      });
+      return Promise.all(t);
+    });
   }).catch(function(){ localStorage.removeItem(cle); });
 }
 // Même contenu que functions/evt-presences.js (test : tests/metier/responsable-evt.test.js). Fonction pure.
@@ -136,6 +153,7 @@ function evtMenuOuvrir(eid){
   var row=gmRow(s.body);
   if(e.inscr){
     if(evtAccesEntrees(e)) row.appendChild(gmBtn("🎟️ Entrées","primary",function(){ s.modal.remove(); evtEntree(eid); }));
+    if(!evtEstDirigeant()&&evtPeutCodes()) row.appendChild(gmBtn("Code bénévole","soft",function(){ s.modal.remove(); evtCodesBenevoles(eid); }));
     row.appendChild(gmBtn("📋 Liste des inscrits","soft",function(){ s.modal.remove(); evtTableau(eid); }));
   }
   if(coachPeutDemander(e)) row.appendChild(gmBtn("👥 Demander les coachs","soft",function(){ s.modal.remove(); coachOuvrir(eid); }));
