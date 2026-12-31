@@ -1773,7 +1773,7 @@ function buildPlayerHistoryScreen(){
   var allEvals=getAllEvaluations();
   var eventEntries=[];
   Object.keys(allEvals).forEach(function(cle){
-    if(allEvals[cle][p.id]){
+    if(!/__(mots|publie)$/.test(cle)&&allEvals[cle][p.id]){
       // Clé « eventId » ou « eventId__AAAA-MM-JJ » (stage évalué jour par jour).
       var eventId=cle.split("__")[0], jour=cle.indexOf("__")>0?cle.split("__")[1]:"";
       var ev=getEvents().find(function(e){return e.id===eventId;});

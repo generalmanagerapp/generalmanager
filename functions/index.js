@@ -21,6 +21,7 @@ const db = getFirestore();
 
 // Région proche de la majorité des utilisateurs visés (club basé en France).
 const { presenceDe, santeDe } = require("./evt-presences");
+const { joursDuStage, saisonDe, ficheDe } = require("./bilan-stage");
 setGlobalOptions({ region: "europe-west1", maxInstances: 10 });
 
 // ── Plusieurs clubs pour un même compte ───────────────────────────────────
@@ -571,6 +572,61 @@ exports.filEvenement = onRequest({ cors: ["https://generalmanagerapp.fr", "https
     res.json({ ok: true, notifs: !!acc.token, titre: String(ben ? canal.name : page.titre || ""), club: String(ben ? bil.clubName : page.nom || ""), fin: ben ? canal.fin || "" : page.dateFin || page.date || "", fini, moi: pseudo, messages: msgs });
   } catch (e) {
     console.error("filEvenement", e);
+    res.status(500).json({ erreur: "serveur" });
+  }
+});
+
+// ── Bilan d'un stage pour la famille (page /bilan, sans compte) ──
+// La clé est le code du billet ET l'année de naissance de l'enfant (les bénévoles voient les codes, pas l'année).
+// La fonction ne rend que la fiche de cet enfant, pour les seuls jours publiés par le club.
+const BILAN_ESSAIS_CODE = 5;
+exports.bilanStage = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const pid = String(b.pid || ""), code = String(b.code || "").toUpperCase().trim(), annee = String(b.annee || "").trim();
+  const i = pid.indexOf("__");
+  const clubId = i > 0 ? pid.slice(0, i) : "", eventId = i > 0 ? pid.slice(i + 2) : "";
+  if (!/^[A-Za-z0-9_-]{2,60}$/.test(clubId) || !/^[A-Za-z0-9_-]{1,40}$/.test(eventId)) { res.status(400).json({ erreur: "lien" }); return; }
+  if (!/^[A-Z]{3}-\d{5}(-[A-HJ-NP-Z2-9]{4})?$/.test(code) || !/^(19|20)\d\d$/.test(annee)) { res.status(400).json({ erreur: "saisie" }); return; }
+  const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const hache = (t) => crypto.createHash("sha256").update("gm-bilan|" + t).digest("hex").slice(0, 32);
+  const ipRef = db.collection("fil_essais").doc("bil_ip_" + hache(xff.length ? xff[xff.length - 1] : String(req.ip || "")));
+  const codeRef = db.collection("fil_essais").doc("bil_code_" + hache(pid + "|" + code));
+  try {
+    const clubRef = db.collection("clubs").doc(clubId);
+    const [club, bSnap, evSnap, saison, ipSnap, cdSnap] = await Promise.all([
+      clubRef.get(), clubRef.collection("evt_inscrits").doc(code).get(), clubRef.collection("events").doc(eventId).get(),
+      clubRef.collection("app_data").doc("season").get(), ipRef.get(), codeRef.get(),
+    ]);
+    const maintenant = Date.now();
+    const essais = (sn) => { const d = sn.exists ? sn.data() : null; return d && maintenant - (d.depuis || 0) < FIL_ESSAIS_FENETRE ? (d.n || 0) : 0; };
+    if (essais(ipSnap) >= FIL_ESSAIS_MAX_IP || essais(cdSnap) >= BILAN_ESSAIS_CODE) { res.status(429).json({ erreur: "trop" }); return; }
+    const bil = bSnap.exists ? bSnap.data() : null;
+    if (!bil || String(bil.eventId) !== eventId || bil.statut === "annule" || String(bil.naissance || "").slice(0, 4) !== annee) {
+      await Promise.all([[ipRef, ipSnap], [codeRef, cdSnap]].map(([ref, sn]) => ref.set(essais(sn) === 0
+        ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 2 * FIL_ESSAIS_FENETRE) }
+        : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {})));
+      res.status(403).json({ erreur: "code" }); return;
+    }
+    const ev = evSnap.exists ? evSnap.data() : null;
+    const aujourdhui = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
+    // Nouvelle saison démarrée : les bilans des saisons passées sont fermés.
+    const enCours = saison.exists ? String(saison.data().value || "") : "";
+    if (!ev || ev.type !== "stage" || !ev.date || (enCours && saisonDe(ev.date) < enCours)) { res.status(404).json({ erreur: "ferme" }); return; }
+    const cles = [bil.playerId ? String(bil.playerId) : "", "i_" + code].filter(Boolean);
+    const col = clubRef.collection("evaluations");
+    const ids = [eventId, eventId + "__publie", eventId + "__mots"].concat(joursDuStage(ev.date, ev.dateFin).map((j) => eventId + "__" + j));
+    const snaps = await db.getAll(...ids.map((id) => col.doc(id)));
+    const evals = {};
+    snaps.forEach((d) => { if (d.exists) evals[d.id] = d.data().scores || {}; });
+    const fiche = ficheDe({ eventId, date: ev.date, dateFin: ev.dateFin, evals, cles, aujourdhui });
+    res.json(Object.assign({
+      club: String((club.exists && club.data().name) || ""), titre: String(ev.titre || ""),
+      enfant: (String(bil.prenom || "") + " " + String(bil.nom || "").charAt(0).toUpperCase() + ".").trim(),
+    }, fiche));
+  } catch (e) {
+    console.error("bilanStage", e);
     res.status(500).json({ erreur: "serveur" });
   }
 });

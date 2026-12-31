@@ -21,3 +21,10 @@
 
 - (30/12/2026) Argent, données personnelles des licenciés et gestion du club : dirigeant seul. Coach : noms des inscrits et présents. Responsable d'événement (même coach) : en plus, les entrées, sans l'argent.
 - (31/12/2026) Le responsable garde les allergies et le numéro d'urgence (`evt_sante`). Codes bénévoles d'entrée : dirigeant ou secrétaire (un code de la secrétaire ne porte pas les montants ; seul le dirigeant révoque).
+
+## Bilan de stage (31/12/2026, branche bilan-stage)
+
+- Parents : /bilan/?e=club__événement, code du billet + année de naissance (fonction `bilanStage`), leur enfant seul, journées publiées seules. Moyenne en valeur à la fin, sur les jours présents.
+- Classement : club seul, sur tout le stage, jour d'absence = 0. Pas de tri par progression (refusé par Ahmed).
+- Envoi : dirigeant, parent par parent (SMS / WhatsApp) ou dans un canal. Le code n'est ajouté au message que pour un enfant inscrit par le club.
+- Rangement : `evaluations/{événement}__publie` et `__mots`. Fermé quand une nouvelle saison est démarrée.

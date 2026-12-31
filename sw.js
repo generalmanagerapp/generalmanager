@@ -88,6 +88,7 @@ const PRECACHE = [
   './js/12c-indispos.js',
   './js/12d-planning-reglages.js',
   './js/14n-eval-stage.js',
+  './js/14na-bilan-stage.js',
   './js/09h-liste.js',
   './js/14o-responsable-evt.js',
   './js/14p-championnats.js',
@@ -299,7 +300,7 @@ self.addEventListener('fetch', function (event) {
     // network-first : évite de rester bloqué sur une vieille version
     var page = req.mode === 'navigate';
     var chemin = url.pathname;
-    var appli = page && (/^\/$/.test(chemin) || /^\/([^\/]+\/)?index\.html$/.test(chemin) && !/^\/(tournoi|buvette|benevole|formation|fil)\//.test(chemin));
+    var appli = page && (/^\/$/.test(chemin) || /^\/([^\/]+\/)?index\.html$/.test(chemin) && !/^\/(tournoi|buvette|benevole|formation|fil|bilan)\//.test(chemin));
     var copieLocale = function () {
       return page ? (appli ? caches.match('./index.html') : caches.match(req)) : caches.match(req);
     };

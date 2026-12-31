@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="google" content="notranslate">
+<script>window.GM_I18N_BASE="../";</script>
+<script src="../js/00-i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Fiche d'évaluation — General Manager</title>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<style>
+:root{--bg:#f3f4f7;--card:#fff;--line:#e1e4eb;--ink:#141824;--mut:#6b7280;--acc:#0b1630;--on:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1118;--card:#171b25;--line:#262c3a;--ink:#eef0f5;--mut:#9aa1b5;--acc:#eef0f5;--on:#0b1630;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1118;--card:#171b25;--line:#262c3a;--ink:#eef0f5;--mut:#9aa1b5;--acc:#eef0f5;--on:#0b1630;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px}
+main{max-width:460px;margin:auto}#f{clear:both}h1{font-size:20px;margin:6px 0}
+.c{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.m{color:var(--mut);font-size:13px;line-height:1.5}
+input{width:100%;padding:13px;margin-top:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:17px;text-align:center}
+button{width:100%;padding:13px;margin-top:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
+button.p{background:var(--acc);color:var(--on);border-color:var(--acc)}
+#theme{width:44px;float:right;margin:0;padding:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 3px;border-bottom:1px solid var(--line);text-align:center}td:first-child,th:first-child{text-align:left}
+.g{display:flex;align-items:flex-end;gap:12px;height:120px;border-bottom:1px solid var(--line);margin-top:8px}
+.g div{flex:1;text-align:center;font-size:12px;font-weight:800}.g i{display:block;background:#1b6b4a;border-radius:4px 4px 0 0}
+.lg{display:flex;gap:12px;font-size:12px;text-align:center}.lg span{flex:1}
+#err{color:#c0392b;font-size:13px;font-weight:700;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+  <button id="theme" type="button" aria-label="Clair ou sombre">◐</button>
+  <h1>Fiche d'évaluation</h1>
+  <form class="c" id="f">
+    <div class="m">Entrez le code reçu à l'inscription et l'année de naissance de votre enfant.</div>
+    <input id="code" placeholder="STG-12345-ABCD" autocapitalize="characters" autocomplete="off" aria-label="Code" required>
+    <input id="annee" placeholder="Année de naissance" inputmode="numeric" maxlength="4" aria-label="Année de naissance" required>
+    <button class="p" type="submit">Voir la fiche</button>
+    <div id="err" role="alert"></div>
+  </form>
+  <div id="fiche"></div>
+</main>
+<script>
+(function(){
+  var URL_FN="https://europe-west1-asmb-app.cloudfunctions.net/bilanStage";
+  var pid=new URLSearchParams(location.search).get("e")||"";
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return "&#"+c.charCodeAt(0)+";"; }); }
+  function nb(n){ return String(n).replace(".",","); }
+  function jj(d){ return d.slice(8,10)+"/"+d.slice(5,7); }
+  function t(s){ return window.gmT?window.gmT(s):s; }
+  var theme=null; try{ theme=localStorage.getItem("gm_bilan_theme"); }catch(e){}
+  if(theme) document.documentElement.dataset.theme=theme;
+  $("theme").onclick=function(){
+    var r=document.documentElement, sombre=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
+    r.dataset.theme=sombre?"light":"dark";
+    try{ localStorage.setItem("gm_bilan_theme",r.dataset.theme); }catch(e){}
+  };
+  var ERR={lien:"Ce lien est incomplet. Ouvrez le lien envoyé par le club.",saisie:"Vérifiez le code et l'année de naissance.",code:"Code ou année de naissance incorrect.",
+    trop:"Trop d'essais. Réessayez dans une heure.",ferme:"Ce bilan n'est plus disponible.",serveur:"La page ne répond pas. Réessayez dans un instant."};
+  $("f").onsubmit=function(ev){
+    ev.preventDefault(); $("err").textContent=""; $("fiche").innerHTML="";
+    fetch(URL_FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pid:pid,code:$("code").value.trim(),annee:$("annee").value.trim()})})
+      .then(function(r){ return r.json().then(function(d){ if(!r.ok) throw d; return d; }); })
+      .then(afficher).catch(function(e){ $("err").textContent=t(ERR[e&&e.erreur]||ERR.serveur); });
+  };
+  function afficher(d){
+    var h='<div class="c"><b data-notr>'+esc(d.club)+' · '+esc(d.titre)+'</b><div class="m" data-notr>'+esc(d.enfant)+'</div>';
+    if(!d.jours.length){ $("fiche").innerHTML=h+'<p class="m">Le club n\'a pas encore publié de journée. Revenez plus tard.</p></div>'; return; }
+    h+='<table><tr><th>Critère (sur 5)</th>'+d.jours.map(function(j){ return "<th data-notr>"+jj(j.date)+"</th>"; }).join("")+"</tr>"+
+      d.criteres.map(function(c,i){ return "<tr><td data-notr>"+esc(c)+"</td>"+d.jours.map(function(j){ return "<td>"+(j.notes?nb(j.notes[i]):"–")+"</td>"; }).join("")+"</tr>"; }).join("")+
+      "<tr><td><b>Total</b> <span data-notr>/"+d.max+"</span></td>"+d.jours.map(function(j){ return "<td><b>"+(j.notes?nb(j.total):"Absent")+"</b></td>"; }).join("")+"</tr></table>";
+    h+='<p><b>Évolution</b></p><div class="g">'+d.jours.map(function(j){ return "<div>"+(j.notes?nb(j.total)+'<i style="height:'+Math.round(j.total/(d.max||1)*90)+'px"></i>':"")+"</div>"; }).join("")+'</div><div class="lg">'+d.jours.map(function(j){ return "<span data-notr>"+jj(j.date)+"</span>"; }).join("")+"</div>";
+    if(d.mot) h+="<p><b>Le mot du coach</b></p>"+(d.mot.fort?'<div class="m">Point fort</div><div data-notr>'+esc(d.mot.fort)+"</div>":"")+(d.mot.travail?'<div class="m">À travailler</div><div data-notr>'+esc(d.mot.travail)+"</div>":"");
+    h+=d.moyenne!==null?"<p><span>Moyenne du stage</span> : <b data-notr>"+nb(d.moyenne)+"/"+d.max+"</b></p><p class=\"m\"><span>Jours présents</span> : <span data-notr>"+d.presents+"/"+d.nbJours+"</span></p>":'<p class="m">La moyenne s\'affichera à la fin du stage.</p>';
+    $("fiche").innerHTML=h+'</div><button class="p" id="voir" type="button">Voir le PDF</button><button id="dl" type="button">Télécharger le PDF</button>';
+    $("voir").onclick=function(){ var u=URL.createObjectURL(pdf(d).output("blob")); if(!window.open(u,"_blank")) location.href=u; };
+    $("dl").onclick=function(){ pdf(d).save("fiche-evaluation.pdf"); };
+  }
+  function pdf(d){
+    var doc=new window.jspdf.jsPDF(), y=18, pas=Math.min(22,110/d.jours.length);
+    doc.setFontSize(15); doc.text(d.club+" - "+d.titre,14,y); y+=8;
+    doc.setFontSize(11); doc.text("Fiche d'évaluation de "+d.enfant,14,y); y+=10;
+    doc.setFontSize(10); doc.text("Critère (sur 5)",14,y);
+    d.jours.forEach(function(j,k){ doc.text(jj(j.date),80+k*pas,y); }); y+=7;
+    d.criteres.forEach(function(c,i){ doc.text(String(c).slice(0,32),14,y); d.jours.forEach(function(j,k){ doc.text(j.notes?nb(j.notes[i]):"-",80+k*pas,y); }); y+=6.5; });
+    doc.setFont(undefined,"bold"); doc.text("Total /"+d.max,14,y); d.jours.forEach(function(j,k){ doc.text(j.notes?nb(j.total):"abs.",80+k*pas,y); }); doc.setFont(undefined,"normal"); y+=12;
+    if(d.mot){
+      [["Point fort : ",d.mot.fort],["À travailler : ",d.mot.travail]].forEach(function(m){ if(!m[1]) return; var l=doc.splitTextToSize(m[0]+m[1],180); doc.text(l,14,y); y+=6*l.length; });
+      y+=4;
+    }
+    if(d.moyenne!==null){ doc.setFont(undefined,"bold"); doc.text("Moyenne du stage : "+nb(d.moyenne)+"/"+d.max+" ("+d.presents+" jours sur "+d.nbJours+")",14,y); }
+    return doc;
+  }
+})();
+</script>
+</body>
+</html>

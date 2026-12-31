@@ -543,6 +543,20 @@ async function profil(navigateur, base, nom, taille, libTaille) {
           if (!document.getElementById("compo-cour")) throw new Error("terrain de la composition absent");
           document.getElementById("compo-ecran").remove(); window.compoEtat = null;
         });
+        // Bilan d'un stage : écran Évaluer, classement, envoi aux parents.
+        await action(page, journal, ou + " › bilan du stage", async () => {
+          const fenetre = () => [...document.querySelectorAll(".gm-sheet")].pop();
+          window.stack = ["portal"]; window.openLiveEval("demo-stage-ts");
+          for (let i = 0; i < 50 && !document.getElementById("live-eval-bilan"); i++) await new Promise((r) => setTimeout(r, 100));
+          if (!document.getElementById("live-eval-bilan")) throw new Error("bloc du bilan absent");
+          for (let i = 0; i < 50 && !document.querySelector("#live-eval-players > div button"); i++) await new Promise((r) => setTimeout(r, 100));
+          window.bilanVoirClassement();
+          if (!/présent \d\/\d/.test((fenetre() || {}).textContent || "")) throw new Error("classement vide");
+          window.bilanFermer();
+          window.bilanEnvoyer();
+          if (!/WhatsApp/.test((fenetre() || {}).textContent || "")) throw new Error("envoi aux parents : aucun bouton WhatsApp");
+          window.bilanFermer();
+        });
         // Plaquette du coach : sur un match, l'écran plein écran doit s'ouvrir avec le terrain et les pions.
         await action(page, journal, ou + " › plaquette", () => {
           const ev = window.getEvents().find((e) => window.plqBoutonCarte(e));
@@ -606,7 +620,7 @@ async function pagesPubliques(navigateur, base) {
   console.log("• pages publiques");
   const { ctx, page, journal } = await nouvelOnglet(navigateur, base, TELEPHONE);
   const pages = [["tournoi", "/tournoi/index.html"], ["buvette", "/buvette/index.html"], ["bénévole", "/benevole/index.html"],
-    ["fil", "/fil/index.html"], ["inscription", "/index.html?inscription=ROBOT"], ["présence du tournoi", "/tournoi-amitie/index.html"], ["page du club", "/index.html?vitrine=ROBOT"]];
+    ["fil", "/fil/index.html"], ["bilan du stage", "/bilan/index.html?e=ROBOT__ROBOT"], ["inscription", "/index.html?inscription=ROBOT"], ["présence du tournoi", "/tournoi-amitie/index.html"], ["page du club", "/index.html?vitrine=ROBOT"]];
   for (const [nom, url] of pages) {
     if (!existsSync(join(RACINE, url.split("?")[0]))) { await echec(page, "page " + nom, "fichier absent"); continue; }
     await page.goto(base + url, { waitUntil: "load" }).catch(() => {});

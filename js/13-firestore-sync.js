@@ -307,6 +307,7 @@ function buildLiveEval(){
     return '<button onclick="evalChoisirJour(\''+gmJs(j)+'\')" style="padding:8px 14px;border-radius:20px;border:1.5px solid '+(j===evalJour?'var(--dkg)':'var(--bdr)')+';background:'+(j===evalJour?'var(--dkg)':'var(--card)')+';color:'+(j===evalJour?'#fff':'var(--txt)')+';font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0">'+authEsc(typeof evtJourTxt==="function"?evtJourTxt(j):j)+'</button>';
   }).join("");
   var players=evalParticipants(ev,evalInscrits[currentEvalEventId]||[],evalJour,getPlayers());
+  bilanBloc(ev);
   var allEvals=getAllEvaluations();
   var evalForEvent=allEvals[evalCleCourante()]||{};
   var criteria=getEvalCriteria();
@@ -350,6 +351,7 @@ function buildLiveEval(){
       '<div style="flex:1;font-size:13.5px;font-weight:800;color:var(--txt)">'+authEsc((p.prenom+' '+p.nom).trim())+(p.ext?' <span style="font-size:9px;font-weight:800;color:var(--mut);border:1px solid var(--bdr);border-radius:8px;padding:1px 6px;margin-left:4px">EXTÉRIEUR</span>':'')+'</div>'+
       '<div style="font-size:13px;font-weight:900;color:var(--ltg);background:color-mix(in srgb, var(--ltg) 12%, transparent);padding:3px 10px;border-radius:12px">'+totalFor(p.key).toFixed(1)+' pts</div>';
     card.appendChild(hdr);
+    bilanBoutonMot(card,p);
     criteria.forEach(function(c,ci){
       var row=document.createElement("div");
       row.style.cssText="display:flex;align-items:center;gap:8px;margin-bottom:8px";
