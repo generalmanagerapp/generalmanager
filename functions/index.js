@@ -3351,6 +3351,24 @@ exports.onSanteEvt = onDocumentWritten("clubs/{clubId}/evt_dossiers/{code}", asy
   if (d) await ref.set(d);
   else await ref.delete();
 });
+// Billets et dossiers créés avant ces copies : le serveur les complète une fois, sans attendre qu'un dirigeant
+// ouvre l'appli (sinon le coach ne voit personne : ni entrées, ni évaluations).
+exports.presencesRattrapage = onSchedule({ schedule: "every 5 minutes", timeZone: "Europe/Paris", memory: "256MiB", maxInstances: 1, timeoutSeconds: 540 }, async () => {
+  const fait = db.collection("maintenance").doc("presences_v1");
+  if ((await fait.get()).exists) return;
+  let n = 0;
+  for (const club of await db.collection("clubs").listDocuments()) {
+    for (const [source, copie, de] of [["evt_inscrits", "evt_presences", presenceDe], ["evt_dossiers", "evt_sante", santeDe]]) {
+      for (const doc of (await club.collection(source).get()).docs) {
+        const d = de(doc.data());
+        if (d) { await club.collection(copie).doc(doc.id).set(d); n++; }
+      }
+    }
+  }
+  await fait.set({ le: new Date(), copies: n });
+  console.log("presencesRattrapage", n);
+});
+
 exports.onClubParrainage = onDocumentWritten("clubs/{clubId}", async (event) => {
   const id = event.params.clubId;
   const av = event.data.before.exists ? event.data.before.data() : null;
