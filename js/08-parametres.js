@@ -20,7 +20,7 @@ function buildParametres(){
   if(typeof gmMaCouleurParams==="function") gmMaCouleurParams();
   buildPaletteClub();
   var toggle=document.getElementById("notif-toggle");
-  if(toggle)toggle.checked=(typeof pushStatus==="function")?pushStatus()==="granted":localStorage.getItem("asmb_notif")==="on";
+  if(toggle)toggle.checked=(typeof pushActif==="function")?pushActif():localStorage.getItem("asmb_notif")==="on";
   ["messages","match","entrainement","evenement"].forEach(function(t){
     var tg=document.getElementById("notif-"+t+"-toggle");
     if(tg)tg.checked=localStorage.getItem("asmb_notif_"+t)!=="off";

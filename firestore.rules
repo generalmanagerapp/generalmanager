@@ -1532,8 +1532,9 @@ service cloud.firestore {
       }
       // Test de notification (Communauté › réglages) : chacun crée et lit son propre test.
       match /push_ping/{id} {
-        allow create: if member(clubId) && request.resource.data.keys().hasOnly(['at','uid'])
-          && request.resource.data.uid == request.auth.uid;
+        allow create: if member(clubId) && request.resource.data.keys().hasOnly(['at','uid','appareil'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.get('appareil', '') is string && request.resource.data.get('appareil', '').size() <= 40;
         allow read: if member(clubId) && resource.data.get('uid', '') == request.auth.uid;
       }
 

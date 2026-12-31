@@ -981,6 +981,8 @@ describe("Synchro FFBB", () => {
 describe("Test de notification du club", () => {
   it("chacun crée et lit son propre test, pas celui d'un autre ni d'un autre club", async () => {
     await assertSucceeds(setDoc(doc(await as("parentA"), "clubs/A/push_ping/t1"), { at: Timestamp.now(), uid: "parentA" }));
+    await assertSucceeds(setDoc(doc(await as("parentA"), "clubs/A/push_ping/t1b"), { at: Timestamp.now(), uid: "parentA", appareil: "a1b2" }));
+    await assertFails(setDoc(doc(await as("parentA"), "clubs/A/push_ping/t1c"), { at: Timestamp.now(), uid: "parentA", appareil: "x".repeat(41) }));
     await assertSucceeds(getDoc(doc(await as("parentA"), "clubs/A/push_ping/t1")));
     await assertFails(getDoc(doc(await as("parent2A"), "clubs/A/push_ping/t1")));
     await assertFails(setDoc(doc(await as("parentA"), "clubs/A/push_ping/t2"), { at: Timestamp.now(), uid: "parent2A" }));

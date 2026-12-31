@@ -5,6 +5,7 @@
    n'a besoin d'appeler cette fonction (voir js/22-push.js et sendMsg dans
    js/16-communaute.js). */
 
+const { appareilsDe, portentJeton, signature, appareilsPerdus, passagere } = require("./appareils");
 const { trnDoublon, trnPlace, telNet } = require("./trn-doublon");
 const { onDocumentCreated, onDocumentUpdated, onDocumentDeleted, onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { onRequest } = require("firebase-functions/v2/https");
@@ -40,6 +41,8 @@ const URL_LOGO_CLUB = "https://europe-west1-asmb-app.cloudfunctions.net/logoClub
 const URL_LOGO_GM = "https://generalmanagerapp.fr/icon-192.png";
 function webpushClub(clubId, plus) {
   const w = Object.assign({ fcmOptions: { link: "./" } }, plus || {});
+  // Google demande une adresse complète (https) pour le lien ouvert au toucher.
+  if (w.fcmOptions.link) w.fcmOptions = { link: new URL(w.fcmOptions.link, "https://generalmanagerapp.fr/").href };
   w.notification = { icon: clubId ? URL_LOGO_CLUB + "?c=" + encodeURIComponent(clubId) : URL_LOGO_GM };
   return w;
 }
@@ -140,9 +143,48 @@ function rangLangue(n, lang) {
   return n + (n === 1 ? "er" : "e");
 }
 const jetonMort = (c) => c === "messaging/registration-token-not-registered" || c === "messaging/invalid-registration-token";
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+// Tous les appareils d'une fiche d'abonnement (téléphone, ordinateur…), prêts à recevoir.
+function entreesDe(snap) {
+  const d = snap && snap.exists ? snap.data() || {} : null;
+  return d ? appareilsDe(d).map((a) => Object.assign(a, { ref: snap.ref, copie: !!d.copieDe })) : [];
+}
+// Envoi avec nouvel essai si Google a un raté passager (3 essais). Chaque échec est écrit dans les journaux : avant, une
+// notification perdue ne laissait aucune trace. Renvoie une réponse par message.
+async function envoyerSur(messages, quoi) {
+  const rep = new Array(messages.length).fill(null);
+  let reste = messages.map((m, i) => i);
+  for (let essai = 0; essai < 3 && reste.length; essai++) {
+    if (essai) await attendre(essai * 1500);
+    let r;
+    try { r = (await getMessaging().sendEach(reste.map((i) => messages[i]))).responses; }
+    catch (e) { r = reste.map(() => ({ success: false, error: { code: (e && e.code) || "app/network-error", message: e && e.message } })); }
+    reste.forEach((i, k) => { rep[i] = r[k]; });
+    reste = reste.filter((i) => !rep[i].success && passagere(rep[i].error && rep[i].error.code));
+  }
+  const ko = rep.filter((x) => !x.success), codes = {};
+  ko.forEach((x) => { const c = (x.error && x.error.code) || "?"; codes[c] = (codes[c] || 0) + 1; });
+  (ko.some((x) => !jetonMort(x.error && x.error.code)) ? console.error : console.log)("notif", quoi || "", rep.length - ko.length + "/" + rep.length + " envoyées", ko.length ? JSON.stringify(codes) : "");
+  return rep;
+}
+// Jeton mort : seul CET appareil est retiré, les autres continuent. L'appli le voit à l'ouverture suivante et reprend une
+// adresse neuve (js/22-push.js). Un abonnement recopié est aussi corrigé dans le club d'où il vient.
+async function oublierJeton(ref, token, copie) {
+  let origine = "";
+  await db.runTransaction(async (t) => {
+    const s = await t.get(ref);
+    if (!s.exists) return;
+    const d = s.data(), p = portentJeton(d, token), maj = [];
+    origine = typeof d.copieDe === "string" ? d.copieDe : "";
+    p.ids.forEach((id) => maj.push(new FieldPath("appareils", id), FieldValue.delete()));
+    if (p.ancien) maj.push("token", FieldValue.delete());
+    if (maj.length) t.update(ref, ...maj);
+  }).catch((e) => console.error("oublierJeton", e && e.message));
+  if (origine && !copie) await oublierJeton(db.collection("clubs").doc(origine).collection("push_subscriptions").doc(ref.id), token, true);
+}
 // Envoi à plusieurs appareils, un envoi par langue (500 jetons max par envoi).
 // entrees : [{token, ref, langue}] ; fabrique(langue) → {title, body}.
-// Les abonnements dont le jeton est mort (appli désinstallée...) sont supprimés.
+// Les appareils dont le jeton est mort (appli désinstallée...) sont retirés.
 async function envoyerParLangue(clubId, entrees, fabrique, data, plus) {
   // Personne qui a plusieurs clubs et regarde un autre de ses clubs (abonnement recopié,
   // copieDe) : le nom du club devant le titre, le lien ouvre ce club, compteur « Mes clubs ».
@@ -158,16 +200,15 @@ async function envoyerParLangue(clubId, entrees, fabrique, data, plus) {
     const convQ = data && data.conv ? "conv=" + encodeURIComponent(data.conv) : "";
     const lien = copie ? "./?club=" + encodeURIComponent(clubId) + (convQ ? "&" + convQ : "") : (convQ ? "./?" + convQ : "");
     const d = lien ? Object.assign({}, data || {}, { url: lien }) : data;
-    const w = webpushClub(clubId, plus);
-    if (lien) w.fcmOptions = { link: lien };
+    const w = webpushClub(clubId, Object.assign({}, plus || {}, lien ? { fcmOptions: { link: lien } } : {}));
     for (let i = 0; i < g.length; i += 500) {
       const lot = g.slice(i, i + 500);
-      const r = await getMessaging().sendEachForMulticast({ tokens: lot.map((e) => e.token), notification, data: d, webpush: w });
-      r.responses.forEach((x, j) => { if (!x.success && jetonMort(x.error && x.error.code)) morts.push(lot[j].ref); });
-      if (copie) await compterNonLus(clubId, lot.map((e) => e.ref.id));
+      const r = await envoyerSur(lot.map((e) => ({ token: e.token, notification, data: d, webpush: w })), clubId);
+      r.forEach((x, j) => { if (!x.success && jetonMort(x.error && x.error.code)) morts.push(lot[j]); });
+      if (copie) await compterNonLus(clubId, [...new Set(lot.map((e) => e.ref.id))]);
     }
   }
-  if (morts.length) await Promise.all(morts.map((ref) => ref.delete().catch(() => {})));
+  for (const m of morts) await oublierJeton(m.ref, m.token);
 }
 async function nomDuClub(clubId) {
   try { const c = await db.collection("clubs").doc(clubId).get(); return String((c.exists && c.get("name")) || "Club").slice(0, 40); } catch (e) { return "Club"; }
@@ -258,9 +299,9 @@ async function notifierExternes(clubId, channelId, ch, msg, fabrique) {
     const w = webpushClub(clubId, { headers: { Urgency: "high" }, fcmOptions: { link: lien } });
     return { token: c.token, notification: { title: String(ch.name || f.title).slice(0, 80), body: ((msg.pseudo ? msg.pseudo + " : " : "") + f.body).slice(0, 160) }, data: { url: lien }, webpush: w };
   });
-  const rep = await getMessaging().sendEach(messages);
+  const rep = await envoyerSur(messages, "fil " + clubId);
   const morts = [];
-  rep.responses.forEach((x, i) => { if (!x.success && jetonMort(x.error && x.error.code)) morts.push(cibles[i].ref); });
+  rep.forEach((x, i) => { if (!x.success && jetonMort(x.error && x.error.code)) morts.push(cibles[i].ref); });
   await Promise.all(morts.map((ref) => ref.update({ token: FieldValue.delete() }).catch(() => {})));
 }
 
@@ -375,10 +416,8 @@ exports.onChannelMessage = onDocumentCreated(
     docs.forEach((doc) => {
       if (!doc.exists) return;
       if (authorUid && doc.id === authorUid) return;
-      const d = doc.data() || {};
-      // Canal mis en sourdine par la personne (🔕) : pas de notification push pour ce canal.
-      if (Array.isArray(d.muets) && d.muets.includes(channelId)) return;
-      if (d.token) entrees.push({ token: d.token, ref: subsCol.doc(doc.id), langue: d.langue, copie: !!d.copieDe });
+      // Canal mis en sourdine sur un appareil (🔕) : pas de notification de ce canal sur cet appareil.
+      entrees.push(...entreesDe(doc).filter((a) => !a.muets.includes(channelId)));
     });
     if (!entrees.length) return;
     // Un envoi par langue ; les tokens morts (app désinstallée, cache vidé...) sont nettoyés.
@@ -555,11 +594,7 @@ exports.onDmMessage = onDocumentCreated(
     });
     const subsCol = db.collection("clubs").doc(clubId).collection("push_subscriptions");
     const docs = await Promise.all(dest.map((u) => subsCol.doc(u).get()));
-    const entrees = [];
-    docs.forEach((d) => {
-      const x = (d.exists && d.data()) || {};
-      if (x.token) entrees.push({ token: x.token, ref: d.ref, langue: x.langue, copie: !!x.copieDe });
-    });
+    const entrees = docs.flatMap(entreesDe);
     if (!entrees.length) return;
     await envoyerParLangue(clubId, entrees, fabrique, { url: "./", conv: dmId }, { headers: { Urgency: "high" } });
   }
@@ -584,25 +619,7 @@ exports.onInviteDirigeantUtilisee = onDocumentUpdated("club_invites/{code}", asy
   const avant = event.data && event.data.before.data();
   const apres = event.data && event.data.after.data();
   if (!avant || !apres || avant.usedBy || !apres.usedBy || apres.role !== "dirigeant") return;
-  let ref = db.collection("plateforme_push").doc(SUPER_ADMIN_UID);
-  let snap = await ref.get();
-  if (!(snap.exists && snap.data() && snap.data().token)) {
-    ref = db.collection("clubs").doc(CLUB_ORIGINE).collection("push_subscriptions").doc(SUPER_ADMIN_UID);
-    snap = await ref.get();
-  }
-  const token = snap.exists && snap.data() && snap.data().token;
-  if (!token) return;
-  try {
-    await getMessaging().send({
-      token,
-      notification: { title: "Compte dirigeant validé", body: String(apres.clubName || "Un club") + " : le dirigeant vient de créer son compte" },
-      data: { url: "./" },
-      webpush: webpushClub(null, { headers: { Urgency: "high" } })
-    });
-  } catch (e) {
-    const code = e && e.code;
-    if (code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token") await ref.delete();
-  }
+  await alerteSuperAdmin("Compte dirigeant validé", String(apres.clubName || "Un club") + " : le dirigeant vient de créer son compte");
 });
 
 // Test d'alerte demandé depuis la Plateforme (bouton « Tester ») : envoie une vraie notif
@@ -641,20 +658,8 @@ exports.onPlateformePing = onDocumentCreated("plateforme_ping/{id}", async (even
     catch (e) { console.error("comptage", e); await ref.update({ ok: false, erreur: String((e && e.message) || e).slice(0, 200) }); }
     return;
   }
-  const sub = await db.collection("plateforme_push").doc(SUPER_ADMIN_UID).get();
-  const token = sub.exists && sub.data() && sub.data().token;
-  if (!token) { await ref.update({ ok: false, erreur: "aucun appareil enregistré" }); return; }
-  try {
-    await getMessaging().send({
-      token,
-      notification: { title: "Test d'alerte", body: "Si tu vois ceci, les alertes Plateforme fonctionnent." },
-      data: { url: "./" },
-      webpush: webpushClub(null, { headers: { Urgency: "high" } })
-    });
-    await ref.update({ ok: true });
-  } catch (e) {
-    await ref.update({ ok: false, erreur: String((e && (e.code || e.message)) || e).slice(0, 200) });
-  }
+  const r = await alerteSuperAdmin("Test d'alerte", "Si tu vois ceci, les alertes Plateforme fonctionnent.");
+  await ref.update({ ok: r.ok, erreur: r.erreur || "" });
 });
 
 // Une personne modifie son prénom, son nom ou son e-mail : message privé au(x)
@@ -817,8 +822,8 @@ exports.trnRappelsMatch = onSchedule({ schedule: "every 5 minutes", timeZone: "E
       if (!messages.length) continue;
       for (let i = 0; i < messages.length; i += 400) {
         const lot = messages.slice(i, i + 400), cib = cibles.slice(i, i + 400);
-        const rep = await getMessaging().sendEach(lot);
-        await Promise.all(rep.responses.map((x, k) => {
+        const rep = await envoyerSur(lot, "tournoi " + pid);
+        await Promise.all(rep.map((x, k) => {
           if (!x.success && jetonMort(x.error && x.error.code)) return cib[k].ref.delete().catch(() => {});
           return cib[k].ref.update(new FieldPath("envoyes", String(cib[k].matchId)), true).catch(() => {});
         }));
@@ -854,8 +859,8 @@ exports.trnMatchDecale = onDocumentUpdated("trn_pages/{pid}", async (event) => {
   });
   for (let i = 0; i < messages.length; i += 400) {
     const lot = messages.slice(i, i + 400), cib = cibles.slice(i, i + 400);
-    const rep = await getMessaging().sendEach(lot);
-    await Promise.all(rep.responses.map((r, k) => (!r.success && jetonMort(r.error && r.error.code)) ? cib[k].delete().catch(() => {}) : null));
+    const rep = await envoyerSur(lot, "tournoi " + pid);
+    await Promise.all(rep.map((r, k) => (!r.success && jetonMort(r.error && r.error.code)) ? cib[k].delete().catch(() => {}) : null));
   }
 });
 
@@ -880,20 +885,15 @@ exports.onClubPushPing = onDocumentCreated("clubs/{clubId}/push_ping/{id}", asyn
   const d = event.data && event.data.data();
   if (!ref || !d || !d.uid) return;
   const sub = await db.collection("clubs").doc(event.params.clubId).collection("push_subscriptions").doc(d.uid).get();
-  const token = sub.exists && sub.data() && sub.data().token;
-  if (!token) { await ref.update({ ok: false, erreur: "aucun abonnement pour ce compte dans ce club (active les notifications dans les réglages)" }); return; }
-  const l = notifLangue(sub.data().langue);
-  try {
-    await getMessaging().send({
-      token,
-      notification: { title: tn(l, "Test de notification"), body: tn(l, "Si tu vois ceci, les messages du club t'arriveront.") },
-      data: { url: "./" },
-      webpush: webpushClub(event.params.clubId, { headers: { Urgency: "high" } })
-    });
-    await ref.update({ ok: true });
-  } catch (e) {
-    await ref.update({ ok: false, erreur: String((e && (e.code || e.message)) || e).slice(0, 200) });
-  }
+  // Le test vise l'appareil qui le demande ; `test` revient jusqu'à lui et prouve la réception.
+  const tous = entreesDe(sub), l = d.appareil ? tous.filter((a) => a.id === d.appareil) : tous;
+  if (!l.length) { await ref.update({ ok: false, erreur: "aucun abonnement pour cet appareil dans ce club (active les notifications dans les réglages)" }); return; }
+  const rep = await envoyerSur(l.map((a) => { const g = notifLangue(a.langue); return {
+    token: a.token, notification: { title: tn(g, "Test de notification"), body: tn(g, "Si tu vois ceci, les messages du club t'arriveront.") },
+    data: { url: "./", test: event.params.id }, webpush: webpushClub(event.params.clubId, { headers: { Urgency: "high" } }) }; }), "test " + event.params.clubId);
+  for (let k = 0; k < rep.length; k++) if (!rep[k].success && jetonMort(rep[k].error && rep[k].error.code)) await oublierJeton(l[k].ref, l[k].token);
+  const ok = rep.some((x) => x.success);
+  await ref.update({ ok, erreur: ok ? "" : String((rep[0].error && (rep[0].error.code || rep[0].error.message)) || "erreur").slice(0, 200) });
 });
 
 /* ===== Synchro FFBB (classement + résultats de la poule) =====
@@ -1207,8 +1207,7 @@ function ffbbAppliquer(champ, poule) {
 // Notification à tout le club ; fabrique(langue) → {title, body}.
 async function ffbbPush(clubId, fabrique) {
   const subs = await db.collection("clubs").doc(clubId).collection("push_subscriptions").get();
-  const entrees = [];
-  subs.forEach((s) => { const d = s.data() || {}; if (d.token) entrees.push({ token: d.token, ref: s.ref, langue: d.langue, copie: !!d.copieDe }); });
+  const entrees = subs.docs.flatMap(entreesDe);
   if (!entrees.length) return;
   await envoyerParLangue(clubId, entrees, fabrique, { url: "./" });
 }
@@ -1475,18 +1474,7 @@ exports.ffbbSyncNuit = onSchedule({ schedule: "every day 05:15", timeoutSeconds:
     "Détail par poule :", ...erreursDetail.slice(0, 8)
   ].join("\n") : "";
   await etatRef.set({ echecs: n, erreur: toutKo ? derniere : "", rapport, partiel: (!toutKo && echecs) ? echecs + "/" + tentes : "", maj: Date.now() });
-  if (n === 1) {
-    const snap = await db.collection("plateforme_push").doc(SUPER_ADMIN_UID).get();
-    const token = snap.exists && snap.data() && snap.data().token;
-    if (token) {
-      try {
-        await getMessaging().send({
-          token, notification: { title: "Synchro FFBB cassée", body: echecs + " poule(s) sans réponse cette nuit. Rapport à copier dans la Plateforme." },
-          data: { url: "./" }, webpush: webpushClub(null, { headers: { Urgency: "high" } })
-        });
-      } catch (e) { /* jeton périmé : le bandeau Plateforme reste */ }
-    }
-  }
+  if (n === 1) await alerteSuperAdmin("Synchro FFBB cassée", echecs + " poule(s) sans réponse cette nuit. Rapport à copier dans la Plateforme.");
 });
 
 /* ===== Notifications « on vous a donné un rôle / un accès / un poste » ===== */
@@ -1501,24 +1489,10 @@ const NOTIF_MODULES = {
 // Envoie une notification à un compte du club (rien si pas d'abonnement push).
 // fabrique(langue) → {titre, corps} ; langue de l'appareil, sinon celle du compte (langueCompte).
 async function notifierCompte(clubId, uid, fabrique, langueCompte) {
-  const ref = db.collection("clubs").doc(clubId).collection("push_subscriptions").doc(uid);
-  const snap = await ref.get();
-  const token = snap.exists && snap.data() && snap.data().token;
-  if (!token) return;
-  const { titre, corps } = fabrique(notifLangue(snap.data().langue || langueCompte));
-  const copie = !!snap.data().copieDe;
-  const lien = copie ? "./?club=" + encodeURIComponent(clubId) : "./";
-  const w = webpushClub(clubId, { headers: { Urgency: "high" } });
-  if (copie) w.fcmOptions = { link: lien };
-  try {
-    await getMessaging().send({
-      token, notification: { title: copie ? (await nomDuClub(clubId)) + " · " + titre : titre, body: corps }, data: { url: lien }, webpush: w
-    });
-    if (copie) await compterNonLus(clubId, [uid]);
-  } catch (e) {
-    const c = e && e.code;
-    if (c === "messaging/registration-token-not-registered" || c === "messaging/invalid-registration-token") await ref.delete();
-  }
+  const entrees = entreesDe(await db.collection("clubs").doc(clubId).collection("push_subscriptions").doc(uid).get());
+  if (!entrees.length) return;
+  entrees.forEach((a) => { a.langue = a.langue || langueCompte; });
+  await envoyerParLangue(clubId, entrees, (l) => { const x = fabrique(l); return { title: x.titre, body: x.corps }; }, { url: "./" }, { headers: { Urgency: "high" } });
 }
 // Phrases de la notification « Votre rôle a changé », par langue.
 const NOTIF_ROLE_TPL = {
@@ -1737,16 +1711,14 @@ async function alertePublique(titre, corps) {
   return alerteSuperAdmin(titre, n === 15 ? "Beaucoup d'alertes : les suivantes sont en pause une heure." : corps);
 }
 async function alerteSuperAdmin(titre, corps) {
-  const snap = await db.collection("plateforme_push").doc(SUPER_ADMIN_UID).get();
-  const token = snap.exists && snap.data() && snap.data().token;
-  if (!token) { console.error("alerteSuperAdmin: aucun jeton dans plateforme_push"); return { ok: false, erreur: "aucun jeton" }; }
-  try {
-    await getMessaging().send({ token, notification: { title: titre, body: corps }, data: { url: "./" }, webpush: webpushClub(null) });
-    return { ok: true };
-  } catch (e) {
-    console.error("alerteSuperAdmin:", e && e.code, e && e.message);
-    return { ok: false, erreur: String((e && (e.code || e.message)) || "erreur").slice(0, 120) };
-  }
+  // Sans appareil côté Plateforme : ceux du même compte dans le club d'origine.
+  let l = entreesDe(await db.collection("plateforme_push").doc(SUPER_ADMIN_UID).get());
+  if (!l.length) l = entreesDe(await db.collection("clubs").doc(CLUB_ORIGINE).collection("push_subscriptions").doc(SUPER_ADMIN_UID).get());
+  if (!l.length) { console.error("alerteSuperAdmin: aucun appareil enregistré"); return { ok: false, erreur: "aucun appareil enregistré" }; }
+  const rep = await envoyerSur(l.map((a) => ({ token: a.token, notification: { title: titre, body: corps }, data: { url: "./" }, webpush: webpushClub(null, { headers: { Urgency: "high" } }) })), "plateforme");
+  for (let k = 0; k < rep.length; k++) if (!rep[k].success && jetonMort(rep[k].error && rep[k].error.code)) await oublierJeton(l[k].ref, l[k].token);
+  if (rep.some((x) => x.success)) return { ok: true };
+  return { ok: false, erreur: String((rep[0].error && (rep[0].error.code || rep[0].error.message)) || "erreur").slice(0, 120) };
 }
 async function sauvegardeLancer(origine) {
   const { v1 } = require("@google-cloud/firestore");
@@ -1847,8 +1819,7 @@ exports.pclubRelance = onSchedule({ schedule: "every day 10:00", timeZone: "Euro
       const entrees = [];
       for (const u of dirs.docs) {
         const sub = await club.collection("push_subscriptions").doc(uidDe(u)).get();
-        const d = sub.exists ? sub.data() : null;
-        if (d && d.token) entrees.push({ token: d.token, ref: sub.ref, langue: d.langue, copie: !!d.copieDe });
+        entrees.push(...entreesDe(sub));
       }
       if (!entrees.length) continue;
       await envoyerParLangue(p.id, entrees, (l) => ({ title: tn(l, "Page du club à mettre à jour"), body: tn(l, "Elle n'a pas changé depuis plus d'un mois.") }), { url: "./" });
@@ -1883,10 +1854,10 @@ exports.rappelConvocation = onSchedule({ schedule: "every monday,wednesday 08:30
       const subsCol = ref.collection("push_subscriptions");
       for (const uid of Object.keys(parCoach)) {
         const sub = await subsCol.doc(uid).get();
-        const d = sub.exists ? sub.data() : null;
-        if (!d || !d.token) continue;
+        const app = entreesDe(sub);
+        if (!app.length) continue;
         const l = parCoach[uid].sort((a, b) => (a.date < b.date ? -1 : 1));
-        await envoyerParLangue(clubId, [{ token: d.token, ref: subsCol.doc(uid), langue: d.langue, copie: !!d.copieDe }], (lang) => {
+        await envoyerParLangue(clubId, app, (lang) => {
           const loc = { en: "en-GB", ar: "ar", es: "es-ES", it: "it-IT", de: "de-DE" }[lang] || "fr-FR";
           const jour = (x) => new Date(x.date + "T12:00:00Z").toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
           return { title: tn(lang, "Convocation à envoyer"), body: l.map((x) => x.equipe + " · " + jour(x)).join("\n") };
@@ -2202,7 +2173,9 @@ exports.onAbonnementPush = onDocumentWritten("clubs/{clubId}/push_subscriptions/
   const apres = event.data.after.exists ? event.data.after.data() : null;
   if (apres && apres.copieDe) return;
   if (!apres && (!avant || avant.copieDe)) return;
-  if (apres && avant && !avant.copieDe && avant.token === apres.token && avant.langue === apres.langue) return;
+  const perdus = appareilsPerdus(avant, apres);
+  if (perdus) { await event.data.after.ref.set({ appareils: perdus }, { merge: true }); return; } // relance cette fonction avec la fiche complète
+  if (apres && avant && signature(avant) === signature(apres)) return;
   const autres = (await db.collection("users").doc(uid).collection("clubs").get()).docs.map((d) => d.id).filter((id) => id !== clubId);
   for (const autre of autres) {
     const ref = db.collection("clubs").doc(autre).collection("push_subscriptions").doc(uid);
@@ -2214,7 +2187,10 @@ exports.onAbonnementPush = onDocumentWritten("clubs/{clubId}/push_subscriptions/
         // Seulement si la personne est encore membre de ce club (copie de sa fiche présente).
         const membre = await db.collection("users").doc(uid + "__" + autre).get();
         if (!membre.exists) continue;
-        await ref.set({ token: apres.token, uid, langue: apres.langue || "fr", copieDe: clubId, updatedAt: FieldValue.serverTimestamp() });
+        const c = { uid, langue: apres.langue || "fr", copieDe: clubId, updatedAt: FieldValue.serverTimestamp() };
+        if (apres.token) c.token = apres.token;
+        if (apres.appareils) c.appareils = apres.appareils;
+        await ref.set(c);
       }
     } catch (e) { console.error("onAbonnementPush", autre, e); }
   }
@@ -3445,7 +3421,7 @@ exports.onRappelClub = onDocumentCreated("clubs/{clubId}/rappels/{id}", async (e
     let joignable = false;
     for (const [uid, d] of comptes) {
       const sub = await club.collection("push_subscriptions").doc(uid).get();
-      if (!sub.exists || !sub.get("token")) continue;
+      if (!entreesDe(sub).length) continue;
       joignable = true;
       const f = familles.get(uid) || { lignes: [], langue: d.data().langue };
       f.lignes.push(it); familles.set(uid, f);

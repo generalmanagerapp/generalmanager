@@ -279,7 +279,7 @@ function toggleNotif(checked,elId){
     if(typeof enablePushNotifications!=="function"){ localStorage.setItem("asmb_notif","on"); return; }
     enablePushNotifications().then(function(){
       var el=document.getElementById(elId);
-      var ok=(typeof pushStatus==="function")&&pushStatus()==="granted";
+      var ok=(typeof pushActif==="function")&&pushActif();
       localStorage.setItem("asmb_notif",ok?"on":"off");
       if(el)el.checked=ok;
     });
@@ -291,7 +291,7 @@ function toggleNotif(checked,elId){
 
 function openCommSettings(){
   var t=document.getElementById("cs-notif-toggle");
-  if(t)t.checked=localStorage.getItem("asmb_notif")==="on";
+  if(t)t.checked=(typeof pushActif==="function")?pushActif():localStorage.getItem("asmb_notif")==="on";
   var s=document.getElementById("cs-notif-sound");
   if(s)s.checked=localStorage.getItem("asmb_notif_sound")==="on";
   var a=document.getElementById("cs-archive-days");

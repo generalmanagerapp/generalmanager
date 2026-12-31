@@ -195,7 +195,7 @@ fbMsgIsSupported().then(function(ok){
       navigator.serviceWorker.ready.then(function(reg){
         reg.showNotification(n.title,{body:n.body||"",icon:"./icon-192.png",badge:"./badge-96.png",data:{url:"./",conv:conv||""}});
       });
-      try{ window.dispatchEvent(new Event("gm-push")); }catch(e){}
+      try{ window.dispatchEvent(new CustomEvent("gm-push",{detail:(payload&&payload.data)||{}})); }catch(e){}
     }catch(e){}
   });
 }).catch(function(e){ console.log("FCM isSupported:",e); });

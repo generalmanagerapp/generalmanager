@@ -1,5 +1,6 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.24.0 (30/12/2026)** : notifications sur tous les appareils, réparation automatique, bandeau d'alerte (voir « Notifications » plus bas).
 **3.23.0 (30/12/2026)** : Joueurs du club sur un tournoi (js/14yg, e.trn.club, réponses dans checkins, limite J-3 dans les règles). Reste : planning des matchs sur plusieurs jours.
 **3.22.0 (30/12/2026)** : QR « Pour les joueurs » (sans code équipe) sur « Mon équipe » et après inscription ; bouton « S'inscrire » sur la page du club.
 **3.21.0 (30/12/2026)** : parents nommés « Famille Nom · Prénom » dans la Communauté (js/16) ; en-têtes en dégradé lisibles en thème sombre (écran des entrées, css/gm3.css).
@@ -97,3 +98,9 @@ Version en ligne : **3.9.0** (26/12 : PC allégé, Planning en tableau, « Toute
 - Messages programmés (2.20.0, 24/12) : appui long sur envoyer, `js/16c-programmes.js`, `channels|dms/{id}/programmes`, file `messages_programmes`, fonction `messagesProgrammes` (chaque minute), droits revérifiés dans `functions/programmes.js` (à changer en même temps que canalAcces des règles). Pas dans les fils d'événement, texte seul. Liste « Ont déjà écrit ici » retirée.
 
 - Suivi des partenaires (2.22.0, demande d'Ahmed du 24/12, « CRM ») : dans le module Sponsors, `js/17c-crm.js`. Statuts prospect (À contacter), contacte, interesse, actif (Signé), refuse, expire (Ancien). `s.journal`, `s.saisons` ; à relancer = date atteinte, ou convention qui finit sous 30 jours sans contact. Messages pré-remplis seulement.
+
+## Notifications (refaites le 31/12/2026, 3.24.0)
+- Cause de la panne : un seul appareil par compte, et un jeton mort effacé par le serveur était redonné tel quel par Firebase à chaque ouverture. Aucun échec n'était noté.
+- `push_subscriptions/{uid}.appareils.{id}` (et `plateforme_push`) : un jeton par appareil ; lecture par `entreesDe()` (functions/index.js), calcul dans `functions/appareils.js`. Ne jamais relire `.token` directement ni appeler `getMessaging()` hors de `envoyerSur()`.
+- Client `js/22-push.js` : `pushEnregistrer()` prend une adresse neuve si le serveur a retiré l'appareil ; 5 essais ; bandeau rouge `#push-banner` si bloqué, coupé ou en erreur.
+- « Tester les notifications » prouve la réception (`data.test` revient par `gm-push`). Journaux Google Cloud : chercher « notif ».
