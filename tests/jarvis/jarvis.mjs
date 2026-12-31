@@ -557,6 +557,15 @@ async function profil(navigateur, base, nom, taille, libTaille) {
           if (!/WhatsApp/.test((fenetre() || {}).textContent || "")) throw new Error("envoi aux parents : aucun bouton WhatsApp");
           window.bilanFermer();
         });
+        // Ajout au stage par catégorie : liste des licenciés, puis retour.
+        await action(page, journal, ou + " › ajout par catégorie", async () => {
+          const ev = window.getEvents().find((e) => e.id === "demo-stage-ts");
+          window.evtjAjouter(ev, { jours: [] }, () => {});
+          const f = () => [...document.querySelectorAll(".gm-sheet")].pop();
+          for (let i = 0; i < 50 && !(f() && f().querySelector("input[type=checkbox]")); i++) await new Promise((r) => setTimeout(r, 100));
+          if (!f() || !f().querySelector("input[type=checkbox]")) throw new Error("liste des licenciés vide");
+          f().remove();
+        });
         // Plaquette du coach : sur un match, l'écran plein écran doit s'ouvrir avec le terrain et les pions.
         await action(page, journal, ou + " › plaquette", () => {
           const ev = window.getEvents().find((e) => window.plqBoutonCarte(e));

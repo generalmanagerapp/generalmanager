@@ -1455,6 +1455,8 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
       statut: "inscrit", paye: false, present: false, source: "club", auteurUid: uid, at: serverTimestamp(), ...o });
     await assertFails(setDoc(doc(await as("coachA"), "clubs/A/evt_inscrits/STG-50010-AB7K"), ajout("coachA")));
     await assertSucceeds(setDoc(doc(await as("dirA"), "clubs/A/evt_inscrits/STG-50010-AB7K"), ajout("dirA")));
+    await assertSucceeds(setDoc(doc(await as("dirA"), "clubs/A/evt_inscrits/STG-50015-AB7K"), ajout("dirA", { playerId: "12" })));
+    await assertFails(setDoc(doc(await as("dirA"), "clubs/A/evt_inscrits/STG-50016-AB7K"), ajout("dirA", { playerId: 12 })));
     await assertFails(setDoc(doc(await as("parentA"), "clubs/A/evt_inscrits/STG-50011-AB7K"), ajout("parentA")));
     await assertFails(setDoc(doc(await as(null), "clubs/A/evt_inscrits/STG-50012-AB7K"), ajout("x")));
     await assertFails(setDoc(doc(await as("dirB"), "clubs/A/evt_inscrits/STG-50013-AB7K"), ajout("dirB")));
