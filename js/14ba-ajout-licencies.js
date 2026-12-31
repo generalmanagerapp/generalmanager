@@ -99,16 +99,19 @@ function ajlEnregistrer(e,choisis,c){
     choisis.forEach(function(p){
       var code=evtCode(e.type);
       var d={eventId:String(e.id),prenom:p.prenom.slice(0,40),nom:p.nom.slice(0,60),naissance:p.naissance,tel:p.tel,tarifIdx:c.tIdx,tarifNom:String(c.tarif.nom||"").slice(0,40),montant:c.montant,
-        mode:c.mode,statut:"inscrit",paye:false,present:false,source:"club",playerId:p.id,auteurUid:(window.ASMB_USER&&window.ASMB_USER.uid)||"",at:window.fbServerTimestamp()};
+        mode:c.mode,statut:"inscrit",paye:false,present:false,source:"club",auteurUid:(window.ASMB_USER&&window.ASMB_USER.uid)||"",at:window.fbServerTimestamp()};
       if(c.jours) d.jours=c.jours;
       b.set(window.fbDoc(window.fbDb,"evt_inscrits",code),d);
-      ajoutes.push({code:code,prenom:p.prenom,nom:p.nom,tel:p.tel});
+      ajoutes.push({code:code,playerId:p.id,prenom:p.prenom,nom:p.nom,tel:p.tel});
     });
     if(sn.exists()){
       var nj=Object.assign({},sn.data().nbJ||{}); (c.jours||[]).forEach(function(j){ nj[j]=(nj[j]||0)+choisis.length; });
       b.update(ref,{nb:(sn.data().nb||0)+choisis.length,nbJ:nj});
     }
-    return b.commit().then(function(){ return ajoutes; });
+    // playerId est posé après coup : les règles ne l'acceptent pas à la création (budget de calcul).
+    return b.commit().then(function(){
+      return Promise.all(ajoutes.map(function(x){ return window.fbSetDoc(window.fbDoc(window.fbDb,"evt_inscrits",x.code),{playerId:x.playerId},{merge:true}).catch(function(e){ console.warn("playerId",e); }); }));
+    }).then(function(){ return ajoutes; });
   });
 }
 function ajlMessage(e,x){
