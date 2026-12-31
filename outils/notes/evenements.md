@@ -20,3 +20,4 @@
 - 30/12/2026 (Ahmed) : un coach qui n'est pas responsable voit les noms des inscrits et des présents, sans rien modifier, sans argent ni contacts.
 
 - (30/12/2026) Argent, données personnelles des licenciés et gestion du club : dirigeant seul. Coach : noms des inscrits et présents. Responsable d'événement (même coach) : en plus, les entrées, sans l'argent.
+- (31/12/2026) Le responsable garde les allergies et le numéro d'urgence (`evt_sante`). Codes bénévoles d'entrée : dirigeant ou secrétaire (un code de la secrétaire ne porte pas les montants ; seul le dirigeant révoque).

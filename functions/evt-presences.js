@@ -15,4 +15,10 @@ function presenceDe(x) {
   if (/ext/i.test(String(x.tarifNom || ""))) d.ext = true;
   return d;
 }
-module.exports = { presenceDe };
+// Ce que le responsable d'un événement voit de la fiche santé : allergies et numéro d'urgence, rien d'autre.
+function santeDe(x) {
+  const s = x && x.sante;
+  if (!x || !x.eventId || !s || (!s.allergies && !s.urgenceTel)) return null;
+  return { eventId: String(x.eventId), allergies: String(s.allergies || ""), urgenceNom: String(s.urgenceNom || ""), urgenceTel: String(s.urgenceTel || "") };
+}
+module.exports = { presenceDe, santeDe };

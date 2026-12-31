@@ -194,8 +194,9 @@ function evtPeutCompta(){
 
 // ── Bouton sur la carte d'événement (staff) ─────────────────────────
 function evtBoutonCarte(e){
-  if(typeof isStaffUser==="function"&&!isStaffUser()) return "";
-  var h="";
+  var h="", code=e.inscr&&evtPeutCodes()&&!evtEstDirigeant()?"<button onclick=\"evtCodesBenevoles('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:color-mix(in srgb, var(--dkg) 10%, transparent);color:var(--dkg);font-size:10px;font-weight:700;border:none;cursor:pointer\">Code bénévole</button>":"";
+  if(typeof isStaffUser==="function"&&!isStaffUser()) return code;
+  h=code;
   if(e.f3&&e.f3.role==="participe") return h; // tournoi 3x3 d'un autre organisateur : rien à inscrire ni à afficher ici
   if(EVT_TYPES_INSCR.indexOf(e.type)>=0&&!evtAccesInscr(e)){
     if(e.inscr) h+="<button onclick=\"evtTableau('"+gmJs(e.id)+"')\" style=\"margin-top:8px;margin-right:6px;padding:6px 12px;border-radius:20px;background:var(--dkg);color:#fff;font-size:10px;font-weight:700;border:none;cursor:pointer\">Inscrits</button>";
@@ -736,10 +737,11 @@ function evtTableau(eid){
     if(!lecture&&!evtResa(e)) evtRapprocher(items);
     exp.items=items; exp.page=page;
     if(!lecture&&typeof entreeReporter==="function") entreeReporter(eid, items.filter(function(x){return x.statut!=="annule";})).then(function(){ peindre(); });
-    var jourSel=null;
+    var jourSel=null, sante={};
+    if(lecture&&evtAccesEntrees(e)) evtLireSante(eid).then(function(o){ sante=o; peindre(); });
     function peindre(){
       var actifs=items.filter(function(x){return x.statut!=="annule";});
-      if(lecture){ evtTableauLecture(e,page,actifs,head,list,jourSel,function(j){ jourSel=j; peindre(); }); return; }
+      if(lecture){ evtTableauLecture(e,page,actifs,head,list,jourSel,function(j){ jourSel=j; peindre(); },sante); return; }
       var encaisse=0, attendu=0;
       actifs.forEach(function(x){ attendu+=Number(x.montant)||0; if(x.paye) encaisse+=Number(x.regle!=null?x.regle:x.montant)||0; });
       var parJ=!!e.inscr.parJour, places=parJ?0:(e.inscr.places||0), resa=evtResa(e);
@@ -791,7 +793,7 @@ function evtTableau(eid){
 // Vue d'un coach qui n'est pas responsable : noms des inscrits et des présents. Ni argent, ni
 // contacts, ni dossiers, ni boutons d'action.
 function evtPresent(x, jour){ return !!(jour?(x.presentJ&&x.presentJ[jour]):x.present); }
-function evtTableauLecture(e, page, actifs, head, list, jour, choisir){
+function evtTableauLecture(e, page, actifs, head, list, jour, choisir, sante){
   var jours=e.inscr.parJour?(page.jours||evtJoursPlage(e.date,e.dateFin)):[];
   function duJour(j){ return j?actifs.filter(function(x){ return (x.jours||[]).indexOf(j)>=0; }):actifs; }
   var vue=duJour(jour), nbP=vue.filter(function(x){ return evtPresent(x,jour); }).length;
@@ -817,6 +819,14 @@ function evtTableauLecture(e, page, actifs, head, list, jour, choisir){
     n.setAttribute("data-notr",""); n.textContent=((x.prenom||"")+" "+(x.nom||"")).trim()+(evtCat(x)?" · "+evtCat(x):"");
     l.appendChild(n);
     if(evtPresent(x,jour)){ var p=document.createElement("span"); p.style.cssText="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;background:var(--grn);color:#fff"; p.textContent="Présent"; l.appendChild(p); }
+    var s=(sante||{})[x._id];
+    if(s){
+      l.style.flexWrap="wrap";
+      var a=document.createElement("div"); a.style.cssText="flex-basis:100%;font-size:12px;color:var(--txt2);line-height:1.5";
+      if(s.allergies){ var al=document.createElement("div"); al.style.cssText="color:var(--red);font-weight:800"; al.textContent="Allergies : "+s.allergies; a.appendChild(al); }
+      if(s.urgenceTel){ var u=document.createElement("div"); u.appendChild(document.createTextNode("Urgence : "+(s.urgenceNom?s.urgenceNom+" · ":""))); var t=document.createElement("a"); t.href="tel:"+String(s.urgenceTel).replace(/[^+0-9]/g,""); t.textContent=s.urgenceTel; u.appendChild(t); a.appendChild(u); }
+      l.appendChild(a);
+    }
     list.appendChild(l);
   });
 }
