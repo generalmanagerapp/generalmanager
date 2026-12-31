@@ -1,5 +1,6 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.30.0 (31/12/2026)** : cartes de l'accueil du dirigeant au choix (users/{uid}.accueil, js/11e) : bouton en bas de l'accueil et sur sa ligne dans Accès coach.
 **3.29.1 (31/12/2026)** : piège des règles : la création publique de `evt_inscrits` est à la limite des 1000 expressions. N'ajouter AUCUNE condition ni champ à la création (ni à la règle publique, ni à l'ajout club) sans test des règles vert ; l'émulateur ne se télécharge pas dans le conteneur, donc tester par une pull request avant main. `playerId` d'un ajout club est posé par une écriture séparée.
 **3.29.2 (31/12/2026)** : accès du secrétaire limités au secrétariat (compta/sponsors/inventaire/notes de frais sur case) ; bloc Secrétariat retiré de l'accueil du dirigeant ; chiffres du secrétaire déplaçables.
 **3.29.1 (31/12/2026)** : accès du secrétaire limités au secrétariat (compta/sponsors/inventaire/notes de frais sur case) ; bloc Secrétariat retiré de l'accueil du dirigeant ; chiffres du secrétaire déplaçables.

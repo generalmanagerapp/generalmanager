@@ -45,3 +45,5 @@
 - Comptabilité, sponsors, inventaire, notes de frais : seulement si le dirigeant coche la case.
 - Comptes et accès, réglages du club : dirigeant. Abonnement : super admin.
 - Bloc « Secrétariat » (js/11e) sur l'écran Bureau : comptes rendus, convocation, export des adhérents (sans numéros de licence), attestations PDF, note d'information, démarches. Pas sur l'accueil du dirigeant.
+
+Accueil du dirigeant (31/12/2026) : il choisit ses cartes (chiffres, courbe, secrétariat) ; secrétariat décoché par défaut.

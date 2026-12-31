@@ -939,6 +939,12 @@ function renderAccesFiche(list,u,users,phoneToName,retirer){
     var teamBox=document.createElement("div");
     var roleWrap=document.createElement("div");
     roleWrap.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px";
+    // Sur sa propre ligne, le dirigeant choisit aussi les cartes de son accueil (js/11e).
+    var monAccueil=null;
+    if(window.ASMB_USER&&u._uid===window.ASMB_USER.uid&&(window.ASMB_USER.roles||[]).indexOf("dirigeant")>=0&&typeof accueilModifier==="function"){
+      monAccueil=gmBtn("Modifier mon accueil","ghost",function(){ accueilModifier(); });
+      monAccueil.style.cssText+=";width:100%;margin-bottom:10px";
+    }
     ["dirigeant","coach","bureau","benevole","parent"].forEach(function(r){
       var chip=document.createElement("button");
       function paint(){var on=state.roles.indexOf(r)>=0;chip.style.cssText="padding:6px 12px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;border:1.5px solid "+(on?"var(--grn)":"var(--bdr)")+";background:"+(on?"var(--grn)":"transparent")+";color:"+(on?"#fff":"var(--mut)");}
@@ -959,6 +965,7 @@ function renderAccesFiche(list,u,users,phoneToName,retirer){
       });
       roleWrap.appendChild(chip);
     });
+    if(monAccueil) card.appendChild(monAccueil);
     card.appendChild(roleWrap);
     card.appendChild(teamBox);
     // Bénévole avec compte : le dirigeant choisit les canaux de la Communauté qu'il voit.
