@@ -325,6 +325,10 @@ function evtConfigurer(eid){
   var iP=document.createElement("input"); iP.className="form-input"; iP.type="number"; iP.min="0"; iP.max="5000"; iP.placeholder=resa?"Places (personnes, vide = illimité)":(parJour?"Places par jour (vide = illimité)":"Places (vide = illimité)"); iP.value=i.places||""; iP.style.flex="1";
   var iL=document.createElement("input"); iL.className="form-input"; iL.type="date"; iL.value=i.limite||""; iL.style.flex="1"; iL.setAttribute("aria-label","Date limite d'inscription");
   pl.appendChild(iP); pl.appendChild(iL); s.body.appendChild(pl);
+  var labA=document.createElement("label"); labA.style.cssText="display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px;font-weight:700;color:var(--txt);cursor:pointer";
+  var cbAtt=document.createElement("input"); cbAtt.type="checkbox"; cbAtt.checked=!!i.attente; cbAtt.style.cssText="width:20px;height:20px;accent-color:var(--dkg)";
+  labA.appendChild(cbAtt); labA.appendChild(document.createTextNode("Liste d'attente quand c'est complet"));
+  if(!resa) s.body.appendChild(labA);
 
   // Dossier du participant (photo, santé, documents, signature) : js/14r-dossier-evt.js
   var dosHost=document.createElement("div"); s.body.appendChild(dosHost);
@@ -353,7 +357,7 @@ function evtConfigurer(eid){
     var inscr={
       actif:cbA.checked, tarifs:tf, modes:md, helloasso:md.indexOf("helloasso")>=0?lienHa.slice(0,300):"",
       parJour:parJour, places:Math.max(0,parseInt(iP.value,10)||0), limite:iL.value||"", programme:pr?pr.programme():prog.value.trim().slice(0,4000), programmeImgs:pr?pr.programmeImgs():[], reglement:pr?pr.reglement():"", reglementImgs:pr?pr.reglementImgs():[], majLe:Date.now(),
-      dossier:dosEtat?dosEtat.get():(i.dossier||null), genre:!resa&&cbG.checked
+      dossier:dosEtat?dosEtat.get():(i.dossier||null), genre:!resa&&cbG.checked, attente:!resa&&cbAtt.checked
     };
     b.disabled=true;
     evtPublierPage(e, inscr).then(function(){
@@ -676,7 +680,7 @@ function evtPublierPage(e, inscr){
   var page={
     clubId:window.CURRENT_CLUB_ID, eventId:String(e.id), actif:!!inscr.actif, type:e.type||"",
     titre:String(e.titre||"").slice(0,100), date:e.date||"", dateFin:e.dateFin||"", heure:e.heure||"", lieu:String(e.lieu||"").slice(0,120), adresse:String(e.adresse||"").slice(0,140),
-    tarifs:inscr.tarifs, parJour:!!inscr.parJour, resa:evtResa(e), genre:!!inscr.genre&&!evtResa(e), jours:inscr.parJour?evtJoursPlage(e.date,e.dateFin):[], modes:inscr.modes, helloasso:inscr.helloasso||"", places:inscr.places||0, limite:inscr.limite||"",
+    tarifs:inscr.tarifs, parJour:!!inscr.parJour, resa:evtResa(e), genre:!!inscr.genre&&!evtResa(e), attente:!!inscr.attente, jours:inscr.parJour?evtJoursPlage(e.date,e.dateFin):[], modes:inscr.modes, helloasso:inscr.helloasso||"", places:inscr.places||0, limite:inscr.limite||"",
     programme:String(inscr.programme||"").slice(0,4000), programmeImgs:evtReglementImgsNet(inscr.programmeImgs), reglement:evtReglementTexte(inscr.reglement,inscr.reglementImgs), reglementImgs:evtReglementImgsNet(inscr.reglementImgs), nom:c.name||"", logo:c.logo||null, couleur:c.couleur||null, couleur2:c.couleur2||null,
     liens:c.liens||{}, majLe:Date.now()
   };
@@ -787,6 +791,8 @@ function evtTableau(eid){
         }
       }
       evtListe(list, vue, e, page, peindre, departs);
+      evtAbsentsBouton(head,e,items);
+      if(e.inscr.attente) evtAttenteListe(head,e);
     }
     peindre();
   }).catch(function(err){ list.innerHTML='<div style="color:var(--red);padding:16px;text-align:center">Erreur : '+authEsc((err&&err.code)||String(err))+'</div>'; });
@@ -1375,7 +1381,8 @@ function rendreEvtPublic(el,p,pid){
   var ferme=p.actif!==true||(p.limite&&p.limite<auj)||((p.dateFin||p.date||auj)<auj);
   var complet=p.resa?(p.places&&(p.nb||0)>=p.places):p.parJour?(p.places>0&&(p.jours||[]).length>0&&(p.jours||[]).every(function(j){ return ((p.nbJ||{})[j]||0)>=p.places; })):(p.places&&(p.nb||0)>=p.places);
   if(ferme||complet){
-    el.innerHTML=evtEntete(p)+mesHtml+essaiErreur(complet?"C'est complet ! Contactez le club pour la liste d'attente.":"Les inscriptions sont fermées.")+'<div style="padding:0 16px 24px">'+clubLiensHtml()+'</div>';
+    el.innerHTML=evtEntete(p)+mesHtml+essaiErreur(complet?(p.attente&&!ferme?"C'est complet.":"C'est complet ! Contactez le club pour la liste d'attente."):"Les inscriptions sont fermées.")+(complet&&!ferme&&p.attente?'<div id="evt-attente" style="padding:0 16px 16px"></div>':'')+'<div style="padding:0 16px 24px">'+clubLiensHtml()+'</div>';
+    var att=el.querySelector("#evt-attente"); if(att) evtAttenteForm(att,p);
     evtDessinerQr(el,pid); return;
   }
   if(p.resa){
@@ -1795,4 +1802,63 @@ function evtInscrireEnfant(e, choisi){
   go.style.cssText+=";width:100%;padding:14px;border-radius:var(--rx);font-size:14px;margin-top:16px";
   var dep=null; if(evtDepartDemande(e.type)){ var hd=document.createElement("div"); hd.style.marginTop="14px"; s.body.appendChild(hd); dep=evtDepartForm(hd); }
   s.body.appendChild(go);
+}
+
+// ── Liste d'attente (réglage de l'inscription) : le public s'y inscrit, le dirigeant la lit ──
+function evtAttenteForm(host,p){
+  var c=gmCard(); host.appendChild(c);
+  var t=document.createElement("div"); t.style.cssText="font-size:14px;font-weight:900;color:var(--txt);margin-bottom:8px"; t.textContent="Liste d'attente"; c.appendChild(t);
+  function champ(ph,type,max){ var i=document.createElement("input"); i.className="form-input"; i.type=type; i.maxLength=max; i.placeholder=ph; i.setAttribute("aria-label",ph); i.style.marginBottom="8px"; c.appendChild(i); return i; }
+  var iP=champ("Prénom du participant","text",40), iN=champ("Nom","text",60), iT=champ("Téléphone (parent si mineur)","tel",20);
+  gmRow(c).appendChild(gmBtn("M'inscrire sur la liste","primary",function(b){
+    var d={eventId:String(p.eventId),prenom:iP.value.trim(),nom:iN.value.trim(),tel:iT.value.replace(/[\s.\-]/g,""),at:window.fbServerTimestamp()};
+    if(!d.prenom||!d.nom||!/^\+?\d{9,15}$/.test(d.tel)) return askAlert("Indiquez le prénom, le nom et un numéro de téléphone.");
+    b.disabled=true;
+    window.fbAddDoc(window.fbCollection(window.fbDb,"evt_attente"),d).then(function(){
+      c.innerHTML=""; var ok=document.createElement("div"); ok.style.cssText="font-size:14px;font-weight:800;color:var(--txt)"; ok.textContent="Vous êtes sur la liste d'attente. Le club vous appellera si une place se libère."; c.appendChild(ok);
+    }).catch(function(){ b.disabled=false; askAlert("L'inscription n'a pas fonctionné. Réessayez dans un instant."); });
+  }));
+}
+function evtAttenteListe(head,e){
+  if(!evtEstDirigeant()||window.GM_DEMO||!window.fbQuery) return;
+  var box=document.createElement("div"); head.appendChild(box);
+  window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"evt_attente"),window.fbWhere("eventId","==",String(e.id)))).then(function(sn){
+    var l=[]; sn.forEach(function(d){ var v=d.data(); v._id=d.id; l.push(v); });
+    if(!l.length) return;
+    l.sort(function(a,b){ return ((a.at&&a.at.seconds)||0)-((b.at&&b.at.seconds)||0); });
+    var t=document.createElement("div"); t.style.cssText="font-size:13px;font-weight:900;color:var(--txt);margin-top:10px"; t.textContent=gmT("Liste d'attente")+" ("+l.length+")"; t.setAttribute("data-notr",""); box.appendChild(t);
+    l.forEach(function(x){
+      var r=document.createElement("div"); r.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--bdr)";
+      var n=document.createElement("a"); n.href="tel:"+String(x.tel||"").replace(/[^0-9+]/g,""); n.style.cssText="font-size:13px;font-weight:700;color:var(--txt)"; n.setAttribute("data-notr",""); n.textContent=x.prenom+" "+x.nom+" · "+x.tel; r.appendChild(n);
+      r.appendChild(gmBtn("Retirer","soft",function(){ window.fbDeleteDoc(window.fbDoc(window.fbDb,"evt_attente",x._id)).then(function(){ r.remove(); }); }));
+      box.appendChild(r);
+    });
+  }).catch(function(err){ console.warn("attente",err); });
+}
+// ── Absents du jour : un clic prévient les parents (fonction prevenirAbsents) ──
+var EVT_ABSENTS_URL="https://europe-west1-asmb-app.cloudfunctions.net/prevenirAbsents";
+function evtAbsentsDuJour(e,items,jour){
+  if(jour<String(e.date||"")||jour>String(e.dateFin||e.date||"")) return [];
+  var parJour=!!(e.inscr&&e.inscr.parJour), unSeul=!e.dateFin||e.dateFin===e.date;
+  return items.filter(function(x){ return x.statut!=="annule"&&(!parJour||(x.jours||[]).indexOf(jour)>=0)&&!(x.presentJ&&x.presentJ[jour])&&!(unSeul&&x.present); });
+}
+function evtAbsentsBouton(head,e,items){
+  if((e.type!=="stage"&&e.type!=="camp")||!evtAccesEntrees(e)) return;
+  var n=evtAbsentsDuJour(e,items,new Date().toLocaleDateString("fr-CA")).length;
+  if(!n) return;
+  var r=gmRow(head);
+  r.appendChild(gmBtn(gmT("Prévenir les parents des absents")+" ("+n+")","soft",function(b){
+    askConfirm("Envoyer un message aux parents des enfants pas encore pointés aujourd'hui ?").then(function(oui){
+      if(!oui) return;
+      var u=window.fbAuth&&window.fbAuth.currentUser;
+      if(!u||window.GM_DEMO) return askAlert("En démo, rien n'est envoyé.");
+      b.disabled=true;
+      u.getIdToken().then(function(j){
+        return fetch(EVT_ABSENTS_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+j},body:JSON.stringify({clubId:window.CURRENT_CLUB_ID,eventId:String(e.id)})});
+      }).then(function(rep){ return rep.json().then(function(d){ if(!rep.ok) throw d; return d; }); }).then(function(d){
+        askAlert(gmT("Messages envoyés :")+" "+d.envoyes+(d.sansAppli.length?"\n"+gmT("Pas sur l'appli, à appeler :")+" "+d.sansAppli.join(", "):""));
+        b.disabled=false;
+      }).catch(function(){ b.disabled=false; askAlert("L'envoi n'a pas fonctionné. Réessayez."); });
+    });
+  }));
 }

@@ -36,4 +36,17 @@ function enfantAttestation(code, x, ev) {
   return { code, prenom: String(x.prenom || ""), nom: String(x.nom || ""), naissance: String(x.naissance || ""), jours, montant: x.paye ? Number(x.montant) || 0 : 0 };
 }
 
-module.exports = { peutEnvoyer, parentsParTel, cle, message, peutAttester, enfantAttestation };
+// Jours d'un événement, et présence d'un inscrit un jour donné (comme evtPresent, js/14b).
+const dansEvenement = (ev, jour) => String(ev.date || "") <= jour && jour <= String(ev.dateFin || ev.date || "");
+function absentLe(x, ev, jour) {
+  if (x.statut === "annule" || !dansEvenement(ev, jour)) return false;
+  const parJour = !!(ev.inscr && ev.inscr.parJour);
+  if (parJour && !(x.jours || []).includes(jour)) return false;
+  if ((x.presentJ || {})[jour]) return false;
+  return !(String(ev.dateFin || ev.date) === ev.date && x.present);
+}
+const messageAbsent = (enfant, titre) => "Nous n'avons pas vu " + enfant + " aujourd'hui (" + titre + "). Tout va bien ? Merci de nous répondre ici.";
+// Prévenir les absents : le dirigeant ou un responsable, stage ou camp.
+const peutPrevenir = (u, clubId, uid, ev) => !!ev && (ev.type === "stage" || ev.type === "camp") && peutEnvoyer(u, clubId, uid, Object.assign({}, ev, { type: "stage" }));
+
+module.exports = { dansEvenement, absentLe, messageAbsent, peutPrevenir, peutEnvoyer, parentsParTel, cle, message, peutAttester, enfantAttestation };

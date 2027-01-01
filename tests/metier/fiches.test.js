@@ -30,3 +30,14 @@ test("attestation : dirigeant ou secrétaire ; seuls nom, jours et montant régl
   assert.strictEqual(r.tel, undefined);
   assert.strictEqual(f.enfantAttestation("STG-1", { montant: 40 }, ev).montant, 0);
 });
+
+test("absents du jour : inscrit non pointé, le bon jour seulement", () => {
+  const ev = { type: "stage", date: "2026-12-29", dateFin: "2026-12-30", inscr: { parJour: true }, responsableUid: "c1" };
+  assert.ok(f.absentLe({ jours: ["2026-12-29"] }, ev, "2026-12-29"));
+  assert.ok(!f.absentLe({ jours: ["2026-12-30"] }, ev, "2026-12-29"));
+  assert.ok(!f.absentLe({ jours: ["2026-12-29"], presentJ: { "2026-12-29": true } }, ev, "2026-12-29"));
+  assert.ok(!f.absentLe({ jours: ["2026-12-29"], statut: "annule" }, ev, "2026-12-29"));
+  assert.ok(!f.absentLe({ present: true }, { date: "2026-12-29" }, "2026-12-29"));
+  assert.ok(f.peutPrevenir({ clubId: "A", roles: ["coach"] }, "A", "c1", { ...ev, type: "camp" }));
+  assert.ok(!f.peutPrevenir({ clubId: "A", roles: ["coach"] }, "A", "c9", ev));
+});

@@ -61,6 +61,7 @@ const NOTIF_TXT = {
   "Un bénévole ne peut pas venir": ["A volunteer can't come", "متطوع لا يستطيع الحضور", "Un voluntario no puede venir", "Un volontario non può venire", "Eine Helferin / ein Helfer kann nicht kommen"],
   "Votre enfant est bénévole": ["Your child volunteered", "ابنك تطوّع", "Su hijo se ha apuntado como voluntario", "Suo figlio si è offerto come volontario", "Ihr Kind hat sich als Helfer eingetragen"],
   "Un parent refuse une inscription": ["A parent declined a sign-up", "ولي أمر رفض تسجيلاً", "Un padre rechaza una inscripción", "Un genitore rifiuta un'iscrizione", "Ein Elternteil lehnt eine Anmeldung ab"],
+  "C'est demain": ["It's tomorrow", "الموعد غدًا", "Es mañana", "È domani", "Morgen ist es so weit"],
   "Rappel bénévole": ["Volunteer reminder", "تذكير للمتطوع", "Recordatorio de voluntario", "Promemoria volontario", "Helfer-Erinnerung"],
   "Nouveau message": ["New message", "رسالة جديدة", "Nuevo mensaje", "Nuovo messaggio", "Neue Nachricht"],
   "Prochain match": ["Next match", "المباراة القادمة", "Próximo partido", "Prossima partita", "Nächstes Spiel"],
@@ -694,6 +695,55 @@ exports.attestationStage = onRequest({ cors: ["https://generalmanagerapp.fr", "h
     res.json({ ok: true, surAppli: true });
   } catch (e) {
     console.error("attestationStage:", e && e.message);
+    res.status(500).json({ erreur: "serveur" });
+  }
+});
+
+// Absents du jour d'un stage : un message à leurs parents, une fois par enfant et par jour.
+exports.prevenirAbsents = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB", timeoutSeconds: 120 }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  let uid;
+  try { uid = (await getAuth().verifyIdToken(String(req.get("Authorization") || "").replace(/^Bearer\s+/i, ""))).uid; }
+  catch (e) { res.status(401).json({ erreur: "connexion" }); return; }
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const clubId = String(b.clubId || ""), eventId = String(b.eventId || "");
+  if (!/^[A-Za-z0-9_-]{2,60}$/.test(clubId) || !/^[A-Za-z0-9_-]{1,40}$/.test(eventId)) { res.status(400).json({ erreur: "donnees" }); return; }
+  try {
+    const club = db.collection("clubs").doc(clubId);
+    let u = (await db.collection("users").doc(uid).get()).data() || {};
+    if (u.clubId !== clubId) u = (await db.collection("users").doc(uid + "__" + clubId).get()).data() || u;
+    const ev = (await club.collection("events").doc(eventId).get()).data();
+    if (!fiches.peutPrevenir(u, clubId, uid, ev)) { res.status(403).json({ erreur: "compte" }); return; }
+    const jour = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
+    const [inscrits, comptes] = await Promise.all([club.collection("evt_inscrits").where("eventId", "==", eventId).get(),
+      db.collection("users").where("clubId", "==", clubId).get()]);
+    const parTel = fiches.parentsParTel(comptes.docs.map((d) => Object.assign({ uid: d.id }, d.data())));
+    const moi = (String(u.prenom || "") + " " + String(u.nom || "")).trim() || "Le club";
+    let envoyes = 0, deja = 0;
+    const sansAppli = [];
+    for (const doc of inscrits.docs) {
+      const x = doc.data();
+      if (!fiches.absentLe(x, ev, jour)) continue;
+      const trace = club.collection("evt_fiches").doc(eventId + "__abs__" + jour + "__" + doc.id);
+      if ((await trace.get()).exists) { deja++; continue; }
+      const parent = parTel[String(x.tel || "")];
+      if (!parent || parent.uid === uid) { sansAppli.push((String(x.prenom || "") + " " + String(x.nom || "")).trim()); continue; }
+      const texte = fiches.messageAbsent(String(x.prenom || ""), String(ev.titre || ""));
+      const dm = club.collection("dms").doc([uid, parent.uid].sort().join("__")), lot = db.batch();
+      if (!(await dm.get()).exists) {
+        lot.set(dm, { memberUids: [uid, parent.uid], members: [{ uid, label: moi }, { uid: parent.uid, label: parent.label }],
+          createdBy: uid, createdAt: FieldValue.serverTimestamp(), lastMsg: "", lastTs: FieldValue.serverTimestamp(), lastSender: "" });
+      }
+      lot.set(dm.collection("messages").doc(), { text: texte, pseudo: moi, senderUid: uid, ts: FieldValue.serverTimestamp() });
+      lot.set(dm, { lastMsg: texte.slice(0, 80), lastTs: FieldValue.serverTimestamp(), lastSender: moi }, { merge: true });
+      lot.set(trace, { eventId, absent: jour, le: Date.now() });
+      await lot.commit();
+      envoyes++;
+    }
+    res.json({ ok: true, envoyes, deja, sansAppli });
+  } catch (e) {
+    console.error("prevenirAbsents:", e && e.message);
     res.status(500).json({ erreur: "serveur" });
   }
 });
@@ -1869,6 +1919,28 @@ exports.rappelBenevolesVeille = onSchedule({ schedule: "every day 18:00", timeZo
           titre: tn(l, "Rappel bénévole"),
           corps: (NOTIF_BEN_VEILLE_TPL[l] || NOTIF_BEN_VEILLE_TPL.fr)(m.poste || tn(l, "bénévole"), m.heure || e.heure || "", e.titre || tn(l, "événement du club"))
         }));
+      }
+    }
+  }
+});
+
+// La veille d'un stage ou d'un camp (18 h) : notification aux parents des inscrits qui ont l'appli.
+exports.rappelStageVeille = onSchedule({ schedule: "every day 18:00", timeZone: "Europe/Paris", timeoutSeconds: 300 }, async () => {
+  const demain = new Date(Date.now() + 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  const clubs = await db.collection("clubs").where("status", "==", "active").get();
+  for (const club of clubs.docs) {
+    const evs = await club.ref.collection("events").where("date", "==", demain).get();
+    const stages = evs.docs.filter((d) => ["stage", "camp"].includes(d.get("type")) && !d.get("cancelled"));
+    if (!stages.length) continue;
+    const comptes = await db.collection("users").where("clubId", "==", club.id).get();
+    const parTel = fiches.parentsParTel(comptes.docs.map((d) => Object.assign({ uid: d.id }, d.data())));
+    for (const ev of stages) {
+      const e = ev.data();
+      const ins = await club.ref.collection("evt_inscrits").where("eventId", "==", ev.id).get();
+      const uids = new Set(ins.docs.filter((d) => d.get("statut") !== "annule").map((d) => (parTel[String(d.get("tel") || "")] || {}).uid).filter(Boolean));
+      for (const uid of uids) {
+        await notifierCompte(club.id, uid, (l) => ({ titre: tn(l, "C'est demain"), corps: [String(e.titre || ""), e.heure, e.lieu].filter(Boolean).join(" · ") }))
+          .catch((err) => console.error("rappelStageVeille", err && err.message));
       }
     }
   }

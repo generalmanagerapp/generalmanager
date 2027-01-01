@@ -1419,6 +1419,13 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(setDoc(doc(dir, "mes_fiches/coachA"), { items: {} }));
     await assertFails(getDoc(doc(dir, "mes_fiches/coachA")));
     await assertFails(getDoc(doc(coach, "fiches_jetons/abc")));
+    // Liste d'attente : seulement quand la page l'a ouverte ; le dirigeant la lit, pas le coach.
+    const att = { eventId: "e1", prenom: "Lina", nom: "B", tel: "0611111111", at: serverTimestamp() };
+    await assertFails(setDoc(doc(visiteur, "clubs/A/evt_attente/a1"), att));
+    await setDoc(doc(dir, "evt_pages/A__e1"), { clubId: "A", eventId: "e1", attente: true }, { merge: true });
+    await assertSucceeds(setDoc(doc(visiteur, "clubs/A/evt_attente/a2"), { ...att, at: serverTimestamp() }));
+    await assertFails(getDoc(doc(coach, "clubs/A/evt_attente/a2")));
+    await assertSucceeds(getDoc(doc(dir, "clubs/A/evt_attente/a2")));
     await assertSucceeds(updateDoc(doc(coach, ref), { present: 1 }));
     await assertFails(getDoc(doc(coach, ref)));
     await assertFails(updateDoc(doc(coach, ref), { paye: true }));

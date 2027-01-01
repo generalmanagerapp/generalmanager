@@ -2102,7 +2102,21 @@ service cloud.firestore {
         allow delete: if dirigeant(clubId) || purgeWindow(clubId);
       }
 
-      // Fiches d'évaluation envoyées et ouvertes : écrit par les fonctions seules (preuve d'ouverture).
+      // Liste d'attente : ajout public quand l'inscription l'a ouverte ; lue et retirée par le dirigeant.
+      match /evt_attente/{id} {
+        allow create: if clubStatus(clubId) == 'active'
+          && request.resource.data.keys().hasOnly(['eventId', 'prenom', 'nom', 'tel', 'at'])
+          && request.resource.data.eventId is string && request.resource.data.eventId.size() <= 40
+          && request.resource.data.prenom is string && request.resource.data.prenom.size() <= 40
+          && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
+          && request.resource.data.tel is string && request.resource.data.tel.size() <= 20
+          && request.resource.data.at == request.time
+          && get(/databases/$(database)/documents/evt_pages/$(clubId + '__' + request.resource.data.eventId)).data.get('attente', false) == true;
+        allow read: if readDirigeant(clubId);
+        allow delete: if dirigeant(clubId) || purgeWindow(clubId);
+      }
+
+ : écrit par les fonctions seules (preuve d'ouverture).
       match /evt_fiches/{id} {
         allow read: if readDirigeant(clubId) || respEvt(clubId, resource.data.eventId);
         allow delete: if purgeWindow(clubId);
