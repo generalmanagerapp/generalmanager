@@ -1468,6 +1468,6 @@ html.gm-desk :is(.racc-param,.pgrp[data-grp="raccourcis"]){display:none!importan
 html:not([data-gm3])[data-theme="dark"] #carte-assiduite{--courbe:color-mix(in srgb,var(--dkg) 45%,#fff)}
 html:not([data-gm3]) #portalLiens button,html:not([data-gm3]) #accueil-modifier{color:var(--txt2)!important}
 .pp-st.ok .pp-ck{background:#0f7a4d!important;color:#fff!important}
-html.gm-desk #portal-urgent:not(:empty){padding:20px 0 0;max-width:920px}
+html.gm-desk #portal-urgent:not(:empty){padding:20px 24px 0}
 html.gm-desk #scr-portal.on{display:flex;flex-direction:column}
 html.gm-desk #portal-urgent{order:-1}html.gm-desk #portal-limite{order:-2}

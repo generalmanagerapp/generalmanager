@@ -15,7 +15,7 @@ s=s.replace('</body>','''<script>
 (function(){ var n=0, t=setInterval(function(){ if(++n>60) clearInterval(t);
   if(!window.GM_DEMO||!window.ASMB_USER||typeof buildPortal!=="function"||!getEvents().length) return; clearInterval(t);
   var E=getEvents().filter(function(e){ return String(e.id).indexOf("essai-")!==0; }), j=gmAuj();
-  E.push({id:"essai-1",type:"entrainement",titre:"Entraînement U11",date:j,heure:"9h00 - 10h30",lieu:"Gymnase Démo"},{id:"essai-2",type:"entrainement",titre:"Entraînement U15",date:j,heure:"10h30 - 12h00",lieu:"Gymnase Démo"},{id:"essai-3",type:"entrainement",titre:"Entraînement proposé par un coach",date:gmAuj(2),heure:"18h00",lieu:"Salle Démo 2",statut:"attente"});
+  E.push({id:"essai-0",type:"stage",titre:"Stage de Noël",date:j,dateFin:gmAuj(1),heure:"9h00 - 16h00",lieu:"Gymnase Démo",inscr:{actif:true},responsableUid:ASMB_USER.uid,responsableNom:"Alex Démo"},{id:"essai-1",type:"entrainement",titre:"Entraînement U11",date:j,heure:"9h00 - 10h30",lieu:"Gymnase Démo"},{id:"essai-2",type:"entrainement",titre:"Entraînement U15",date:j,heure:"10h30 - 12h00",lieu:"Gymnase Démo"},{id:"essai-3",type:"entrainement",titre:"Entraînement proposé par un coach",date:gmAuj(2),heure:"18h00",lieu:"Salle Démo 2",statut:"attente"});
   localStorage.setItem("asmb_events",JSON.stringify(E));
   var L=getLicences(), l=L.find(function(x){ return x.statut==="validee"; }); if(l&&!(l.cheques||[]).length){ l.cheques=[{id:"essai-c",montant:120,encaissement:j,statut:"attente",numero:"0001234",banque:"Banque Démo",emetteur:"Famille Démo"}]; localStorage.setItem("asmb_licences",JSON.stringify(L)); }
   ESSAIS_NOUVEAUX=2; buildPortal();
