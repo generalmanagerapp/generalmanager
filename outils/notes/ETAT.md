@@ -1,5 +1,6 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.34.0 (01/01/2027)** : stages : paiement HelloAsso confirmé (evtPaiement/evtPaieSuivi), départ (evt_depart), envoi des fiches et trace d'ouverture (envoyerFiches, evt_fiches), attestations (attestationStage), rappel la veille, absents (prevenirAbsents), liste d'attente (evt_attente), rappel de clé HelloAsso. Jamais essayé sur téléphone ni avec une vraie clé.
 **3.33.0 (01/01/2027)** : facture type lue par l'IA (lireTicket type=modele, clubs.facturation.modele) ; modèle sur mesure = à coder à la demande
 **3.32.0 (31/12/2026)** : modèle de facture commun (js/06n), réglages de facturation complétés ; reste : facture type envoyée par un club et lue par l'IA
 **3.31.0 (31/12/2026)** : bouton « Voir la facture » sur la fiche de licence (dirigeant, secrétaire), js/06m.
