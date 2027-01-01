@@ -1873,6 +1873,17 @@ exports.onBenevolePlace = onDocumentUpdated("clubs/{clubId}/events/{eventId}", a
   }
 });
 
+// Le numéro du responsable sur place (ben_contacts) n'est lisible que par les bénévoles placés : la liste suit l'événement.
+exports.benContactsSuivre = onDocumentWritten("clubs/{clubId}/events/{eventId}", async (event) => {
+  const uids = (s) => [...new Set((((s && s.data()) || {}).benevoles || []).map((m) => m && m.uid).filter(Boolean).map(String))].sort().slice(0, 200);
+  const avant = uids(event.data && event.data.before), apres = uids(event.data && event.data.after);
+  const efface = !(event.data && event.data.after && event.data.after.exists);
+  if (!efface && avant.join() === apres.join()) return;
+  const ref = db.collection("clubs").doc(event.params.clubId).collection("ben_contacts").doc(event.params.eventId);
+  if (!(await ref.get()).exists) return;
+  if (efface) await ref.delete(); else await ref.update({ uids: apres });
+});
+
 // Un bénévole avec compte répond « Je ne peux pas » : le dirigeant est prévenu (et peut tirer un remplaçant dans « Bénévoles »).
 const NOTIF_BEN_ABSENT_TPL = {
   fr: (n, p, j, t) => `${n} ne peut pas assurer « ${p} »${j ? " le " + j : ""} : ${t}.`,
@@ -1885,18 +1896,29 @@ const NOTIF_BEN_VEILLE_TPL = {
 exports.onBenevoleAbsent = onDocumentWritten("clubs/{clubId}/checkins/{id}", async (event) => {
   const apres = event.data && event.data.after && event.data.after.data();
   const avant = event.data && event.data.before && event.data.before.data();
-  if (!apres || apres.source !== "benevole" || apres.status !== "absent" || (avant && avant.status === "absent")) return;
+  if (!apres || apres.source !== "benevole" || (avant && avant.status === apres.status)) return;
   const clubId = event.params.clubId;
-  const ev = await db.collection("clubs").doc(clubId).collection("events").doc(String(apres.eventId)).get();
-  if (!ev.exists) return;
-  const e = ev.data();
-  const m = (e.benevoles || []).find((x) => x.id === apres.missionId);
-  if (!m || !m.uid || String(m.uid) !== String(apres.benUid || "")) return; // la réponse d'une autre personne ne compte pas
+  const evRef = db.collection("clubs").doc(clubId).collection("events").doc(String(apres.eventId));
+  // La mission garde la trace « absent » : la place redevient libre, et se reprend s'il change d'avis.
+  let e = null, m = null;
+  await db.runTransaction(async (tx) => {
+    const ev = await tx.get(evRef);
+    e = ev.exists ? ev.data() : null; m = null;
+    if (!e) return;
+    const liste = Array.isArray(e.benevoles) ? e.benevoles : [];
+    m = liste.find((x) => x.id === apres.missionId && x.uid && String(x.uid) === String(apres.benUid || "")) || null; // la réponse d'une autre personne ne compte pas
+    const absent = apres.status === "absent";
+    if (!m || !!m.absent === absent) return;
+    tx.update(evRef, { benevoles: liste.map((x) => { if (x.id !== m.id) return x; const y = Object.assign({}, x); if (absent) y.absent = true; else delete y.absent; return y; }) });
+  });
+  if (!m || apres.status !== "absent") return;
   const jour = String(m.jour || e.date || "");
   const jourFr = jour ? jour.split("-").reverse().join("/") : "";
   const dirs = await db.collection("users").where("clubId", "==", clubId).where("roles", "array-contains", "dirigeant").get();
-  for (const d of dirs.docs) {
-    await notifierCompte(clubId, uidDe(d), (l) => ({
+  // Les dirigeants et les responsables de l'événement.
+  const resp = e.responsableUid ? [e.responsableUid].concat(Array.isArray(e.responsables) && e.responsables[0] === e.responsableUid ? e.responsables : []) : [];
+  for (const uid of new Set(dirs.docs.map((d) => uidDe(d)).concat(resp.map(String)))) {
+    await notifierCompte(clubId, uid, (l) => ({
       titre: tn(l, "Un bénévole ne peut pas venir"),
       corps: (NOTIF_BEN_ABSENT_TPL[l] || NOTIF_BEN_ABSENT_TPL.fr)(m.nom || tn(l, "bénévole"), m.poste || tn(l, "bénévole"), jourFr, e.titre || tn(l, "événement du club"))
     }));
@@ -1914,7 +1936,7 @@ exports.rappelBenevolesVeille = onSchedule({ schedule: "every day 18:00", timeZo
       const e = ev.data();
       if (e.cancelled) continue;
       for (const m of (e.benevoles || [])) {
-        if (!m.uid || (m.jour && m.jour !== demain)) continue;
+        if (!m.uid || m.absent || (m.jour && m.jour !== demain)) continue;
         await notifierCompte(club.id, m.uid, (l) => ({
           titre: tn(l, "Rappel bénévole"),
           corps: (NOTIF_BEN_VEILLE_TPL[l] || NOTIF_BEN_VEILLE_TPL.fr)(m.poste || tn(l, "bénévole"), m.heure || e.heure || "", e.titre || tn(l, "événement du club"))
@@ -2500,11 +2522,11 @@ exports.onInscriptionBenevole = onDocumentCreated("clubs/{clubId}/ben_inscriptio
     const e = ev.data();
     const n = Number(e.appel && e.appel.postes && e.appel.postes[ins.poste]) || 0;
     if (!e.appel || e.appel.ouvert === false || e.cancelled || n <= 0) return "refus";
-    const liste = Array.isArray(e.benevoles) ? e.benevoles : [];
+    const liste = (Array.isArray(e.benevoles) ? e.benevoles : []).filter((m) => !(m.absent && m.uid === uid && m.poste === ins.poste)); // il revient
     if (liste.some((m) => m.uid === uid && m.poste === ins.poste)) return "ok";
-    const pris = liste.filter((m) => m.poste === ins.poste && (m.nom || m.uid)).length;
+    const pris = liste.filter((m) => m.poste === ins.poste && !m.absent && (m.nom || m.uid)).length;
     if (pris >= n) return "complet";
-    place = { id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), poste: String(ins.poste), heure: String(e.heure || "").slice(0, 12), nom: String(ins.nom || "").slice(0, 60), uid, auto: true };
+    place = { id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), poste: String(ins.poste), heure: String(e.heure || "").split(/\s*[-–]\s*/)[0].slice(0, 12), nom: String(ins.nom || "").slice(0, 60), uid, auto: true };
     if (pid) place.pid = pid;
     tx.update(evRef, { benevoles: liste.concat([place]) });
     return "ok";

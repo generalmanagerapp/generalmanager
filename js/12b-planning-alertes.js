@@ -47,7 +47,7 @@ function plConflitsAVenir(jours){
 // Bénévoles manquants sur un rendez-vous (null = rien à signaler).
 function plBenManquants(e){
   if(!e||e.cancelled) return null;
-  var l=(typeof benListe==="function")?benListe(e):(e.benevoles||[]);
+  var l=((typeof benListe==="function")?benListe(e):(e.benevoles||[])).filter(function(m){ return !m.absent; });
   var postes=l.map(function(m){ return String(m.poste||"").toLowerCase(); });
   if(e.type==="match"){
     if(/exterieur|extérieur|déplacement|deplacement/i.test(e.lieu||"")) return null;

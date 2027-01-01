@@ -66,6 +66,7 @@ function benOuvrir(eid,jour){
   gmRow(s.body).appendChild(gmBtn("🎫 Mes bénévoles (pass)","ghost",function(){ benCarnetOuvrir(); }));
   if(benEstStaff()&&typeof benevAppel==="function") gmRow(s.body).appendChild(gmBtn("📣 Appel à bénévoles","ghost",function(){ benevAppel(eid); }));
   benCarnetCharger();
+  var contact=document.createElement("div"); s.body.appendChild(contact); benContactZone(e,contact);
   var liste=document.createElement("div"); s.body.appendChild(liste);
   function rendre(){
     var ev=getEvents().find(function(x){ return x.id===eid; })||e, l=benListe(ev,jour);
@@ -74,31 +75,33 @@ function benOuvrir(eid,jour){
     l.forEach(function(m){
       var d=document.createElement("div");
       d.style.cssText="display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bdr);border-radius:10px;padding:9px 10px;margin-bottom:6px";
-      d.innerHTML='<div style="flex:1;min-width:0"><div style="font-size:10.5px;font-weight:800;color:var(--mut);text-transform:uppercase">'+authEsc(m.poste+(m.heure?" · "+m.heure:""))+'</div>'+
+      d.innerHTML='<div style="flex:1;min-width:0"><div style="font-size:10.5px;font-weight:800;color:var(--mut);text-transform:uppercase">'+authEsc(m.poste+" · "+benPlage(ev,m))+'</div>'+
         '<div style="font-size:13.5px;font-weight:800;color:var(--txt)">'+authEsc(m.nom||"?")+(m.uid?'':' <span style="font-size:11px;color:var(--mut);font-weight:600">(sans compte)</span>')+'</div></div>';
       var rep=m.benId&&BEN_REPONSES[m.benId]&&BEN_REPONSES[m.benId][m.id];
       if(!rep&&m.uid){ var rc=typeof BENEV_REP_STAFF!=="undefined"&&BENEV_REP_STAFF[eid+"|"+m.id]; if(rc) rep=rc==="present"?"oui":"non"; }
+      if(!rep&&m.absent) rep="non";
       if(rep) d.firstChild.lastChild.insertAdjacentHTML("beforeend",' <span style="font-size:11px;font-weight:800;color:'+(rep==="oui"?"#1F8A4C":"#C0392B")+'">'+(rep==="oui"?"✓ confirmé":"✗ ne peut pas")+'</span>');
       var sms=gmBtn("📱 SMS","soft",function(){ benSms(ev,m); }); sms.style.flex="0 0 auto";
       var del=gmBtn("✕","ghost",function(){
         benSauver(eid,benListe(getEvents().find(function(x){ return x.id===eid; })).filter(function(x){ return x.id!==m.id; })); rendre();
       }); del.style.flex="0 0 auto"; del.title="Retirer";
       if(rep==='non'&&typeof benevRemplacant==='function'){ var rpl=gmBtn('🔁 Remplaçant','primary',function(){ benevRemplacant(eid,m,rendre); }); rpl.style.flex='0 0 auto'; d.appendChild(rpl); }
-      d.appendChild(sms); d.appendChild(del); liste.appendChild(d);
+      var hor=gmBtn("Horaires","ghost",function(){ benHorairesModifier(eid,m.id,rendre); }); hor.style.flex="0 0 auto";
+      d.style.flexWrap="wrap"; d.firstChild.style.flex="1 1 100%";
+      d.appendChild(hor); d.appendChild(sms); d.appendChild(del); liste.appendChild(d);
     });
   }
   rendre();
   benReponsesCharger().then(rendre);
   if(typeof benevReponsesStaffCharger==="function") benevReponsesStaffCharger(eid).then(rendre);
   gmSection(s.body,"Placer quelqu'un");
-  var g=document.createElement("div"); g.style.cssText="display:grid;grid-template-columns:2fr 1fr;gap:8px";
+  var g=document.createElement("div"); g.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:8px";
   var wp=document.createElement("div"); wp.className="form-group"; wp.innerHTML='<label class="form-label">Poste</label>';
   var poste=document.createElement("select"); poste.className="form-input";
   BEN_POSTES.concat(["Autre…"]).forEach(function(p){ var o=document.createElement("option"); o.value=p; o.textContent=p; poste.appendChild(o); });
   wp.appendChild(poste);
-  var wh=document.createElement("div"); wh.className="form-group"; wh.innerHTML='<label class="form-label">Heure</label>';
-  var heure=document.createElement("input"); heure.className="form-input"; heure.placeholder=""; heure.maxLength=12; heure.value=String(e.heure||"").slice(0,12);
-  wh.appendChild(heure); g.appendChild(wp); g.appendChild(wh); s.body.appendChild(g);
+  wp.style.gridColumn="1/-1"; var h0=benHoraires(e), ha=benChampHeure("Arrivée",h0.debut), hf=benChampHeure("Fin",h0.fin);
+  g.appendChild(wp); g.appendChild(ha.w); g.appendChild(hf.w); s.body.appendChild(g);
   var quand=null;
   if(jour){
     var wq=document.createElement("div"); wq.className="form-group"; wq.innerHTML='<label class="form-label">Quand</label>';
@@ -114,7 +117,7 @@ function benOuvrir(eid,jour){
       benChoisirPersonne(function(pers){
         if(!pers) return;
         var ev=getEvents().find(function(x){ return x.id===eid; }); if(!ev) return;
-        var m={id:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), poste:String(p).slice(0,40), heure:heure.value.trim().slice(0,12), nom:String(pers.nom||"").slice(0,60)};
+        var m={id:"b"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), poste:String(p).slice(0,40), heure:benHeureOut(ha.i.value), fin:benHeureOut(hf.i.value), nom:String(pers.nom||"").slice(0,60)};
         if(jour&&quand&&quand.value==='jour') m.jour=jour;
         if(pers.uid) m.uid=pers.uid;
         if(pers.prenom) m.prenom=String(pers.prenom).slice(0,40);
@@ -179,7 +182,7 @@ function benSmsTexte(e,m){
   // Prénom si on l'a, sinon le nom ; jamais d'e-mail ni de Monsieur/Madame.
   var nomPropre=String(m.nom||"").indexOf("@")>=0?"":String(m.nom||"").trim();
   var prenom=String(m.prenom||"").trim()||nomPropre.split(" ")[0];
-  return (club?club+" : ":"")+"Bonjour"+(prenom?" "+prenom:"")+", vous êtes bénévole au poste « "+m.poste+" » "+(m.jour?benJourTxt({date:m.jour}):benJourTxt(e))+(m.heure?" à "+m.heure:"")+" ("+(e.titre||eventTypeLabel(e.type))+(e.lieu?", "+e.lieu:"")+"). Merci pour votre aide ! "+(pass?"Confirmez ou signalez un empêchement ici : "+benPassUrl(pass.code):"En cas d'empêchement, prévenez-nous au plus vite.");
+  return (club?club+" : ":"")+"Bonjour"+(prenom?" "+prenom:"")+", vous êtes bénévole au poste « "+m.poste+" » "+(m.jour?benJourTxt({date:m.jour}):benJourTxt(e))+(benHoraires(e,m).debut?" à "+benHoraires(e,m).debut:"")+(benHoraires(e,m).fin?" jusqu'à "+benHoraires(e,m).fin:"")+" ("+(e.titre||eventTypeLabel(e.type))+(e.lieu?", "+e.lieu:"")+"). Merci pour votre aide ! "+(pass?"Confirmez ou signalez un empêchement ici : "+benPassUrl(pass.code):"En cas d'empêchement, prévenez-nous au plus vite.");
 }
 function benSms(e,m,tel){
   var envoyer=function(t){
@@ -228,11 +231,11 @@ function benMissionsDe(benId){
     benListe(e).forEach(function(m){
       if(m.benId!==benId) return;
       if(String(m.jour||e.date||"")<auj) return;
-      out.push({id:String(m.id).slice(0,30), eid:String(e.id).slice(0,60), poste:String(m.poste||"").slice(0,40), heure:String(m.heure||"").slice(0,12),
+      out.push({id:String(m.id).slice(0,30), eid:String(e.id).slice(0,60), poste:String(m.poste||"").slice(0,40), heure:benPlage(e,m).slice(0,16),
         date:String(m.jour||e.date||"").slice(0,10), fil:(typeof evtCanalConcerne==="function"&&evtCanalConcerne(e)), titre:String(e.titre||eventTypeLabel(e.type)||"").slice(0,80), lieu:String(e.lieu||"").slice(0,80)});
     });
   });
-  out.sort(function(a,b){ return (a.date+a.heure).localeCompare(b.date+b.heure); });
+  out.sort(function(a,b){ return (a.date+benHeureIn(a.heure)).localeCompare(b.date+benHeureIn(b.heure)); });
   return out.slice(0,40);
 }
 function benPassDonnees(x){
@@ -324,9 +327,9 @@ function benMesMissions(){
   var out=[];
   (getEvents()||[]).forEach(function(e){
     if(!e||e.cancelled||e.statut==="attente"||!e.date) return;
-    benListe(e).forEach(function(m){ if(m.uid!==uid) return; var j=benJoursAvant(m.jour||e.date); if(j<0||j>14) return; out.push({e:e,m:m,j:j}); });
+    benListe(e).forEach(function(m){ if(m.uid!==uid||m.absent) return; var j=benJoursAvant(m.jour||e.date); if(j<0||j>14) return; out.push({e:e,m:m,j:j}); });
   });
-  return out.sort(function(a,b){ return ((a.m.jour||a.e.date)+(a.m.heure||a.e.heure||"")).localeCompare((b.m.jour||b.e.date)+(b.m.heure||b.e.heure||"")); });
+  return out.sort(function(a,b){ return ((a.m.jour||a.e.date)+benCleHeure(a)).localeCompare((b.m.jour||b.e.date)+benCleHeure(b)); });
 }
 function benARappeler(x){
   var auj=benJourLocal();

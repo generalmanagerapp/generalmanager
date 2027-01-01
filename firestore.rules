@@ -1076,6 +1076,17 @@ service cloud.firestore {
         allow delete: if staff(clubId) || secretaire(clubId);
       }
       match /equipes3x3/{id}   { allow read: if readFamille(clubId); allow create, update: if (staff(clubId) || secretaire(clubId)) && pasLimite(clubId); allow delete: if staff(clubId) || secretaire(clubId); }
+      // Responsable sur place d'un événement (nom, téléphone) : lu par les bénévoles placés dessus (uids, tenu à jour par
+      // la fonction benContactsSuivre) et le staff ; jamais dans l'événement, que tout le club lit.
+      match /ben_contacts/{id} {
+        allow read: if readStaff(clubId) || (member(clubId) && request.auth.uid in resource.data.get('uids', []));
+        allow create, update: if staff(clubId) && pasLimite(clubId)
+          && request.resource.data.keys().hasOnly(['nom', 'tel', 'uids'])
+          && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
+          && request.resource.data.tel is string && request.resource.data.tel.size() <= 20
+          && request.resource.data.uids is list && request.resource.data.uids.size() <= 200;
+        allow delete: if staff(clubId);
+      }
       match /benevoles/{id}    { allow read: if readStaff(clubId); allow write: if staff(clubId); }
       // Notes données aux enfants par les coachs : staff seul (aucun écran famille ne les affiche).
       match /evaluations/{id}  { allow read: if readStaff(clubId); allow create, update: if staff(clubId) && pasLimite(clubId); allow delete: if staff(clubId); }

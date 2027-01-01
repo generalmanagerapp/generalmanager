@@ -38,3 +38,6 @@
 - Publication d'une journée = validation des fiches ; l'ouverture suffit comme preuve (pas de bouton « J'ai pris connaissance »).
 - Départ de l'enfant : visible du dirigeant et du responsable. Attestations : dirigeant ou secrétaire, sans ouvrir les inscriptions.
 - Liste d'attente : réglage par événement (gratuit ou payant), lue par le dirigeant seul.
+
+- **Accueil du bénévole** (décision d'Ahmed, 02/01/2027, js/19f) : horaires d'arrivée et de fin par mission, responsable sur place à appeler (`ben_contacts/{eventId}`, lu par les seuls bénévoles placés, jamais dans l'événement), caisse et scanner visibles mais ouverts seulement avec la mission qui va avec (sinon une fenêtre l'explique), « Je ne peux plus venir » prévient dirigeants et responsables et libère la place. Pas de mode PC.
+- **Pointage** (02/01/2027, js/07) : au match rien n'est coché d'office, une absence annoncée l'est ; Présent / Retard / Absent ; à plusieurs, chacun n'écrase que ce qu'il a touché.

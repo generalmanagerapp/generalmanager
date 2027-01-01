@@ -519,3 +519,14 @@ html[data-gm3="clair"] .scr.on:has(.jm3-auj) .evts-mois{color:#fff!important}
 /* Adresse longue : plus de place au lieu qu'à l'heure */
 .jm3-infos>div:first-child:not(:last-child){flex:0 0 34%}.jm3-infos b{display:block}
 html[data-gm3="clair"]:has(.scr.on .jm3-auj) .bnav{background:#fff!important}
+/* Bénévole en Moderne (js/19f) : la 1re mission est en haut de l'écran, les autres en blocs sans cadre */
+html[data-gm3] .bev-haut :is(.bev-1,.bev-seule){display:none}
+html[data-gm3] :is(.bev-carte,.bev-dom){border:0;border-radius:24px;background:rgba(255,255,255,.10)}html[data-gm3="clair"] :is(.bev-carte,.bev-dom){background:#fff;box-shadow:var(--clr-om)}
+html[data-gm3] .bev-rep button{border-radius:26px}html[data-gm3="clair"] .bev-rep .fort{color:#fff}
+.bev3-rep{padding:0 16px 18px;text-align:center}.bev3-rep .bev-rep{margin:0}.bev3-rep .bev-etat{margin:0 0 10px}.bev3-rep .bev-rep button{min-height:54px;background:rgba(255,255,255,.18);color:#fff}html[data-gm3="clair"] .bev3-rep .bev-rep button{background:#e3e5ee;color:var(--txt)}
+html[data-gm3] .bev3-rep .bev-rep .oui{background:#fff!important;color:#111a33!important}html[data-gm3="clair"] .scr:not(:has(.jm3-auj)) .bev3-rep .bev-rep .oui{background:var(--dkg)!important;color:#fff!important}
+html[data-gm3]:not([data-gm3="clair"]) .bev-etat.oui,html[data-gm3="clair"] .scr:has(.jm3-auj) .bev3-rep .bev-etat.oui{color:#8ff0c4}html[data-gm3]:not([data-gm3="clair"]) .bev-etat.non{color:#ffb3aa}
+.bev3-infos>div:first-child:not(:last-child){flex:0 0 30%}.bev3-rep+div+.gm3-gestes,#benevole-home-body .gm3-gestes{align-items:flex-start}
+html[data-gm3]:not([data-gm3="clair"]) :is(.bev-carte .bev-l>button,.bev-rep .fort){background:#fff;color:#111a33}
+html[data-gm3="clair"]:has(.scr.on .jm3-auj) #benevole-home-body>.sec{color:#fff!important}
+html[data-gm3="clair"]:has(.scr.on .jm3-auj) :is(.hsub,#push-toggle-btn+div){color:rgba(255,255,255,.85)!important}

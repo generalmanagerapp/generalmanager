@@ -15,7 +15,7 @@ function ladate(n) {
 }
 
 function app(events = []) {
-  const c = charger(["js/01-config.js", "js/14g-benevoles.js"], { getEvents: () => events, eventTypeLabel: () => "" });
+  const c = charger(["js/01-config.js", "js/14g-benevoles.js", "js/19f-accueil-benevole.js"], { getEvents: () => events, eventTypeLabel: () => "" });
   return c;
 }
 

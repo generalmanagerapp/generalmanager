@@ -164,6 +164,7 @@ vérifiez que ses dépendances sont dans un fichier au numéro inférieur.
 | `19c-accueil-parent.js` | Accueil du parent : un affichage par enfant (`parentEnfant`), réponse en haut, derniers matchs repliés, deux colonnes et menu de gauche sur ordinateur (`GM_DESK_PARENT`), fiche d'un rendez-vous (`rdvFiche`) |
 | `19d-accueil-joueur.js` | Accueil du joueur : carte « jour de match », listes de la saison (`listePresences`, `listeMatchs`, aussi ouvertes par le parent), rien de la licence pour un mineur |
 | `19e-jour-match-coach.js` | Accueil du coach le jour du match, selon l'heure (`coachPhase` : avant, place, apres, termine) |
+| `19f-accueil-benevole.js` | Accueil du bénévole (`benevHomeBuild`, `benevHaut` en Moderne), horaires d'une mission (`benHoraires`), outils réservés à la bonne mission (`benevOutil`), responsable à appeler (`ben_contacts`) |
 | `20-parent-tabs.js` | Onglets événements et statistiques côté parent |
 | `20a-raccourcis.js` | « Mes raccourcis » : onglets de la barre du bas au choix (3 à 5) et leur ordre, par profil, sur l'appareil |
 | `20b-plateforme.js` | Espace plateforme (super admin), invitations staff, accès support |

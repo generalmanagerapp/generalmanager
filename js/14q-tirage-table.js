@@ -233,7 +233,7 @@ function tirPdfDonnees(du, au, prefs){
     if(!cur||cur.cle!==cle){ cur={cle:cle,lignes:[]}; mois.push(cur); }
     var off=tirOfficiels(e), vac=tirVacances(e.date,zone), cases={};
     cols.forEach(function(p){
-      var noms=benListe(e).filter(function(m){ return (TIR_PDF_CLES[m.poste]||m.poste)===p; }).map(function(m){ return m.nom; });
+      var noms=benListe(e).filter(function(m){ return !m.absent&&(TIR_PDF_CLES[m.poste]||m.poste)===p; }).map(function(m){ return m.nom; });
       if(noms.length) cases[p]=noms.join(", ");
       else if(off.table&&TIR_POSTES_TABLE.indexOf(p)>=0) cases[p]="Officiels";
       else if(off.arbitres&&p==="Arbitrage") cases[p]="Officiels";

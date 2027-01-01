@@ -861,6 +861,16 @@ describe("Communauté", () => {
     await assertSucceeds(getDocs(query(collection(b, "clubs/A/checkins"), where("benUid", "==", "benB"))));
     await assertSucceeds(getDocs(collection(await as("parentA"), "clubs/A/roster"))); await assertSucceeds(getDocs(collection(await as("parentA"), "clubs/A/checkins")));
   });
+  it("responsable sur place : lu par les bénévoles placés et le staff, écrit par le staff", async () => {
+    await (await getEnv()).withSecurityRulesDisabled(async (ctx) => { const d = ctx.firestore();
+      await setDoc(doc(d, "users/benC"), { clubId: "A", roles: ["benevole"], phone: "0646464646" }); await setDoc(doc(d, "users/benD"), { clubId: "A", roles: ["benevole"], phone: "0647474747" }); });
+    const c = { nom: "Karim", tel: "0600000000", uids: ["benC"] }, l = (db) => getDocs(query(collection(db, "clubs/A/ben_contacts"), where("uids", "array-contains", "benC")));
+    await assertSucceeds(setDoc(doc(await as("coachA"), "clubs/A/ben_contacts/e1"), c));
+    await assertFails(setDoc(doc(await as("coachA"), "clubs/A/ben_contacts/e2"), { ...c, autre: 1 }));
+    await assertFails(setDoc(doc(await as("benC"), "clubs/A/ben_contacts/e1"), { ...c, tel: "1" }));
+    await assertSucceeds(getDoc(doc(await as("benC"), "clubs/A/ben_contacts/e1"))); await assertSucceeds(l(await as("benC")));
+    await assertFails(getDoc(doc(await as("benD"), "clubs/A/ben_contacts/e1"))); await assertFails(getDoc(doc(await as("parentA"), "clubs/A/ben_contacts/e1")));
+  });
   it("motif d'absence : l'encadrement et la famille de l'enfant seulement", async () => {
     await (await getEnv()).withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), "users/parentM"), { clubId: "A", roles: ["parent"], phone: "0677777777", linkedPlayerIds: ["pm"] }); });
     const m = (o = {}) => ({ eventId: "e1", playerId: "pm", motif: "Fièvre", ts: serverTimestamp(), ...o });

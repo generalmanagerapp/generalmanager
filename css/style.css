@@ -1626,7 +1626,7 @@ html:not([data-gm3]) #coach-convoc-zone:not(:has(>:not(#coach-convoc-carte))){di
 #parent-next-event>.jm-carte{margin-bottom:12px}
 /* Classique, téléphone : l'en-tête (coach, parent, joueur) prend aussi l'orange et noir le jour du match */
 html:not([data-gm3]):not(.gm-desk) :is(#scr-coach-equipe.coach-jm,#scr-parent-home:has(.jm-auj))>.hero{background:var(--jm-fond)!important}
-html:not([data-gm3]):not(.gm-desk):has(#scr-coach-equipe.coach-jm.on,.scr.on .jm-auj) .hdr{background:linear-gradient(100deg,#120E0D 35%,#A84A06)!important;border-color:#E8670A!important}
+html:not([data-gm3]):not(.gm-desk):has(#scr-coach-equipe.coach-jm.on,.scr.on .jm-auj,.scr.on .bev-match.bev-1) .hdr{background:linear-gradient(100deg,#120E0D 35%,#A84A06)!important;border-color:#E8670A!important}
 html:not([data-gm3]):not(.gm-desk) .coach-jm .jmc-haut{background:#120E0D}
 /* Pointage des présences (js/07) */
 .pr-l{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bdr)}
@@ -1640,3 +1640,16 @@ html:not([data-gm3]):not(.gm-desk) .coach-jm .jmc-haut{background:#120E0D}
 html:not(.gm-desk) .coach-gestes{flex-wrap:wrap}html:not(.gm-desk) .coach-gestes button{min-width:max-content;padding:0 7px}
 @media(max-width:379px){html:not(.gm-desk) .coach-gestes button{flex-basis:40%}}
 #modal-presence button[onclick^="closeModal"]{flex:none;width:44px!important;height:44px!important}
+/* ===== Accueil du bénévole (js/19f) ===== */
+.bev-carte{margin:0 16px 12px;padding:16px;border-radius:var(--r);background:var(--card);border:1px solid var(--bdr);color:var(--txt);overflow:hidden}.bev-vide{font-size:14px;line-height:1.5;color:var(--txt2)}
+.bev-tete small{display:block;font-size:13px;font-weight:700;color:var(--txt2)}.bev-tete b{display:block;font-size:20px;line-height:1.25;overflow-wrap:anywhere}.bev-tete>span{font-size:14px;color:var(--txt2)}
+.bev-match .bev-tete{margin:-16px -16px 0;padding:18px 16px;background:var(--jm-fond)}.bev-match .bev-tete *{color:#fff!important}
+.bev-h{display:flex;gap:10px;margin-top:12px}.bev-h>div{flex:1;padding:10px;border-radius:14px;background:var(--bdr);text-align:center}.bev-h small,.bev-l small{display:block;font-size:12px;color:var(--txt2)}.bev-h b{font-size:20px;font-variant-numeric:tabular-nums}
+.bev-l{display:flex;align-items:center;gap:10px;margin-top:12px}.bev-l>div{flex:1;min-width:0}.bev-l b{font-size:15px;overflow-wrap:anywhere;color:var(--txt)}.bev-carte .bev-l>button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--dkg);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.bev-staff{padding:10px 12px;margin:10px 0;border:1px solid var(--bdr);border-radius:12px;background:var(--card)}
+.bev-rep{display:flex;gap:8px;margin-top:12px}.bev-rep button{flex:1;min-height:48px;padding:0 10px;border:0;border-radius:14px;background:var(--bdr);color:var(--txt);font:inherit;font-size:15px;font-weight:800;cursor:pointer}.bev-rep .oui{background:#17703A;color:#fff}.bev-rep .fort{background:var(--dkg);color:#fff}
+.bev-etat{margin-top:12px;font-size:14px;font-weight:700}.bev-etat.oui{color:#17703A}.bev-etat.non{color:#A52A1C}[data-theme="dark"] .bev-etat.oui{color:#8ff0c4}[data-theme="dark"] .bev-etat.non{color:#ffb3aa}
+.bev-outils{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 14px}.bev-outils button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:8px;border:1px solid var(--bdr);border-radius:var(--rs);background:var(--card);color:var(--txt);font:inherit;font-size:14px;font-weight:700;cursor:pointer}.bev-outils .ferme{border-style:dashed;color:var(--txt2)}
+.bev-dom{margin:0 16px 12px;padding:0 16px;border:1px solid var(--bdr);border-radius:var(--r);background:var(--card);color:var(--txt)}.bev-dom summary{display:flex;align-items:center;gap:10px;min-height:54px;font-size:15px;font-weight:800;cursor:pointer;list-style:none}.bev-dom summary::-webkit-details-marker{display:none}.bev-dom summary span{flex:1}.bev-dom summary b{padding:3px 9px;border-radius:13px;background:var(--bdr);font-size:12px}.bev-dom[open] summary svg{transform:rotate(180deg)}
+.bev-dom>div{padding:11px 0;border-top:1px solid var(--bdr)}.bev-dom>div b{display:block;font-size:14px}.bev-dom>div small{font-size:12.5px;color:var(--txt2)}
+#benevole-home-body button:focus-visible,.bev-dom summary:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}

@@ -20,7 +20,7 @@ var GM3_IC={
   tasse:'<path d="M5 9h12v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM17 11h2a2 2 0 0 1 0 5h-2M9 3v3M13 3v3"/>', etoile:'<path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z"/>',
   banque:'<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18"/>', recu:'<path d="M5 3v18l2.500-2 2.300 2 2.200-2 2.200 2 2.300-2 2.500 2V3zM9 8h6M9 12h6"/>', coeur:'<path d="M12 20s-8-5-8-11a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 6-8 11-8 11z"/>',
   virement:'<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', livre:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/>',
-  photo:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>', billet:'<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 6v12"/>',
+  photo:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.500"/>', tel:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.5 2.8.7a2 2 0 0 1 1.7 2z"/>', billet:'<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 6v12"/>',
   sortie:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>', maison:'<path d="M3 10.5L12 3l9 7.5M5 9.5V21h14V9.5"/>'
 };
 function gm3Svg(k){ return '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(GM3_IC[k]||(typeof PLUS_IC!=="undefined"&&PLUS_IC[k])||GM3_IC.chart)+'</svg>'; }
@@ -390,9 +390,7 @@ function gm3Tetes(){
       gm3Ligne(gm3Svg("chrono"),"Ma présence","Entraînements",(mp==null?"":mp+" %  ")+"›",joueurPresences)]));
   } else if(p==="benevole"){
     hote=document.querySelector("#benevole-home-body>div:first-child");
-    var nm=benevMesMissions().length, u=window.ASMB_USER||{};
-    l=[gm3Hero("Espace bénévole",u.prenom||clubTitle(),nm?(nm>1?"<span data-notr>"+nm+"</span> <span>missions à venir</span>":"Une mission à venir"):"Aucune mission pour l'instant"),
-      gm3Gestes([{id:"buv",ic:"tasse",label:"Caisse buvette",go:function(){ location.href=location.origin+"/buvette/"; }},{id:"bil",ic:"billet",label:"Scanner les billets",go:function(){ benevOutilCode("Code de l'entrée","Code donné par le club",function(c){ return location.origin+"/?entree="+c; }); }},msg])];
+    l=benevHaut(msg); // js/19f
   }
   if(!hote) return;
   var t=hote.querySelector(":scope>.gm3-tete"); if(!t){ t=document.createElement("div"); t.className="gm3-tete"; hote.insertBefore(t,hote.firstChild); }
