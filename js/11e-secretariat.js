@@ -274,7 +274,7 @@ function accueilModifier(){
   });
   var ok=gmBtn("Enregistrer","primary",function(){
     accueilEnregistrer(ACCUEIL_CARTES.map(function(x){ return x[0]; }).filter(function(id){ return cases[id]?cases[id].checked:ids.indexOf(id)>=0; }));
-    s.modal.remove(); buildDashboard();
+    s.modal.remove(); buildPortal();
   });
   ok.style.cssText+=";width:100%;margin-top:14px"; s.body.appendChild(ok);
 }

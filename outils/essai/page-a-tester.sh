@@ -37,3 +37,17 @@ for d in('js','css','fonts'): shutil.rmtree(D+d)
 for f in('i18n/_sources.json','img/og.jpg'): 
     if os.path.exists(D+f): os.remove(D+f)
 E
+# index.html = la page qui compare (Moderne / Classique, ordinateur / téléphone) ; app.html = l'appli, réglée par le nom du cadre « gm|moderne|clair ».
+mv $D/index.html $D/app.html; cp $S/outils/essai/comparer.html $D/index.html
+python3 - <<'E'
+p='/home/claude/w/essai/app.html'; s=open(p,encoding='utf8').read(); a='<script>try{sessionStorage.setItem("gm_demo","1")}catch(e){}</script>'
+assert s.count(a)==1
+s=s.replace(a,'''<script>
+try{sessionStorage.setItem("gm_demo","1");sessionStorage.setItem("gm_demo_serie","1")}catch(e){}
+(function(){ var n=String(window.name).split("|"); if(n[0]!=="gm") return; var mod=n[1]==="moderne", lire=Storage.prototype.getItem;
+  var F={gm_style_tel:mod?null:"classique",gm_desk_theme:mod?"nuit":null,asmb_theme:n[2]==="sombre"?"dark":"light"};
+  Storage.prototype.getItem=function(k){ return this===localStorage&&Object.prototype.hasOwnProperty.call(F,k)?F[k]:lire.call(this,k); };
+  var ecrire=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(this===localStorage&&k in F) F[k]=String(v); return ecrire.call(this,k,v); };
+})();
+</script>'''); open(p,'w',encoding='utf8').write(s)
+E

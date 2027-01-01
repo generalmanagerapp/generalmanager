@@ -55,6 +55,51 @@ function deskCalPeindre(){
 }
 function deskCalMois(n){ DK_CAL.mois+=n; DK_CAL.jour=""; deskCalPeindre(); }
 function deskCalJour(j){ DK_CAL.jour=j; deskCalPeindre(); }
+// Prochains rendez-vous : 7 ou 30 jours au choix (gardé sur l'appareil). La liste défile seule quand elle dépasse ;
+// elle s'arrête sous la souris, au clavier, au doigt, et si l'appareil demande moins d'animations.
+var DK_RV_POS=0;
+function deskRvMode(){ try{ return localStorage.getItem("gm_dk_rv")==="mensuel"?"mensuel":"hebdo"; }catch(e){ return "hebdo"; } }
+function deskRvListe(events,mode){
+  var auj=gmAuj(), fin=gmAuj(mode==="mensuel"?30:7);
+  return (events||[]).filter(function(e){ return !e.cancelled&&e.statut!=="attente"&&e.date&&evtEncoreActif(e,auj)&&e.date<=fin; }).sort(function(a,b){ return gmRdvCle(a).localeCompare(gmRdvCle(b)); });
+}
+// « Entraînement U11 » à côté de l'étiquette « Entraînement » : on garde « U11 », le titre n'est plus coupé.
+function deskRvTitre(e){ var t=String(e.titre||""), l=String(eventTypeLabel(e.type)||""); return l&&t.length>l.length+1&&t.toLowerCase().indexOf(l.toLowerCase()+" ")===0?t.slice(l.length+1):t; }
+function deskRvHtml(events){
+  var mode=deskRvMode(), l=deskRvListe(events,mode);
+  var h='<div class="dk-rv-tete"><h2>Prochains rendez-vous</h2><div class="as-seg" role="group">'+[["hebdo","Hebdo"],["mensuel","Mensuel"]].map(function(x){ return '<button type="button" class="'+(x[0]===mode?"on":"")+'" aria-pressed="'+(x[0]===mode)+'" onclick="deskRvChoisir(\''+x[0]+'\')">'+x[1]+'</button>'; }).join("")+'</div></div>'+
+    '<div class="dk-rv-nb"><b data-notr>'+l.length+'</b> <span>rendez-vous</span> · <span>'+(mode==="mensuel"?"30 prochains jours":"7 prochains jours")+'</span></div>';
+  h+=l.length?'<div class="dk-rv-piste"><div class="dk-rv-liste">'+l.map(function(e){
+    var j=deskJour(e.date);
+    return '<button type="button" class="dk-rv" onclick="calOuvrirEvenement(\''+authEsc(gmJs(e.id))+'\')"><div class="dk-rv-d"><div class="dk-rv-j">'+j.j+'</div><div class="dk-rv-n">'+j.n+'</div><div class="dk-rv-m">'+authEsc(j.m||"")+'</div></div>'+
+      '<div style="min-width:0;flex:1;text-align:start"><div class="dk-rv-t"><span class="dk-tag" style="background:'+eventTypeColor(e.type)+'">'+authEsc(eventTypeLabel(e.type))+'</span>'+authEsc(deskRvTitre(e))+'</div>'+
+      '<div class="dk-rv-s">'+authEsc([e.heure,e.lieu,e.equipe].filter(Boolean).join(" · "))+'</div></div></button>';
+  }).join("")+'</div></div>':'<div class="dk-vide">'+(mode==="mensuel"?"Rien dans les 30 prochains jours.":"Rien dans les 7 prochains jours.")+'</div>';
+  return h+'<button type="button" class="dk-lien" onclick="gmDeskOuvrir(\'planning\')">Tout le planning →</button>';
+}
+function deskRvChoisir(mode){
+  try{ localStorage.setItem("gm_dk_rv",mode); }catch(e){} DK_RV_POS=0;
+  var c=document.getElementById("dk-rv"); if(!c) return;
+  c.innerHTML=deskRvHtml((typeof getVisibleEvents==="function")?getVisibleEvents():[]); deskRvDefiler();
+  var b=c.querySelector(".as-seg .on"); if(b) b.focus({preventScroll:true});
+}
+function deskRvDefiler(){
+  var p=document.querySelector("#dk-rv .dk-rv-piste"), l=p&&p.firstChild; if(!l) return;
+  if(l.offsetHeight<=p.clientHeight+4||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+  var copie=l.cloneNode(true); copie.setAttribute("aria-hidden","true"); Array.prototype.forEach.call(copie.children,function(b){ b.tabIndex=-1; }); p.appendChild(copie);
+  var tour=copie.offsetTop-l.offsetTop, pos=Math.min(DK_RV_POS,tour-1), avant=0, attend=0;
+  p.scrollTop=pos;
+  ["wheel","touchstart","pointerdown"].forEach(function(t){ p.addEventListener(t,function(){ attend=Date.now()+4000; },{passive:true}); });
+  (function pas(t){
+    if(!p.isConnected) return; // accueil redessiné : cette boucle s'arrête
+    if(!p.offsetParent||document.hidden){ avant=0; setTimeout(function(){ requestAnimationFrame(pas); },600); return; }
+    var dt=avant&&t?Math.min(64,t-avant):0; avant=t||0;
+    if(p.matches(":hover")||p.contains(document.activeElement)||Date.now()<attend||document.querySelector(".gm-sheet,#rj-modale,#gm-visite")) pos=p.scrollTop;
+    else { pos+=dt*0.022; p.scrollTop=pos; }
+    if(p.scrollTop>=tour){ pos=p.scrollTop-tour; p.scrollTop=pos; }
+    DK_RV_POS=pos; requestAnimationFrame(pas);
+  })(0);
+}
 function renderDeskHome(){
   var box=document.getElementById("desk-home"); if(!box) return;
   if(!document.documentElement.classList.contains("gm-desk")){ box.innerHTML=""; return; }
@@ -114,16 +159,8 @@ function renderDeskHome(){
     }).join("")+'</section>';
   }
 
-  // Prochains rendez-vous
-  var proch=events.filter(function(e){ return !e.cancelled&&e.statut!=="attente"&&evtEncoreActif(e,auj); }).sort(function(a,b){ return a.date>b.date?1:a.date<b.date?-1:gmHeureCle(a).localeCompare(gmHeureCle(b)); }).slice(0,7);
-  var rv='<section class="dk-card"><h2>Prochains rendez-vous</h2>';
-  rv+=proch.length?proch.map(function(e){
-    var j=deskJour(e.date);
-    return '<button type="button" class="dk-rv" onclick="calOuvrirEvenement(\''+authEsc(gmJs(e.id))+'\')"><div class="dk-rv-d"><div class="dk-rv-j">'+j.j+'</div><div class="dk-rv-n">'+j.n+'</div><div class="dk-rv-m">'+authEsc(j.m||"")+'</div></div>'+
-      '<div style="min-width:0;flex:1;text-align:left"><div class="dk-rv-t"><span class="dk-tag" style="background:'+eventTypeColor(e.type)+'">'+authEsc(eventTypeLabel(e.type))+'</span>'+authEsc(e.titre||"")+'</div>'+
-      '<div class="dk-rv-s">'+authEsc([e.heure,e.lieu,e.equipe].filter(Boolean).join(" · "))+'</div></div></button>';
-  }).join(""):'<div class="dk-vide">Aucun rendez-vous à venir.</div>';
-  rv+='<button type="button" class="dk-lien" onclick="gmDeskOuvrir(\'planning\')">Tout le planning →</button></section>';
+  var rv='<section class="dk-card" id="dk-rv">'+deskRvHtml(events)+'</section>';
+  var assid='<section class="dk-assid">'+buildAssiduiteChartCard(false)+'</section>';
 
   var rac='<section class="dk-card"><h2>Raccourcis</h2><div class="dk-rac">'+
     '<button type="button" onclick="openCalendrier()">Calendrier</button>'+
@@ -140,10 +177,11 @@ function renderDeskHome(){
       '<div class="dk-head-act"><button type="button" class="dk-cta" onclick="gmDeskOuvrir(\'planning\');setTimeout(function(){if(typeof showAddEvent===\'function\')showAddEvent();},50)">+ Événement</button>'+
       '<button type="button" class="dk-cta dk-cta-main" onclick="showNewLicence()">+ Fiche d\'inscription</button></div></div>'+
     '<div id="dk-pp"></div>'+k+
-    '<div class="dk-cols"><div class="dk-col-a">'+t+ev+rac+cal+'</div><div class="dk-col-b">'+rv+'</div></div>';
+    '<div class="dk-cols"><div class="dk-col-a">'+t+assid+ev+rac+cal+'</div><div class="dk-col-b">'+rv+'</div></div>';
   nuitAccueil(box); // thème « Nouveau style » (js/03g-bureau-nuit.js)
 
   if(typeof ppAfficher==="function") ppAfficher();
+  asPoser(box); deskRvDefiler();
   // Compteurs d'inscrits (lecture des pages publiques)
   if(window.fbGetDoc&&typeof evtPageId==="function"){
     Array.prototype.forEach.call(box.querySelectorAll(".dk-nb"),function(sp){

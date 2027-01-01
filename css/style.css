@@ -1465,9 +1465,26 @@ html.gm-desk :is(.racc-param,.pgrp[data-grp="raccourcis"]){display:none!importan
 .racc-b.moins{background:rgba(192,57,43,.14);color:var(--red)}.racc-b.plus{background:color-mix(in srgb,var(--ltg) 16%,transparent);color:var(--ltg)}
 /* Accueil du dirigeant (n° 1 de la liste, 01/01/2027) : lisibilité dans les deux affichages, clair et sombre. */
 #portal-urgent:not(:empty){padding-top:12px}
-html:not([data-gm3])[data-theme="dark"] #carte-assiduite{--courbe:color-mix(in srgb,var(--dkg) 45%,#fff)}
+html:not([data-gm3])[data-theme="dark"] .as-carte{--courbe:color-mix(in srgb,var(--dkg) 45%,#fff)}
 html:not([data-gm3]) #portalLiens button,html:not([data-gm3]) #accueil-modifier{color:var(--txt2)!important}
 .pp-st.ok .pp-ck{background:#0f7a4d!important;color:#fff!important}
 html.gm-desk #portal-urgent:not(:empty){padding:20px 24px 0}
 html.gm-desk #scr-portal.on{display:flex;flex-direction:column}
 html.gm-desk #portal-urgent{order:-1}html.gm-desk #portal-limite{order:-2}
+/* Carte « Assiduité » à deux volets, et choix Hebdo / Mensuel des prochains rendez-vous. */
+.as-carte{margin-top:10px;background:var(--card);border:1px solid var(--bdr);border-radius:18px;padding:16px 0}
+.dk-assid .as-carte{margin:0;border-radius:16px;padding:18px 0}
+.as-tete,.dk-rv-tete{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.as-tete{padding:0 16px 10px;font-size:15px;color:var(--txt)}.dk-assid .as-tete{padding:0 20px 10px;font-size:16px}.dk-rv-tete h2{margin:0}
+.as-seg{display:flex;background:var(--bdr);border-radius:12px;padding:3px}
+.as-seg button{border:0;background:none;border-radius:10px;min-height:32px;padding:0 12px;font:inherit;font-size:12px;font-weight:700;color:var(--txt2);cursor:pointer}
+.as-seg button.on{background:var(--card);color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.16)}
+.as-piste{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.as-piste::-webkit-scrollbar{display:none}
+.as-volet{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;padding:0 16px}.dk-assid .as-volet{padding:0 20px}
+.as-chiffre{font-size:12px;color:var(--txt2);margin-bottom:8px}.as-chiffre b{font-size:24px;font-weight:900;color:var(--txt)}.as-chiffre em{font-style:normal;font-weight:800}.as-chiffre .plus{color:#0f7a4d}.as-chiffre .moins{color:#c0392b}
+[data-theme="dark"] .as-chiffre .plus{color:#6ee7a8}[data-theme="dark"] .as-chiffre .moins{color:#ff9c8f}
+.as-bas{display:flex;justify-content:space-between;font-size:11px;color:var(--txt2);margin-top:4px}
+.as-vide{text-align:center;padding:26px 10px;font-size:13px;color:var(--txt2)}
+.as-equipes{max-height:168px;overflow-y:auto}
+.as-equipes>div{display:flex;align-items:center;gap:10px;min-height:28px;font-size:13px;color:var(--txt)}.as-equipes span{flex:0 0 42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.as-equipes i{flex:1;height:8px;border-radius:8px;background:var(--bdr);overflow:hidden}.as-equipes u{display:block;height:100%;border-radius:8px}.as-equipes b{flex:0 0 46px;text-align:end;font-variant-numeric:tabular-nums}
+.dk-rv-nb{font-size:13px;color:var(--txt2);margin:6px 0 4px}
+.dk-rv-piste{position:relative;max-height:440px;overflow-y:auto;scrollbar-width:thin}

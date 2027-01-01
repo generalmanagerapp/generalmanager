@@ -802,7 +802,7 @@ function buildDashboard(){
         '<div style="font-size:11px;color:var(--mut);margin-top:2px">'+authEsc(upDateFr)+(authEsc(upcoming.heure?" · "+upcoming.heure:""))+'</div></div>'+(upCliq?'<div style="font-size:18px;color:var(--mut)">›</div>':'')+'</div>';
   }
 
-  html+=buildAssiduiteChartCard();
+  if(!moderne) html+=buildAssiduiteChartCard(); // en Moderne, la carte est plus haut dans la page Club (js/03e)
 
   var homonymes=(typeof detecterHomonymes==="function")?detecterHomonymes():[];
   if(homonymes.length){
@@ -813,6 +813,7 @@ function buildDashboard(){
   }
 
   el.innerHTML=html;
+  asPoser(el);
   if(typeof accueilCartes==="function") accueilCartes(el); // cartes choisies par le dirigeant (js/11e)
   var gc=document.getElementById("chiffresCles");
   if(gc&&typeof gmOrdreActiver==="function"&&typeof gmOrdreAppliquer==="function"){ gmOrdreAppliquer(gc,"chiffres"); gmOrdreActiver(gc,"chiffres"); }
@@ -847,29 +848,41 @@ function assiduiteHebdo(nbSemaines){
   return semaines.map(function(s){return {num:s.num,pct:s.total?Math.round(s.present/s.total*100):null};});
 }
 
-function buildAssiduiteChartCard(){
-  var pts=assiduiteHebdo(8).filter(function(p){return p.pct!==null;});
-  var card='<div id="carte-assiduite" style="margin-top:10px;background:var(--card);border:1px solid var(--bdr);border-radius:18px;padding:16px">'+
-    '<div style="font-size:13px;font-weight:800;color:var(--txt);margin-bottom:2px">Évolution de l\'assiduité</div>'+
-    '<div style="font-size:10px;color:var(--mut);margin-bottom:10px">% de présence par semaine</div>';
-  if(pts.length<2){
-    card+='<div style="text-align:center;padding:18px 10px;font-size:11.5px;color:var(--mut);font-style:italic">Pas assez d\'historique pour tracer une courbe</div>';
-  } else {
-    var w=320,h=84,n=pts.length;
-    var coords=pts.map(function(p,i){return {x:n>1?(i/(n-1))*w:0,y:h-(p.pct/100*h)};});
-    var poly=coords.map(function(c){return c.x.toFixed(1)+","+c.y.toFixed(1);}).join(" ");
-    var area=poly+" "+w+","+h+" 0,"+h;
-    var last=coords[coords.length-1];
-    card+='<svg width="100%" height="'+h+'" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+
-      '<polygon points="'+area+'" fill="var(--courbe,var(--dkg))" opacity=".08"/>'+
-      '<polyline points="'+poly+'" fill="none" stroke="var(--courbe,var(--dkg))" stroke-width="2.5"/>'+
-      '<circle cx="'+last.x.toFixed(1)+'" cy="'+last.y.toFixed(1)+'" r="4.5" fill="var(--ltg)"/>'+
-      '</svg>'+
-      '<div style="display:flex;justify-content:space-between;font-size:9px;color:var(--mut);margin-top:4px">'+
-      '<span>Sem. '+pts[0].num+'</span><span>Sem. '+pts[pts.length-1].num+'</span></div>';
+// Assiduité par équipe sur 30 jours, de la plus basse à la plus haute (celle à regarder en premier).
+function assiduiteEquipes(){
+  var auj=gmAuj(), debut=gmAuj(-30), evs=getEvents().filter(function(e){ return !e.cancelled&&e.date>=debut&&e.date<=auj&&e.presences&&Object.keys(e.presences).length; });
+  return getTeams().map(function(t){
+    var ok=0, tot=0;
+    evs.forEach(function(e){ if(assidMatchEquipe(e,t)) Object.keys(e.presences).forEach(function(k){ var v=assidValeur(e,k); if(v!==null){ tot++; ok+=v; } }); });
+    return {nom:t.name,pct:tot?Math.round(ok/tot*100):null};
+  }).filter(function(x){ return x.pct!==null; }).sort(function(x,y){ return x.pct-y.pct; });
+}
+// Carte « Assiduité » (téléphone et ordinateur) : deux volets qu'on fait glisser, par semaine puis par équipe. AS_VOLET = volet affiché, gardé quand l'accueil se redessine.
+var AS_VOLET=0;
+function asAller(b,i){ var p=b.closest(".as-carte").querySelector(".as-piste"); p.scrollTo({left:(document.documentElement.dir==="rtl"?-1:1)*i*p.clientWidth,behavior:window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); }
+function asVoir(p){
+  if(!p.clientWidth) return;
+  AS_VOLET=Math.round(Math.abs(p.scrollLeft)/p.clientWidth);
+  Array.prototype.forEach.call(p.parentNode.querySelectorAll(".as-seg button"),function(b,i){ b.classList.toggle("on",i===AS_VOLET); b.setAttribute("aria-pressed",String(i===AS_VOLET)); });
+}
+function asPoser(zone){ Array.prototype.forEach.call((zone||document).querySelectorAll(".as-piste"),function(p){ if(AS_VOLET&&p.clientWidth) p.scrollLeft=(document.documentElement.dir==="rtl"?-1:1)*AS_VOLET*p.clientWidth; asVoir(p); }); }
+function buildAssiduiteChartCard(id){
+  var pts=assiduiteHebdo(8).filter(function(p){return p.pct!==null;}), eq=assiduiteEquipes(), vide=function(t){ return '<div class="as-vide">'+t+'</div>'; };
+  var seg=["Par semaine","Par équipe"].map(function(t,i){ return '<button type="button" class="'+(i===AS_VOLET?"on":"")+'" aria-pressed="'+(i===AS_VOLET)+'" onclick="asAller(this,'+i+')">'+t+'</button>'; }).join("");
+  var courbe;
+  if(pts.length<2) courbe=vide("Pas assez d'historique pour tracer une courbe");
+  else {
+    var w=320,h=84,n=pts.length,c=pts.map(function(p,i){ return (6+i/(n-1)*(w-12)).toFixed(1)+","+(h-4-p.pct/100*(h-10)).toFixed(1); });
+    var der=pts[n-1], dif=der.pct-pts[n-2].pct;
+    courbe='<div class="as-chiffre"><b data-notr>'+der.pct+' %</b> <span>la dernière semaine pointée</span>'+(dif?' <em data-notr class="'+(dif>0?"plus":"moins")+'">'+(dif>0?"+":"−")+Math.abs(dif)+'</em>':"")+'</div>'+
+      '<svg width="100%" height="'+h+'" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" aria-hidden="true">'+
+      '<polygon points="'+c.join(" ")+" "+(w-6)+","+h+" 6,"+h+'" fill="var(--courbe,var(--dkg))" opacity=".10"/>'+
+      '<polyline points="'+c.join(" ")+'" fill="none" stroke="var(--courbe,var(--dkg))" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>'+
+      '<div class="as-bas" data-notr>'+pts.map(function(p){ return '<span>S'+p.num+'</span>'; }).join("")+'</div>';
   }
-  card+='</div>';
-  return card;
+  var barres=eq.length?'<div class="as-equipes">'+eq.map(function(x){ return '<div><span data-notr>'+authEsc(x.nom)+'</span><i><u style="width:'+x.pct+'%;background:'+assidCouleur(x.pct)+'"></u></i><b data-notr>'+x.pct+' %</b></div>'; }).join("")+'</div>':vide("Aucune présence pointée ces 30 derniers jours");
+  return '<div '+(id===false?"":'id="carte-assiduite" ')+'class="as-carte"><div class="as-tete"><b>Assiduité</b><div class="as-seg" role="group">'+seg+'</div></div>'+
+    '<div class="as-piste" onscroll="asVoir(this)"><div class="as-volet">'+courbe+'</div><div class="as-volet">'+barres+'</div></div></div>';
 }
 
 function fillTodayHero(eventElId,noEventElId,teamFilter,fallbackLine1,fallbackLine2){

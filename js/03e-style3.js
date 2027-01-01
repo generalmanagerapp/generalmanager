@@ -223,6 +223,7 @@ function gm3Remplir(){
     club.appendChild(gm3Titre("À venir","Calendrier",function(){ openCalendrier(); }));
     club.appendChild(gm3Verre(ev.map(function(e){ return gm3Ligne(gm3Svg(e.type==="match"?"coupe":e.type==="entrainement"?"chrono":"drapeau"),e.titre||"—",[evtEnCours(e,auj)?plJourCourt(e.date)+" → "+plJourCourt(e.dateFin):plJourCourt(e.date),e.heure,e.lieu].filter(Boolean).join(" · "),"",function(){ calOuvrirEvenement(e.id); },true); })));
   }
+  if(accueilChoix().indexOf("courbe")>=0){ var as=document.createElement("div"); as.style.cssText="padding:0 16px;margin-bottom:22px"; as.innerHTML=buildAssiduiteChartCard(); club.appendChild(as); asPoser(as); }
   club.appendChild(gm3Titre("Gérer le club"));
   club.appendChild(gm3Tuiles([["carte","Licences",getLicences().length+" <span>fiches</span>",mod("licences")],["users","Équipes",String(getTeams().length),mod("equipes")],["user","Joueurs",String(n),mod("inscriptions")],["cal","Planning","",mod("planning")],
     ["fichier","Documents","",mod("documents")],["tasse","Buvette & stock","",mod("inventaire")],["etoile","Sponsors",String(getSponsors().length),mod("sponsors")],["invit","Accès & invitations","",mod("invitations")]]));

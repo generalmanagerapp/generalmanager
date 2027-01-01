@@ -59,6 +59,8 @@ function nuitAccueil(box){
   nuitMouvements(z.querySelector("tbody"),l.slice().sort(function(x,y){ return (y.date||"").localeCompare(x.date||""); }).slice(0,9));
   var v=document.createElement("button"); v.type="button"; v.className="nu-tout"; v.textContent="Tout afficher"; v.onclick=function(){ gmDeskOuvrir("comptabilite"); }; z.appendChild(v);
   a.appendChild(z);
+  var as=box.querySelector(".dk-assid"); if(as) a.appendChild(as); // sous le compte, dans la grande colonne
+  var ca=box.querySelector("#dk-cal"); if(ca) a.appendChild(ca); // le calendrier aussi : sinon la grande colonne reste vide en bas
 }
 function nuitMouvements(corps,lignes){
   lignes.forEach(function(x){
