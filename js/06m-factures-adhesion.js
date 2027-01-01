@@ -127,7 +127,7 @@ function factLicModele(d){
 }
 // Aperçu à l'écran, dans le style du PDF.
 function factLicHtml(d){
-  var m=factLicModele(d), em=factEmetteur(m.emetteur), c=clubPdfRgb(), coul="rgb("+c.join(",")+")";
+  var m=factLicModele(d), em=factEmetteur(m.emetteur), mo=factModeleNet(factInfosClub().modele)||{}, c=factCouleur(mo), coul="rgb("+c.join(",")+")";
   var logo=factLogoImage(), sig=m.sig;
   var img=function(src){ return typeof sigImgOk==="function"&&sigImgOk(src)?'<img src="'+authEsc(src)+'" alt="" style="max-height:70px;max-width:35%">':''; };
   var col=function(titre,nom,lignes){
@@ -138,7 +138,7 @@ function factLicHtml(d){
   return '<div data-notr style="background:#fff;color:#0b1226;padding:16px;font-size:13px;line-height:1.5">'+
     '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:2px solid '+coul+';padding-bottom:10px">'+
       (logo?'<img src="'+authEsc(logo)+'" alt="" style="width:64px;height:64px;object-fit:contain">':'<span></span>')+
-      '<div style="text-align:right"><div style="font-size:20px;font-weight:800;color:'+coul+'">FACTURE</div><div style="font-weight:800">N° '+authEsc(m.num)+'</div><div style="font-size:11px">'+authEsc(m.date)+'</div></div></div>'+
+      '<div style="text-align:right"><div style="font-size:20px;font-weight:800;color:'+coul+'">'+authEsc(mo.titre||"FACTURE")+'</div><div style="font-weight:800">N° '+authEsc(m.num)+'</div><div style="font-size:11px">'+authEsc(m.date)+'</div></div></div>'+
     '<div style="display:flex;gap:10px;margin:12px 0">'+col("ÉMETTEUR",em.nom,em.lignes)+col("DESTINATAIRE",m.client.nom,m.client.lignes)+'</div>'+
     '<div style="background:'+coul+';color:#fff;font-size:10px;font-weight:800;padding:8px">DÉSIGNATION</div>'+
     '<div style="padding:8px;border-bottom:1px solid #cbd5e1">'+authEsc(m.lignes[0].d)+'</div>'+

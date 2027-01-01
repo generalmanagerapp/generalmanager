@@ -419,6 +419,7 @@ function remplirFormFacturation(){
   var tauxBox=document.getElementById("fact-tva-taux-box"); if(tauxBox)tauxBox.style.display=f.tvaActive?"block":"none";
   var tauxEl=document.getElementById("fact-tva-taux"); if(tauxEl)tauxEl.value=(f.tvaTaux!=null?f.tvaTaux:20);
   if(typeof remplirProchainNumeroFacture==="function") remplirProchainNumeroFacture();
+  factModeleBloc();
 }
 function enregistrerInfosFacturation(){
   if(localStorage.getItem("asmb_profile")!=="dirigeant"){ askAlert("Réservé au dirigeant."); return; }
@@ -428,6 +429,7 @@ function enregistrerInfosFacturation(){
     tvaTaux:parseFloat((document.getElementById("fact-tva-taux")||{}).value)||20
   };
   FACT_CHAMPS.forEach(function(c){ var e=document.getElementById("fact-"+c); fact[c]=((e&&e.value)||"").trim(); });
+  var style=(window.CURRENT_CLUB.facturation||{}).modele; if(style) fact.modele=style;
   var num=document.getElementById("fact-prochain-numero"), v=num?num.value.trim():"";
   if(v&&v!==num.dataset.avant){
     if(!/\d$/.test(v)){ askAlert("Le numéro de facture doit finir par des chiffres."); return; }
@@ -440,6 +442,78 @@ function enregistrerInfosFacturation(){
       showToast("Informations de facturation enregistrées !");
     }).catch(function(e){ askAlert("Erreur : "+((e&&e.code)||e)); });
 }
+// ── Style des factures : le club envoie sa facture type, l'IA en relève le style (js/06n). ──
+function factModeleBloc(){
+  var b=document.getElementById("fact-modele"); if(!b) return;
+  b.innerHTML=""; b.style.cssText="margin-top:16px;padding-top:14px;border-top:1px solid var(--bdr)";
+  var style=((window.CURRENT_CLUB&&window.CURRENT_CLUB.facturation)||{}).modele;
+  var texte=function(t,css){ var d=document.createElement("div"); d.textContent=t; d.style.cssText=css; b.appendChild(d); return d; };
+  var bouton=function(t,kind,fn){ var x=gmBtn(t,kind,fn); x.type="button"; x.style.cssText+=";width:100%;margin-bottom:8px"; b.appendChild(x); return x; };
+  texte("Style de vos factures","font-size:13px;font-weight:800;color:var(--txt);margin-bottom:4px");
+  texte(style?"Vos factures suivent le style de votre facture type.":"Modèle standard, à vos couleurs.","font-size:11px;color:var(--mut);margin-bottom:10px");
+  bouton("Envoyer ma facture type","soft",factModeleEnvoyer).id="fact-modele-envoyer";
+  bouton("Voir un aperçu","soft",function(){ factModeleApercu(style||null); });
+  if(style) bouton("Revenir au modèle standard","ghost",function(){ factModeleEnregistrer(null); });
+  texte("Le rendu ne correspond pas à vos attentes ? Rapprochez-vous de General Manager : nous adapterons le modèle à votre facture.","font-size:11px;color:var(--mut);line-height:1.45;margin:6px 0");
+  var a=document.createElement("a"); a.textContent="Contacter General Manager";
+  a.href="mailto:contact@generalmanagerapp.fr?subject="+encodeURIComponent("Modèle de facture – "+clubLabel(""));
+  a.style.cssText="font-size:12px;font-weight:700;color:var(--dkg)"; b.appendChild(a);
+}
+function factModeleEnvoyer(){
+  askConfirm("Envoyez une photo ou un PDF de votre facture habituelle. Masquez d'abord le nom du client et l'IBAN : l'image est lue par un service d'IA externe.",{confirmText:"Choisir le fichier"}).then(function(ok){
+    if(!ok) return;
+    var inp=document.createElement("input"); inp.type="file"; inp.accept="image/*,application/pdf";
+    inp.addEventListener("change",function(){ var f=inp.files&&inp.files[0]; if(f) factModeleLire(f); });
+    inp.click();
+  });
+}
+var FACT_MODELE_URL="https://europe-west1-asmb-app.cloudfunctions.net/lireTicket";
+function factModeleLire(file){
+  var btn=document.getElementById("fact-modele-envoyer"), fini=function(){ if(btn){ btn.disabled=false; btn.textContent="Envoyer ma facture type"; } };
+  if(btn){ btn.disabled=true; btn.textContent="Lecture en cours… (jusqu'à 1 minute)"; }
+  var lire;
+  if(window.GM_DEMO) lire=Promise.resolve({couleur:"#7a1f2b",logo:"droite",tableau:"clair",titre:"FACTURE"});
+  else{
+    var image=(file.type==="application/pdf"||/\.pdf$/i.test(file.name))?papPdfPages(file).then(function(p){ return p[0]; }):comptaTicketReduire(file,1280,0.7);
+    lire=image.then(function(url){
+      return window.fbAuth.currentUser.getIdToken().then(function(jeton){
+        return fetch(FACT_MODELE_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+jeton},
+          body:JSON.stringify({type:"modele",image:String(url).split(",")[1]||""})});
+      });
+    }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){
+      if(r.status===429) throw new Error("quota");
+      if(!j.ok) throw new Error("lecture");
+      var t=String(j.texte||""); return JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));
+    }); });
+  }
+  lire.then(function(o){
+    fini();
+    var style=factModeleNet(o); if(!style) throw new Error("lecture");
+    var s=gmSheet("Style de votre facture");
+    var d=document.createElement("div"); d.textContent="Regardez l'aperçu avant de l'utiliser."; d.style.cssText="font-size:12px;color:var(--mut);margin-bottom:12px"; s.body.appendChild(d);
+    [["Voir un aperçu","soft",function(){ factModeleApercu(style); }],["Utiliser ce style","primary",function(){ s.modal.remove(); factModeleEnregistrer(style); }]].forEach(function(x){
+      var b=gmBtn(x[0],x[1],x[2]); b.style.cssText+=";width:100%;margin-bottom:8px"; s.body.appendChild(b);
+    });
+  }).catch(function(e){
+    fini();
+    askAlert(e&&e.message==="quota"?"Limite de lectures atteinte pour aujourd'hui. Réessayez demain.":"La facture n'a pas pu être lue. Essayez avec une photo bien nette.");
+  });
+}
+// Facture d'exemple dans le style choisi.
+function factModeleApercu(style){
+  if(typeof window.jspdf==="undefined"){ askAlert("Chargement du générateur PDF, réessayez dans quelques secondes."); return; }
+  facturePdfModele({ modele:style, num:"APERÇU", date:new Date().toLocaleDateString("fr-FR"), echeance:"Comptant",
+    client:{nom:"Client exemple",lignes:["1 rue de l'Exemple","42000 Saint-Etienne"]}, lignes:[{d:"Prestation d'exemple",q:2,pu:50}],
+    tva:false, mode:"Virement bancaire", rib:true }).save("apercu-facture.pdf");
+}
+function factModeleEnregistrer(style){
+  if(localStorage.getItem("asmb_profile")!=="dirigeant"){ askAlert("Réservé au dirigeant."); return; }
+  var fact=Object.assign({},window.CURRENT_CLUB.facturation||{},{modele:style});
+  var fin=function(){ window.CURRENT_CLUB.facturation=fact; factModeleBloc(); showToast(style?"Style appliqué à vos factures.":"Modèle standard rétabli."); };
+  if(window.GM_DEMO) return fin();
+  window.fbUpdateDoc(window.fbDoc(window.fbDb,"clubs",window.CURRENT_CLUB_ID),{facturation:fact}).then(fin).catch(function(e){ askAlert("Erreur : "+((e&&e.code)||e)); });
+}
+
 // Utilisé par 17b-factures.js : renvoie les infos de facturation si
 // l'adresse (minimum légal) est renseignée, sinon null (bloque la génération).
 function clubFacturationInfos(){

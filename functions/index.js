@@ -2593,9 +2593,19 @@ async function iaLireImage(req, res, o) {
   console.warn(o.nom + " échec", derniere);
   res.status(502).json({ erreur: "ia", detail: derniere.slice(0, 160), code: statuts.join("/").slice(0, 40) });
 }
+function modeleFacturePrompt() {
+  return "Image d'une facture. Décris UNIQUEMENT sa présentation, jamais son contenu : aucun nom, adresse, montant, numéro ou IBAN. " +
+    "Réponds UNIQUEMENT avec un objet JSON brut, sans markdown ni explication :\n" +
+    '{"couleur":"#rrggbb","logo":"gauche ou centre ou droite","tableau":"plein ou clair ou lignes","titre":"FACTURE","mention":""}\n' +
+    "couleur = couleur principale des titres et bandeaux. tableau = en-tête du tableau sur fond plein, fond clair, ou simples lignes. " +
+    "titre = le grand titre du document, sans numéro. mention = mention légale générale de bas de page (TVA, pénalités de retard), sinon vide.";
+}
 const IA_CORS = ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"];
 exports.lireTicket = onRequest({ cors: IA_CORS, memory: "256MiB", timeoutSeconds: 120, secrets: [OPENROUTER_KEY] }, (req, res) =>
-  iaLireImage(req, res, {
+  // « modele » : la facture type d'un club (js/08-parametres.js), seul le style est relevé. Quota à part, 5 par jour.
+  (req.body || {}).type === "modele"
+    ? iaLireImage(req, res, { nom: "lireModeleFacture", suffixe: "_factm", quota: 5, prompt: modeleFacturePrompt, maxTokens: 600 })
+    : iaLireImage(req, res, {
     nom: "lireTicket", suffixe: "", quota: TICKET_QUOTA_JOUR, routeurLibre: true,
     prompt: (corps) => ticketPrompt((Array.isArray(corps.categories) ? corps.categories : []).slice(0, 40)
       .map((c) => String(c || "").replace(/[\r\n|]/g, " ").trim().slice(0, 60)).filter(Boolean)),
