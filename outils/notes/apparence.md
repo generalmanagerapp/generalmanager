@@ -49,5 +49,5 @@
 - Demandé, pas encore codé : relance après un mois sans mise à jour (hors vacances d'été, désactivable).
 - 27/12 au soir : style de la maquette validé, mais générique (couleurs de chaque club) ; affiches qui défilent sur le côté dès 4, comme le bandeau de Compétition (remplace le bloc déroulant) ; la page se met à jour seule.
 - 29/12 : page du club, automatique par défaut ; en automatique seuls matchs, tournois, plateaux et stages sont publiés seuls (le reste à cocher).
-- Accueil du dirigeant (01/01/2027, à valider) : « À traiter » ne compte que ce que le club peut faire (fiches reçues, paiements relançables, essais, chèques arrivés à date, événements proposés) ; une seule source, `rjTaches()`. Une nouvelle tâche s'ajoute là, pas dans un écran.
+- Accueil du dirigeant (01/01/2027, 3.35.0) : « À traiter » ne compte que ce que le club peut faire (fiches reçues, paiements relançables, essais, chèques arrivés à date, événements proposés) ; une seule source, `rjTaches()`. Une nouvelle tâche s'ajoute là, pas dans un écran.
 - Accueil du dirigeant, décisions d'Ahmed du 01/01/2027 : page Club sans les cases « Gérer le club » (déjà dans Admin) ; « À traiter » reste dans Club, rien à ajouter dans Pôles ; rendez-vous du jour non cliquables ; « Page du club » seulement dans Pôles, avec les réseaux.
