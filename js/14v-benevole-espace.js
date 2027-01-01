@@ -121,7 +121,7 @@ function benevHomeBuild(){
   var u=window.ASMB_USER||{}, prenom=authEsc(u.prenom||"");
   var club=authEsc((window.CURRENT_CLUB&&window.CURRENT_CLUB.name)||"");
   var h='<div style="padding:18px 16px 4px"><div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase">Espace bénévole'+(club?" · "+club:"")+'</div>'
-    +'<div style="font-size:22px;font-weight:900;color:var(--txt);margin-top:4px">Bonjour'+(prenom?" "+prenom:"")+' 👋</div></div>';
+    +'<div style="font-size:22px;font-weight:900;color:var(--txt);margin-top:4px">Bonjour'+(prenom?" "+prenom:"")+'</div></div>';
   var ms=benevMesMissions();
   h+='<div class="sec" style="padding:14px 16px 6px">Mes missions</div>';
   if(!ms.length){
@@ -141,7 +141,7 @@ function benevHomeBuild(){
         +'<button type="button" onclick="benevRepondre(\''+gmJs(x.e.id)+'\',\''+gmJs(x.m.id)+'\',\'absent\')" style="flex:1;min-height:44px;border-radius:var(--rx);font:inherit;font-weight:800;cursor:pointer;border:1.5px solid '+(rep==="absent"?"#C0392B":"var(--bdr)")+';background:'+(rep==="absent"?"rgba(192,57,43,.12)":"var(--bg)")+';color:'+(rep==="absent"?"#C0392B":"var(--txt)")+'">✗ Je ne peux pas</button></div></div>';
     });
   }
-  var ap=benevAppelsOuverts();
+  var pris=ms.map(function(x){ return x.e.id; }), ap=benevAppelsOuverts().filter(function(e){ return pris.indexOf(e.id)<0; }); // déjà placé dessus : on ne lui redemande pas
   if(ap.length){
     h+='<div class="sec" style="padding:14px 16px 6px">📣 Appels à bénévoles</div>';
     ap.slice(0,6).forEach(function(e){
@@ -159,9 +159,9 @@ function benevHomeBuild(){
     return '<div style="padding:10px 14px;'+(i?'border-top:1px solid var(--bdr);':'')+'"><div style="font-size:13px;font-weight:800;color:var(--txt)">'+authEsc((e.equipe?e.equipe+" · ":"")+(e.titre||"Match"))+'</div>'
       +'<div style="font-size:12px;color:var(--txt2)">'+authEsc(benJourTxt(e)+(e.heure?" à "+e.heure:""))+'</div></div>'; }).join("")+'</div>';
   h+='<div class="sec ben-outils" style="padding:14px 16px 6px">Outils</div><div class="ben-outils" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 24px">'
-    +'<button type="button" onclick="location.href=location.origin+\'/buvette/\'" style="min-height:64px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font:inherit;font-weight:800;cursor:pointer">🥤 Caisse buvette</button>'
-    +'<button type="button" onclick="benevOutilCode(\'Code de l\\\'entrée\',\'Code donné par le club\',function(c){ return location.origin+\'/?entree=\'+c; })" style="min-height:64px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font:inherit;font-weight:800;cursor:pointer">🎫 Scanner les billets</button></div>';
-  h+='<div style="margin:0 16px 24px"><button type="button" id="push-toggle-btn" style="width:100%;min-height:48px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font:inherit;font-weight:800;cursor:pointer">🔔 Activer les notifications</button>'
+    +'<button type="button" onclick="location.href=location.origin+\'/buvette/\'" style="min-height:64px;padding:8px 10px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font:inherit;font-size:14px;font-weight:800;cursor:pointer">🥤 Caisse buvette</button>'
+    +'<button type="button" onclick="benevOutilCode(\'Code de l\\\'entrée\',\'Code donné par le club\',function(c){ return location.origin+\'/?entree=\'+c; })" style="min-height:64px;padding:8px 10px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font:inherit;font-size:14px;font-weight:800;cursor:pointer">🎫 Scanner les billets</button></div>';
+  h+='<div style="margin:16px 16px 24px"><button type="button" id="push-toggle-btn" style="width:100%;min-height:48px;border-radius:var(--rs);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font:inherit;font-weight:800;cursor:pointer">🔔 Activer les notifications</button>'
     +'<div style="font-size:11.5px;color:var(--mut);margin-top:6px;line-height:1.45">Pour être prévenu dès que le club vous place sur une mission.</div></div>';
   el.innerHTML=h;
   if(typeof gm3Tetes==="function") gm3Tetes();

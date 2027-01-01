@@ -172,7 +172,7 @@ function rechIndexPlus(l,p){
   action("inventaire","Ajouter un article","showAddInvItem");
   if(document.documentElement.classList.contains("gm-desk")&&typeof rubListe==="function"){
     var vus={}; l.forEach(function(x){ if(x.grp==="ecrans") vus[rechNorm(x.titre)]=true; });
-    rubListe(true).forEach(function(it){
+    (gmDeskEstCoach()?GM_DESK_COACH.filter(gmDeskVisibleDroits):rubListe(true)).forEach(function(it){
       if(vus[rechNorm(gmT(it.label))]) return;
       l.push({grp:"ecrans", titre:gmT(it.label), sous:gmT(it.grp), titreTr:true, go:function(){ gmDeskOuvrir(it.id); }});
     });

@@ -1785,7 +1785,7 @@ window.gmReprise=reprise;})();
 
  <!-- ══════════════ ECRAN JOUEUR (auto-pointage) ══════════════ -->
  <div class="scr" id="scr-joueur">
- <div id="joueur-content" style="min-height:100%;display:flex;flex-direction:column;padding:24px 20px"></div>
+ <div id="joueur-content" style="min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding:24px 20px 110px"></div>
  </div>
 
  <!-- ══════════════ TUTORIEL PARENT ══════════════ -->
@@ -2138,14 +2138,17 @@ window.gmReprise=reprise;})();
       </div>
       <div id="coach-eq-name" style="display:none;font-size:22px;font-weight:900;color:#fff;line-height:1.05;text-transform:uppercase;position:relative;z-index:1"></div>
     </div>
+    <div id="coach-tete-pc" class="dk-head"></div>
     <div id="coach-team-chips" style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0"></div>
     <div class="sec">Membres de l'équipe</div>
  <div id="coach-matchday-banner" style="margin:12px 0 0"></div>
  <div id="coach-essais"></div>
  <div id="coach-presence-summary" style="padding:0 12px"></div>
+ <div id="coach-rv"></div>
+ <button type="button" id="coach-eq-bascule" aria-expanded="false" aria-controls="coach-eq-members" onclick="coachMembresBascule()"><span>Membres de l'équipe</span><b id="coach-eq-nb" data-notr></b><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
  <div id="coach-eq-members" style="padding-bottom:20px"></div>
- <div style="text-align:center;padding-bottom:80px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
- <button onclick="openCoachTeamPicker()" style="padding:9px 18px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:600;border:none;cursor:pointer"> Modifier mon équipe</button>
+ <div id="coach-liens" style="text-align:center;padding-bottom:80px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+ <button id="coach-choisir" onclick="openCoachTeamPicker()" style="padding:9px 18px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:600;border:none;cursor:pointer"> Modifier mon équipe</button>
  <button onclick="docsParentsOuvrir()" style="padding:9px 18px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:600;border:none;cursor:pointer">📄 Documents du club</button>
  <button onclick="openAnnuaire()" style="padding:9px 18px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:600;border:none;cursor:pointer"> Annuaire du club</button>
  <button onclick="openGalerie()" style="padding:9px 18px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:600;border:none;cursor:pointer"> Galerie photos</button>
@@ -2313,6 +2316,7 @@ window.gmReprise=reprise;})();
 <script src="js/18d-securite.js"></script>
 <script src="js/18e-majeur.js"></script>
 <script src="js/19-profils.js"></script>
+<script src="js/19b-accueil-coach.js"></script>
 <script src="js/20-parent-tabs.js"></script>
 <script src="js/20a-raccourcis.js"></script>
 <script src="js/20b-plateforme.js"></script>

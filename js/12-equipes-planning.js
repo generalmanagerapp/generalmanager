@@ -304,7 +304,7 @@ function eventMatchesPlayer(ev,player){
   var eq=ev.equipe.toUpperCase();
   var teams=getTeams().filter(function(t){return t.cat===player.cat;});
   var playerTeams=teams.filter(function(t){return getPlayersForTeam(t).some(function(p){return p.id===player.id;});});
-  if(playerTeams.length)return playerTeams.some(function(t){return eq.indexOf(t.name.toUpperCase())>=0;});
+  if(playerTeams.length)return playerTeams.some(function(t){return gmEquipeEst(eq,t.name);});
   return eq.indexOf(player.cat.toUpperCase())>=0;
 }
 
@@ -317,7 +317,7 @@ function getPlayersForEvent(ev){
   else {
     var teams=getTeams();
     var equipeUp=ev.equipe.toUpperCase();
-    var matchedTeams=teams.filter(function(t){return equipeUp.indexOf(t.name.toUpperCase())>=0;});
+    var matchedTeams=teams.filter(function(t){return gmEquipeEst(equipeUp,t.name);});
     if(matchedTeams.length){
       var all=[];
       matchedTeams.forEach(function(t){

@@ -25,6 +25,7 @@
 "Comment pensez-vous régler la licence ?":"Comment pensez-vous régler l'adhésion ?",
 "Créances adhérents (licences restant dues)":"Créances adhérents (adhésions restant dues)",
 "Créer les licences de ces":"Créer les adhésions de ces",
+"Dépliez la liste, puis touchez un joueur : maillot, licence et historique de ses présences.":"Dépliez la liste, puis touchez un joueur : maillot, adhésion et historique de ses présences.",
 "Fiche joueur introuvable : validez d'abord la licence.":"Fiche joueur introuvable : validez d'abord l'adhésion.",
 "Importer des licences":"Importer des adhésions",
 "Importer des licences depuis un fichier CSV ou Excel (dont FBI)":"Importer des adhésions depuis un fichier CSV ou Excel (dont FBI)",
@@ -117,6 +118,5 @@
 "€ pour la licence de":"€ pour l'adhésion de",
 "€ reste dû pour la licence de":"€ reste dû pour l'adhésion de",
 "⛔ Licence suspendue":"⛔ Adhésion suspendue",
-"✓ Licence validée":"✓ Adhésion validée",
-"💳 Payer ma licence":"💳 Payer mon adhésion"
+"✓ Licence validée":"✓ Adhésion validée"
 }

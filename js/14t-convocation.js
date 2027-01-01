@@ -15,11 +15,11 @@
 var ASSID_JOURS=42;
 
 function assidEquipeDe(pid){ return getTeams().filter(function(t){ return (t.members||[]).map(String).indexOf(String(pid))>=0; })[0]||null; }
-function assidMatchEquipe(e,team){ return !!(e&&team&&e.equipe&&String(e.equipe).toUpperCase().indexOf(String(team.name).toUpperCase())>=0); }
+function assidMatchEquipe(e,team){ return !!(e&&team&&e.equipe&&gmEquipeEst(e.equipe,team.name)); }
 
 // Séances passées et pointées de l'équipe sur la période.
 function assidSeances(team){
-  var auj=new Date().toISOString().slice(0,10), debut=new Date(Date.now()-ASSID_JOURS*86400000).toISOString().slice(0,10);
+  var auj=gmAuj(), debut=gmAuj(-ASSID_JOURS);
   return getEvents().filter(function(e){
     return e.type==="entrainement"&&!e.cancelled&&e.date<auj&&e.date>=debut&&assidMatchEquipe(e,team)&&e.presences&&Object.keys(e.presences).length;
   });
@@ -96,9 +96,9 @@ function assidDetail(pid,teamId){
 
 // ── Convocation : match de la semaine, dernier match convoqué ─────────────
 function convocMatchSemaine(team){
-  var auj=new Date().toISOString().slice(0,10), fin=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
-  return getEvents().filter(function(e){ return e.type==="match"&&!e.cancelled&&e.date>=auj&&e.date<=fin&&assidMatchEquipe(e,team); })
-    .sort(function(a,b){ return a.date<b.date?-1:1; })[0]||null;
+  var fin=gmAuj(7);
+  return getEvents().filter(function(e){ return e.type==="match"&&!e.cancelled&&e.statut!=="attente"&&!gmRdvFini(e)&&e.date<=fin&&assidMatchEquipe(e,team); })
+    .sort(function(a,b){ return gmRdvCle(a).localeCompare(gmRdvCle(b)); })[0]||null;
 }
 function convocDernier(ev){
   var team=assidEquipeDeEvt(ev);
@@ -123,7 +123,7 @@ function convocCarteCoach(team){
     corps='<div style="font-size:10px;font-weight:800;color:var(--ltg);text-transform:uppercase;letter-spacing:1px">Convocation envoyée</div>'+
       '<div style="font-size:14px;font-weight:800;color:var(--txt);margin-top:4px">'+authEsc(m.titre||"Match")+'</div>'+
       '<div style="font-size:11.5px;color:var(--mut);margin-top:2px">'+authEsc(jour)+'</div>'+
-      '<div style="font-size:12px;font-weight:800;margin-top:8px"><span style="color:var(--ltg)">'+b.present.length+' présente'+(b.present.length>1?"s":"")+'</span> · <span style="color:#C0392B">'+b.absent.length+' absente'+(b.absent.length>1?"s":"")+'</span> · <span style="color:#E8670A">'+b.sans.length+' sans réponse</span></div>'+
+      '<div style="font-size:12px;font-weight:800;margin-top:8px"><span style="color:var(--ltg)">'+b.present.length+' présent'+(b.present.length>1?"s":"")+'</span> · <span style="color:#C0392B">'+b.absent.length+' absent'+(b.absent.length>1?"s":"")+'</span> · <span style="color:#E8670A">'+b.sans.length+' sans réponse</span></div>'+
       '<div style="display:flex;gap:8px;margin-top:10px">'+
         '<button type="button" onclick="repOuvrir(\''+gmJs(m.id)+'\')" style="flex:1;padding:10px;border:0;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12.5px;font-weight:800;cursor:pointer">Voir les réponses</button>'+
         '<button type="button" onclick="showConvocation(\''+gmJs(m.id)+'\')" style="flex:1;padding:10px;border:0;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12.5px;font-weight:800;cursor:pointer">Modifier</button></div>';
@@ -209,7 +209,7 @@ function convocCarteParent(enfants,dejaAffiche){
 }
 function convocCarteParentDe(enfants,dejaAffiche,garde){
   if(!enfants||!enfants.length||typeof repBoutonsHtml!=="function") return "";
-  var auj=new Date().toISOString().slice(0,10), ids=enfants.map(function(c){ return String(c.id); });
+  var auj=gmAuj(), ids=enfants.map(function(c){ return String(c.id); });
   var m=getEvents().filter(function(e){ return garde(e)&&!e.cancelled&&e.date>=auj&&e.id!==dejaAffiche&&(e.convocations||[]).map(String).some(function(id){ return ids.indexOf(id)>=0; }); })
     .sort(function(a,b){ return a.date<b.date?-1:1; })[0];
   if(!m) return "";

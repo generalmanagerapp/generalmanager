@@ -14,7 +14,7 @@ function evtConcerne(e, enfants){
   if(!enfants.length) return false;
   if(e.equipe){
     var eq=String(e.equipe).toUpperCase();
-    return enfants.some(function(k){ return getTeams().some(function(t){ return t.name&&(t.members||[]).map(String).indexOf(String(k.id))>=0&&eq.indexOf(String(t.name).toUpperCase())>=0; }); });
+    return enfants.some(function(k){ return getTeams().some(function(t){ return t.name&&(t.members||[]).map(String).indexOf(String(k.id))>=0&&gmEquipeEst(eq,t.name); }); });
   }
   var cats=(e.type==="tournoi"&&e.trn&&e.trn.inscr&&e.trn.inscr.cats)||[];
   if(!cats.length) return true;

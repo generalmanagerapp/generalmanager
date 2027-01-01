@@ -45,7 +45,7 @@ function tirPrefs(){
 // Officiels pour ce match ? Réglage de l'équipe, que le match peut contredire (e.tableOfficielle / e.arbitresDesignes).
 function tirOfficiels(e){
   var nom=String((e&&e.equipe)||"").toUpperCase(), eq=null;
-  if(nom) getTeams().forEach(function(t){ if(!eq&&t.name&&nom.indexOf(String(t.name).toUpperCase())>=0) eq=t; });
+  if(nom) getTeams().forEach(function(t){ if(!eq&&t.name&&gmEquipeEst(nom,t.name)) eq=t; });
   var tb=(e&&typeof e.tableOfficielle==="boolean")?e.tableOfficielle:!!(eq&&eq.tableOfficielle);
   var ar=(e&&typeof e.arbitresDesignes==="boolean")?e.arbitresDesignes:!!(eq&&eq.arbitresDesignes);
   return {table:tb,arbitres:ar};

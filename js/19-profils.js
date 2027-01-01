@@ -478,7 +478,7 @@ function buildJoueurScreen(player){
   el.innerHTML=loadingHtml();
 
   fetchEventsFromCloud().then(function(events){
-    var todayStr=new Date().toISOString().slice(0,10);
+    var todayStr=gmAuj();
     var teams=getTeams();
     // Un joueur peut être dans 2 équipes de son niveau (Équipe 1 et Équipe 2).
     var myTeams=getTeamsForPlayer(player.id);
@@ -513,9 +513,11 @@ function buildJoueurScreen(player){
       html+='<div style="margin-bottom:20px">'+matchdayBannerHtml(mdMatch,mdSeen)+'</div>';
     }
 
+    var aProchain=false;
     // Compte de l'enfant : il répond lui-même Présent / Absent au prochain rendez-vous de son équipe.
     if(localStorage.getItem("asmb_profile")==="joueur"&&myTeam&&typeof repBoutonsHtml==="function"&&typeof getNextEventForTeam==="function"){
       var prochain=myTeams.map(getNextEventForTeam).filter(Boolean).sort(function(a,b){return a.date>b.date?1:a.date<b.date?-1:String(a.heure||"")>String(b.heure||"")?1:-1;})[0]||null, rb=prochain?repBoutonsHtml(prochain,[player]):"";
+      aProchain=!!rb;
       if(rb) html+='<div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;margin-bottom:18px;text-align:left">'+
         '<div style="font-size:10px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:1px">Prochain rendez-vous</div>'+
         '<div style="font-size:15px;font-weight:800;color:var(--txt);margin-top:4px"><span data-noic>'+authEsc(prochain.titre||"")+'</span></div>'+
@@ -527,7 +529,7 @@ function buildJoueurScreen(player){
     var exitBtn='<button onclick="logoutUser()" style="margin-top:24px;width:100%;padding:12px;border-radius:var(--rx);background:#C0392B;color:#fff;font-size:12px;font-weight:800;border:none;cursor:pointer"> Se déconnecter</button>';
 
     if(!todaysEvents.length){
-      html+='<div class="empty-state"><div style="font-size:13px;font-weight:600">Aucun entraînement aujourd\'hui</div></div>'+exitBtn;
+      html+=(aProchain?'':'<div class="empty-state"><div style="font-size:13px;font-weight:600">Aucun entraînement aujourd\'hui</div></div>')+exitBtn;
       el.innerHTML=html;
       return;
     }
@@ -1242,7 +1244,8 @@ function toggleCoachTeam(id){
 }
 // Équipe actuellement affichée (parmi celles assignées) : ne modifie jamais la liste complète
 function getCoachTeam(){
-  var ids=getCoachTeams();
+  var ids=getCoachTeams(), eq=getTeams();
+  if(eq.length) ids=ids.filter(function(id){ return eq.some(function(t){ return t.id===id; }); }); // équipe supprimée depuis
   if(!ids.length) return "";
   var active=localStorage.getItem("asmb_coach_active_team");
   return (active && ids.indexOf(active)>=0) ? active : ids[0];
@@ -1320,34 +1323,21 @@ function buildParentHome(){
 
   // Resume : matchs joues + statut licence
   var summaryEl=document.getElementById("parent-summary-row");
-  var matchesPlayed=getEvents().filter(function(e){
-    if(e.type!=="match"||!e.equipe)return false;
-    var eq=e.equipe.toUpperCase();
-    var matchTeam=(eq.indexOf(activeTeam.name.toUpperCase())>=0);
-    return matchTeam&&e.date<=new Date().toISOString().slice(0,10);
-  }).length;
+  var matchesPlayed=getEvents().filter(function(e){ return e.type==="match"&&!e.cancelled&&e.statut!=="attente"&&gmRdvFini(e)&&gmEquipeEst(e.equipe,activeTeam.name); }).length;
   var myLic=getMyLicenceForTeam(activeTeam);
   var licBadge="";
   if(myLic){
     var licColors={"validee":"var(--ltg)","recue":"#8E44AD","en_cours":"#1A2E5A","ouverte":"#E8670A","envoyee":"#7a8caa"};
     var licLabels={"validee":"Licence validée","recue":"Fiche reçue","en_cours":"Fiche en cours","ouverte":"Fiche ouverte","envoyee":"Fiche à compléter"};
-    // Si le club a renseigné un lien de paiement (HelloAsso...) et que le
-    // paiement de CETTE licence n'est pas encore enregistre par le dirigeant,
-    // le badge devient un lien direct vers ce formulaire -- le parent n'a
-    // pas a chercher ou le club encaisse ses cotisations.
-    var lienPaie=(typeof clubLienPaiement==="function")?clubLienPaiement():null;
-    var peutPayer=lienPaie && !myLic.paiement;
-    var tag=peutPayer?"a":"div";
-    var extraAttrs=peutPayer?(' href="'+authEsc(gmUrl(lienPaie))+'" target="_blank" rel="noopener"'):"";
-    licBadge='<'+tag+extraAttrs+' style="flex:1;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px;text-align:center;box-shadow:0 2px 8px var(--shadow);text-decoration:none;display:block">'+
+    licBadge='<div id="parent-lic" style="flex:1;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px;text-align:center;box-shadow:0 2px 8px var(--shadow)">'+
       '<div style="font-size:10px;color:'+((licColors[myLic.statut])||"var(--mut)")+';font-weight:700">●</div>'+
-      '<div style="font-size:11px;font-weight:700;color:var(--txt);margin-top:2px">'+(peutPayer?"💳 Payer ma licence":(licLabels[myLic.statut]||"Licence"))+'</div>'+
-    '</'+tag+'>';
+      '<div style="font-size:12px;font-weight:700;color:var(--txt);margin-top:2px">'+(licLabels[myLic.statut]||"Licence")+'</div></div>';
   }
   summaryEl.innerHTML='<div style="flex:1;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px;text-align:center;box-shadow:0 2px 8px var(--shadow)">'+
     '<div style="font-size:18px;font-weight:900;color:var(--dkg)">'+matchesPlayed+'</div>'+
     '<div style="font-size:10px;color:var(--mut);margin-top:2px">Match'+(matchesPlayed>1?"s":"")+' joué'+(matchesPlayed>1?"s":"")+'</div>'+
   '</div>'+licBadge;
+  if(myLic) parentPaiement(children.filter(function(c){ return getTeamsForPlayer(c.id).some(function(t){ return t.id===activeTeam.id; }); }));
   if(typeof renderReinscriptionParent==="function") renderReinscriptionParent();
   if(typeof carteAccueil==="function") carteAccueil();
   if(typeof factLicAccueil==="function") factLicAccueil("parent-factures",children);
@@ -1397,7 +1387,7 @@ function buildParentHome(){
     evEl.innerHTML='<div class="empty-state" style="padding:30px 20px"><div style="font-size:13px;font-weight:600">Aucun événement à venir</div></div>';
   } else {
     var col=eventTypeColor(nextEv.type);
-    var dateObj=new Date(nextEv.date);
+    var dateObj=new Date(nextEv.date+"T12:00:00");
     var dStr=dateObj.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
     var mapsBtn=(nextEv.type==="match"&&nextEv.lieu)?('<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(nextEv.lieu)+'" target="_blank" style="display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:7px 14px;border-radius:20px;background:rgba(26,46,90,.1);color:#1A2E5A;font-size:11px;font-weight:700;text-decoration:none"> Itinéraire</a>'):"";
     var absenceBtn='<button onclick="signalerAbsence(\''+gmJs(nextEv.id)+'\')" style="margin-top:10px;margin-right:6px;padding:7px 14px;border-radius:20px;background:rgba(192,57,43,.1);color:#C0392B;font-size:11px;font-weight:700;border:none;cursor:pointer"> Signaler une absence</button>';
@@ -1432,13 +1422,13 @@ function buildParentHome(){
       var resCol=res==="V"?"var(--ltg)":(res==="D"?"#C0392B":"#E8670A");
       var div=document.createElement("div");
       div.style.cssText="background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px var(--shadow)";
-      div.innerHTML='<div style="width:30px;height:30px;border-radius:50%;background:'+resCol+';color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0">'+res+'</div><div style="flex:1"><div style="font-size:12px;font-weight:700;color:var(--txt)">'+authEsc(clubLabel())+' '+authEsc(m.score.asmb)+' - '+authEsc(m.score.adv)+' '+authEsc(m.score.adversaire)+'</div><div style="font-size:10px;color:var(--mut);margin-top:2px">'+authEsc(typeof gm3Actif==="function"&&gm3Actif()?plJourCourt(m.date):m.date)+'</div></div>';
+      div.innerHTML='<div style="width:30px;height:30px;border-radius:50%;background:'+resCol+';color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0">'+res+'</div><div style="flex:1"><div style="font-size:12px;font-weight:700;color:var(--txt)">'+authEsc(clubLabel())+' '+authEsc(m.score.asmb)+' - '+authEsc(m.score.adv)+' '+authEsc(m.score.adversaire)+'</div><div style="font-size:10px;color:var(--mut);margin-top:2px">'+authEsc(plJourCourt(m.date))+'</div></div>';
       lmEl.appendChild(div);
     });
   }
 
   // Stats présence
-  var stats=getTeamPresenceStats(activeTeam);
+  var stats=getChildPresenceStats(activeTeam)||getTeamPresenceStats(activeTeam);
   var statsEl=document.getElementById("parent-stats");
   if(stats.total===0){
     statsEl.innerHTML='<div class="empty-state" style="padding:24px 20px"><div style="font-size:12px;color:var(--mut)">Pas d\'historique de données pour le moment</div></div>';
@@ -1459,6 +1449,23 @@ function buildParentHome(){
 // presence de l'enfant au roster suffit a dire "validee". Les statuts
 // intermediaires (recue/en_cours/ouverte) ne concernent que des familles qui
 // n'ont pas encore de compte, donc jamais ce badge.
+// Lien de paiement du club (HelloAsso…) : proposé seulement tant que la facture de la saison n'est pas acquittée.
+function parentPaiement(enfants){
+  var lien=(typeof clubLienPaiement==="function")?clubLienPaiement():null; if(!lien||typeof factLicCharger!=="function") return;
+  Promise.all(enfants.map(factLicCharger)).then(function(listes){
+    var box=document.getElementById("parent-lic"), saison=getCurrentSeason(); if(!box||box.querySelector("a")) return;
+    var paye=listes.length>0&&listes.every(function(l){ return l.some(function(d){ return d.payee&&String(d.saison)>=saison; }); });
+    if(!paye) box.insertAdjacentHTML("beforeend",'<a href="'+authEsc(gmUrl(lien))+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:8px 14px;border-radius:20px;background:var(--dkg);color:#fff;font-size:12px;font-weight:700;text-decoration:none">Payer en ligne</a>');
+  }).catch(function(){});
+}
+// Présence de SES enfants dans cette équipe (et non de toute l'équipe) ; sans enfant rattaché : null.
+function getChildPresenceStats(team){
+  var ids=(typeof getParentChildren==="function"?getParentChildren():[]).filter(function(c){ return getTeamsForPlayer(c.id).some(function(t){ return t.id===team.id; }); }).map(function(c){ return String(c.id); });
+  if(!ids.length) return null;
+  var total=0, present=0;
+  assidSeances(team).forEach(function(e){ ids.forEach(function(id){ if(!e.presences[id]) return; total++; if(e.presences[id]==="present"||e.presences[id]==="retard") present++; }); });
+  return {total:total,present:present,pct:total?Math.round(present/total*100):0};
+}
 function getMyLicenceForTeam(team){
   var ids=(window.ASMB_USER&&window.ASMB_USER.linkedPlayerIds)||[];
   if(!ids.length) return null;
@@ -1517,11 +1524,11 @@ async function signalerAbsence(eventId){
 function getLastMatchesForTeam(team){
   if(!team)return[];
   var events=getEvents();
-  var todayStr=new Date().toISOString().slice(0,10);
+  var todayStr=gmAuj();
   var matched=events.filter(function(e){
     if(e.type!=="match"||!e.score||!e.equipe)return false;
     var eq=e.equipe.toUpperCase();
-    return (eq.indexOf(team.name.toUpperCase())>=0)&&e.date<=todayStr;
+    return gmEquipeEst(eq,team.name)&&e.date<=todayStr;
   });
   matched.sort(function(a,b){return b.date>a.date?1:-1;});
   return matched.slice(0,5);
@@ -1529,13 +1536,10 @@ function getLastMatchesForTeam(team){
 function getNextEventForTeam(team){
   if(!team)return null;
   var events=getEvents();
-  var todayStr=new Date().toISOString().slice(0,10);
   var matched=events.filter(function(e){
-    if(!e.equipe||e.cancelled)return false;
-    var eq=e.equipe.toUpperCase();
-    return eq.indexOf(team.name.toUpperCase())>=0;
-  }).filter(function(e){return evtEncoreActif(e,todayStr);});
-  matched.sort(function(a,b){return a.date>b.date?1:-1;});
+    return !!e.equipe&&!e.cancelled&&e.statut!=="attente"&&!gmRdvFini(e)&&gmEquipeEst(e.equipe,team.name);
+  });
+  matched.sort(function(a,b){return gmRdvCle(a).localeCompare(gmRdvCle(b));});
   return matched[0]||null;
 }
 
@@ -1543,11 +1547,11 @@ function getTeamPresenceStats(team){
   if(!team)return{total:0,present:0,pct:0};
   var events=getEvents().filter(function(e){
     if(!e.presences||!Object.keys(e.presences).length||!e.equipe)return false;
-    return e.equipe.toUpperCase().indexOf(team.name.toUpperCase())>=0;
+    return gmEquipeEst(e.equipe,team.name);
   });
   var total=0,present=0;
   events.forEach(function(e){
-    Object.keys(e.presences).forEach(function(k){total++;if(e.presences[k]==="present")present++;});
+    Object.keys(e.presences).forEach(function(k){total++;if(e.presences[k]==="present"||e.presences[k]==="retard")present++;});
   });
   return{total:total,present:present,pct:total?Math.round(present/total*100):0};
 }
@@ -1624,73 +1628,7 @@ function notifierDepartEquipe(team){
 }
 
 // ── COACH EQUIPE TAB (restreinte a sa seule équipe) ────────────────
-function buildCoachEquipe(){
-  var myTeamIds=getCoachTeams();
-  var teamId=getCoachTeam();
-  var teams=getTeams();
-  var team=teams.find(function(t){return t.id===teamId;});
-  var chipsEl=document.getElementById("coach-team-chips");
-  if(chipsEl){
-    chipsEl.innerHTML="";
-    if(myTeamIds.length>1){
-      teams.filter(function(t){return myTeamIds.indexOf(t.id)>=0;}).forEach(function(t){
-        var b=document.createElement("button");
-        b.className="cat-filter"+(t.id===teamId?" on":"");
-        b.textContent=t.name;
-        b.addEventListener("click",function(){setCoachTeam(t.id);buildCoachEquipe();});
-        chipsEl.appendChild(b);
-      });
-    }
-  }
-  if(typeof coachBandeaux==="function") coachBandeaux();
-  // Avant le retour « aucune équipe » : un responsable de stage sans équipe doit aussi voir sa carte.
-  if(typeof respBandeau==="function") respBandeau("coach-matchday-banner","12px 0 0");
-  if(!team){document.getElementById("coach-eq-name").textContent="Aucune équipe"; if(typeof gm3Tetes==="function") gm3Tetes(); return;}
-  var logoEl=document.getElementById("coach-eq-logo");
-  if(logoEl)logoEl.innerHTML=clubLogoHtml(80);
-  document.getElementById("coach-eq-cat").textContent=(clubLabel("")?clubLabel()+" · ":"")+team.cat;
-  fillTodayHero("coach-next-event","coach-eq-name",team);
-  var coachTeamNames=getTeams().filter(function(t){return getCoachTeams().indexOf(t.id)>=0;}).map(function(t){return t.name;});
-  renderMatchdayBanner("coach-matchday-banner",coachTeamNames.length?coachTeamNames:[team.name]);
-  if(typeof benBandeau==="function") benBandeau("coach-matchday-banner","12px 0 0");
-  buildCoachDashboard(document.getElementById("coach-presence-summary"));
-  if(typeof renderEssaisCoach==="function") renderEssaisCoach(team);
-  if(typeof gm3Tetes==="function") gm3Tetes();
-
-  var players=(team.members&&team.members.length)?getPlayers().filter(function(p){return team.members.indexOf(p.id)>=0;}):getPlayers().filter(function(p){return p.cat===team.cat;});
-  var el=document.getElementById("coach-eq-members");
-  if(!players.length){el.innerHTML='<div class="empty-state"><div style="font-size:13px;font-weight:600">Aucun membre pour le moment</div></div>';return;}
-  var CATS_ORD_COACH=["U7","U9","U11","U13","U15","U17","Senior"];
-  var teamCatIdxCoach=CATS_ORD_COACH.indexOf(team.cat);
-  var posteEligibleCoach=teamCatIdxCoach>=CATS_ORD_COACH.indexOf("U13");
-  el.innerHTML="";
-  var licsNum=null;
-  // N° de licence affiché sous le nom : celui de la fiche joueur, sinon celui de la licence (import du trombinoscope), retrouvée par le nom.
-  function numLicenceAffiche(p){
-    var n=String(p.numLicence||"").trim();
-    if(n.length>2) return n;
-    try{
-      if(!licsNum){ licsNum={}; getLicences().forEach(function(l){ var f=l.fiche||{}; var k=impNorm((f.prenom||"")+(f.nom||"")); var v=String(f.numLicenceFFBB||"").trim(); if(k&&v.length>2&&!licsNum[k]) licsNum[k]=v; }); }
-      return licsNum[impNorm((p.prenom||"")+(p.nom||""))]||"";
-    }catch(e){ return ""; }
-  }
-  players.forEach(function(p){
-    var initials=(p.prenom||"?")[0].toUpperCase()+(p.nom||"?")[0].toUpperCase();
-    var div=document.createElement("div");
-    div.className="player-card";
-    div.dataset.pid=String(p.id);
-    var numLic=numLicenceAffiche(p);
-    var posteTxt=p.poste&&p.poste!=="---"?p.poste:"Poste non défini";
-    var metaTxt=posteEligibleCoach?posteTxt:"";
-    var maillotBadge=p.maillot?('<span style="font-size:11px;font-weight:800;color:var(--dkg);background:color-mix(in srgb, var(--ltg) 12%, transparent);padding:2px 8px;border-radius:10px;margin-left:6px">#'+authEsc(p.maillot)+'</span>'):"";
-    var maillotBtn='<button onclick="editPlayerMaillot(\''+gmJs(p.id)+'\')" style="padding:5px 10px;border-radius:var(--rx);background:var(--bdr);color:var(--mut);font-size:10px;font-weight:600;border:none;cursor:pointer">Maillot</button>';
-    var licenceBtn='<button onclick="editPlayerLicence(\''+gmJs(p.id)+'\')" style="padding:5px 10px;border-radius:var(--rx);background:var(--bdr);color:var(--mut);font-size:10px;font-weight:600;border:none;cursor:pointer;margin-top:4px">Licence</button>';
-    var historyBtn='<button onclick="openPlayerHistory(\''+gmJs(p.id)+'\')" style="padding:5px 10px;border-radius:var(--rx);background:rgba(27,92,40,.08);color:var(--dkg);font-size:10px;font-weight:700;border:none;cursor:pointer;margin-top:4px">Historique</button>';
-    div.innerHTML=joueurAvatarHtml(p,"var(--dkg)")+'<div class="player-info"><div class="player-name">'+authEsc(p.prenom)+" "+authEsc(p.nom)+(typeof annivGateau==="function"?annivGateau(p):"")+maillotBadge+'</div><div class="player-meta">'+authEsc(metaTxt)+'</div>'+(numLic?'<div class="player-meta" data-notr style="font-family:monospace;letter-spacing:.5px">'+authEsc(numLic)+'</div>':'')+'</div><div style="display:flex;flex-direction:column;gap:4px">'+maillotBtn+licenceBtn+historyBtn+'</div>';
-    el.appendChild(div);
-  });
-  if(typeof gm3Tetes==="function") gm3Tetes();
-}
+// Écran « Mon équipe » du coach : js/19b-accueil-coach.js.
 
 async function editPlayerMaillot(playerId){
   var players=getPlayers();

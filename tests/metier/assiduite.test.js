@@ -7,7 +7,7 @@ const j = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const equipe = { id: "u13", name: "U13 Filles", members: ["a", "b"] };
 const seance = (id, n, pres, excuses) => ({ id, type: "entrainement", equipe: "U13 Filles", date: j(n), presences: pres, excuses });
 const prevenus = { "e2_a": { statut: "absent" } };
-const c = charger(["js/14t-convocation.js"], {
+const c = charger(["js/01-config.js","js/14t-convocation.js"], {
   getTeams: () => [equipe],
   repDe: (eid, pid) => prevenus[eid + "_" + pid] || null,
   getEvents: () => [
@@ -46,7 +46,7 @@ describe("Absences répétées", () => {
     s("f3", -16, { x: "absent", y: "present", z: "absent" }),
     s("f4", -23, { x: "present", y: "absent", z: "absent" }),
   ];
-  const k = charger(["js/14t-convocation.js"], { getTeams: () => [eq], repDe: () => null, getEvents: () => ev });
+  const k = charger(["js/01-config.js","js/14t-convocation.js"], { getTeams: () => [eq], repDe: () => null, getEvents: () => ev });
   it("3 absences non excusées d'affilée = alerte", () => {
     assert.equal(k.assidSerie("x", eq).n, 3);
     assert.equal(k.assidAlerteListe(eq).map((r) => r.pid).join(), "x");
@@ -56,7 +56,7 @@ describe("Absences répétées", () => {
     assert.equal(k.assidSerie("z", eq).n, 0);
   });
   it("une absence excusée interrompt la série", () => {
-    const k2 = charger(["js/14t-convocation.js"], { getTeams: () => [eq], repDe: () => null, getEvents: () => [
+    const k2 = charger(["js/01-config.js","js/14t-convocation.js"], { getTeams: () => [eq], repDe: () => null, getEvents: () => [
       s("g1", -2, { x: "absent" }), s("g2", -9, { x: "absent" }, { x: true }), s("g3", -16, { x: "absent" }) ] });
     assert.equal(k2.assidSerie("x", eq).n, 1);
   });

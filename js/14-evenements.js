@@ -1089,7 +1089,7 @@ function findChannelForTeamText(teamText){
   // 1. Chercher une equipe reelle correspondante (par nom ou categorie) et utiliser son propre canal,
   // SANS le recréer s'il a été supprimé volontairement (voir showAddTeam pour la création du canal).
   var teams=getTeams();
-  var matchedTeam=teams.find(function(t){
+  var matchedTeam=(text&&teams.find(function(t){ return gmEquipeEst(text,t.name); }))||teams.find(function(t){
     return text.indexOf(t.name.toUpperCase())>=0||t.name.toUpperCase().indexOf(text)>=0||text===t.cat.toUpperCase();
   });
   if(matchedTeam){
@@ -1308,12 +1308,12 @@ function exportSeasonIcs(){
 }
 
 function getTodayMatchForTeams(teamNames){
-  var todayStr=new Date().toISOString().slice(0,10);
+  var todayStr=gmAuj();
   var evs=getEvents().filter(function(e){
-    if(e.type!=="match"||e.cancelled||e.date!==todayStr)return false;
+    if(e.type!=="match"||e.cancelled||e.statut==="attente"||e.date!==todayStr)return false;
     if(!e.equipe)return false;
     var eq=e.equipe.toUpperCase();
-    return teamNames.some(function(n){return eq.indexOf(n.toUpperCase())>=0;});
+    return teamNames.some(function(n){return gmEquipeEst(eq,n);});
   });
   evs.sort(function(a,b){return gmHeureCle(a)>gmHeureCle(b)?1:-1;});
   return evs[0]||null;

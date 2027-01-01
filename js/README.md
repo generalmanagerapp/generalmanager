@@ -160,6 +160,7 @@ vérifiez que ses dépendances sont dans un fichier au numéro inférieur.
 | `18d-securite.js` | Double authentification par application d'authentification (TOTP) : activation par la personne (Paramètres, QR ou clé, code à 6 chiffres, e-mail vérifié exigé par Firebase), code demandé à la connexion (`gmMfaResoudre`, appelé par `fbSignIn`/`fbReauth` de `firebase-init.js`), codes de secours et déblocage par le super admin via la fonction serveur `securite`. Jamais de SMS. |
 | `18e-majeur.js` | La fête des 18 ans : à la première ouverture après le passage automatique en « majeur » (fonction `majeursNuit`, `users.majeurFete`), un cadeau à ouvrir, des confettis et ce qui change ; « Merci » efface `majeurFete` |
 | `19-profils.js` | Profils parent/coach/joueur, thèmes animés |
+| `19b-accueil-coach.js` | Accueil du coach : carte du rendez-vous et gestes, membres repliés (`coachMembres`), deux colonnes sur ordinateur (`coachColonnes`), menu de gauche du coach (`GM_DESK_COACH`) |
 | `20-parent-tabs.js` | Onglets événements et statistiques côté parent |
 | `20a-raccourcis.js` | « Mes raccourcis » : onglets de la barre du bas au choix (3 à 5) et leur ordre, par profil, sur l'appareil |
 | `20b-plateforme.js` | Espace plateforme (super admin), invitations staff, accès support |

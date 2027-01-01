@@ -262,7 +262,7 @@ function buildCalendrier(){
     if(!estDir&&isCoach&&coachTeamObj&&calFilterMode==="mine"){
       events=events.filter(function(e){
         var eq=(e.equipe||"").toUpperCase();
-        return eq.indexOf(coachTeamObj.name.toUpperCase())>=0;
+        return gmEquipeEst(eq,coachTeamObj.name);
       });
     }
     var content=document.getElementById("cal-week-content");

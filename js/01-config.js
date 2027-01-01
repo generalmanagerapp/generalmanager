@@ -5,6 +5,27 @@ function gmAuj(n){ var d=new Date(); if(n) d.setDate(d.getDate()+n); return d.ge
 // Clés de tri d'un rendez-vous : « 9h00 » passe avant « 10h00 » et « 09:30 » (en texte, 9 venait après 10).
 function gmHeureCle(e){ var m=/(\d{1,2})\s*[h:]\s*(\d{0,2})/i.exec(String((e&&e.heure)||"")); return m?("0"+m[1]).slice(-2)+(m[2]+"00").slice(0,2):""; }
 function gmRdvCle(e){ return ((e&&e.date)||"")+gmHeureCle(e); }
+// Rendez-vous terminé : jour passé, ou heure de fin dépassée aujourd'hui (sans heure de fin : 2 h après le début). Sans heure : il vaut toute la journée.
+function gmRdvFini(e,maintenant){
+  if(!e) return true;
+  var auj=gmAuj(), fin=(e.dateFin&&e.dateFin>e.date)?e.dateFin:(e.date||"");
+  if(fin!==auj) return fin<auj;
+  var h=[], re=/(\d{1,2})\s*[h:]\s*(\d{0,2})/gi, m, t=String(e.heure||""); while((m=re.exec(t))) h.push(Number(m[1])*60+Number(m[2]||0));
+  if(!h.length) return false;
+  var d=maintenant||new Date(), f=h.length>1?h[h.length-1]:h[0]+120;
+  if(h.length>1&&f<=h[0]) return false; // finit après minuit
+  return d.getHours()*60+d.getMinutes()>=f;
+}
+// Le texte « équipe » d'un événement désigne-t-il cette équipe ? « U13 Filles 2 » n'est pas « U13 Filles » : les noms plus longs sont retirés d'abord.
+function gmEquipeEst(texte,nom){
+  var t=String(texte||"").toUpperCase(), n=String(nom||"").trim().toUpperCase();
+  if(!n||t.indexOf(n)<0) return false;
+  (typeof getTeams==="function"?getTeams():[]).map(function(x){ return String((x&&x.name)||"").trim().toUpperCase(); })
+    .filter(function(x){ return x.length>n.length&&x.indexOf(n)>=0; }).sort(function(a,b){ return b.length-a.length; })
+    .forEach(function(x){ t=t.split(x).join("|"); });
+  for(var i=t.indexOf(n);i>=0;i=t.indexOf(n,i+1)) if(!(/\d$/.test(n)&&/\d/.test(t.charAt(i+n.length)))) return true;
+  return false;
+}
 /* ===== 01-config.js — Constantes globales : poles, categories, couleurs, saison ===== */
 
 // ═══ IDENTITE DU CLUB ACTIF ══════════════════════════════════════

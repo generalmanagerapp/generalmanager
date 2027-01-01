@@ -222,7 +222,7 @@ function chatConvocInner(msg,msgId){
   var pres=0,abs=0;
   var rows=(msg.players||[]).map(function(p){
     var s=st[p.id]||old[p.id]||null;
-    if(s==="present") pres++; else if(s==="absent"||s==="retard") abs++;
+    if(s==="present"||s==="retard") pres++; else if(s==="absent") abs++;
     var peut=chatCanAnswerFor(p.id);
     var btn=function(val,lbl,col){
       var on=(s===val);

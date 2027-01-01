@@ -13,7 +13,7 @@ s=s.replace('<title>General Manager</title>','<title>General Manager : version �
 s=s.replace('</body>','''<script>
 // Cas à tester : plusieurs rendez-vous aujourd'hui, essais, chèque, proposition d'un coach.
 (function(){ var n=0, t=setInterval(function(){ if(++n>60) clearInterval(t);
-  if(!window.GM_DEMO||!window.ASMB_USER||typeof buildPortal!=="function"||!getEvents().length) return; clearInterval(t);
+  if(!window.GM_DEMO||!window.ASMB_USER||ASMB_USER.roles[0]!=="dirigeant"||typeof buildPortal!=="function"||!getEvents().length) return; clearInterval(t);
   var E=getEvents().filter(function(e){ return String(e.id).indexOf("essai-")!==0; }), j=gmAuj();
   E.push({id:"essai-0",type:"stage",titre:"Stage de Noël",date:j,dateFin:gmAuj(1),heure:"9h00 - 16h00",lieu:"Gymnase Démo",inscr:{actif:true},responsableUid:ASMB_USER.uid,responsableNom:"Alex Démo"},{id:"essai-1",type:"entrainement",titre:"Entraînement U11",date:j,heure:"9h00 - 10h30",lieu:"Gymnase Démo"},{id:"essai-2",type:"entrainement",titre:"Entraînement U15",date:j,heure:"10h30 - 12h00",lieu:"Gymnase Démo"},{id:"essai-3",type:"entrainement",titre:"Entraînement proposé par un coach",date:gmAuj(2),heure:"18h00",lieu:"Salle Démo 2",statut:"attente"});
   localStorage.setItem("asmb_events",JSON.stringify(E));
@@ -37,14 +37,14 @@ for d in('js','css','fonts'): shutil.rmtree(D+d)
 for f in('i18n/_sources.json','img/og.jpg'): 
     if os.path.exists(D+f): os.remove(D+f)
 E
-# index.html = la page qui compare (Moderne / Classique, ordinateur / téléphone) ; app.html = l'appli, réglée par le nom du cadre « gm|moderne|clair ».
+# index.html = la page qui compare (Moderne / Classique, ordinateur / téléphone) ; app.html = l'appli, réglée par le nom du cadre « gm|moderne|clair|coach ».
 mv $D/index.html $D/app.html; cp $S/outils/essai/comparer.html $D/index.html
 python3 - <<'E'
 p='/home/claude/w/essai/app.html'; s=open(p,encoding='utf8').read(); a='<script>try{sessionStorage.setItem("gm_demo","1")}catch(e){}</script>'
 assert s.count(a)==1
 s=s.replace(a,'''<script>
 try{sessionStorage.setItem("gm_demo","1");sessionStorage.setItem("gm_demo_serie","1")}catch(e){}
-(function(){ var n=String(window.name).split("|"); if(n[0]!=="gm") return; var mod=n[1]==="moderne", lire=Storage.prototype.getItem;
+(function(){ var n=String(window.name).split("|"); if(n[0]!=="gm") return; try{sessionStorage.setItem("gm_demo_profil",n[3]||"dirigeant")}catch(e){} var mod=n[1]==="moderne", lire=Storage.prototype.getItem;
   var F={gm_style_tel:mod?null:"classique",gm_desk_theme:mod?"nuit":null,asmb_theme:n[2]==="sombre"?"dark":"light"};
   Storage.prototype.getItem=function(k){ return this===localStorage&&Object.prototype.hasOwnProperty.call(F,k)?F[k]:lire.call(this,k); };
   var ecrire=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(this===localStorage&&k in F) F[k]=String(v); return ecrire.call(this,k,v); };

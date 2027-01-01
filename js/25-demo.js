@@ -104,7 +104,7 @@ function demoDemarrer(){
   var n=0, t=setInterval(function(){ demoStubsFirestore(); if(++n>=30) clearInterval(t); },1000);
   setActiveClub("demo");
   var qui={dirigeant:["Alex","Démo"],coach:["Sam","Coach Démo"],parent:["Camille","Durand"],joueur:["Emma","Durand"],benevole:["Léa","Martin"]}[profil];
-  window.ASMB_USER={uid:"demo-"+profil,roles:[profil],prenom:qui[0],nom:qui[1],email:"",clubId:"demo",permissions:{}};
+  window.ASMB_USER={uid:"demo-"+profil,roles:[profil],linkedTeamIds:profil==="coach"?["demo-u13"]:[],prenom:qui[0],nom:qui[1],email:"",clubId:"demo",permissions:{}};
   // Bénévole : canaux ouverts par le dirigeant, et une mission sur le prochain événement à venir.
   if(profil==="benevole") window.ASMB_USER.canaux=["general","evenements"];
   // Joueur : compte ouvert par le parent pour son enfant, rattaché à une fiche des U13 Filles.

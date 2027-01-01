@@ -66,7 +66,7 @@ function planSauterCreneau(iso, type, lieu){
 // Catégorie de l'équipe d'un événement (« U11 » pour « U11M-1 »), d'après les équipes du club.
 function planCatEvent(e){
   var t=String((e&&e.equipe)||"").toUpperCase();
-  var team=(typeof getTeams==="function"?getTeams():[]).filter(function(x){ return x.name&&t.indexOf(String(x.name).toUpperCase())>=0; })[0];
+  var team=(typeof getTeams==="function"?getTeams():[]).filter(function(x){ return x.name&&gmEquipeEst(t,x.name); })[0];
   var c=(team&&(team.cat||team.categorie))||"";
   if(!c){ var m=t.match(/\bU\s?(\d{1,2})/); if(m) c="U"+m[1]; }
   return String(c).trim();

@@ -140,8 +140,9 @@ var VISITES_COACH={
   "coach-equipe":[
     {sel:"#home-hero-coach", t:"Votre équipe", d:"Votre équipe et son prochain rendez-vous. Vos réglages sont en haut de l'écran."},
     {sel:"#coach-convoc-zone", t:"La convocation", d:"Le prochain match : qui vient, qui est absent, qui n'a pas répondu. Vous pouvez la modifier ici."},
-    {sel:"#coach-presence-summary", t:"Le prochain entraînement", d:"Les réponses de chaque joueur. Relancez d'un geste ceux qui n'ont pas répondu."},
-    {sel:"#coach-eq-members", t:"Vos joueurs", d:"Numéro de maillot, licence et historique des présences de chaque joueur."},
+    {sel:".coach-rdv", t:"Le prochain rendez-vous", d:"Combien viennent, et qui n'a pas répondu. Pointez, convoquez ou écrivez à l'équipe sans chercher."},
+    {sel:"#coach-eq-bascule", t:"Vos joueurs", d:"Dépliez la liste, puis touchez un joueur : maillot, licence et historique de ses présences."},
+    {sel:"#scr-coach-equipe>.sec", t:"Vos joueurs", d:"Numéro de maillot, licence et historique des présences de chaque joueur."},
     {sel:"#gm-plus-fab", g:1, t:"Le bouton +", d:"Le raccourci pour aller vite : une convocation, une séance, un message à l'équipe…"},
     {sel:"#bni-c-formation", g:1, t:"Formation", d:"Des séances et des exercices prêts à l'emploi pour chaque catégorie."},
     {sel:"#bni-c-communaute", g:1, t:"Communauté", d:"Les discussions avec les familles de votre équipe et avec le club."}

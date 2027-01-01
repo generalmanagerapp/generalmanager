@@ -609,117 +609,6 @@ function updateCountdownBanner(bannerId){
  el.style.display="block";
 }
 
-function buildCoachDashboard(el){
-  el=el||document.getElementById("coach-presence-summary")||document.getElementById("dashboard-dirigeant");
-  if(!el)return;
-  var teamId=getCoachTeam();
-  var team=getTeams().find(function(t){return t.id===teamId;});
-  if(!team){el.innerHTML='<div class="empty-state" style="padding:20px"><div style="font-size:13px;font-weight:600">Aucune équipe assignée</div></div>';return;}
-  if(typeof convocCarteCoachAfficher==="function") convocCarteCoachAfficher(el,team);   // match de la semaine (js/14t)
-
-  var players=(team.members&&team.members.length)?getPlayers().filter(function(p){return team.members.indexOf(p.id)>=0;}):getPlayers().filter(function(p){return p.cat===team.cat;});
-
-  var todayStr=gmAuj();
-  var upcoming=getEvents().filter(function(e){
-    if(e.cancelled||!evtEncoreActif(e,todayStr))return false;
-    var eq=(e.equipe||"").toUpperCase();
-    return eq.indexOf(team.name.toUpperCase())>=0;
-  }).sort(function(a,b){return a.date>b.date?1:-1;})[0];
-
-  if(!upcoming){
-    el.innerHTML='<div class="empty-state" style="padding:20px"><div style="font-size:13px;font-weight:600">Aucun événement à venir pour '+authEsc(team.name)+'</div></div>';
-    return;
-  }
-
-  var typeLabels={match:"Prochain match",entrainement:"Prochain entraînement",tournoi:"Prochain tournoi"};
-  var upLabel=evtEnCours(upcoming,todayStr)?"En cours":(typeLabels[upcoming.type]||"Prochain événement");
-  var dateFr=evtPlageFr(upcoming);
-
-  el.innerHTML=loadingHtml("Chargement des présences…");
-
-  if(!window.fbReady){window.addEventListener("fb-ready",function(){buildCoachDashboard(el);},{once:true});return;}
-  // Pas encore de club actif (connexion en cours) : on ne lit rien, l'écran se refait au rafraîchissement.
-  if(!window.CURRENT_CLUB_ID) return;
-
-  Promise.resolve().then(function(){ return window.fbGetDocs(window.fbCollection(window.fbDb,"checkins")); }).then(function(snap){
-    var statusByPlayer={};
-    snap.forEach(function(d){
-      var data=d.data();
-      if(data.eventId===upcoming.id)statusByPlayer[data.playerId]=data.status;
-    });
-    var present=[],absent=[],noResponse=[];
-    players.forEach(function(p){
-      var st=statusByPlayer[p.id];
-      if(st==="present")present.push(p);
-      else if(st==="absent"||st==="retard")absent.push(p);
-      else noResponse.push(p);
-    });
-
-    var rows=players.map(function(p){
-      var st=statusByPlayer[p.id];
-      var lbl=st==="present"?"Présent(e)":(st==="absent"?"Absent(e)":(st==="retard"?"En retard":"Sans réponse"));
-      var cls=st==="present"?"st-ok":(st==="absent"||st==="retard"?"st-no":"st-wait");
-      var colBg=st==="present"?"color-mix(in srgb, var(--ltg) 12%, transparent)":(st==="absent"||st==="retard"?"rgba(192,57,43,.12)":"rgba(232,103,10,.12)");
-      var colTxt=st==="present"?"var(--ltg)":(st==="absent"||st==="retard"?"#C0392B":"#E8670A");
-      var initials=(p.prenom||"?").charAt(0).toUpperCase()+(p.nom||"?").charAt(0).toUpperCase();
-      return '<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--rx);background:var(--bg)">'+
-        '<div style="width:32px;height:32px;border-radius:50%;background:var(--dkg);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0">'+authEsc(initials)+'</div>'+
-        '<div style="flex:1;font-size:12.5px;font-weight:700;color:var(--txt)">'+authEsc(p.prenom)+' '+authEsc(p.nom)+'</div>'+
-        '<div style="font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:20px;background:'+colBg+';color:'+colTxt+'">'+lbl+'</div></div>';
-    }).join("");
-
-    var relanceBtn=noResponse.length?('<button onclick="relancerSansReponse(\''+gmJs(upcoming.id)+'\')" style="width:100%;padding:11px;border-radius:var(--rx);background:rgba(232,103,10,.1);color:#E8670A;font-size:12px;font-weight:700;border:none;cursor:pointer;margin-top:12px">🔔 Relancer les sans réponse ('+noResponse.length+')</button>'):"";
-
-    el.innerHTML='<div style="margin:0 0 10px;background:var(--card);border:1px solid var(--bdr);border-left:4px solid var(--dkg);border-radius:var(--r);padding:14px;box-shadow:0 2px 12px var(--shadow)">'+
-      '<div style="font-size:10px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">'+upLabel+'</div>'+
-      '<div style="font-size:14px;font-weight:800;color:var(--txt)"><span data-noic>'+authEsc(upcoming.titre)+'</span></div>'+
-      '<div style="font-size:11px;color:var(--mut);margin-top:2px">'+authEsc(dateFr)+(authEsc(upcoming.heure?" · "+upcoming.heure:""))+'</div>'+
-      '<div style="display:flex;gap:8px;margin-top:12px">'+
-        '<div style="flex:1;text-align:center;border-radius:var(--rs);padding:8px 4px;font-weight:800;background:color-mix(in srgb, var(--ltg) 12%, transparent);color:var(--ltg)"><b style="display:block;font-size:18px">'+present.length+'</b><span style="font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Présents</span></div>'+
-        '<div style="flex:1;text-align:center;border-radius:var(--rs);padding:8px 4px;font-weight:800;background:rgba(192,57,43,.12);color:#C0392B"><b style="display:block;font-size:18px">'+absent.length+'</b><span style="font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Absents</span></div>'+
-        '<div style="flex:1;text-align:center;border-radius:var(--rs);padding:8px 4px;font-weight:800;background:rgba(232,103,10,.12);color:#E8670A"><b style="display:block;font-size:18px">'+noResponse.length+'</b><span style="font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Sans réponse</span></div>'+
-      '</div>'+
-      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">'+rows+'</div>'+
-      relanceBtn+
-    '</div>';
-  }).catch(function(e){
-    el.innerHTML='<div class="empty-state" style="padding:20px"><div style="font-size:13px;font-weight:600;color:#C0392B">Erreur de chargement des présences</div></div>';
-    console.log("buildCoachDashboard:",e);
-  });
-}
-
-function relancerSansReponse(eventId){
-  if(!window.fbReady){askAlert("Connexion en cours, patientez et réessayez");return;}
-  var ev=getEvents().find(function(e){return e.id===eventId;});
-  if(!ev)return;
-  var teamId=getCoachTeam();
-  var team=getTeams().find(function(t){return t.id===teamId;});
-  if(!team)return;
-  var players=(team.members&&team.members.length)?getPlayers().filter(function(p){return team.members.indexOf(p.id)>=0;}):getPlayers().filter(function(p){return p.cat===team.cat;});
-
-  if(!window.CURRENT_CLUB_ID) return;
-  Promise.resolve().then(function(){ return window.fbGetDocs(window.fbCollection(window.fbDb,"checkins")); }).then(function(snap){
-    var responded={};
-    snap.forEach(function(d){var data=d.data();if(data.eventId===eventId)responded[data.playerId]=true;});
-    var noResponse=players.filter(function(p){return !responded[p.id];});
-    if(!noResponse.length){showToast("Tout le monde a répondu !");buildCoachDashboard();return;}
-    var noms=noResponse.map(function(p){return p.prenom+" "+p.nom;}).join(", ");
-    var channelId=findChannelForTeamText(ev.equipe);
-    if(!channelId){askAlert("Aucun canal trouvé pour cette équipe");return;}
-    // Texte brut + \n : le chat échappe le HTML (authEsc) et affiche les retours à la ligne.
-    var msg="🔔 Rappel de présence\nMerci de confirmer votre présence à \""+ev.titre+"\" ("+ev.date+(ev.heure?" · "+ev.heure:"")+").\nEn attente de réponse : "+noms;
-    window.fbAddDoc(window.fbCollection(window.fbDb,"channels",channelId,"messages"),{
-      text:msg,pseudo:clubPseudo("Coach"),ts:window.fbServerTimestamp(),likeUsers:[],heartUsers:[]
-    }).then(function(){
-      showToast("Relance envoyée dans le canal !");
-    }).catch(function(e){
-      askAlert("La relance n'a pas pu être envoyée : "+((e&&e.code)||e));
-    });
-  }).catch(function(e){
-    askAlert("Impossible de vérifier les réponses : "+((e&&e.code)||e));
-  });
-}
-
 // Morceaux partagés par l'accueil du dirigeant et celui de la secrétaire (js/11d).
 function dashAssiduite(events,todayStr){
  var d30str=gmAuj(-30), ok=0, tot=0;
@@ -890,7 +779,7 @@ function fillTodayHero(eventElId,noEventElId,teamFilter,fallbackLine1,fallbackLi
   var heroNoEvent=document.getElementById(noEventElId);
   if(!heroEvent||!heroNoEvent)return;
   var todayStr=gmAuj();
-  function deLEquipe(e){ return !teamFilter||(e.equipe||"").toUpperCase().indexOf(teamFilter.name.toUpperCase())>=0; }
+  function deLEquipe(e){ return !teamFilter||gmEquipeEst(e.equipe,teamFilter.name); }
   var todaysEvents=getEvents().filter(function(e){
     if(!evtSurJour(e,todayStr)||e.cancelled||e.statut==="attente")return false; // un stage compte chacun de ses jours
     return deLEquipe(e);

@@ -57,19 +57,22 @@ var GM_DESK_SVG={
   chrono:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M10 2h4M12 2v3M19 6l1.5-1.5"/>',
   ball:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 3 3 9.8 0 12.8M18.4 5.6c-3 3-3 9.8 0 12.8"/>',
   heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  photo:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'
 };
 
 function gmDeskEstDirigeant(){
   return localStorage.getItem("asmb_profile")==="dirigeant" && !!window.ASMB_USER;
 }
+// Menu de gauche du coach (js/19b). Un dirigeant qui passe sur son profil coach l'a aussi.
+function gmDeskEstCoach(){ return localStorage.getItem("asmb_profile")==="coach" && !!window.ASMB_USER; }
 function gmDeskOn(){ return document.documentElement.classList.contains("gm-desk"); }
 // Écrans qui ont une présentation en tableau sur ordinateur : on les redessine
 // quand on passe d'un mode à l'autre (fenêtre agrandie ou réduite).
-var GM_DESK_REDESSIN={comptabilite:"buildComptabilite",licences:"buildLicences",inscriptions:"renderPlayers",planning:"buildPlanning"};
+var GM_DESK_REDESSIN={comptabilite:"buildComptabilite",licences:"buildLicences",inscriptions:"renderPlayers",planning:"buildPlanning","coach-equipe":"buildCoachEquipe"};
 // Allume ou éteint la version ordinateur selon la largeur et le profil.
 function gmDeskSync(){
-  var on=!!(GM_DESK_MQ&&GM_DESK_MQ.matches) && gmDeskEstDirigeant();
+  var on=!!(GM_DESK_MQ&&GM_DESK_MQ.matches) && (gmDeskEstDirigeant()||gmDeskEstCoach());
   var avant=gmDeskOn();
   document.documentElement.classList.toggle("gm-desk", on);
   document.documentElement.classList.toggle("gm-desk-mini", on&&gmDeskPrefs().mini);
@@ -118,10 +121,10 @@ function gmDeskBadge(it){
   return 0;
 }
 function gmDeskOuvrir(id){
-  var it=GM_DESK_ITEMS.concat(RUB_PLUS).find(function(x){return x.id===id;}); if(!it) return;
+  var coach=gmDeskEstCoach(), it=(coach?GM_DESK_COACH:[]).concat(GM_DESK_ITEMS,RUB_PLUS).find(function(x){return x.id===id;}); if(!it) return;
   if(it.scr.length) GM_DESK_ACTIF=id; // une rubrique qui s'ouvre en fenêtre ne change pas la page affichée
   if(it.go) it.go();
-  else { stack=["portal"]; openAdminModule(it.mod); }
+  else { stack=[coach?"coach-equipe":"portal"]; openAdminModule(it.mod); }
   gmDeskRender();
 }
 // Appelé par showScr : la rubrique de l'écran affiché s'allume.
@@ -134,10 +137,11 @@ function gmDeskEcran(scr){
     var cl=document.getElementById("channel-list");
     if(cl&&!cl.querySelector("[onclick],button,.ch-item,.channel-item")) try{ buildCommunaute(); }catch(e){}
   }
-  var it=GM_DESK_ITEMS.concat(RUB_PLUS).find(function(x){ return x.scr.indexOf(scr)>=0; });
+  var tous=(gmDeskEstCoach()?GM_DESK_COACH:[]).concat(GM_DESK_ITEMS,RUB_PLUS);
+  var it=tous.find(function(x){ return x.scr.indexOf(scr)>=0; });
   if(it) GM_DESK_ACTIF=it.id;
   // Page ouverte depuis le menu : pas de flèche retour (les écrans plus profonds la gardent).
-  document.documentElement.classList.toggle("gm-page-menu", GM_DESK_ITEMS.concat(RUB_PLUS).some(function(x){ return x.scr[0]===scr; }));
+  document.documentElement.classList.toggle("gm-page-menu", tous.some(function(x){ return x.scr[0]===scr; }));
   gmDeskRender();
   if(scr==="portal"&&typeof renderDeskHome==="function") renderDeskHome(); // badges et nom du club à jour à chaque écran
 }
@@ -177,23 +181,26 @@ function gmDeskRender(){
   var h='<div class="gs-club">'+(typeof clubLogoHtml==="function"?clubLogoHtml(44):"")+
     '<div class="gs-club-txt"><div class="gs-club-nom">'+authEsc(nom||"Mon club")+'</div>'+
     '<div class="gs-club-sub">Saison '+authEsc((typeof getCurrentSeason==="function")?getCurrentSeason():"")+'</div></div></div><nav class="gs-nav" aria-label="Menu du club">';
-  var fav=rubFavoris(), titre=false;
+  var coach=gmDeskEstCoach(), fav=coach?[]:rubFavoris(), titre=false, grp="";
   gmDeskMenu().forEach(function(it){
+    if(coach&&!mini&&it.grp!==grp){ grp=it.grp; h+='<div class="gs-titre">'+authEsc(grp)+'</div>'; }
     if(!titre&&!mini&&fav.indexOf(it.id)>=0){ titre=true; h+='<div class="gs-titre">Favoris</div>'; }
     var n=gmDeskBadge(it), on=it.id===GM_DESK_ACTIF;
     h+='<button type="button" class="gs-item'+(on?" on":"")+'" onclick="gmDeskOuvrir(\''+gmJs(it.id)+'\')"'+(on?' aria-current="page"':'')+(mini?' title="'+authEsc(it.label)+'" aria-label="'+authEsc(it.label)+'"':'')+'>'+
       rubSvg(it.ic,20)+'<span class="gs-lbl">'+authEsc(it.label)+'</span>'+(n?'<span class="gs-badge">'+n+'</span>':'')+'</button>';
   });
   var ouvert=!!document.getElementById("gs-rub");
-  h+='</nav><div class="gs-pied">'+
-    '<button type="button" class="gs-item gs-toutes'+(ouvert?" on":"")+'" id="gs-toutes" onclick="rubPanneau()" aria-expanded="'+ouvert+'" title="Toutes les rubriques" aria-label="Toutes les rubriques">'+rubSvg("grid",20)+'<span class="gs-lbl">Toutes les rubriques</span></button>'+
+  h+='</nav><div class="gs-pied">'+(coach?'<button type="button" class="gs-item'+(GM_DESK_ACTIF==="c-parametres"?" on":"")+'" onclick="gmDeskOuvrir(\'c-parametres\')" title="Paramètres" aria-label="Paramètres">'+rubSvg("gear",20)+'<span class="gs-lbl">Paramètres</span></button>':
+    '<button type="button" class="gs-item gs-toutes'+(ouvert?" on":"")+'" id="gs-toutes" onclick="rubPanneau()" aria-expanded="'+ouvert+'" title="Toutes les rubriques" aria-label="Toutes les rubriques">'+rubSvg("grid",20)+'<span class="gs-lbl">Toutes les rubriques</span></button>')+
     '<button type="button" class="gs-item gs-outil" onclick="gmDeskMini()" title="'+(mini?"Déplier le menu":"Réduire le menu")+'" aria-label="'+(mini?"Déplier le menu":"Réduire le menu")+'" aria-expanded="'+(!mini)+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg><span class="gs-lbl">'+(mini?"Déplier le menu":"Réduire le menu")+'</span></button></div>';
+  side.classList.toggle("gs-coach",coach);
   side.innerHTML=h;
   if(typeof mcMajMenu==="function") mcMajMenu();
   setTimeout(gmDeskDedoublonner,80);
 }
 // Accueil, Communauté, les favoris, et la page affichée quand elle n'est pas un favori (on sait toujours où on est).
 function gmDeskMenu(){
+  if(gmDeskEstCoach()) return GM_DESK_COACH.filter(function(x){ return x.id!=="c-parametres"&&gmDeskVisibleDroits(x); });
   var fav=rubFavoris();
   var l=rubListe(true), fixe=function(x){ return x.id==="accueil"||x.id==="communaute"; }, epingle=function(x){ return !fixe(x)&&fav.indexOf(x.id)>=0; };
   // Accueil et Communauté, puis les favoris sous leur titre ; la page ouverte, si elle n'en est pas, à la suite.

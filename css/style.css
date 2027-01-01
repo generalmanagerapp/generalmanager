@@ -1489,3 +1489,57 @@ html.gm-desk #portal-urgent{order:-1}html.gm-desk #portal-limite{order:-2}
 .dk-rv-nb{font-size:13px;color:var(--txt2);margin:6px 0 4px}
 .dk-rv-piste{position:relative;max-height:440px;overflow-y:auto;scrollbar-width:thin}
 html[data-desk-theme="nuit"] .dk-assid .as-carte{border:0;border-radius:18px}
+/* ===== Accueil du coach (js/19b) : Classique et ordinateur. En Moderne (data-gm3), css/gm3.css ===== */
+#coach-eq-bascule,#coach-tete-pc,#coach-rv{display:none}
+html:not([data-gm3]) #scr-coach-equipe>.sec,html:not([data-gm3]) #coach-convoc-carte{display:none}
+html:not([data-gm3]) #coach-eq-bascule{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:4px 12px 10px;min-height:56px;padding:0 16px;border:1px solid var(--bdr);border-radius:var(--r);background:var(--card);color:var(--txt);font:inherit;font-size:15px;font-weight:800;text-align:start;cursor:pointer;box-shadow:0 2px 12px var(--shadow)}
+#coach-eq-bascule>span{flex:1}
+#coach-eq-bascule>b{min-width:26px;padding:3px 8px;box-sizing:border-box;border-radius:13px;background:var(--bdr);font-size:13px;text-align:center}
+#coach-eq-bascule>svg{transition:transform .2s}#coach-eq-bascule[aria-expanded="true"]>svg{transform:rotate(180deg)}
+html:not([data-gm3]) #scr-coach-equipe:is(.coach-membres-plies,.coach-sans-equipe) #coach-eq-members,html:not([data-gm3]) .coach-sans-equipe #coach-eq-bascule{display:none}
+html:not([data-gm3]) #coach-eq-members .player-card{cursor:pointer;flex-wrap:wrap}
+html:not([data-gm3]) #coach-eq-members .player-card:not(.gm-ouvert)>div:last-child{display:none!important}
+html:not([data-gm3]) #coach-eq-members .player-card.gm-ouvert>div:last-child{flex:1 0 100%;flex-direction:row!important;gap:8px}
+html:not([data-gm3]) #coach-eq-members .player-card button{flex:1;min-height:44px;margin:0!important;font-size:13px!important;color:var(--txt)!important;background:var(--bdr)!important}
+#coach-eq-members .player-card:focus-visible,#coach-eq-bascule:focus-visible,.coach-rdv button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.coach-rep{flex:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px}
+.coach-rep.present{background:rgba(23,112,58,.13);color:#17703A}.coach-rep.absent{background:rgba(192,57,43,.12);color:#A93226}.coach-rep.sans{background:rgba(180,80,10,.12);color:#9A4508}
+.coach-rdv{margin:12px 0 10px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:16px;box-shadow:0 2px 12px var(--shadow)}
+.coach-rdv-p{font-size:12px;font-weight:700;color:var(--txt2)}
+.coach-rdv-t{font-size:17px;font-weight:800;color:var(--txt);margin-top:3px;line-height:1.25}
+.coach-rdv-s{font-size:13px;color:var(--txt2);margin-top:3px}
+.coach-rdv-s>span:first-child::first-letter{text-transform:uppercase}
+.coach-nb{display:flex;gap:8px;width:100%;margin-top:12px;padding:0;border:0;background:none;font:inherit;cursor:pointer}
+.coach-nb>span{flex:1;min-width:0;padding:9px 4px;border-radius:12px;color:var(--txt);text-align:center}
+.coach-nb b{display:block;font-size:21px;font-weight:800;line-height:1.1}.coach-nb small{font-size:12px;font-weight:600}
+.coach-nb .ok{background:rgba(23,112,58,.13)}.coach-nb .non{background:rgba(192,57,43,.12)}.coach-nb .att{background:rgba(180,80,10,.12)}
+.coach-relance{width:100%;min-height:44px;margin-top:8px;border:0;border-radius:12px;background:rgba(180,80,10,.12);color:#9A4508;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.coach-gestes{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--bdr)}
+.coach-gestes button{flex:1;min-width:0;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;border-radius:12px;background:var(--bdr);color:var(--txt);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.coach-gestes button.fort{background:var(--dkg);color:#fff}
+[data-theme="dark"] .coach-rep.present{color:#7FD6A0}[data-theme="dark"] .coach-rep.absent{color:#F5A59B}[data-theme="dark"] :is(.coach-rep.sans,.coach-relance){color:#F5B078}
+html:not([data-gm3]) #coach-liens button{min-height:44px;font-size:13px!important;color:var(--txt)!important}
+html:not([data-gm3],.gm-desk) #coach-essais:empty{display:none}
+/* Ordinateur */
+html.gm-desk .main>#scr-coach-equipe.on{max-width:1360px;padding:30px 32px 48px}
+html.gm-desk #home-hero-coach,html.gm-desk #coach-liens>button{display:none!important}
+html.gm-desk #coach-tete-pc{display:flex}html.gm-desk #coach-rv{display:block}
+html.gm-desk #coach-team-chips{padding:0 0 18px!important}html.gm-desk #coach-team-chips:empty{display:none}
+html.gm-desk #coach-presence-summary{padding:0!important}
+html.gm-desk #coach-cols :is(.dk-col-a,.dk-col-b){gap:16px}
+html.gm-desk #coach-cols :is(.dk-col-a,.dk-col-b)>:empty{display:none}
+html.gm-desk .coach-rdv{margin:0;padding:20px 22px;border-radius:16px;box-shadow:none}
+html.gm-desk .coach-rdv-t{font-size:22px}html.gm-desk .coach-gestes button{flex-direction:row;gap:8px}
+html.gm-desk #coach-eq-bascule{width:100%;margin:0;border-radius:16px;box-shadow:none}
+html.gm-desk #coach-eq-members{padding:0!important;margin-top:-6px}html.gm-desk #coach-eq-members .player-card{margin:0 0 8px}
+html.gm-desk #coach-matchday-banner,html.gm-desk #coach-matchday-banner>*{margin:0!important}
+html.gm-desk .coach-rdv+.coach-rdv{margin-top:16px}
+html:not([data-gm3]) #coach-team-chips .cat-filter{min-height:40px}
+/* Menu du coach : tout tient à l'écran, « Paramètres » reste visible en bas. */
+html.gm-desk .gm-side.gs-coach{overflow:hidden;padding-bottom:12px}
+.gs-coach .gs-nav{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.gs-coach .gs-item{min-height:38px;flex:none}
+.gs-coach .gs-pied{margin-top:0;padding-top:8px}
+.gs-coach .gs-titre{padding-top:8px;padding-bottom:3px;margin-top:0}
+@media (max-height:940px){.gs-coach .gs-item{min-height:34px}.gs-coach .gs-nav{gap:0}.gs-coach .gs-club{padding-bottom:10px}}
+html:not([data-gm3]) #scr-parent-home .sec~div>button{min-height:44px;font-size:13px!important;color:var(--txt)!important}

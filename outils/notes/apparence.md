@@ -51,3 +51,9 @@
 - 29/12 : page du club, automatique par défaut ; en automatique seuls matchs, tournois, plateaux et stages sont publiés seuls (le reste à cocher).
 - Accueil du dirigeant (01/01/2027, 3.35.0) : « À traiter » ne compte que ce que le club peut faire (fiches reçues, paiements relançables, essais, chèques arrivés à date, événements proposés) ; une seule source, `rjTaches()`. Une nouvelle tâche s'ajoute là, pas dans un écran.
 - Accueil du dirigeant, décisions d'Ahmed du 01/01/2027 : page Club sans les cases « Gérer le club » (déjà dans Admin) ; « À traiter » reste dans Club, rien à ajouter dans Pôles ; rendez-vous du jour non cliquables ; « Page du club » seulement dans Pôles, avec les réseaux.
+
+## Accueil du coach (01/01/2027)
+- Téléphone Moderne : modèle validé par Ahmed, ne pas le modifier. Volet de gauche = prochain entraînement + membres ; volet de droite = le match seul (l'ajout d'une liste a été refusé).
+- Téléphone Classique : « Membres de l'équipe » replié ; on touche un joueur pour voir Maillot, Licence, Historique. Présences, Convoquer et Message sont dans la carte du rendez-vous.
+- Ordinateur : menu de gauche du coach, deux colonnes ; le prochain match s'affiche sous l'entraînement (et l'inverse si le match vient d'abord).
+- « Modifier mon équipe » n'apparaît que si le dirigeant n'a donné aucune équipe (Accès coach).

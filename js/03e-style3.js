@@ -270,8 +270,7 @@ function gm3HeroRdv(petit,ev,qui,vide){
 }
 // Coach : deux volets à faire glisser (entraînement, match), avec les réponses, puis les gestes du volet affiché.
 function gm3CoachRdv(team,types){
-  var auj=gmAuj(), nom=String(team.name).toUpperCase();
-  return getEvents().filter(function(e){ return types.indexOf(e.type)>=0&&!e.cancelled&&String(e.equipe||"").toUpperCase().indexOf(nom)>=0&&evtEncoreActif(e,auj); })
+  return getEvents().filter(function(e){ return types.indexOf(e.type)>=0&&!e.cancelled&&e.statut!=="attente"&&gmEquipeEst(e.equipe,team.name)&&!gmRdvFini(e); })
     .sort(function(a,b){ return gmRdvCle(a).localeCompare(gmRdvCle(b)); })[0]||null;
 }
 // Deux volets à faire glisser en haut de l'écran ; « montrer(i) » change aussi ce qui est dessous.
@@ -340,8 +339,7 @@ function gm3Presence(team,pid){
   return n?Math.round(ok*100/n):null;
 }
 function gm3Joues(team){
-  var auj=gmAuj(), nom=String(team.name).toUpperCase();
-  return getEvents().filter(function(e){ return e.type==="match"&&e.date<=auj&&String(e.equipe||"").toUpperCase().indexOf(nom)>=0; }).length;
+  return getEvents().filter(function(e){ return e.type==="match"&&!e.cancelled&&e.statut!=="attente"&&gmRdvFini(e)&&gmEquipeEst(e.equipe,team.name); }).length;
 }
 // Réponse de chaque joueur, à côté de son nom, pour le rendez-vous affiché.
 function gm3CoachMarques(e){
@@ -360,7 +358,7 @@ function gm3Tetes(){
   if(p==="coach"){
     hote=document.getElementById("home-hero-coach");
     var eq=getTeams().find(function(t){ return t.id===getCoachTeam(); });
-    l=eq?gm3Coach(eq,msg):[gm3Hero("Mon équipe","—","Aucune équipe","Choisir mon équipe",function(){ openCoachTeamPicker(); }),gm3Gestes(["presences","evenement",msg])];
+    l=eq?gm3Coach(eq,msg):[coachEquipeImposee()?gm3Hero("Mon équipe","—","Aucune équipe"):gm3Hero("Mon équipe","—","Aucune équipe","Choisir mon équipe",function(){ openCoachTeamPicker(); }),gm3Gestes(["presences","evenement",msg])];
   } else if(p==="parent"){
     hote=document.getElementById("home-hero-parent");
     var et=getTeams().find(function(t){ return t.id===getActiveTeamId(); }); if(!et) return;

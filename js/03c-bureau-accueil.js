@@ -80,7 +80,7 @@ function deskRvHtml(events){
 function deskRvChoisir(mode){
   try{ localStorage.setItem("gm_dk_rv",mode); }catch(e){} DK_RV_POS=0;
   var c=document.getElementById("dk-rv"); if(!c) return;
-  c.innerHTML=deskRvHtml((typeof getVisibleEvents==="function")?getVisibleEvents():[]); deskRvDefiler();
+  c.innerHTML=deskRvHtml(gmDeskEstCoach()?coachRvEvents():(typeof getVisibleEvents==="function")?getVisibleEvents():[]); deskRvDefiler();
   var b=c.querySelector(".as-seg .on"); if(b) b.focus({preventScroll:true});
 }
 function deskRvDefiler(){
@@ -102,7 +102,7 @@ function deskRvDefiler(){
 }
 function renderDeskHome(){
   var box=document.getElementById("desk-home"); if(!box) return;
-  if(!document.documentElement.classList.contains("gm-desk")){ box.innerHTML=""; return; }
+  if(!document.documentElement.classList.contains("gm-desk")||!gmDeskEstDirigeant()){ box.innerHTML=""; return; }
   var auj=gmAuj(), saison=getCurrentSeason();
   var club=(typeof clubLabel==="function")?clubLabel(""):"";
   var players=(typeof getPlayers==="function")?getPlayers():[];

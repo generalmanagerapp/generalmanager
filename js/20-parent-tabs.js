@@ -9,10 +9,10 @@ function buildParentEvents(){
   var ouverts=(typeof evtCartesParent==="function")?evtCartesParent():null;
   if(!team){el.innerHTML="";if(ouverts)el.appendChild(ouverts);return;}
   // À venir seulement (les matchs passés sont dans « Derniers matchs » de l'accueil).
-  var ajd=new Date().toISOString().slice(0,10);
+  var ajd=gmAuj();
   var events=getVisibleEvents().filter(function(e){
     if(!e.equipe||(e.dateFin||e.date)<ajd)return false;
-    return e.equipe.toUpperCase().indexOf(team.name.toUpperCase())>=0;
+    return gmEquipeEst(e.equipe,team.name);
   });
   events.sort(function(a,b){return a.date>b.date?1:-1;});
   if(!events.length){el.innerHTML=ouverts?"":'<div class="empty-state"><div style="font-size:13px;font-weight:600">Aucun événement</div></div>';if(ouverts)el.appendChild(ouverts);return;}
@@ -49,7 +49,7 @@ function buildParentStats(){
   var el=document.getElementById("parent-stats-content");
   if(!team){el.innerHTML=""; if(typeof statsMesJoueursBloc==="function") statsMesJoueursBloc(el); return;}
 
-  var stats=getTeamPresenceStats(team);
+  var stats=getChildPresenceStats(team)||getTeamPresenceStats(team);
   var html="";
 
   if(stats.total===0){

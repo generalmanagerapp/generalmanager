@@ -42,13 +42,12 @@ function repEcouter(){
 function getReponses(){ repEcouter(); try{ return JSON.parse(localStorage.getItem("asmb_checkins")||"[]"); }catch(e){ return []; } }
 function repId(eid,pid){ return String(eid)+"_"+String(pid); }
 function repDe(eid,pid){ var id=repId(eid,pid), r=getReponses().filter(function(x){ return x.id===id; })[0]||null; return r&&REP_MOTIFS[id]?Object.assign({},r,{motif:REP_MOTIFS[id]}):r; }
-// « En retard » compte avec les absents, comme sur le tableau du coach.
-function repStatut(r){ return r?(r.statut==="present"?"present":((r.statut==="absent"||r.statut==="retard")?"absent":"")):""; }
+// « En retard » compte avec les présents : il vient.
+function repStatut(r){ return r?((r.statut==="present"||r.statut==="retard")?"present":(r.statut==="absent"?"absent":"")):""; }
 
 function repEquipe(e){
   if(!e||!e.equipe) return null;
-  var eq=String(e.equipe).toUpperCase();
-  return getTeams().filter(function(t){ return t.name&&eq.indexOf(String(t.name).toUpperCase())>=0; })[0]||null;
+  return getTeams().filter(function(t){ return t.name&&gmEquipeEst(e.equipe,t.name); })[0]||null;
 }
 // Joueurs attendus (ids) : convoqués, sinon l'équipe.
 function repAttendus(e){
@@ -56,7 +55,7 @@ function repAttendus(e){
   var t=repEquipe(e); return t?(t.members||[]).map(String):[];
 }
 function repConcerne(e){
-  var auj=new Date().toISOString().slice(0,10);
+  var auj=gmAuj();
   return !!e&&!e.cancelled&&(e.dateFin||e.date)>=auj&&repAttendus(e).length>0;
 }
 function repBilan(e){

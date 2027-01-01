@@ -14,7 +14,7 @@ function entListe(){
   var evs=(typeof getVisibleEvents==="function"?getVisibleEvents():getEvents()).filter(function(e){ return e&&e.type==="entrainement"&&e.date; });
   if(localStorage.getItem("asmb_profile")==="coach"&&typeof getCoachTeam==="function"){
     var t=getTeams().find(function(x){ return x.id===getCoachTeam(); });
-    if(t) evs=evs.filter(function(e){ return String(e.equipe||"").toUpperCase().indexOf(t.name.toUpperCase())>=0; });
+    if(t) evs=evs.filter(function(e){ return gmEquipeEst(e.equipe,t.name); });
   }
   if(ENT_ETAT.equipe) evs=evs.filter(function(e){ return String(e.equipe||"").split(",").map(function(x){ return x.trim(); }).indexOf(ENT_ETAT.equipe)>=0; });
   var auj=entAujourdhui(0), fin=entAujourdhui(6);
