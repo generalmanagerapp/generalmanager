@@ -856,3 +856,29 @@ function paramsOuvrirGroupe(id,secId){
     if(cible&&cible.scrollIntoView) try{ cible.scrollIntoView({block:"start",behavior:"smooth"}); }catch(e){}
   },60);
 }
+
+// ── Accueil du dirigeant : rappel tant que la clé HelloAsso n'est pas enregistrée ──
+// Premium seulement (le paiement en ligne des événements en fait partie). « Plus tard » : 7 jours.
+var HA_RAPPEL_VU=false;
+function helloassoRappel(){
+  var u=window.ASMB_USER||{};
+  if(HA_RAPPEL_VU||window.GM_DEMO||window.SUPPORT_MODE||(u.roles||[]).indexOf("dirigeant")<0) return;
+  if(localStorage.getItem("asmb_profile")!=="dirigeant"||!window.CURRENT_CLUB_ID||!window.fbAuth||!window.fbAuth.currentUser) return;
+  if(typeof hasPremium!=="function"||!hasPremium()) return;
+  var cle="gm_ha_plus_tard_"+window.CURRENT_CLUB_ID;
+  if(Date.now()-Number(localStorage.getItem(cle)||0)<7*86400000) return;
+  HA_RAPPEL_VU=true;
+  helloassoAppel({action:"etat"}).then(function(r){
+    if(r.actif) return;
+    var s=gmSheet("Paiement en ligne HelloAsso");
+    var t=document.createElement("div"); t.style.cssText="font-size:13px;color:var(--txt2);line-height:1.5;margin-bottom:14px";
+    t.textContent="Ajoutez la clé API HelloAsso du club : les paiements en ligne des stages et événements seront confirmés automatiquement et inscrits en comptabilité.";
+    s.body.appendChild(t);
+    var rg=gmRow(s.body);
+    rg.appendChild(gmBtn("Ajouter la clé","primary",function(){
+      s.modal.remove(); paramsOuvrirGroupe("argent","paiement");
+      setTimeout(function(){ var b=document.getElementById("helloasso-bloc"); if(b&&b.scrollIntoView) b.scrollIntoView({block:"center"}); },300);
+    }));
+    rg.appendChild(gmBtn("Plus tard","soft",function(){ localStorage.setItem(cle,String(Date.now())); s.modal.remove(); }));
+  }).catch(function(){ HA_RAPPEL_VU=false; });
+}

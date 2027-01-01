@@ -114,6 +114,9 @@ function evtTotalTxt(t, sel, total){
   var fo=Number(t.forfait)||0;
   return (fo>0&&n===total?"Forfait tous les jours : ":"Total : ")+evtPrix(m)+(fo>0&&n===total?"":" · "+n+" jour"+(n>1?"s":""));
 }
+function evtComplet(p){
+  return !!(p.resa?(p.places&&(p.nb||0)>=p.places):p.parJour?(p.places>0&&(p.jours||[]).length>0&&(p.jours||[]).every(function(j){ return ((p.nbJ||{})[j]||0)>=p.places; })):(p.places&&(p.nb||0)>=p.places));
+}
 // Cases à cocher des jours (page publique et appli) ; un jour complet est grisé.
 function evtSelecteurJours(host, page, sel, onChange){
   var jours=page.jours||[], nbJ=page.nbJ||{}, places=page.places||0;
@@ -1379,7 +1382,7 @@ function rendreEvtPublic(el,p,pid){
     return evtBilletHtml(b,p)+evtBoutonsBillet(b,p,pid);
   }).join("")+'</div>':'';
   var ferme=p.actif!==true||(p.limite&&p.limite<auj)||((p.dateFin||p.date||auj)<auj);
-  var complet=p.resa?(p.places&&(p.nb||0)>=p.places):p.parJour?(p.places>0&&(p.jours||[]).length>0&&(p.jours||[]).every(function(j){ return ((p.nbJ||{})[j]||0)>=p.places; })):(p.places&&(p.nb||0)>=p.places);
+  var complet=evtComplet(p);
   if(ferme||complet){
     el.innerHTML=evtEntete(p)+mesHtml+essaiErreur(complet?(p.attente&&!ferme?"C'est complet.":"C'est complet ! Contactez le club pour la liste d'attente."):"Les inscriptions sont fermées.")+(complet&&!ferme&&p.attente?'<div id="evt-attente" style="padding:0 16px 16px"></div>':'')+'<div style="padding:0 16px 24px">'+clubLiensHtml()+'</div>';
     var att=el.querySelector("#evt-attente"); if(att) evtAttenteForm(att,p);
@@ -1698,6 +1701,30 @@ function evtInscrireEnfant(e, choisi){
   var info=document.createElement("div"); info.style.cssText="font-size:12px;color:var(--mut);margin-bottom:8px";
   info.textContent=evtDateTxt(e)+(e.lieu?" · "+e.lieu:"");
   s.body.appendChild(info);
+  // Complet à l'ouverture (ou pendant la saisie) : la famille le voit et peut s'inscrire sur la liste d'attente.
+  function montrerComplet(p){
+    while(info.nextSibling) s.body.removeChild(info.nextSibling);
+    var m=document.createElement("div"); m.style.cssText="font-size:15px;font-weight:900;color:var(--red);margin:8px 0";
+    m.textContent=p.attente?"C'est complet.":"C'est complet ! Contactez le club pour la liste d'attente."; s.body.appendChild(m);
+    if(!p.attente) return;
+    var choix=document.createElement("div"); choix.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px"; s.body.appendChild(choix);
+    var zone=document.createElement("div"); s.body.appendChild(zone);
+    function formulaire(k){
+      zone.innerHTML="";
+      var f=k?ficheDe(String(k.id)):{}, u=window.ASMB_USER||{};
+      evtAttenteForm(zone,p,{prenom:k?f.prenom||k.prenom:"",nom:k?f.nom||k.nom:"",tel:String(u.phone||f.respTel||"").replace(/[\s.\-()]/g,"")});
+    }
+    if(enfants.length>1) enfants.forEach(function(k){
+      var b=gmBtn("","soft",function(){ formulaire(k); }); b.textContent=k.prenom||k.nom||""; b.setAttribute("data-notr",""); choix.appendChild(b);
+    });
+    formulaire(enfants.filter(function(k){ return String(k.id)===pid; })[0]);
+  }
+  function verifierComplet(){
+    return window.fbGetDoc(window.fbDoc(window.fbDb,"evt_pages",evtPageId(e.id))).then(function(sn){
+      if(!sn.exists()||!evtComplet(sn.data())) return false;
+      montrerComplet(sn.data()); return true;
+    }).catch(function(){ return false; });
+  }
   if(e.inscr.programme){ var pg=document.createElement("div"); pg.style.cssText="font-size:12px;color:var(--txt2);line-height:1.5;white-space:pre-line;margin-bottom:6px"; pg.textContent=e.inscr.programme; s.body.appendChild(pg); }
   gmSection(s.body,"Qui participe ?");
   var eBox=document.createElement("div"); eBox.style.cssText="display:flex;flex-wrap:wrap;gap:8px"; s.body.appendChild(eBox);
@@ -1796,20 +1823,23 @@ function evtInscrireEnfant(e, choisi){
     }).catch(function(err){
       btn.disabled=false;
       var c=err&&err.code;
-      askAlert(c==="complet"?(err.jour?"Désolé, "+evtJourTxt(err.jour,true)+" est complet.":"Désolé, c'est complet."):c==="jours"?"Les jours ont changé : fermez et rouvrez l'inscription.":c==="ferme"?"Les inscriptions sont fermées.":"L'inscription n'a pas fonctionné. Réessayez dans un instant.");
+      var dire=function(){ askAlert(c==="complet"?(err.jour?"Désolé, "+evtJourTxt(err.jour,true)+" est complet.":"Désolé, c'est complet."):c==="jours"?"Les jours ont changé : fermez et rouvrez l'inscription.":c==="ferme"?"Les inscriptions sont fermées.":"L'inscription n'a pas fonctionné. Réessayez dans un instant."); };
+      if(c==="complet") verifierComplet().then(function(plein){ if(!plein) dire(); }); else dire();
     });
   });
   go.style.cssText+=";width:100%;padding:14px;border-radius:var(--rx);font-size:14px;margin-top:16px";
   var dep=null; if(evtDepartDemande(e.type)){ var hd=document.createElement("div"); hd.style.marginTop="14px"; s.body.appendChild(hd); dep=evtDepartForm(hd); }
   s.body.appendChild(go);
+  verifierComplet();
 }
 
 // ── Liste d'attente (réglage de l'inscription) : le public s'y inscrit, le dirigeant la lit ──
-function evtAttenteForm(host,p){
+function evtAttenteForm(host,p,pre){
   var c=gmCard(); host.appendChild(c);
   var t=document.createElement("div"); t.style.cssText="font-size:14px;font-weight:900;color:var(--txt);margin-bottom:8px"; t.textContent="Liste d'attente"; c.appendChild(t);
   function champ(ph,type,max){ var i=document.createElement("input"); i.className="form-input"; i.type=type; i.maxLength=max; i.placeholder=ph; i.setAttribute("aria-label",ph); i.style.marginBottom="8px"; c.appendChild(i); return i; }
   var iP=champ("Prénom du participant","text",40), iN=champ("Nom","text",60), iT=champ("Téléphone (parent si mineur)","tel",20);
+  if(pre){ iP.value=pre.prenom||""; iN.value=pre.nom||""; iT.value=pre.tel||""; }
   gmRow(c).appendChild(gmBtn("M'inscrire sur la liste","primary",function(b){
     var d={eventId:String(p.eventId),prenom:iP.value.trim(),nom:iN.value.trim(),tel:iT.value.replace(/[\s.\-]/g,""),at:window.fbServerTimestamp()};
     if(!d.prenom||!d.nom||!/^\+?\d{9,15}$/.test(d.tel)) return askAlert("Indiquez le prénom, le nom et un numéro de téléphone.");

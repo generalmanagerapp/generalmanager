@@ -580,6 +580,7 @@ function buildPortal(){
   if(typeof renderDeskHome==="function") renderDeskHome();
   if(typeof gm3Remplir==="function") gm3Remplir();
   if(typeof ppAfficher==="function") ppAfficher();
+  if(typeof helloassoRappel==="function") setTimeout(helloassoRappel,1500);
 }
 
 // Un événement qui dure (date → dateFin) reste « à venir » jusqu'à son dernier jour.
