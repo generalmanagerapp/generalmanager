@@ -16,13 +16,16 @@ s=s.replace('</body>','''<script>
   if(!window.GM_DEMO||!window.ASMB_USER||!getPlayers().length) return; clearInterval(t);
   if(ASMB_USER.roles[0]==="parent"){ ASMB_USER.linkedPlayerIds=["demo-u13-j0","demo-u11-j0"]; if(document.querySelector("#scr-parent-home.on")) buildParentHome(); }
 },250); })();
-// Joueur : un match aujourd'hui, pour voir la carte « jour de match ».
-(function(){ var n=0, t=setInterval(function(){ if(++n>60) clearInterval(t);
+// Jour de match (coach, joueur, parent) : match fictif aujourd'hui, à la phase choisie dans la page de comparaison, quelle que soit l'heure.
+(function(){ var ph=String(window.name).split("|")[4]||"non", n=0, fini=gmRdvFini, t;
+  if(ph!=="non"){ gmRdvFini=function(e,d){ return e&&e.id==="essai-jm"?ph==="apres":fini(e,d); }; coachPhase=function(e){ return matchIssue(e)?"termine":ph; }; if(ph==="avant") coachDans=function(){ return "2 h 15"; }; }
+  t=setInterval(function(){ if(++n>60) clearInterval(t);
   if(!window.GM_DEMO||!window.ASMB_USER||!getEvents().length||!getTeams().length) return; clearInterval(t);
-  if(ASMB_USER.roles[0]!=="joueur") return;
-  var e=getEvents().filter(function(x){ return x.id!=="essai-jm"; }), eq=getTeams().find(function(x){ return x.id==="demo-u13"; }), h=Math.min(23,new Date().getHours()+3);
-  e.push({id:"essai-jm",type:"match",titre:eq.name+" vs Basket Imaginaire",date:gmAuj(),heure:h+"h00",lieu:"Gymnase Démo, 12 rue du Stade",equipe:eq.name,convocations:eq.members.slice(),maillot:"Bleu",presences:{},demo:true});
-  localStorage.setItem("asmb_events",JSON.stringify(e)); if(document.querySelector("#scr-joueur.on")) navToJoueur("home");
+  if(["coach","joueur","parent"].indexOf(ASMB_USER.roles[0])<0) return;
+  var e=getEvents().filter(function(x){ return x.id!=="essai-jm"; }), eq=getTeams().find(function(x){ return x.id==="demo-u13"; });
+  if(ph!=="non") e.push({id:"essai-jm",type:"match",titre:eq.name+" vs Basket Imaginaire",date:gmAuj(),heure:"15h00",lieu:"Gymnase Démo, 12 rue du Stade",equipe:eq.name,convocations:eq.members.slice(0,8),presences:{},demo:true,_p:eq.members.slice(0,6)});
+  var jm=e.find(function(x){ return x.id==="essai-jm"; }); if(jm){ if(ph!=="avant") jm._p.forEach(function(id,i){ jm.presences[id]=i===5?"absent":i===4?"retard":"present"; }); delete jm._p; }
+  localStorage.setItem("asmb_events",JSON.stringify(e)); if(document.querySelector("#scr-joueur.on")) navToJoueur("home"); if(document.querySelector("#scr-parent-home.on")) buildParentHome(); if(document.querySelector("#scr-coach-equipe.on")) buildCoachEquipe();
 },250); })();
 // Cas à tester : plusieurs rendez-vous aujourd'hui, essais, chèque, proposition d'un coach.
 (function(){ var n=0, t=setInterval(function(){ if(++n>60) clearInterval(t);

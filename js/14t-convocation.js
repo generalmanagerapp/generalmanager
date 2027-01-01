@@ -218,6 +218,5 @@ function convocCarteParentDe(enfants,dejaAffiche,garde){
     '<div style="font-size:10px;font-weight:800;color:#E8670A;text-transform:uppercase;letter-spacing:1px">'+(m.f3?"Convocation · 3x3":"Convocation · match")+'</div>'+
     '<div style="font-size:16px;font-weight:900;color:var(--txt);margin-top:6px;line-height:1.25">'+authEsc(m.titre||"Match")+'</div>'+
     '<div style="font-size:13px;color:var(--mut);margin-top:4px">'+authEsc((typeof plJourCourt==="function"?plJourCourt(m.date):m.date)+(m.heure?" · "+m.heure:"")+(m.lieu?" · "+m.lieu:""))+(rdv?' · RDV '+authEsc(rdv.txt):'')+'</div>'+
-    (m.maillot?'<div style="font-size:13px;color:var(--txt);margin-top:4px"><span>Maillot :</span> <b data-notr>'+authEsc(m.maillot)+'</b></div>':'')+
     repBoutonsHtml(m,enfants)+'</div>';
 }

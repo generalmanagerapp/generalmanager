@@ -28,7 +28,8 @@ function buildParentHome(){
   children.forEach(function(c){ getTeamsForPlayer(c.id).forEach(function(t){ if(teamIds.indexOf(t.id)<0) teamIds.push(t.id); }); });
   if(teamIds.length) saveParentTeamsList(teamIds); else teamIds=getParentTeams();
   var suivies=getTeams().filter(function(t){ return teamIds.indexOf(t.id)>=0; });
-  renderMatchdayBanner("parent-matchday-banner",suivies.map(function(t){ return t.name; }));
+  // Avec un enfant rattaché, le match du jour est dans sa carte et sur son bouton : pas de bandeau en plus.
+  renderMatchdayBanner("parent-matchday-banner",enfant?[]:suivies.map(function(t){ return t.name; }));
   if(typeof benBandeau==="function") benBandeau("parent-matchday-banner");
   if(!suivies.length){ openTeamPicker(false); return; }
   var siennes=enfant?getTeamsForPlayer(enfant.id):[]; if(!siennes.length) siennes=suivies;
@@ -68,6 +69,7 @@ function parentPuces(children,enfant,suivies,activeId){
       });
       if(l.length>1) b.textContent+=" · "+t.name;
       b.insertAdjacentHTML("afterbegin",'<span class="parent-av" aria-hidden="true">'+authEsc((c.prenom||"?").charAt(0).toUpperCase())+'</span>');
+      if(t&&getTodayMatchForTeams([t.name])) b.insertAdjacentHTML("beforeend",'<em class="parent-match-jour">'+authEsc(gmT("Match"))+'</em>');
       if(t&&!moi&&parentAttend(c)) b.insertAdjacentHTML("beforeend",'<i class="parent-pastille" title="'+authEsc(gmT("Réponse attendue"))+'"></i>');
     });
   });
@@ -75,8 +77,10 @@ function parentPuces(children,enfant,suivies,activeId){
 
 // ── Prochain rendez-vous, avec la réponse ──
 function parentProchain(team,miens){
-  var box=document.getElementById("parent-next-event"), e=getNextEventForTeam(team), gm3=typeof gm3Actif==="function"&&gm3Actif(), h="";
-  if(!e) h=gm3?"":'<div class="parent-carte"><div class="coach-rdv-t">Rien de prévu</div><div class="coach-rdv-s">Aucun événement à venir</div></div>';
+  var box=document.getElementById("parent-next-event"), gm3=typeof gm3Actif==="function"&&gm3Actif(), h="";
+  var jm=miens[0]?jourDeMatch([team]):null, e=jm?parentSuivant(team,jm):getNextEventForTeam(team);
+  if(jm&&!gm3) h=jourDeMatchHtml(jm,miens[0]);
+  if(!e) h+=gm3||jm?"":'<div class="parent-carte"><div class="coach-rdv-t">Rien de prévu</div><div class="coach-rdv-s">Aucun événement à venir</div></div>';
   else {
     var d=new Date(e.date+"T12:00:00"), quand=e.date===gmAuj()?"Aujourd'hui":e.date===gmAuj(1)?"Demain":d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
     if(e.dateFin&&e.dateFin>e.date) quand=evtPlageFr(e);
@@ -87,16 +91,18 @@ function parentProchain(team,miens){
       (match&&e.lieu?'<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.lieu)+'" target="_blank" rel="noopener">Itinéraire</a>':'')+
       (match?bt("exportEventIcs","Agenda")+bt("shareCovoiturage","Covoiturage"):'');
     // Moderne : l'heure, le lieu et la réponse sont déjà en haut ; la carte ne garde que ce qui manque.
-    if(!gm3||!rep) h='<div class="parent-carte"><div class="coach-rdv-p">'+authEsc(lib)+'</div><div class="coach-rdv-t"><span data-noic>'+authEsc(e.titre||"")+'</span></div>'+
-      '<div class="coach-rdv-s"><span>'+authEsc(quand)+'</span><span data-notr>'+authEsc([""].concat([e.heure,e.lieu].filter(Boolean)).join(" · "))+'</span></div>'+parentRdvSalle(rdv,match&&e.maillot)+rep+(outils?'<div class="parent-outils">'+outils+'</div>':'')+'</div>';
-    else if(outils||rdv) h='<div class="parent-carte">'+parentRdvSalle(rdv,match&&e.maillot)+'<div class="parent-outils">'+outils+'</div></div>';
+    if(!gm3||!rep||jm) h+='<div class="parent-carte"><div class="coach-rdv-p">'+authEsc(lib)+'</div><div class="coach-rdv-t"><span data-noic>'+authEsc(e.titre||"")+'</span></div>'+
+      '<div class="coach-rdv-s"><span>'+authEsc(quand)+'</span><span data-notr>'+authEsc([""].concat([e.heure,e.lieu].filter(Boolean)).join(" · "))+'</span></div>'+parentRdvSalle(rdv)+rep+(outils?'<div class="parent-outils">'+outils+'</div>':'')+'</div>';
+    else if(outils||rdv) h+='<div class="parent-carte">'+parentRdvSalle(rdv)+'<div class="parent-outils">'+outils+'</div></div>';
   }
   // Convocation du match (dès que le coach l'a envoyée), en plus du prochain rendez-vous (js/14t).
-  if(typeof convocCarteParent==="function") h+=convocCarteParent(miens,e&&e.id);
+  if(typeof convocCarteParent==="function") h+=convocCarteParent(miens,jm?jm.id:e&&e.id);
   if(typeof tclubCartesParent==="function") h+=tclubCartesParent(miens);
   box.innerHTML=h;
 }
-function parentRdvSalle(rdv,maillot){ return (maillot?'<div class="parent-salle"><span>Maillot :</span> <b data-notr>'+authEsc(maillot)+'</b></div>':"")+(rdv?'<div class="parent-salle"><span>RDV sur place à</span> <b data-notr>'+authEsc(rdv.txt)+'</b></div>':''); }
+// Le rendez-vous qui vient avec le match du jour ou du lendemain (entraînement de la veille, par exemple).
+function parentSuivant(team,jm){ return coachProchains(team).filter(function(e){ return e.id!==jm.id; })[0]||null; }
+function parentRdvSalle(rdv){ return (rdv?'<div class="parent-salle"><span>RDV sur place à</span> <b data-notr>'+authEsc(rdv.txt)+'</b></div>':''); }
 // Moderne : réponse Présent / Absent sous l'heure du prochain rendez-vous (appelé par gm3Tetes).
 function parentRepHaut(e,enfant){
   var h=e&&enfant?repBoutonsHtml(e,[enfant]):""; if(!h) return null;

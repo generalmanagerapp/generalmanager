@@ -21,12 +21,13 @@ iframe{border:0;display:block;transform-origin:0 0}
 <div data-g="ecran"><button data-v="pc">Ordinateur</button><button data-v="tel">Téléphone</button></div>
 <div data-g="aff"><button data-v="2">Les 2</button><button data-v="moderne">Moderne</button><button data-v="classique">Classique</button></div>
 <div data-g="qui"><button data-v="dirigeant">Dirigeant</button><button data-v="coach">Coach</button><button data-v="parent">Parent</button><button data-v="joueur">Joueur</button><button data-v="benevole">Bénévole</button></div>
+<div data-g="jm"><button data-v="non">Jour normal</button><button data-v="avant">Match : avant</button><button data-v="place">Sur place</button><button data-v="apres">Après</button></div>
 <div data-g="mode"><button data-v="clair">Clair</button><button data-v="sombre">Sombre</button></div>
 </nav>
 <main id="m"></main>
 <script>
 {
-  const T={pc:[1366,860],tel:[390,844]}, e={ecran:innerWidth<700?"tel":"pc",aff:"2",mode:"clair",qui:"coach"}, m=document.getElementById("m");
+  const T={pc:[1366,860],tel:[390,844]}, e={ecran:innerWidth<700?"tel":"pc",aff:"2",mode:"clair",qui:"coach",jm:"non"}, m=document.getElementById("m");
   try{ Object.assign(e,JSON.parse(localStorage.getItem("gm_comparer")||"{}")); }catch(x){}
   const taille=()=>{
     const [w,h]=T[e.ecran], n=e.aff==="2"?2:1, large=m.clientWidth-32, col=e.ecran==="tel"?(large>=640?n:1):(large>=1500?n:1);
@@ -36,7 +37,7 @@ iframe{border:0;display:block;transform-origin:0 0}
   };
   const dessiner=()=>{
     document.querySelectorAll("nav div").forEach(g=>g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(e[g.dataset.g]===b.dataset.v))));
-    m.innerHTML=(e.aff==="2"?["moderne","classique"]:[e.aff]).map(a=>`<section><h2>${a==="moderne"?"Moderne":"Classique"}</h2><div class="cadre"><iframe name="gm|${a}|${e.mode}|${e.qui}" title="General Manager, affichage ${a}" src="app.html"></iframe></div></section>`).join("");
+    m.innerHTML=(e.aff==="2"?["moderne","classique"]:[e.aff]).map(a=>`<section><h2>${a==="moderne"?"Moderne":"Classique"}</h2><div class="cadre"><iframe name="gm|${a}|${e.mode}|${e.qui}|${e.jm}" title="General Manager, affichage ${a}" src="app.html"></iframe></div></section>`).join("");
     taille(); try{ localStorage.setItem("gm_comparer",JSON.stringify(e)); }catch(x){}
   };
   document.querySelector("nav").addEventListener("click",v=>{ const b=v.target.closest("button"); if(!b) return; e[b.parentNode.dataset.g]=b.dataset.v; dessiner(); });

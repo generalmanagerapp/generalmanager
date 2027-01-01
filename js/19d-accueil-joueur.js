@@ -1,6 +1,6 @@
 /* General Manager © 2026 (generalmanagerapp). Tous droits réservés. Code source protégé : toute copie, modification ou republication est interdite sans autorisation écrite (voir LICENSE et les CGU). */
 /* ===== 19d-accueil-joueur.js — Accueil du joueur, liste de ses présences et des matchs de son équipe =====
-   Ordinateur : pas de version à part (décision d'Ahmed, 01/01/2027). Mineur : ni licence ni facture, c'est pour ses parents. */
+   Ordinateur : pas de version à part (décision d'Ahmed, 01/01/2027). Mineur : pas de facture, c'est pour ses parents ; il garde sa carte et sa licence. */
 
 function joueurMajeur(p){ return !!((window.ASMB_USER&&window.ASMB_USER.majeur)||(p&&p.naissance&&ficheAge(p.naissance)>=18)); }
 // Il peut jouer en Équipe 1 et en Équipe 2 ; sans équipe : celle de sa catégorie.
@@ -32,8 +32,12 @@ function listeSaison(titre,chiffres,onglets){
   barre.className="ls-onglets"; corps.className="ls-corps";
   function montrer(i){
     [].forEach.call(barre.children,function(b,k){ b.classList.toggle("on",k===i); b.setAttribute("aria-pressed",String(k===i)); });
-    var o=onglets[i], mois=""; corps.innerHTML=o.lignes.length?o.lignes.map(function(x){
-      var m=new Date(x.date+"T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"}), h=m!==mois?'<div class="ls-mois">'+authEsc(m)+'</div>':''; mois=m; return h+x.html;
+    var o=onglets[i], mois=[];
+    o.lignes.forEach(function(x){ var d=mois[mois.length-1], c=x.date.slice(0,7); if(!d||d.c!==c) mois.push(d={c:c,l:[]}); d.l.push(x); });
+    // Un bloc par mois : le premier ouvert, les autres se déplient.
+    corps.innerHTML=mois.length?mois.map(function(m,k){
+      var nom=new Date(m.c+"-15T12:00:00").toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+      return '<details class="ls-bloc"'+(k?'':' open')+'><summary><span>'+authEsc(nom)+'</span>'+(o.resume?'<small data-notr>'+authEsc(o.resume(m.l))+'</small>':'')+'<b data-notr>'+m.l.length+'</b><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>'+m.l.map(function(x){ return x.html; }).join("")+'</details>';
     }).join(""):'<div class="empty-state"><div style="font-size:13px;color:var(--txt2)">'+o.vide+'</div></div>';
   }
   onglets.forEach(function(o,i){ var b=document.createElement("button"); b.type="button"; b.innerHTML='<span>'+o.nom+'</span> <b data-notr>'+o.lignes.length+'</b>'; b.onclick=function(){ montrer(i); }; barre.appendChild(b); });
@@ -46,35 +50,54 @@ function listePresences(p,equipes){
   });
   var venu=function(x){ return x.st==="present"||x.st==="retard"; };
   listeSaison("Présence aux entraînements",[[r.pct==null?"—":r.pct+" %","Assiduité"],[r.present,"Présences"],[l.length-r.present,"Absences"]],
-    [{nom:"Tous",lignes:l,vide:"Aucun entraînement pointé pour le moment"},{nom:"Présent",lignes:l.filter(venu),vide:"Aucune présence pour le moment"},{nom:"Absent",lignes:l.filter(function(x){ return !venu(x); }),vide:"Aucune absence, bravo !"}]);
+    [{nom:"Tous",resume:function(x){ return x.filter(venu).length+" / "+x.length; },lignes:l,vide:"Aucun entraînement pointé pour le moment"},{nom:"Présent",lignes:l.filter(venu),vide:"Aucune présence pour le moment"},{nom:"Absent",lignes:l.filter(function(x){ return !venu(x); }),vide:"Aucune absence, bravo !"}]);
 }
 function listeMatchs(p,equipes){
   var m=matchsSaison(equipes), nb={v:0,d:0,n:0}; m.joues.forEach(function(e){ var i=matchIssue(e); if(i) nb[i]++; });
   function ligne(e,joue){
     var i=joue?matchIssue(e):"", pris=!joue&&p&&(e.convocations||[]).map(String).indexOf(String(p.id))>=0;
-    return {date:e.date,html:'<div class="ls-ligne">'+(joue?'<span class="comp-vd'+(i?' comp-'+i:'')+'" data-notr>'+(i?{v:"V",d:"D",n:"N"}[i]:"?")+'</span>':'')+
+    return {date:e.date,i:i,html:'<div class="ls-ligne">'+(joue?'<span class="comp-vd'+(i?' comp-'+i:'')+'" data-notr>'+(i?{v:"V",d:"D",n:"N"}[i]:"?")+'</span>':'')+
       '<div><b data-notr>'+authEsc(joue&&e.score&&e.score.adversaire?e.score.adversaire:(e.titre||"Match"))+'</b><small data-notr>'+authEsc([plJourCourt(e.date),e.heure,joue?"":e.lieu].filter(Boolean).join(" · "))+'</small></div>'+
       (i?'<b class="ls-score" data-notr>'+authEsc(e.score.asmb+" - "+e.score.adv)+'</b>':joue?'<small class="ls-attente">Score à venir</small>':pris?'<span class="coach-rep present">Convoqué(e)</span>':'')+'</div>'};
   }
   listeSaison("Matchs de l'équipe",[[m.joues.length,m.joues.length>1?"Matchs joués":"Match joué"],[nb.v,nb.v>1?"Victoires":"Victoire"],[nb.d,nb.d>1?"Défaites":"Défaite"]].concat(nb.n?[[nb.n,nb.n>1?"Nuls":"Nul"]]:[]),
-    [{nom:"Joués",lignes:m.joues.map(function(e){ return ligne(e,true); }),vide:"Aucun match joué pour le moment"},{nom:"À venir",lignes:m.avenir.map(function(e){ return ligne(e,false); }),vide:"Aucun match à venir"}]);
+    [{nom:"Joués",resume:function(l){ var v=l.filter(function(x){ return x.i==="v"; }).length, d=l.filter(function(x){ return x.i==="d"; }).length; return v||d?v+" V · "+d+" D":""; },lignes:m.joues.map(function(e){ return ligne(e,true); }),vide:"Aucun match joué pour le moment"},{nom:"À venir",lignes:m.avenir.map(function(e){ return ligne(e,false); }),vide:"Aucun match à venir"}]);
 }
 function joueurPresences(){ var p=GM3.joueur; if(p) listePresences(p,joueurEquipes(p)); }
 function joueurMatchs(){ var p=GM3.joueur; if(p) listeMatchs(p,joueurEquipes(p)); }
 
-// ── Jour de match (et la veille, pour préparer son sac) : heure de RDV, adresse, couleur du maillot ──
+// ── Jour de match (et la veille) : heure de RDV et adresse. Joueur et parent. Classique et ordinateur : une carte ; Moderne : le haut de l'écran (matchHaut). ──
 function matchAdresse(e){ var l=String(e.lieu||"").trim(); return /^(ext[ée]rieur|domicile|ext\.?|dom\.?)$/i.test(l)?"":l; }
 function jourDeMatch(equipes){
   var l=matchsSaison(equipes).avenir.filter(function(e){ return e.date===gmAuj()||e.date===gmAuj(1); }); return l[0]||null;
 }
+function matchPris(e,p){ var c=(e.convocations||[]).map(String); return !c.length||c.indexOf(String(p.id))>=0; }
+function matchPasPris(p){ return localStorage.getItem("asmb_profile")==="joueur"?"Tu n'es pas convoqué(e) pour ce match.":"Votre enfant n'est pas convoqué pour ce match."; }
+function matchItineraire(e){ return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(matchAdresse(e)); }
 function jourDeMatchHtml(e,p){
-  var rdv=rdvTimeFor(e), adr=matchAdresse(e), conv=(e.convocations||[]).map(String), pris=!conv.length||conv.indexOf(String(p.id))>=0;
+  var rdv=rdvTimeFor(e), adr=matchAdresse(e), parent=localStorage.getItem("asmb_profile")==="parent";
   function info(ic,t,v){ return '<div class="jm-info"><span>'+rubSvg(ic,20)+'</span><div><small>'+t+'</small><b data-notr>'+authEsc(v)+'</b></div></div>'; }
   return '<div class="jm-carte"><div class="jm-p">'+(e.date===gmAuj()?"Match aujourd'hui":"Match demain")+'</div><div class="coach-rdv-t"><span data-noic>'+authEsc(e.titre||"Match")+'</span></div>'+
-    (pris?'':'<div class="coach-rdv-s">Tu n\'es pas convoqué(e) pour ce match.</div>')+
-    (rdv?info("chrono","RDV sur place",rdv.txt):'')+info("ball","Début du match",e.heure||"?")+(e.lieu?info("flag","Lieu",e.lieu):'')+(e.maillot?info("team","Maillot",e.maillot):'')+
-    '<div class="parent-outils">'+(adr?'<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(adr)+'" target="_blank" rel="noopener">Itinéraire</a>':'')+(e.date===gmAuj()?'<button type="button" onclick="openMatchday(\''+gmJs(e.id)+'\')">Voir le match</button>':'')+'</div>'+
+    (matchPris(e,p)?'':'<div class="coach-rdv-s">'+matchPasPris(p)+'</div>')+
+    (rdv?info("chrono","RDV sur place",rdv.txt):'')+info("ball","Début du match",e.heure||"?")+(e.lieu?info("flag","Lieu",e.lieu):'')+
+    '<div class="parent-outils">'+(adr?'<a href="'+authEsc(matchItineraire(e))+'" target="_blank" rel="noopener">Itinéraire</a>':'')+(e.date===gmAuj()?'<button type="button" onclick="openMatchday(\''+gmJs(e.id)+'\')">Voir le match</button>':'')+
+      (parent?'<button type="button" onclick="shareCovoiturage(\''+gmJs(e.id)+'\')">Covoiturage</button>':'')+'</div>'+
     repBoutonsHtml(e,[p])+'</div>';
+}
+// Moderne : l'heure de RDV en grand, les gestes ronds, la réponse en pastilles pleines.
+function matchHaut(e,p,petit){
+  var rdv=rdvTimeFor(e), jour=e.date===gmAuj()?"Match aujourd'hui":"Match demain", parent=localStorage.getItem("asmb_profile")==="parent", adr=matchAdresse(e);
+  var h=gm3Hero((petit?petit+" · ":"")+'<span>'+jour+'</span>',rdv?rdv.txt:(e.heure||"?"),(rdv?'<span>RDV sur place</span><br>':'')+'<b data-notr>'+authEsc(e.titre||"Match")+'</b>'+(matchPris(e,p)?'':'<br><span>'+matchPasPris(p)+'</span>'));
+  h.classList.add("jm3");
+  var z=document.createElement("div"); z.className="jm3-infos";
+  z.innerHTML='<div><small>Début du match</small><b data-notr>'+authEsc(e.heure||"?")+'</b></div>'+(e.lieu?'<div><small>Lieu</small><b data-notr>'+authEsc(e.lieu)+'</b></div>':'');
+  var g=[]; if(adr) g.push({id:"iti",ic:"drapeau",label:"Itinéraire",go:function(){ window.open(matchItineraire(e),"_blank","noopener"); }});
+  if(e.date===gmAuj()) g.push({id:"voir",ic:"coupe",label:"Voir le match",go:function(){ openMatchday(e.id); }});
+  if(parent) g.push({id:"covoit",ic:"users",label:"Covoiturage",go:function(){ shareCovoiturage(e.id); }});
+  var l=[h,z], rep=repBoutonsHtml(e,[p]);
+  if(rep){ var d=document.createElement("div"); d.className="parent-rep-haut"; d.classList.add("jm3-rep"); d.innerHTML=rep; l.push(d); }
+  if(g.length) l.push(gm3Gestes(g));
+  return l;
 }
 
 function buildJoueurScreen(player){

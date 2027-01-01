@@ -64,7 +64,7 @@ function savePresences(){
   events[idx].presences=presences;
   saveEvents(events);
   closeModal("modal-presence");
-  buildPlanning();
+  buildPlanning(); coachMaj();
   showToast("Présences enregistrées !");
 }
 

@@ -426,6 +426,15 @@ async function profil(navigateur, base, nom, taille, libTaille) {
       if (p.children.length !== 3 || !p.children[0].querySelector("#poleCards .card") || !p.children[1].querySelector("h1") || !p.children[2].querySelector("h1")) throw new Error("page de l'accueil vide");
       window.gm3Profil();
     });
+    // Jour de match du coach (js/19e) : les quatre phases de l'écran.
+    if (nom === "coach") for (const ph of ["avant", "place", "apres", "termine"]) await action(page, journal, ou + " › jour de match " + ph, (p) => {
+      const eq = window.getTeams().find((t) => t.id === window.getCoachTeam()), l = window.getEvents().filter((e) => e.id !== "jarvis-jm"), vraie = window.__phase || (window.__phase = window.coachPhase);
+      l.push({ id: "jarvis-jm", type: "match", titre: eq.name + " vs Jarvis", date: window.gmAuj(), heure: "15h00", lieu: "Gymnase Démo", equipe: eq.name, convocations: eq.members.slice(0, 8), presences: {}, score: p === "termine" ? { adversaire: "Jarvis", asmb: 50, adv: 40 } : null });
+      localStorage.setItem("asmb_events", JSON.stringify(l)); window.coachPhase = () => p; window.navToCoach("equipe");
+      const ok = [...document.querySelectorAll("#scr-coach-equipe .jmc-main, #scr-coach-equipe .jm3-main button")].some((b) => b.offsetParent);
+      localStorage.setItem("asmb_events", JSON.stringify(l.filter((e) => e.id !== "jarvis-jm"))); window.coachPhase = vraie;
+      if (!ok) throw new Error("écran du jour de match absent");
+    }, ph);
     // Listes de la saison (js/19d) : présences et matchs, chez le joueur et chez le parent.
     if (nom === "joueur" || nom === "parent") for (const quoi of ["presences", "matchs"]) await action(page, journal, ou + " › liste " + quoi, async (q) => {
       const j = localStorage.getItem("asmb_profile") === "joueur";

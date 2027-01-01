@@ -227,6 +227,7 @@ const PRECACHE = [
   './js/19b-accueil-coach.js',
   './js/19c-accueil-parent.js',
   './js/19d-accueil-joueur.js',
+  './js/19e-jour-match-coach.js',
   './js/20-parent-tabs.js',
   './js/20a-raccourcis.js',
   './js/20b-plateforme.js',

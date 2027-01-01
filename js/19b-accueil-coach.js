@@ -23,7 +23,8 @@ function buildCoachEquipe(){
     var miennes=teams.filter(function(t){ return myTeamIds.indexOf(t.id)>=0; });
     if(miennes.length>1) miennes.forEach(function(t){
       var b=document.createElement("button");
-      b.className="cat-filter"+(t.id===teamId?" on":""); b.textContent=t.name; b.setAttribute("aria-pressed",String(t.id===teamId));
+      b.className="cat-filter"+(t.id===teamId?" on":""); b.textContent=t.name; b.setAttribute("aria-pressed",String(t.id===teamId)); b.setAttribute("data-notr","");
+      if(getTodayMatchForTeams([t.name])) b.insertAdjacentHTML("beforeend",'<em class="parent-match-jour">'+authEsc(gmT("Match"))+'</em>');
       b.addEventListener("click",function(){ setCoachTeam(t.id); buildCoachEquipe(); });
       chipsEl.appendChild(b);
     });
@@ -36,7 +37,9 @@ function buildCoachEquipe(){
   document.getElementById("coach-eq-cat").textContent=(clubLabel("")?clubLabel()+(team?" · ":""):"")+(team?team.cat:"");
   coachTetePc(team); coachRv();
   // Le match du jour repart de zéro, puis les cartes « responsable » et « bénévole » s'ajoutent (un responsable de stage sans équipe voit la sienne).
-  renderMatchdayBanner("coach-matchday-banner",team?(coachMesNoms().length?coachMesNoms():[team.name]):[]);
+  // Jour de match : tout l'écran change (js/19e) ; le match d'une autre de ses équipes est signalé sur son bouton.
+  var jm=coachMatchJour(team); COACH_PHASE=jm?jm.id+coachPhase(jm):""; if(ecran){ ecran.classList.toggle("coach-jm",!!jm); if(!jm) ecran.classList.remove("coach-jm-tous"); }
+  renderMatchdayBanner("coach-matchday-banner",[]);
   if(typeof coachBandeaux==="function") coachBandeaux();
   if(typeof respBandeau==="function") respBandeau("coach-matchday-banner","12px 0 0");
   if(typeof benBandeau==="function") benBandeau("coach-matchday-banner","12px 0 0");
@@ -64,6 +67,7 @@ function buildCoachDashboard(el){
   if(!el) return;
   var team=getTeams().find(function(t){ return t.id===getCoachTeam(); }); if(!team) return;
   if(typeof convocCarteCoachAfficher==="function") convocCarteCoachAfficher(el,team);   // Moderne : match de la semaine ; partout : tournoi, absences répétées (js/14t)
+  var jm=coachMatchJour(team); if(jm){ el.innerHTML=coachJourMatch(jm); return; }
   var e=coachProchain(team);
   // Dessous : le prochain match si le prochain rendez-vous est un entraînement, et l'inverse.
   var suite=e?coachProchain(team,e.type==="match"?["entrainement"]:["match","tournoi"]):null;

@@ -294,6 +294,7 @@ function gm3Sous(parent,avant){
   d.innerHTML=""; return d;
 }
 function gm3Coach(team,msg){
+  var jm=coachMatchJour(team); if(jm){ document.getElementById("scr-coach-equipe").classList.remove("gm3-v1"); return coachJourMatchHaut(jm); } // jour de match (js/19e)
   var ent=gm3CoachRdv(team,["entrainement"]), mat=gm3CoachRdv(team,["match","tournoi"]), ecran=document.getElementById("scr-coach-equipe");
   function heure(e){ return String(e.heure||"").split(/\s*[-–]\s*/)[0]; }
   function jour(e){ return new Date(e.date+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}); }
@@ -371,8 +372,9 @@ function gm3Tetes(){
       gm3Ligne(gm3Svg("fichier"),"Documents du club","","",function(){ docsParentsOuvrir(); }),
       gm3Ligne(gm3Svg("users"),"Annuaire du club","","",function(){ openAnnuaire(); }));
     liste.appendChild(gm3Verre(rangs));
+    var jmE=enfants[0]?jourDeMatch([et]):null, jmP=jmE?matchHaut(jmE,enfants[0],'<span data-notr>'+authEsc(enf)+'</span>'):null;
     l=gm3Volets("voletParent",[
-      [gm3HeroRdv(enf?'<span data-notr>'+authEsc(enf)+"</span> · <span>Prochain rendez-vous</span>":"Prochain rendez-vous",ep,[et.name,ep&&ep.lieu].filter(Boolean).join(" · "),enf||et.name),parentRepHaut(ep,enfants[0])].filter(Boolean),
+      jmP||[gm3HeroRdv(enf?'<span data-notr>'+authEsc(enf)+"</span> · <span>Prochain rendez-vous</span>":"Prochain rendez-vous",ep,[et.name,ep&&ep.lieu].filter(Boolean).join(" · "),enf||et.name),parentRepHaut(ep,enfants[0])].filter(Boolean),
       [gm3Hero(enf?'<span data-notr>'+authEsc(enf)+"</span> · <span>La saison</span>":"La saison de l'équipe",pct!=null?pct+" %":String(gm3Joues(et)),pct!=null?"<span>de présence aux entraînements</span>":"<span>matchs joués</span>","Voir les statistiques",function(){ navToParent("stats"); })]
     ],function(i){ ecran.classList.toggle("gm3-v1",i===1); });
   } else if(p==="joueur"){
@@ -380,7 +382,8 @@ function gm3Tetes(){
     var j=GM3.joueur; if(!j) return;
     var ej=getTeamsForPlayer(j.id), evj=ej.map(getNextEventForTeam).filter(Boolean).sort(function(a,b){ return gmRdvCle(a).localeCompare(gmRdvCle(b)); })[0];
     var g=[cal,photos,msg]; if(document.querySelector("[data-ma-carte]")) g.unshift({id:"carte",ic:"carte",label:"Ma carte",go:function(){ carteOuvrir(j.id); }});
-    l=[gm3HeroRdv("Mon prochain rendez-vous",evj,[ej.map(function(t){ return t.name; }).join(" · "),evj&&evj.lieu].filter(Boolean).join(" · "),j.prenom||"")];
+    var jmJ=jourDeMatch(joueurEquipes(j));
+    l=jmJ?matchHaut(jmJ,j,""):[gm3HeroRdv("Mon prochain rendez-vous",evj,[ej.map(function(t){ return t.name; }).join(" · "),evj&&evj.lieu].filter(Boolean).join(" · "),j.prenom||"")];
     var zone=document.getElementById("joueur-content"), sous=gm3Sous(zone,null); sous.appendChild(gm3Gestes(g));
     var mp=presenceSaison(String(j.id),joueurEquipes(j)).pct;
     sous.appendChild(gm3Verre([gm3Ligne(gm3Svg("coupe"),"Matchs de mon équipe","Cette saison",matchsSaison(joueurEquipes(j)).joues.length+"  ›",joueurMatchs),

@@ -1009,11 +1009,16 @@ function evSerieAppliquer(ev,avant){
   ann.addEventListener("click",function(){ s.modal.remove(); });
   s.body.appendChild(ann);
 }
+// Adversaire lu dans « Équipe vs Adversaire » (ou l'inverse).
+function matchAdversaire(e){
+  var p=String(e.titre||"").split(/\s+(?:vs|contre)\s+/i); if(p.length!==2) return "";
+  return (gmEquipeEst(p[0],e.equipe)?p[1]:gmEquipeEst(p[1],e.equipe)?p[0]:"").trim();
+}
 async function editScore(eventId){
   var events=getEvents();
   var ev=events.find(function(e){return e.id===eventId;});
   if(!ev)return;
-  var adversaire=await askPrompt("Nom de l'adversaire", {defaultValue:(ev.score&&ev.score.adversaire)||"", confirmText:"Suivant"});
+  var adversaire=await askPrompt("Nom de l'adversaire", {defaultValue:(ev.score&&ev.score.adversaire)||matchAdversaire(ev), confirmText:"Suivant"});
   if(adversaire===null)return;
   var scoreAsmb=await askPrompt("Score "+clubLabel(), {defaultValue:(ev.score&&ev.score.asmb)||"0", type:"number", confirmText:"Suivant"});
   if(scoreAsmb===null)return;
@@ -1022,7 +1027,7 @@ async function editScore(eventId){
   var avant=ev.score?JSON.stringify(ev.score):"";
   ev.score={adversaire:adversaire.trim()||"Adversaire",asmb:parseInt(scoreAsmb,10)||0,adv:parseInt(scoreAdv,10)||0};
   saveEvents(events);
-  buildPlanning();
+  buildPlanning(); coachMaj();
   // Résultat posté dans le canal de l'équipe : les familles reçoivent la notification.
   if(window.fbReady && JSON.stringify(ev.score)!==avant && ev.equipe){
     var sc=ev.score, quoi=sc.asmb>sc.adv?"Victoire":(sc.asmb<sc.adv?"Défaite":"Match nul");
@@ -1069,8 +1074,6 @@ function showConvocation(eventId){
       el.appendChild(lbl);
     });
   }
-  document.getElementById("convoc-maillot").style.display=ev.type==="match"?"":"none";
-  document.getElementById("convoc-maillot-txt").value=ev.maillot||"";
   document.getElementById("modal-convocation").style.display="flex";
 }
 
@@ -1120,9 +1123,8 @@ function saveConvocation(){
   var checked=Array.from(document.querySelectorAll(".convoc-cb:checked")).map(function(cb){return cb.value;});
   if(!checked.length){askAlert("Sélectionnez au moins un joueur");closeModal("modal-convocation");return;}
   ev.convocations=checked;
-  var maillot=document.getElementById("convoc-maillot-txt").value.trim(); if(maillot||ev.maillot) ev.maillot=maillot;
   saveEvents(events);
-  buildPlanning();
+  buildPlanning(); coachMaj();
   closeModal("modal-convocation");
 
   var players=getPlayers();
@@ -1327,9 +1329,9 @@ function matchdayBannerHtml(ev,mini){
   var jour=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   var rdv=rdvTimeFor(ev);
   if(mini){
-    return '<div onclick="openMatchday(\''+gmJs(ev.id)+'\')" style="cursor:pointer;background:linear-gradient(135deg,#E8670A,#c0560a);border-radius:var(--r);padding:12px 14px;color:#fff;display:flex;align-items:center;gap:12px;box-shadow:0 3px 12px rgba(232,103,10,.28)">'+
+    return '<div onclick="openMatchday(\''+gmJs(ev.id)+'\')" style="cursor:pointer;background:linear-gradient(135deg,#C2560A,#9A4508);border-radius:var(--r);padding:12px 14px;color:#fff;display:flex;align-items:center;gap:12px;box-shadow:0 3px 12px rgba(232,103,10,.28)">'+
       '<div style="font-size:22px">🏀</div>'+
-      '<div style="flex:1;min-width:0"><div style="font-size:9px;font-weight:800;letter-spacing:1px;opacity:.85;text-transform:uppercase">Jour de match</div><div style="font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span data-noic>'+authEsc(ev.titre)+'</span></div></div>'+
+      '<div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800">Jour de match</div><div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span data-noic>'+authEsc(ev.titre)+'</span></div></div>'+
       '<div style="font-size:20px">›</div></div>';
   }
   return '<div onclick="openMatchday(\''+gmJs(ev.id)+'\')" style="cursor:pointer;min-height:calc(calc(100*var(--vh,1vh)) - 220px);margin:-16px -16px 0;padding:40px 26px;border-radius:0;background:radial-gradient(circle at 85% 0%, rgba(232,103,10,.25) 0%, transparent 50%), var(--hdrgrad);color:#fff;display:flex;flex-direction:column;justify-content:center;text-align:center">'+
@@ -1349,7 +1351,8 @@ function renderMatchdayBanner(containerId,teamNames){
   if(!ev){el.innerHTML="";el.style.display="none";return;}
   el.style.display="block";
   var seen=localStorage.getItem("asmb_md_seen_"+ev.id)==="1";
-  el.innerHTML=matchdayBannerHtml(ev,seen);
+  // Le grand bandeau : téléphone Classique seulement. Sur ordinateur et en Moderne, la petite version (illisible et trop haute sinon).
+  el.innerHTML=matchdayBannerHtml(ev,seen||gmDeskOn()||gm3Actif());
 }
 
 function openMatchday(eventId){

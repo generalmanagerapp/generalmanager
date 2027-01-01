@@ -73,5 +73,12 @@
 - Pas de version ordinateur à part (décision d'Ahmed).
 - Calendrier, Photos, Message, Matchs et Ma présence en bas de page ; « Se déconnecter » seulement dans Paramètres.
 - « Ma présence » et « Matchs de mon équipe » ouvrent la liste de la saison (js/19d), aussi depuis le bilan du parent. Le taux affiché est celui de la saison ; une absence prévenue ne compte pas.
-- Mineur : ni licence, ni facture sur son compte (sa carte reste, sans le numéro). Majeur : tout.
-- Jour de match et la veille : heure de RDV, adresse, couleur du maillot (champ facultatif `maillot`, saisi dans la convocation, montré aussi au parent). À confirmer par Ahmed.
+- Mineur : il garde sa carte et sa licence (il peut en avoir besoin) ; pas de facture. Majeur : tout.
+- Jour de match et la veille (joueur et parent) : heure de RDV, adresse. Pas de couleur de maillot (Ahmed : « on s'en fout »).
+- Listes de la saison : un bloc par mois, seul le dernier est ouvert.
+- Règle de style (Ahmed) : Moderne et Classique doivent se distinguer. Une carte encadrée, c'est Classique ; Moderne = façon Revolut (grand chiffre en haut, gestes ronds, blocs sans cadre).
+
+## Coach, jour de match (01/01/2027, demande d'Ahmed : « doit changer entièrement, pas juste un gros bouton orange »)
+- Tout l'écran passe en mode match et suit l'heure (js/19e, `coachPhase`) : avant le RDV (heure de RDV, relancer), sur place (joueurs arrivés, pointer), après (saisir le score), terminé (résultat).
+- Dessous : seulement les convoqués. « Toute l'équipe » reste accessible.
+- Le grand bandeau orange n'existe plus que pour un parent sans enfant rattaché.

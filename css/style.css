@@ -1580,7 +1580,7 @@ html.gm-desk #parent-lm-bascule{margin:0}
 .lic-groupe:first-child{padding-top:4px}
 .lic-groupe b{padding:2px 9px;border-radius:12px;background:var(--bdr);font-size:12px}
 /* ===== Accueil du joueur et listes de la saison (js/19d) ===== */
-#joueur-content>*{flex:none}
+#joueur-content>*{flex:none}html[data-gm3] .jm-carte{display:none!important}
 #joueur-content>:is(.coach-rdv,.jm-carte){margin:0 0 14px;text-align:start}
 html[data-gm3] #joueur-content .joueur-bas{display:none}
 .joueur-ligne{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;margin-bottom:10px;padding:0 16px;border:1px solid var(--bdr);border-radius:var(--rs);background:var(--card);color:var(--txt);font:inherit;font-size:14px;font-weight:700;text-align:start;cursor:pointer}
@@ -1593,7 +1593,33 @@ html[data-gm3] #joueur-content .joueur-bas{display:none}
 .parent-bilan>button{flex:1;min-width:0;min-height:48px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}.parent-bilan>*+button{border-inline-start:1px solid var(--bdr)}
 .ls-tete{margin-bottom:12px}
 .ls-onglets{display:flex;gap:6px;margin-bottom:6px}.ls-onglets button{flex:1;min-height:44px;border:0;border-radius:22px;background:var(--bdr);color:var(--txt);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.ls-onglets button.on{background:var(--dkg);color:#fff}
-.ls-mois{padding:14px 2px 6px;font-size:13px;font-weight:800;color:var(--txt2)}.ls-mois::first-letter{text-transform:uppercase}
+.ls-bloc>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 4px;color:var(--txt);font-size:14px;font-weight:800;cursor:pointer;list-style:none}.ls-bloc>summary::-webkit-details-marker{display:none}
+.ls-bloc>summary>span{flex:1}.ls-bloc>summary>span::first-letter{text-transform:uppercase}.ls-bloc>summary>small{font-size:12px;font-weight:600;color:var(--txt2)}
+.ls-bloc>summary>b{min-width:26px;padding:3px 8px;box-sizing:border-box;border-radius:13px;background:var(--bdr);font-size:12px;text-align:center}.ls-bloc>summary>svg{transition:transform .2s}.ls-bloc[open]>summary>svg{transform:rotate(180deg)}
+.ls-bloc>summary:focus-visible{outline:3px solid #93c5fd;outline-offset:-2px;border-radius:12px}
+html:not([data-gm3]) .ls-bloc+.ls-bloc{border-top:1px solid var(--bdr)}
 .ls-ligne{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs)}
 .ls-ligne>div{flex:1;min-width:0}.ls-ligne>div>b{display:block;font-size:14px;color:var(--txt);overflow-wrap:anywhere}.ls-ligne small{font-size:12px;color:var(--txt2)}
 .ls-score{flex:none;font-size:16px;color:var(--txt);font-variant-numeric:tabular-nums}
+.parent-match-jour{padding:3px 9px;border-radius:12px;background:#B4500A;color:#fff;font-style:normal;font-size:11px;font-weight:800}
+/* ===== Coach, jour de match (js/19e) : Classique et ordinateur ===== */
+.jmc{margin:12px 0 12px;border-radius:var(--r);overflow:hidden;background:var(--card);border:1px solid var(--bdr)}
+.jmc-haut{padding:20px 18px;background:linear-gradient(135deg,#1A2E5A,#0F1D3D);color:#fff;text-align:center}
+.jmc-place .jmc-haut{background:linear-gradient(135deg,#17703A,#0B4A26)}.jmc-apres .jmc-haut{background:linear-gradient(135deg,#9A4508,#6B2F05)}
+.jmc-petit{font-size:14px;font-weight:700}.jmc-gros{font-size:46px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.jmc-texte{font-size:14px;min-height:20px}
+.jmc-titre{margin-top:12px;font-size:16px;font-weight:800}.jmc-lieu{font-size:13px;margin-top:2px}
+html:not(.gm-desk) .jmc :is(.jmc-titre,.jmc-lieu){display:none}
+.jmc-corps{padding:14px 16px 16px}
+.jmc-main{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--dkg);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.jmc .coach-gestes{border:0;padding:0;margin-top:10px}.jmc .coach-gestes svg{width:20px;height:20px}
+.jmc-liste{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px 6px;margin-bottom:12px}
+.jmc-lt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px;color:var(--txt)}.jmc-lt>b{flex:1 0 100%;font-size:15px}
+.jmc-lt>span{padding:4px 10px;border-radius:20px;font-size:12px;color:var(--txt)}.jmc-lt small{font-size:12px}
+.jmc-lt .ok{background:rgba(23,112,58,.13)}.jmc-lt .non{background:rgba(192,57,43,.12)}.jmc-lt .att{background:rgba(180,80,10,.12)}
+.jmc-ligne{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 0;border:0;border-top:1px solid var(--bdr);background:none;color:var(--txt);font:inherit;font-size:14px;font-weight:700;text-align:start;cursor:pointer}
+.jmc-ligne>span{flex:1;min-width:0}.jmc-ligne>em{font-style:normal}
+.jmc button:focus-visible,.jmc-ligne:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+html.gm-desk .jmc{margin:0;border-radius:16px}html.gm-desk .jmc-gros{font-size:60px}html.gm-desk .jmc-liste{margin:16px 0 0;border-radius:16px}
+html:not([data-gm3]) #coach-team-chips .cat-filter{display:inline-flex;align-items:center;gap:7px}
+html:not([data-gm3]) #coach-convoc-zone:not(:has(>:not(#coach-convoc-carte))){display:none}
+#parent-next-event>.jm-carte{margin-bottom:12px}

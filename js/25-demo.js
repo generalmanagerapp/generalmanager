@@ -246,7 +246,7 @@ function demoDonnees(){
         (matchsJoues[t.id]=matchsJoues[t.id]||[]).push(ev);
       }
       // Convocation d'une semaine sur l'autre : seulement le prochain match de chaque équipe.
-      if(iso(jour)>=auj&&!t.__convoque){ ev.convocations=t.members.slice(0,8); ev.maillot=dom?"Blanc":"Bleu"; t.__convoque=ev.id; }
+      if(iso(jour)>=auj&&!t.__convoque){ ev.convocations=t.members.slice(0,8); t.__convoque=ev.id; }
       events.push(ev); n++;
     }
   });

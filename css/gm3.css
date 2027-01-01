@@ -481,3 +481,28 @@ html[data-gm3="clair"] #scr-role-select [style*="background:var(--dkg)"]{backgro
 /* En-têtes en dégradé (entrées, AG, réinscription…) : en thème sombre --dkg est blanc, le texte disparaissait. */
 html[data-gm3]:not([data-gm3="clair"]) :is([style*="linear-gradient(135deg,var(--dkg),var(--ltg))"],[style*="linear-gradient(135deg, var(--dkg), var(--ltg))"]){background:rgba(0,0,0,.24)!important;color:#fff!important}
 html[data-gm3]:not([data-gm3="clair"]) #entree-q{background:rgba(255,255,255,.16)!important;color:#fff!important}
+
+/* Jour de match en Moderne (js/19d, matchHaut) : tout en haut, sans carte encadrée */
+.jm3 p b{font-size:17px}
+.jm3-infos{display:flex;margin:0 16px 16px;padding:14px 6px;border-radius:24px;background:rgba(255,255,255,.10);text-align:center}
+.jm3-infos>div{flex:1;min-width:0;padding:0 8px}.jm3-infos>div+div{border-inline-start:1px solid rgba(255,255,255,.16)}
+.jm3-infos small{display:block;font-size:12px;opacity:.8}.jm3-infos b{font-size:15px;overflow-wrap:anywhere}
+html[data-gm3="clair"] .jm3-infos{background:#fff;box-shadow:var(--clr-om)}html[data-gm3="clair"] .jm3-infos>div+div{border-color:var(--bdr)}
+.jm3-rep button{min-height:52px!important;border-radius:26px!important;font-size:15px!important}
+.jm3-rep button[style*="transparent"]{border-color:transparent!important}
+.jm3-rep button[style*="transparent"]:first-child{background:rgba(46,190,120,.24)!important;color:#8ff0c4!important}.jm3-rep button[style*="transparent"]:last-child{background:rgba(240,90,80,.24)!important;color:#ffb3aa!important}
+html[data-gm3="clair"] .jm3-rep button[style*="transparent"]:first-child{background:#D8F1E4!important;color:#0B6340!important}html[data-gm3="clair"] .jm3-rep button[style*="transparent"]:last-child{background:#FBE1DE!important;color:#A52A1C!important}
+/* Listes de la saison : un bloc par mois, sans cadres */
+html[data-gm3] .ls-bloc{margin-bottom:12px;padding:4px 14px;border-radius:24px;background:rgba(255,255,255,.10)}html[data-gm3="clair"] .ls-bloc{background:#fff;box-shadow:var(--clr-om)}
+html[data-gm3] .ls-ligne{margin:0;padding:12px 0;border:0;border-radius:0;background:none}
+html[data-gm3] .ls-tete{border:0;border-radius:24px}
+/* Coach, jour de match en Moderne (js/19e, coachJourMatchHaut) */
+.jm3-main{padding:0 16px 18px}.jm3-main button{width:100%;min-height:54px;border:0;border-radius:27px;background:#fff;color:#111a33;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+html[data-gm3="clair"] .jm3-main button{background:var(--dkg);color:#fff}
+.jm3-liste{margin:0 16px 14px;padding:16px 16px 6px;border-radius:24px;background:rgba(255,255,255,.10);text-align:start}html[data-gm3="clair"] .jm3-liste{background:#fff;box-shadow:var(--clr-om)}
+.jm3-liste .jmc-ligne{border:0;min-height:52px}
+.jm3-tous{padding:0 16px 14px}.jm3-tous button{display:flex;align-items:center;width:100%;min-height:54px;padding:0 18px;border:0;border-radius:24px;background:rgba(255,255,255,.10);color:var(--txt);font:inherit;font-size:15px;font-weight:700;text-align:start;cursor:pointer}.jm3-tous span{flex:1}.jm3-tous i{font-style:normal;font-size:20px;transition:transform .2s}
+html[data-gm3="clair"] .jm3-tous button{background:#fff;box-shadow:var(--clr-om)}
+.coach-jm-tous .jm3-tous i{transform:rotate(90deg)}
+html[data-gm3] #scr-coach-equipe.coach-jm>:is(.sec,#coach-convoc-zone,.gm3-sous){display:none!important}
+html[data-gm3] #scr-coach-equipe.coach-jm:not(.coach-jm-tous)>#coach-eq-members{display:none!important}
