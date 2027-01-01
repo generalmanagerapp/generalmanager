@@ -587,8 +587,8 @@ function evtPlageFr(e){ return (e.dateFin&&e.dateFin>e.date)?("du "+evtDateFr(e.
 function updateCountdownBanner(bannerId){
   var el=document.getElementById(bannerId);if(!el)return;
   var events=getEvents();
-  var todayStr=new Date().toISOString().slice(0,10);
-  var in14=new Date(Date.now()+14*86400000).toISOString().slice(0,10);
+  var todayStr=gmAuj();
+  var in14=gmAuj(14);
   var big=events.filter(function(e){return e.type==="tournoi"&&evtEncoreActif(e,todayStr)&&e.date<=in14;}).sort(function(a,b){return a.date>b.date?1:-1;})[0];
   if(!big){el.style.display="none";return;}
   var diffDays=Math.max(0,Math.ceil((new Date(big.date)-new Date(todayStr))/86400000));
@@ -607,7 +607,7 @@ function buildCoachDashboard(el){
 
   var players=(team.members&&team.members.length)?getPlayers().filter(function(p){return team.members.indexOf(p.id)>=0;}):getPlayers().filter(function(p){return p.cat===team.cat;});
 
-  var todayStr=new Date().toISOString().slice(0,10);
+  var todayStr=gmAuj();
   var upcoming=getEvents().filter(function(e){
     if(e.cancelled||!evtEncoreActif(e,todayStr))return false;
     var eq=(e.equipe||"").toUpperCase();
@@ -748,8 +748,8 @@ function buildDashboard(){
  var teams=getTeams();
 
  var events=getEvents();
- var todayStr=new Date().toISOString().slice(0,10);
- var upcoming=events.filter(function(e){return e.date>=todayStr;}).sort(function(a,b){return a.date>b.date?1:-1;})[0];
+ var todayStr=gmAuj();
+ var upcoming=events.filter(function(e){return !e.cancelled&&e.statut!=="attente"&&evtEncoreActif(e,todayStr);}).sort(function(a,b){return gmRdvCle(a).localeCompare(gmRdvCle(b));})[0];
 
  var avgPresence=dashAssiduite(events,todayStr);
 
@@ -772,10 +772,11 @@ function buildDashboard(){
     '<div style="font-size:10px;color:var(--mut);margin-top:2px">Assiduité 30 derniers jours</div></div>';
 
   html+='</div>';
-  if(typeof plCarteAccueil==="function") html+=plCarteAccueil(); // bénévoles J-7, conflits de salle (js/12b)
+  var moderne=typeof gm3Actif==="function"&&gm3Actif(); // style 3.0 : « À traiter » et « À venir » les montrent déjà, en haut de la page Club
+  if(!moderne&&typeof plCarteAccueil==="function") html+=plCarteAccueil(); // bénévoles J-7, conflits de salle (js/12b)
 
-  html+=dashEnCours(events,todayStr);
-  if(upcoming&&!(typeof gm3Actif==="function"&&gm3Actif())){ // style 3.0 : déjà dans « À venir »
+  if(!moderne) html+=dashEnCours(events,todayStr);
+  if(upcoming&&!moderne){
     var typeLabels={match:"Prochain match",entrainement:"Prochain entraînement",tournoi:"Prochain tournoi"};
     var upcomingLabel=typeLabels[upcoming.type]||"Prochain événement";
     var upDateFr=evtPlageFr(upcoming);
@@ -863,24 +864,26 @@ function fillTodayHero(eventElId,noEventElId,teamFilter,fallbackLine1,fallbackLi
   var heroEvent=document.getElementById(eventElId);
   var heroNoEvent=document.getElementById(noEventElId);
   if(!heroEvent||!heroNoEvent)return;
-  var todayStr=new Date().toISOString().slice(0,10);
+  var todayStr=gmAuj();
+  function deLEquipe(e){ return !teamFilter||(e.equipe||"").toUpperCase().indexOf(teamFilter.name.toUpperCase())>=0; }
   var todaysEvents=getEvents().filter(function(e){
-    if(e.date!==todayStr||e.cancelled)return false;
-    if(teamFilter){
-      var eq=(e.equipe||"").toUpperCase();
-      return eq.indexOf(teamFilter.name.toUpperCase())>=0;
-    }
-    return true;
-  });
+    if(!evtSurJour(e,todayStr)||e.cancelled||e.statut==="attente")return false; // un stage compte chacun de ses jours
+    return deLEquipe(e);
+  }).sort(function(a,b){ return gmHeureCle(a).localeCompare(gmHeureCle(b)); });
   var todayLabel=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   todayLabel=todayLabel.charAt(0).toUpperCase()+todayLabel.slice(1);
   if(todaysEvents.length){
-    var titlesHtml=todaysEvents.map(function(e){return e.titre;}).join(" · ");
-    var subHtml=todaysEvents.map(function(e){return (e.heure||"")+(e.lieu?" ("+e.lieu+")":"");}).join(" · ");
     var titleEl=heroEvent.querySelector("[id$='-title']");
     var subEl=heroEvent.querySelector("[id$='-sub']");
-    if(titleEl)titleEl.textContent=titlesHtml;
-    if(subEl)subEl.textContent="AUJOURD'HUI · "+subHtml;
+    var n=todaysEvents.length, e0=todaysEvents[0];
+    if(n===1){
+      if(titleEl)titleEl.textContent=e0.titre||"";
+      if(subEl)subEl.innerHTML="<span>Aujourd'hui</span><span data-notr>"+authEsc([""].concat([e0.heure,e0.lieu].filter(Boolean)).join(" · "))+"</span>";
+    } else { // plusieurs : le nombre en grand, puis une ligne par rendez-vous (4 au plus)
+      if(titleEl)titleEl.innerHTML='<span data-notr>'+n+"</span> <span>rendez-vous aujourd'hui</span>";
+      if(subEl)subEl.innerHTML=todaysEvents.slice(0,4).map(function(e){ return '<div data-notr style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.6">'+authEsc([String(e.heure||"").split(/\s*[-–]\s*/)[0],e.titre].filter(Boolean).join(" · "))+"</div>"; }).join("")+
+        (n>4?'<div data-notr style="line-height:1.6">+ '+(n-4)+"</div>":"");
+    }
     heroEvent.style.display="flex";
     heroNoEvent.style.display="none";
   } else {
@@ -889,7 +892,10 @@ function fillTodayHero(eventElId,noEventElId,teamFilter,fallbackLine1,fallbackLi
     var line1El=heroNoEvent.querySelector("[data-line1]");
     var line2El=heroNoEvent.querySelector("[data-line2]");
     if(line1El)line1El.textContent=fallbackLine1||todayLabel;
-    if(line2El)line2El.textContent=fallbackLine2||"Aucun entraînement aujourd'hui";
+    if(line2El){
+      var suite=fallbackLine2?null:getEvents().filter(function(e){ return e.date>todayStr&&!e.cancelled&&e.statut!=="attente"&&deLEquipe(e); }).sort(function(a,b){ return gmRdvCle(a).localeCompare(gmRdvCle(b)); })[0];
+      line2El.innerHTML="<span>"+authEsc(fallbackLine2||"Aucun rendez-vous aujourd'hui")+"</span>"+(suite?'<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.6"><span>Prochain</span> : <span data-notr>'+authEsc([plJourCourt(suite.date),String(suite.heure||"").split(/\s*[-–]\s*/)[0],suite.titre].filter(Boolean).join(" · "))+"</span></div>":"");
+    }
     if(!line1El&&!line2El)heroNoEvent.textContent=(fallbackLine1||todayLabel)+(fallbackLine2?" · "+fallbackLine2:"");
   }
 }

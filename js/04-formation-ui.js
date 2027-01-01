@@ -43,8 +43,9 @@ function sortLicenciesList(mode){
   });
 }
 
-function showPendingLicences(){
-  var lics=getLicences().filter(function(l){return l.statut&&l.statut!=="validee";});
+// statut : « recue » = seulement les fiches que le club doit valider ; sans statut, tout ce qui n'est pas validé.
+function showPendingLicences(statut){
+  var saison=getCurrentSeason(), lics=getLicences().filter(function(l){return l.statut&&l.statut!=="validee"&&(!l.saison||l.saison>=saison)&&(typeof statut!=="string"||l.statut===statut);});
   var el=document.getElementById("pending-licences-content");
   if(!lics.length){el.innerHTML='<div class="empty-state"><div>Aucune licence en attente</div></div>';}
   else{

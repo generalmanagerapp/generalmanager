@@ -38,7 +38,7 @@ function plBadge(e,events){
 }
 // Conflits à venir (chaque paire une seule fois).
 function plConflitsAVenir(jours){
-  var ev=getEvents(), auj=new Date().toISOString().slice(0,10), max=new Date(Date.now()+(jours||14)*86400000).toISOString().slice(0,10);
+  var ev=getEvents(), auj=gmAuj(), max=gmAuj(jours||14);
   var l=ev.filter(function(e){ return e.date>=auj&&e.date<=max&&!e.cancelled; }), out=[];
   l.forEach(function(a,i){ l.slice(i+1).forEach(function(b){ if(plChevauche(a,b)) out.push([a,b]); }); });
   return out;
@@ -63,7 +63,7 @@ function plBenManquants(e){
   return null;
 }
 function plBenAlertes(){
-  var auj=new Date().toISOString().slice(0,10), j7=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+  var auj=gmAuj(), j7=gmAuj(7);
   return getEvents().filter(function(e){ return e.date>=auj&&e.date<=j7&&(!e.statut||e.statut==="validee"); })
     .map(function(e){ return {e:e,manque:plBenManquants(e)}; }).filter(function(x){ return x.manque; })
     .sort(function(a,b){ return a.e.date>b.e.date?1:-1; });
@@ -98,6 +98,6 @@ function plCarteAccueil(){
     l.map(function(x){
       return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--bdr)"><span style="width:8px;height:8px;border-radius:50%;flex:none;background:'+authEsc(x[0])+'"></span>'+
         '<span style="flex:1;min-width:0;font-size:12.5px;color:var(--txt)">'+authEsc(x[1])+'</span>'+
-        '<button type="button" onclick="'+x[3]+'" style="flex:none;font-size:11px;font-weight:700;border:none;border-radius:10px;padding:6px 10px;background:var(--dkg);color:#fff;cursor:pointer">'+authEsc(x[2])+'</button></div>';
+        '<button type="button" onclick="'+x[3]+'" style="flex:none;font-size:12px;font-weight:700;border:none;border-radius:12px;min-height:36px;padding:6px 12px;background:var(--dkg);color:#fff;cursor:pointer">'+authEsc(x[2])+'</button></div>';
     }).join("")+'</div>';
 }

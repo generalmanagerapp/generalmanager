@@ -190,15 +190,20 @@ function accueilCartes(el){
   secretariatDessiner(el, ids);
   var b=gmBtn("Modifier mon accueil","ghost",accueilModifier); b.id="accueil-modifier"; b.style.cssText+=";width:100%;margin-top:12px"; el.appendChild(b);
 }
+// Affichage « Moderne » du téléphone : les 4 chiffres sont déjà en haut de la page Club, leurs cases n'auraient aucun effet.
+function accueilCartesVisibles(){
+  var moderne=typeof gm3Actif==="function"&&gm3Actif();
+  return ACCUEIL_CARTES.filter(function(x){ return !moderne||["licencies","attente","equipes","assiduite"].indexOf(x[0])<0; });
+}
 function accueilModifier(){
   var s=gmSheet("Modifier mon accueil"), ids=accueilChoix(), cases={};
-  ACCUEIL_CARTES.forEach(function(x){
+  accueilCartesVisibles().forEach(function(x){
     var l=document.createElement("label"); l.style.cssText="display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--bdr);font-size:14px;font-weight:700;color:var(--txt);cursor:pointer";
     var c=document.createElement("input"); c.type="checkbox"; c.checked=ids.indexOf(x[0])>=0; c.style.cssText="width:22px;height:22px;accent-color:var(--dkg);flex:none";
     var t=document.createElement("span"); t.textContent=x[1]; l.appendChild(c); l.appendChild(t); s.body.appendChild(l); cases[x[0]]=c;
   });
   var ok=gmBtn("Enregistrer","primary",function(){
-    accueilEnregistrer(ACCUEIL_CARTES.map(function(x){ return x[0]; }).filter(function(id){ return cases[id].checked; }));
+    accueilEnregistrer(ACCUEIL_CARTES.map(function(x){ return x[0]; }).filter(function(id){ return cases[id]?cases[id].checked:ids.indexOf(id)>=0; }));
     s.modal.remove(); buildDashboard();
   });
   ok.style.cssText+=";width:100%;margin-top:14px"; s.body.appendChild(ok);

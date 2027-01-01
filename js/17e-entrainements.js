@@ -21,7 +21,7 @@ function entListe(){
   if(ENT_ETAT.vue==="semaine") evs=evs.filter(function(e){ return e.date>=auj&&e.date<=fin; });
   else if(ENT_ETAT.vue==="avenir") evs=evs.filter(function(e){ return e.date>=auj; });
   else evs=evs.filter(function(e){ return e.date<auj; });
-  evs.sort(function(a,b){ var k=(a.date+(a.heure||""))>(b.date+(b.heure||""))?1:-1; return ENT_ETAT.vue==="passes"?-k:k; });
+  evs.sort(function(a,b){ var k=gmRdvCle(a)>gmRdvCle(b)?1:-1; return ENT_ETAT.vue==="passes"?-k:k; });
   return ENT_ETAT.vue==="passes"?evs.slice(0,60):evs;
 }
 function entDateTxt(e){

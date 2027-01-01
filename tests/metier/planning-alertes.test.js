@@ -6,7 +6,7 @@ import { charger } from "./contexte.js";
 const t = (x) => JSON.parse(JSON.stringify(x));
 const J = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 function app(events) {
-  return charger(["js/12b-planning-alertes.js"], {
+  return charger(["js/01-config.js", "js/12b-planning-alertes.js"], {
     getEvents: () => events, eventTypeLabel: (t) => t,
     authEsc: (s) => String(s),
   });

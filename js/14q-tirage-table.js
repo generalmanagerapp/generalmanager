@@ -151,7 +151,7 @@ function tirMatchs(du, au, zone){
   return getEvents().filter(function(e){
     if(!e||e.type!=="match"||e.cancelled||!e.date||e.date<ajd||e.date<du||e.date>au) return false;
     return e.domicile===true || (e.domicile===undefined && /domicile/i.test(e.lieu||""));
-  }).sort(function(a,b){ return (a.date+(a.heure||""))<(b.date+(b.heure||""))?-1:1; });
+  }).sort(function(a,b){ return gmRdvCle(a)<gmRdvCle(b)?-1:1; });
 }
 function tirTirer(du, au, prefs, comptes, carnet, opts){
   opts=opts||{};
@@ -219,7 +219,7 @@ function tirPdfMatchs(du, au){
   return getEvents().filter(function(e){
     if(!e||e.type!=="match"||e.cancelled||!e.date||e.date<du||e.date>au) return false;
     return e.domicile===true || (e.domicile===undefined && /domicile/i.test(e.lieu||""));
-  }).sort(function(a,b){ return (a.date+(a.heure||""))<(b.date+(b.heure||""))?-1:1; });
+  }).sort(function(a,b){ return gmRdvCle(a)<gmRdvCle(b)?-1:1; });
 }
 // Données du PDF (sans dessin, pour pouvoir les tester) : [{mois, lignes:[{date, heure, match, cases:{poste:texte}}]}] et colonnes.
 function tirPdfDonnees(du, au, prefs){

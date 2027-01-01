@@ -88,7 +88,9 @@ function ppHtml(){
   return h+'<button class="pp-masquer" onclick="ppMasquer()">Masquer pour l\'instant</button></div>';
 }
 function ppAfficher(){
-  var h=((typeof ppEquipeProHtml==="function")?ppEquipeProHtml():"")+ppHtml();
+  // Une chose à la fois : la question « équipe pro » attend la fin des premiers pas ; sur téléphone (style 3.0) elle est dans la page Gestion.
+  var pp=ppHtml(), moderne=typeof gm3Actif==="function"&&gm3Actif(), h=pp||(!moderne&&typeof ppEquipeProHtml==="function"?ppEquipeProHtml():"");
+  var ep=document.getElementById("gm3-equipe-pro"); if(ep) ep.innerHTML=ppEquipeProHtml();
   var m=document.getElementById("gm-premiers-pas"); if(m){ m.innerHTML=h; m.style.display=h?"block":"none"; }
   var d=document.getElementById("dk-pp"); if(d) d.innerHTML=h;
 }

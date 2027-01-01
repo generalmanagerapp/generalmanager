@@ -108,7 +108,7 @@ function benevMatchsDomicile(){
   return (getEvents()||[]).filter(function(e){
     if(!e||e.type!=="match"||e.cancelled||!e.date||e.date<auj) return false;
     return e.domicile===true||(e.domicile===undefined&&/domicile/i.test(e.lieu||""));
-  }).sort(function(a,b){ return (a.date+(a.heure||""))<(b.date+(b.heure||""))?-1:1; }).slice(0,12);
+  }).sort(function(a,b){ return gmRdvCle(a)<gmRdvCle(b)?-1:1; }).slice(0,12);
 }
 function benevOutilCode(titre,aide,construire){
   askPrompt(titre,{placeholder:aide,confirmText:"Ouvrir"}).then(function(v){
@@ -281,12 +281,12 @@ function benevAppelsOuverts(){
   var auj=benJourLocal();
   return (getEvents()||[]).filter(function(e){
     return e&&e.appel&&e.appel.ouvert!==false&&!e.cancelled&&e.statut!=="attente"&&e.date&&String(e.date).slice(0,10)>=auj&&benevAppelPlaces(e).length;
-  }).sort(function(a,b){ return (a.date+(a.heure||""))<(b.date+(b.heure||""))?-1:1; });
+  }).sort(function(a,b){ return gmRdvCle(a)<gmRdvCle(b)?-1:1; });
 }
 function benevAppelEvenements(){
   var auj=benJourLocal();
   return (getEvents()||[]).filter(function(e){ return e&&!e.cancelled&&e.statut!=="attente"&&e.date&&String(e.date).slice(0,10)>=auj; })
-    .sort(function(a,b){ return (a.date+(a.heure||""))<(b.date+(b.heure||""))?-1:1; });
+    .sort(function(a,b){ return gmRdvCle(a)<gmRdvCle(b)?-1:1; });
 }
 function benevEvLibelle(e){ return benJourTxt(e).replace(/^./,function(c){ return c.toUpperCase(); })+" · "+(e.equipe?e.equipe+" · ":"")+(e.titre||eventTypeLabel(e.type)); }
 

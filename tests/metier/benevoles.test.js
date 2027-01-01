@@ -15,7 +15,7 @@ function ladate(n) {
 }
 
 function app(events = []) {
-  const c = charger(["js/14g-benevoles.js"], { getEvents: () => events, eventTypeLabel: () => "" });
+  const c = charger(["js/01-config.js", "js/14g-benevoles.js"], { getEvents: () => events, eventTypeLabel: () => "" });
   return c;
 }
 
@@ -130,7 +130,7 @@ describe("Missions d'un bénévole du carnet (benMissionsDe)", () => {
 });
 
 describe("Appel à bénévoles : places restantes (benevAppelPlaces)", () => {
-  function v(events) { return charger(["js/14g-benevoles.js", "js/14v-benevole-espace.js"], { getEvents: () => events, eventTypeLabel: () => "" }); }
+  function v(events) { return charger(["js/01-config.js", "js/14g-benevoles.js", "js/14v-benevole-espace.js"], { getEvents: () => events, eventTypeLabel: () => "" }); }
   it("compte les missions pourvues par poste, jamais en dessous de 0", () => {
     const e = { appel: { postes: { Marqueur: 2, Arbitrage: 1, Buvette: 0 } }, benevoles: [
       { id: "a", poste: "Marqueur", nom: "Léa" }, { id: "b", poste: "Arbitrage", nom: "X" }, { id: "c", poste: "Arbitrage", uid: "u2" }, { id: "d", poste: "Marqueur" } ] };
@@ -147,7 +147,7 @@ describe("Appel à bénévoles : places restantes (benevAppelPlaces)", () => {
 });
 
 describe("Suivi des appels côté dirigeant (14v)", () => {
-  function v(events) { return charger(["js/14g-benevoles.js", "js/14v-benevole-espace.js"], { getEvents: () => events, eventTypeLabel: () => "" }); }
+  function v(events) { return charger(["js/01-config.js", "js/14g-benevoles.js", "js/14v-benevole-espace.js"], { getEvents: () => events, eventTypeLabel: () => "" }); }
   const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   it("l'horodatage se lit dans l'identifiant de la mission automatique", () => {
     const t = Date.now(), id = "a" + t.toString(36) + "xyz1";

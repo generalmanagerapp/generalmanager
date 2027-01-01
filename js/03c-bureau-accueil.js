@@ -12,6 +12,7 @@ function deskCarte(titre, val, sous, onclick, ton){
     '<div class="dk-kpi-s">'+sous+'</div></button>';
 }
 // Calendrier du mois, sous les raccourcis. Un jour avec rendez-vous porte des points ; on le touche pour les lire.
+var DK_TACHES=[];
 var DK_CAL={mois:0, jour:""};
 function deskIso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 // Rendez-vous par jour, un événement de plusieurs jours compté sur chacun. Fonction pure.
@@ -42,9 +43,9 @@ function deskCalHtml(events){
   }
   h+='</div>';
   if(choisi){
-    var liste=(jours[choisi]||[]).slice().sort(function(a,b){ return String(a.heure||"").localeCompare(String(b.heure||"")); });
+    var liste=(jours[choisi]||[]).slice().sort(function(a,b){ return gmHeureCle(a).localeCompare(gmHeureCle(b)); });
     h+='<div class="dk-cal-liste">'+(liste.length?liste.map(function(e){
-      return '<button type="button" onclick="gmDeskOuvrir(\'planning\')"><span class="dk-tag" style="background:'+eventTypeColor(e.type)+'">'+authEsc(eventTypeLabel(e.type))+'</span><span data-notr>'+authEsc([e.titre,e.heure].filter(Boolean).join(" · "))+'</span></button>';
+      return '<button type="button" onclick="calOuvrirEvenement(\''+authEsc(gmJs(e.id))+'\')"><span class="dk-tag" style="background:'+eventTypeColor(e.type)+'">'+authEsc(eventTypeLabel(e.type))+'</span><span data-notr>'+authEsc([e.titre,e.heure].filter(Boolean).join(" · "))+'</span></button>';
     }).join(""):'<div class="dk-vide">Rien ce jour-là.</div>')+'</div>';
   }
   return h+'<button type="button" class="dk-lien" onclick="openCalendrier()">Calendrier complet →</button>';
@@ -57,7 +58,7 @@ function deskCalJour(j){ DK_CAL.jour=j; deskCalPeindre(); }
 function renderDeskHome(){
   var box=document.getElementById("desk-home"); if(!box) return;
   if(!document.documentElement.classList.contains("gm-desk")){ box.innerHTML=""; return; }
-  var auj=new Date().toISOString().slice(0,10), saison=getCurrentSeason();
+  var auj=gmAuj(), saison=getCurrentSeason();
   var club=(typeof clubLabel==="function")?clubLabel(""):"";
   var players=(typeof getPlayers==="function")?getPlayers():[];
   var lics=(typeof getLicences==="function")?getLicences().filter(function(l){ return !l.saison||l.saison>=saison; }):[];
@@ -67,10 +68,9 @@ function renderDeskHome(){
   var aRelancer=impayes.filter(function(l){ return typeof licencePeutRelancer==="function"&&licencePeutRelancer(l); }).length;
   var chq=(typeof chqTous==="function")?chqTous().filter(function(x){ return x.c.statut!=="depose"&&x.c.encaissement<=auj; }):[];
   var events=(typeof getVisibleEvents==="function")?getVisibleEvents():[];
-  var in7=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
-  var semaine=events.filter(function(e){ return !e.cancelled&&e.date>=auj&&e.date<=in7; });
+  var in7=gmAuj(7);
+  var semaine=events.filter(function(e){ return !e.cancelled&&e.statut!=="attente"&&evtEncoreActif(e,auj)&&e.date<=in7; });
   var matchs=semaine.filter(function(e){return e.type==="match";}).length;
-  var attente=(typeof getPendingEvents==="function")?getPendingEvents().length:0;
   var essais=(typeof ESSAIS_NOUVEAUX!=="undefined")?ESSAIS_NOUVEAUX:0;
   var dir=((window.ASMB_USER&&window.ASMB_USER.roles)||[]).indexOf("dirigeant")>=0;
   var premium=typeof hasPremium==="function"&&hasPremium();
@@ -90,17 +90,16 @@ function renderDeskHome(){
   k+='</div>';
 
   // À faire
-  var todo=[];
-  if(aValider) todo.push(["#E8670A",aValider+" fiche"+(aValider>1?"s":"")+" d'inscription à valider","Valider","gmDeskOuvrir('licences')"]);
-  if(essais) todo.push(["#E8670A",essais+" demande"+(essais>1?"s":"")+" de séance d'essai","Répondre","ouvrirListeEssais()"]);
-  if(chq.length) todo.push(["#1A2E5A",chq.length+" chèque"+(chq.length>1?"s":"")+" à déposer en banque ("+chq.reduce(function(s,x){return s+x.c.montant;},0).toFixed(0)+" €)","Remise","ouvrirRemiseBanque()"]);
-  if(aRelancer) todo.push(["#b45309",aRelancer+" famille"+(aRelancer>1?"s":"")+" à relancer pour un paiement","Voir","gmDeskOuvrir('licences')"]);
-  if(attente) todo.push(["#8E44AD",attente+" événement"+(attente>1?"s":"")+" proposé"+(attente>1?"s":"")+" par un coach","Valider","gmDeskOuvrir('planning')"]);
-  if(dir&&typeof plAlertesAFaire==="function") todo=todo.concat(plAlertesAFaire()); // bénévoles J-7, conflits de salle (js/12b)
+  // Même liste que « À traiter » du téléphone et que la fenêtre du jour (js/09e), puis les alertes du planning (js/12b).
+  DK_TACHES=dir&&typeof rjTaches==="function"?rjTaches():[];
+  var alertes=dir&&typeof plAlertesAFaire==="function"?plAlertesAFaire():[];
   var t='<section class="dk-card"><h2>À faire</h2>';
-  t+=todo.length?todo.map(function(x){
+  t+=DK_TACHES.map(function(x,i){
+    return '<div class="dk-todo"><span class="dk-dot" style="background:'+(x.rouge?"#C0392B":"#E8670A")+'"></span><span class="dk-todo-t"><b data-notr>'+x.n+'</b> · <span>'+authEsc(x.lib)+'</span>'+(x.det?' <span data-notr>('+authEsc(x.det)+')</span>':'')+'</span><button type="button" class="dk-btn" onclick="DK_TACHES['+i+'].go()">Voir</button></div>';
+  }).join("")+alertes.map(function(x){
     return '<div class="dk-todo"><span class="dk-dot" style="background:'+authEsc(x[0])+'"></span><span class="dk-todo-t">'+authEsc(x[1])+'</span><button type="button" class="dk-btn" onclick="'+x[3]+'">'+authEsc(x[2])+'</button></div>';
-  }).join(""):'<div class="dk-vide">Rien en attente. Tout est à jour.</div>';
+  }).join("");
+  if(!DK_TACHES.length&&!alertes.length) t+='<div class="dk-vide">Rien en attente. Tout est à jour.</div>';
   t+='</section>';
 
   // Événements à inscription
@@ -116,19 +115,17 @@ function renderDeskHome(){
   }
 
   // Prochains rendez-vous
-  var proch=events.filter(function(e){ return !e.cancelled&&e.date>=auj; }).sort(function(a,b){ return a.date>b.date?1:a.date<b.date?-1:String(a.heure||"").localeCompare(String(b.heure||"")); }).slice(0,7);
+  var proch=events.filter(function(e){ return !e.cancelled&&e.statut!=="attente"&&evtEncoreActif(e,auj); }).sort(function(a,b){ return a.date>b.date?1:a.date<b.date?-1:gmHeureCle(a).localeCompare(gmHeureCle(b)); }).slice(0,7);
   var rv='<section class="dk-card"><h2>Prochains rendez-vous</h2>';
   rv+=proch.length?proch.map(function(e){
     var j=deskJour(e.date);
-    return '<button type="button" class="dk-rv" onclick="gmDeskOuvrir(\'planning\')"><div class="dk-rv-d"><div class="dk-rv-j">'+j.j+'</div><div class="dk-rv-n">'+j.n+'</div><div class="dk-rv-m">'+authEsc(j.m||"")+'</div></div>'+
+    return '<button type="button" class="dk-rv" onclick="calOuvrirEvenement(\''+authEsc(gmJs(e.id))+'\')"><div class="dk-rv-d"><div class="dk-rv-j">'+j.j+'</div><div class="dk-rv-n">'+j.n+'</div><div class="dk-rv-m">'+authEsc(j.m||"")+'</div></div>'+
       '<div style="min-width:0;flex:1;text-align:left"><div class="dk-rv-t"><span class="dk-tag" style="background:'+eventTypeColor(e.type)+'">'+authEsc(eventTypeLabel(e.type))+'</span>'+authEsc(e.titre||"")+'</div>'+
       '<div class="dk-rv-s">'+authEsc([e.heure,e.lieu,e.equipe].filter(Boolean).join(" · "))+'</div></div></button>';
   }).join(""):'<div class="dk-vide">Aucun rendez-vous à venir.</div>';
   rv+='<button type="button" class="dk-lien" onclick="gmDeskOuvrir(\'planning\')">Tout le planning →</button></section>';
 
   var rac='<section class="dk-card"><h2>Raccourcis</h2><div class="dk-rac">'+
-    '<button type="button" onclick="showNewLicence()">+ Fiche d\'inscription</button>'+
-    '<button type="button" onclick="gmDeskOuvrir(\'planning\');setTimeout(function(){if(typeof showAddEvent===\'function\')showAddEvent();},50)">+ Événement</button>'+
     '<button type="button" onclick="openCalendrier()">Calendrier</button>'+
     '<button type="button" onclick="openAnnuaire()">Annuaire</button>'+
     '<button type="button" onclick="openGalerie()">Galerie photos</button>'+
@@ -157,10 +154,5 @@ function renderDeskHome(){
       }).catch(function(){ sp.textContent=""; });
     });
   }
-  // Nombre de demandes d'essai (chargé à part)
-  if(typeof ESSAIS_TS!=="undefined"&&Date.now()-ESSAIS_TS>60000&&window.fbGetDocs&&window.fbQuery){
-    ESSAIS_TS=Date.now();
-    window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"essais"),window.fbWhere("statut","==","nouvelle")))
-      .then(function(s){ var n=0; s.forEach(function(){n++;}); if(n!==ESSAIS_NOUVEAUX){ ESSAIS_NOUVEAUX=n; renderDeskHome(); } }).catch(function(){});
-  }
+  if(typeof essaisCompter==="function") essaisCompter(renderDeskHome);
 }

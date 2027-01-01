@@ -25,6 +25,7 @@ function rjVerifier(id){
   if(k==="dir"&&typeof fichesRecuesCompter==="function"&&Date.now()-(window.__fichesVues||0)>300000){
     window.__fichesVues=Date.now(); fichesRecuesCompter().then(function(n){ if(n&&typeof gm3Remplir==="function"&&gm3Actif()) gm3Remplir(); });
   }
+  if(k==="dir"&&typeof essaisCompter==="function") essaisCompter(function(){ buildPortal(); });
   if(!k||rjDejaVu(k)) return;
   clearTimeout(window.__rjT);
   if(k==="dir"&&typeof benevInvitesCharger==="function") benevInvitesCharger();
@@ -59,9 +60,9 @@ function rjDateLongue(){
 
 // ── 1. Dirigeant ──────────────────────────────────────────────────────
 function rjMatchsSemaine(){
-  var auj=rjJour(), fin=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+  var auj=rjJour(), fin=gmAuj(7);
   return getEvents().filter(function(e){ return e.type==="match"&&!e.cancelled&&e.date>=auj&&e.date<=fin&&e.statut!=="attente"; })
-    .sort(function(a,b){ return (a.date+(a.heure||""))<(b.date+(b.heure||""))?-1:1; });
+    .sort(function(a,b){ return gmRdvCle(a)<gmRdvCle(b)?-1:1; });
 }
 function rjTaches(){
   var t=[];
@@ -69,10 +70,11 @@ function rjTaches(){
   if(perm("licences")&&typeof getLicences==="function"){
     var saison=typeof getCurrentSeason==="function"?getCurrentSeason():"";
     var lics=getLicences().filter(function(l){ return !l.saison||!saison||l.saison>=saison; });
-    var att=lics.filter(function(l){ return l.statut!=="validee"; }).length;
-    if(att) t.push({ic:"🪪",lib:"Licences en attente",n:att,go:function(){ openAdminModule("licences"); }});
+    // Seulement ce que le club peut faire : une fiche envoyée mais pas encore remplie attend la famille.
+    var att=lics.filter(function(l){ return l.statut==="recue"; }).length;
+    if(att) t.push({ic:"🪪",lib:"Licences à valider",n:att,go:function(){ showPendingLicences("recue"); }});
     if(typeof licenceStatutPaiement==="function"){
-      var imp=lics.filter(function(l){ var s=licenceStatutPaiement(l); return s==="impaye"||s==="partiel"||l.suspendue; }).length;
+      var imp=lics.filter(function(l){ var s=licenceStatutPaiement(l); return (s==="impaye"||s==="partiel")&&(typeof licencePeutRelancer!=="function"||licencePeutRelancer(l)); }).length;
       if(imp) t.push({ic:"💶",lib:"Paiements à relancer",n:imp,rouge:true,go:function(){
         openAdminModule("licences");
         if(typeof licShowImpayesOnly!=="undefined"){ licShowImpayesOnly=true; if(typeof buildLicences==="function") buildLicences(); }
@@ -80,6 +82,15 @@ function rjTaches(){
     }
   }
   if(window.__fichesRecues&&perm("licences")) t.push({ic:"📥",lib:"Fiches d'inscription reçues",n:window.__fichesRecues,go:function(){ openFichesRecues(); }});
+  if(perm("licences")&&typeof ESSAIS_NOUVEAUX!=="undefined"&&ESSAIS_NOUVEAUX) t.push({ic:"👋",lib:"Demandes de séance d'essai",n:ESSAIS_NOUVEAUX,go:function(){ ouvrirListeEssais(); }});
+  if(typeof chqTous==="function"&&typeof chqPeutCompta==="function"&&chqPeutCompta()){
+    var chq=chqTous().filter(function(x){ return x.c.statut!=="depose"&&x.c.encaissement<=rjJour(); });
+    if(chq.length) t.push({ic:"🏦",lib:"Chèques à déposer en banque",det:chqEuro(chq.reduce(function(s,x){ return s+(Number(x.c.montant)||0); },0)),n:chq.length,go:function(){ ouvrirRemiseBanque(); }});
+  }
+  if(perm("planning")&&typeof getPendingEvents==="function"){
+    var prop=getPendingEvents().filter(function(e){ return !e.cancelled&&evtEncoreActif(e,rjJour()); });
+    if(prop.length) t.push({ic:"📅",lib:"Événements proposés par un coach",n:prop.length,go:function(){ rjChoisirMatch(prop,calOuvrirEvenement,"Choisir l'événement"); }});
+  }
   if(window.__invitesBenAttente) t.push({ic:"✉️",lib:"Invitations bénévoles sans réponse",n:window.__invitesBenAttente,go:function(){ if(typeof benevInvitesRelance==="function") benevInvitesRelance(); }});
   if(typeof benevAppelNouveaux==="function"&&perm("planning")){
     var nv=benevAppelNouveaux(), nn=nv.reduce(function(a,x){ return a+x.n; },0);
@@ -98,9 +109,9 @@ function rjTaches(){
   }
   return t;
 }
-function rjChoisirMatch(l,ouvrir){
+function rjChoisirMatch(l,ouvrir,titre){
   if(l.length===1){ ouvrir(l[0].id); return; }
-  var s=gmSheet("Choisir le match");
+  var s=gmSheet(titre||"Choisir le match");
   l.forEach(function(e){
     var b=document.createElement("button"); b.type="button"; b.className="gm-plus-choix";
     var jour=(typeof plJourCourt==="function"?plJourCourt(e.date):e.date)+(e.heure?" · "+e.heure:"");
@@ -154,9 +165,9 @@ function rjDirigeant(){
 function rjMatchParent(){
   if(typeof getParentChildren!=="function"||typeof repAttendus!=="function") return null;
   var enfants=getParentChildren(); if(!enfants.length) return null;
-  var auj=rjJour(), dem=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  var auj=rjJour(), dem=gmAuj(1);
   var l=getEvents().filter(function(e){ return e.type==="match"&&!e.cancelled&&e.statut!=="attente"&&(e.date===auj||e.date===dem); })
-    .sort(function(a,b){ return (a.date+(a.heure||""))<(b.date+(b.heure||""))?-1:1; });
+    .sort(function(a,b){ return gmRdvCle(a)<gmRdvCle(b)?-1:1; });
   for(var i=0;i<l.length;i++){
     var e=l[i], att=repAttendus(e);
     var sans=enfants.filter(function(c){ return att.indexOf(String(c.id))>=0 && !repStatut(repDe(e.id,c.id)); });

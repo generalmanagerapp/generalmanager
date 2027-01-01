@@ -1,4 +1,10 @@
 /* General Manager © 2026 (generalmanagerapp). Tous droits réservés. Code source protégé : toute copie, modification ou republication est interdite sans autorisation écrite (voir LICENSE et les CGU). */
+// Date du jour (ou dans n jours) « AAAA-MM-JJ », à l'heure du téléphone. toISOString() donne l'heure de Londres :
+// en France, entre minuit et 1 h (2 h l'été), c'était encore la veille.
+function gmAuj(n){ var d=new Date(); if(n) d.setDate(d.getDate()+n); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+// Clés de tri d'un rendez-vous : « 9h00 » passe avant « 10h00 » et « 09:30 » (en texte, 9 venait après 10).
+function gmHeureCle(e){ var m=/(\d{1,2})\s*[h:]\s*(\d{0,2})/i.exec(String((e&&e.heure)||"")); return m?("0"+m[1]).slice(-2)+(m[2]+"00").slice(0,2):""; }
+function gmRdvCle(e){ return ((e&&e.date)||"")+gmHeureCle(e); }
 /* ===== 01-config.js — Constantes globales : poles, categories, couleurs, saison ===== */
 
 // ═══ IDENTITE DU CLUB ACTIF ══════════════════════════════════════

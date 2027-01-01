@@ -6,7 +6,7 @@ import { charger } from "./contexte.js";
 
 const t = (x) => JSON.parse(JSON.stringify(x));
 function app(events = [], teams = []) {
-  const c = charger(["js/14g-benevoles.js", "js/14q-tirage-table.js"], {
+  const c = charger(["js/01-config.js", "js/14g-benevoles.js", "js/14q-tirage-table.js"], {
     getEvents: () => events, getTeams: () => teams, eventTypeLabel: () => "", authEsc: (x) => x,
   });
   return c;

@@ -36,7 +36,7 @@ function essaiSeancesPubliees(nom){
   d.setDate(d.getDate()+56); var fin=essaiJourLocal(d);
   return getEvents().filter(function(e){
     return e.type==="entrainement"&&!e.cancelled&&e.statut!=="attente"&&e.date>auj&&e.date<=fin&&String(e.equipe||"").trim().toUpperCase()===n;
-  }).sort(function(a,b){ return (a.date+(a.heure||""))>(b.date+(b.heure||""))?1:-1; }).slice(0,16)
+  }).sort(function(a,b){ return gmRdvCle(a)>gmRdvCle(b)?1:-1; }).slice(0,16)
     .map(function(e){ return {date:e.date,heure:String(e.heure||"").slice(0,30),lieu:String(e.lieu||"").slice(0,80)}; });
 }
 var ESSAI_MAJ_MINUTEUR=null;
@@ -83,6 +83,13 @@ function licRepli(cle,titre,etat,corps){
     '<summary><span style="font-size:13px;font-weight:800;color:var(--txt);flex:1">'+titre+'</span>'+etat+'<span class="lic-chev" aria-hidden="true">›</span></summary>'+
     '<div style="padding-bottom:12px">'+corps+'</div></details>';
 }
+// Nombre de demandes nouvelles, relu au plus une fois par minute ; « fait » seulement si le nombre a changé.
+function essaisCompter(fait){
+  if(Date.now()-ESSAIS_TS<=60000||!window.fbGetDocs||!window.fbQuery||!window.CURRENT_CLUB_ID) return;
+  ESSAIS_TS=Date.now();
+  window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"essais"),window.fbWhere("statut","==","nouvelle")))
+    .then(function(s){ var n=0; s.forEach(function(){n++;}); if(n!==ESSAIS_NOUVEAUX){ ESSAIS_NOUVEAUX=n; fait(); } }).catch(function(){});
+}
 function renderEssaisAdmin(){
   var box=document.getElementById("lic-essai-box"); if(!box) return;
   if(typeof isStaffUser!=="function"||!(isStaffUser()||gmPeutOuvrir())){ box.innerHTML=""; return; }
@@ -91,12 +98,7 @@ function renderEssaisAdmin(){
     chargerEssaiPage().then(function(p){ if(p) renderEssaisAdmin(); });
     if(!ESSAI_PAGE) return;
   }
-  if(Date.now()-ESSAIS_TS>60000 && window.fbGetDocs && window.fbQuery){
-    ESSAIS_TS=Date.now();
-    window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"essais"),window.fbWhere("statut","==","nouvelle")))
-      .then(function(s){ var n=0; s.forEach(function(){n++;}); if(n!==ESSAIS_NOUVEAUX){ ESSAIS_NOUVEAUX=n; renderEssaisAdmin(); } })
-      .catch(function(){});
-  }
+  essaisCompter(renderEssaisAdmin);
   var ouvert=ESSAI_PAGE.actif===true;
   essaiMajSeances();
   if(!dir && !ouvert && !ESSAIS_NOUVEAUX){ box.innerHTML=""; return; }

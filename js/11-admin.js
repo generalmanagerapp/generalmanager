@@ -941,7 +941,7 @@ function renderAccesFiche(list,u,users,phoneToName,retirer){
     roleWrap.style.cssText="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px";
     // Sur sa propre ligne, le dirigeant choisit aussi les cartes de son accueil (js/11e).
     var monAccueil=null;
-    if(window.ASMB_USER&&u._uid===window.ASMB_USER.uid&&(window.ASMB_USER.roles||[]).indexOf("dirigeant")>=0&&typeof accueilModifier==="function"){
+    if(window.ASMB_USER&&u._uid===window.ASMB_USER.uid&&(window.ASMB_USER.roles||[]).indexOf("dirigeant")>=0&&typeof accueilModifier==="function"&&!(typeof gmDeskOn==="function"&&gmDeskOn())){ // ces cartes n'existent que sur téléphone
       monAccueil=gmBtn("Modifier mon accueil","ghost",function(){ accueilModifier(); });
       monAccueil.style.cssText+=";width:100%;margin-bottom:10px";
     }

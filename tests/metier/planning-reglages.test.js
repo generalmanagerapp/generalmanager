@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { charger } from "./contexte.js";
 
-const c = charger(["js/14q-tirage-table.js", "js/12d-planning-reglages.js"]);
+const c = charger(["js/01-config.js", "js/14q-tirage-table.js", "js/12d-planning-reglages.js"]);
 const club = (r) => { c.window.CURRENT_CLUB = { planReglages: r }; };
 
 describe("Jours fériés", () => {

@@ -1315,7 +1315,7 @@ function getTodayMatchForTeams(teamNames){
     var eq=e.equipe.toUpperCase();
     return teamNames.some(function(n){return eq.indexOf(n.toUpperCase())>=0;});
   });
-  evs.sort(function(a,b){return (a.heure||"")>(b.heure||"")?1:-1;});
+  evs.sort(function(a,b){return gmHeureCle(a)>gmHeureCle(b)?1:-1;});
   return evs[0]||null;
 }
 

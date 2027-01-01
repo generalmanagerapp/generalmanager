@@ -134,7 +134,7 @@ function plusEvts(types, joursApres, joursAvant){
     if(types.indexOf(e.type)<0||e.cancelled||!e.date||e.date<d0||e.date>d1) return false;
     if(coach&&mesEq.length&&typeof assidMatchEquipe==="function") return mesEq.some(function(t){ return assidMatchEquipe(e,t); });
     return true;
-  }).sort(function(a,b){ return (a.date+(a.heure||""))<(b.date+(b.heure||""))?-1:1; });
+  }).sort(function(a,b){ return gmRdvCle(a)<gmRdvCle(b)?-1:1; });
 }
 function plusChoisirEvt(types, joursApres, joursAvant, ouvrir, vide){
   var l=plusEvts(types,joursApres,joursAvant);
