@@ -78,6 +78,10 @@ function actBandeau(refId){
   actEnAttente().then(function(l){
     var id="act-"+refId, box=document.getElementById(id);
     var a=l.filter(function(x){ return x.jours>=ACT_RELANCE_J; });
+    if(refId==="dashboard-dirigeant"){ // accueil du dirigeant : une ligne de « À traiter » (js/09e), plus de bandeau à part
+      if((window.__accesRelance||0)!==a.length){ window.__accesRelance=a.length; buildPortal(); }
+      return;
+    }
     if(!a.length){ if(box) box.remove(); return; }
     if(!box){
       box=document.createElement("div"); box.id=id;

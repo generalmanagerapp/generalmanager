@@ -121,7 +121,7 @@ function respBandeau(refId,marge){
   var uid=window.ASMB_USER&&window.ASMB_USER.uid;
   var ms=(typeof getEvents==="function")?respMesEvenements(getEvents(),uid,respJourLocal()):[];
   if(!ms.length){ if(box) box.remove(); return; }
-  if(!box){ box=document.createElement("div"); box.id=id; ref.parentNode.insertBefore(box,ref); }
+  if(!box){ box=document.createElement("div"); box.id=id; if(!portalUrgent(refId,box)) ref.parentNode.insertBefore(box,ref); }
   box.style.cssText="margin:"+(marge||"0 0 14px")+";padding:14px 16px;border-radius:var(--rs);background:color-mix(in srgb, var(--dkg) 10%, var(--card));border:1.5px solid var(--dkg)";
   box.innerHTML='<div style="font-size:11px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:var(--dkg);margin-bottom:6px">🎟️ Vous êtes responsable</div>'+
     ms.map(function(e){
@@ -265,7 +265,7 @@ function coachBandeau(refId,marge){
     box=document.createElement("div"); box.id=id;
     // Au-dessus du titre de section qui précède, pas entre ce titre et son contenu.
     var avant=ref.previousElementSibling; if(!(avant&&avant.classList&&avant.classList.contains("sec"))) avant=ref;
-    ref.parentNode.insertBefore(box,avant);
+    if(!portalUrgent(refId,box)) ref.parentNode.insertBefore(box,avant);
   }
   box.style.cssText="margin:"+(marge||"0 0 14px")+";padding:14px 16px;border-radius:var(--rs);background:color-mix(in srgb, var(--dkg) 10%, var(--card));border:1.5px solid var(--dkg)";
   var aRepondre=ms.some(function(e){ return !coachToutRepondu(e,uid,auj,COACH_REP); });
@@ -335,7 +335,7 @@ function coachSuivi(refId,marge){
   if(!box){
     box=document.createElement("div"); box.id=id;
     var avant=ref.previousElementSibling; if(!(avant&&avant.classList&&avant.classList.contains("sec"))) avant=ref;
-    ref.parentNode.insertBefore(box,avant);
+    if(!portalUrgent(refId,box)) ref.parentNode.insertBefore(box,avant);
   }
   box.style.cssText="margin:"+(marge||"0 0 14px");
   box.innerHTML="";

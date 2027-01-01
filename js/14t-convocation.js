@@ -34,6 +34,11 @@ function assidExcusee(e,pid){
   if(x===false) return false;
   return assidPrevenu(e.id,pid);
 }
+// Une présence dans les pourcentages : 1 = là (ou en retard), 0 = absence, null = absence excusée, pas comptée. Même règle partout.
+function assidValeur(e,pid){
+  var st=e.presences[pid]; if(st==="present"||st==="retard") return 1;
+  return assidExcusee(e,pid)?null:0;
+}
 // {present, compte, excusees, absences:[{e,excusee}], pct|null}
 function assidPour(pid,team){
   team=team||assidEquipeDe(pid);

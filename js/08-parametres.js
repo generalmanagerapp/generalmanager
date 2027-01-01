@@ -944,6 +944,7 @@ function helloassoRappel(){
   HA_RAPPEL_VU=true;
   helloassoAppel({action:"etat"}).then(function(r){
     if(r.actif) return;
+    if(document.querySelector("#rj-modale,.gm-sheet,#gm-visite")){ HA_RAPPEL_VU=false; return; } // une fenêtre est déjà ouverte
     var s=gmSheet("Paiement en ligne HelloAsso");
     var t=document.createElement("div"); t.style.cssText="font-size:13px;color:var(--txt2);line-height:1.5;margin-bottom:14px";
     t.textContent="Ajoutez la clé API HelloAsso du club : les paiements en ligne des stages et événements seront confirmés automatiquement et inscrits en comptabilité.";

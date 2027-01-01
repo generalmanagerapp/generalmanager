@@ -308,7 +308,7 @@ html.gm-desk.gm-desk-mini.gm-chat2 #chat-mention-list{left:424px!important}
 /* Version ordinateur : accueil du dirigeant (js/03c-bureau-accueil.js) */
 #desk-home{display:none}
 html.gm-desk #desk-home{display:block;padding:30px 32px 48px}
-html.gm-desk #scr-portal>*:not(#desk-home):not(#portal-limite){display:none!important}
+html.gm-desk #scr-portal>*:not(#desk-home):not(#portal-limite):not(#portal-urgent){display:none!important}
 html.gm-desk .main>#scr-portal.on{max-width:1360px}
 .dk-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:22px}
 .dk-head h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.5px;color:var(--txt)}
@@ -1463,3 +1463,11 @@ html.gm-desk :is(.racc-param,.pgrp[data-grp="raccourcis"]){display:none!importan
 .racc-p{width:40px;height:44px;margin-inline-start:-8px;border:0;background:none;color:var(--mut);font-size:22px;line-height:1;cursor:grab;touch-action:none}
 .racc-b{width:40px;height:40px;border:0;border-radius:50%;font-size:20px;font-weight:800;line-height:1;cursor:pointer}
 .racc-b.moins{background:rgba(192,57,43,.14);color:var(--red)}.racc-b.plus{background:color-mix(in srgb,var(--ltg) 16%,transparent);color:var(--ltg)}
+/* Accueil du dirigeant (n° 1 de la liste, 01/01/2027) : lisibilité dans les deux affichages, clair et sombre. */
+#portal-urgent:not(:empty){padding-top:12px}
+html:not([data-gm3])[data-theme="dark"] #carte-assiduite{--courbe:color-mix(in srgb,var(--dkg) 45%,#fff)}
+html:not([data-gm3]) #portalLiens button,html:not([data-gm3]) #accueil-modifier{color:var(--txt2)!important}
+.pp-st.ok .pp-ck{background:#0f7a4d!important;color:#fff!important}
+html.gm-desk #portal-urgent:not(:empty){padding:20px 0 0;max-width:920px}
+html.gm-desk #scr-portal.on{display:flex;flex-direction:column}
+html.gm-desk #portal-urgent{order:-1}html.gm-desk #portal-limite{order:-2}

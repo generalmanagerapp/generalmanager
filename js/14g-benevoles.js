@@ -345,7 +345,7 @@ function benBandeau(refId,marge){
     box=document.createElement("div"); box.id=id;
     // Sur l'accueil du dirigeant : au-dessus du titre « Chiffres clés », pas entre le titre et les chiffres.
     var avant=ref.previousElementSibling; if(!(avant&&avant.classList&&avant.classList.contains("sec"))) avant=ref;
-    ref.parentNode.insertBefore(box,avant);
+    if(!portalUrgent(refId,box)) ref.parentNode.insertBefore(box,avant);
   }
   ms.forEach(function(x){ benLs(benCle(x,"vu"),"1"); });
   var j0=ms[0].j;

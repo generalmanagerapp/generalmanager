@@ -33,3 +33,9 @@ test("« À traiter » : ce que le club peut faire, rien de plus", () => {
   assert.equal(t["Chèques à déposer en banque"].det, "40 €");
   assert.equal(t["Événements proposés par un coach"].n, 1);
 });
+
+test("assiduité : un retard compte présent, une absence excusée ne compte pas", () => {
+  const c = charger(["js/01-config.js", "js/14t-convocation.js"]);
+  const e = { id: "e", presences: { a: "present", b: "retard", c: "absent", d: "absent" }, excuses: { c: true, d: false } };
+  assert.deepEqual(["a", "b", "c", "d"].map((k) => c.assidValeur(e, k)), [1, 1, null, 0]);
+});

@@ -30,6 +30,7 @@ function rjVerifier(id){
   clearTimeout(window.__rjT);
   if(k==="dir"&&typeof benevInvitesCharger==="function") benevInvitesCharger();
   window.__rjT=setTimeout(function(){
+    if(document.querySelector(".gm-sheet")){ window.__rjT=setTimeout(function(){ rjVerifier((document.querySelector(".scr.on")||{id:""}).id.replace("scr-","")); },4000); return; } // jamais deux fenêtres l'une sur l'autre
     var on=document.querySelector(".scr.on");
     if(!on||on.id!=="scr-"+id||rjDejaVu(k)||document.getElementById("rj-modale")) return;
     if(k==="dir") rjDirigeant(); else rjParent();
@@ -91,6 +92,7 @@ function rjTaches(){
     var prop=getPendingEvents().filter(function(e){ return !e.cancelled&&evtEncoreActif(e,rjJour()); });
     if(prop.length) t.push({ic:"📅",lib:"Événements proposés par un coach",n:prop.length,go:function(){ rjChoisirMatch(prop,calOuvrirEvenement,"Choisir l'événement"); }});
   }
+  if(window.__accesRelance&&typeof actOuvrir==="function") t.push({ic:"📲",lib:"Familles sans compte à relancer",n:window.__accesRelance,go:function(){ actOuvrir(); }});
   if(window.__invitesBenAttente) t.push({ic:"✉️",lib:"Invitations bénévoles sans réponse",n:window.__invitesBenAttente,go:function(){ if(typeof benevInvitesRelance==="function") benevInvitesRelance(); }});
   if(typeof benevAppelNouveaux==="function"&&perm("planning")){
     var nv=benevAppelNouveaux(), nn=nv.reduce(function(a,x){ return a+x.n; },0);
@@ -109,6 +111,20 @@ function rjTaches(){
   }
   return t;
 }
+// Alertes du planning (js/12b) : bénévoles manquants, conflits de salle, coachs absents.
+function rjAlertes(){ try{ return typeof plAlertesAFaire==="function"?plAlertesAFaire():[]; }catch(e){ return []; } }
+var RJ_CARTE=[];
+// Carte « À traiter » de l'accueil en affichage « Classique ».
+function rjCarteAccueil(){
+  RJ_CARTE=rjTaches(); if(!RJ_CARTE.length) return "";
+  return '<div style="margin-top:10px;background:var(--card);border:1px solid var(--bdr);border-radius:18px;padding:12px 14px 4px;box-shadow:0 2px 8px var(--shadow)">'+
+    '<div style="font-size:10px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">À traiter</div>'+
+    RJ_CARTE.map(function(x,i){
+      return '<button type="button" onclick="RJ_CARTE['+i+'].go()" style="width:100%;min-height:46px;display:flex;align-items:center;gap:10px;padding:6px 0;border:0;border-top:1px solid var(--bdr);background:none;color:var(--txt);font:inherit;text-align:start;cursor:pointer">'+
+        '<span style="font-size:18px" aria-hidden="true">'+x.ic+'</span><span style="flex:1;min-width:0;font-size:13.5px;font-weight:700"><span>'+authEsc(x.lib)+'</span>'+(x.det?' <small data-notr style="color:var(--mut)">'+authEsc(x.det)+'</small>':'')+'</span>'+
+        '<b data-notr style="font-size:15px">'+x.n+'</b><span aria-hidden="true" style="color:var(--mut)">›</span></button>';
+    }).join("")+'</div>';
+}
 function rjChoisirMatch(l,ouvrir,titre){
   if(l.length===1){ ouvrir(l[0].id); return; }
   var s=gmSheet(titre||"Choisir le match");
@@ -126,8 +142,8 @@ function rjConseilSecurite(){
   return !!(window.fbAuth&&window.fbAuth.currentUser);
 }
 function rjDirigeant(){
-  var t=rjTaches();
-  if(!t.length) return; // rien à faire (ou données pas encore arrivées) : on revérifiera au prochain passage
+  var t=rjTaches(), al=rjAlertes();
+  if(!t.length&&!al.length) return; // rien à faire (ou données pas encore arrivées) : on revérifiera au prochain passage
   rjMarquer("dir");
   if(typeof benevAppelVu==="function") benevAppelVu();
   rjModale(function(box,fermer){
@@ -140,6 +156,12 @@ function rjDirigeant(){
       b.innerHTML='<span style="font-size:22px" aria-hidden="true">'+x.ic+'</span><span style="flex:1;font-weight:700;font-size:14px">'+authEsc(rjTr(x.lib))+'</span>'+
         '<span style="min-width:30px;height:30px;border-radius:15px;padding:0 8px;background:'+(x.rouge?'var(--red,#c0392b)':'var(--dkg)')+';color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center" data-notr>'+x.n+'</span><span style="color:var(--mut)" aria-hidden="true">›</span>';
       b.addEventListener("click",function(){ fermer(); try{ x.go(); }catch(e){ if(typeof gmSignalerErreur==="function") gmSignalerErreur(e,"rj:"+x.lib); } });
+      box.appendChild(b);
+    });
+    al.forEach(function(x){
+      var b=document.createElement("button"); b.type="button"; b.className="rj-tache"; b.setAttribute("onclick",x[3]); b.addEventListener("click",fermer);
+      b.style.cssText="width:100%;display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;margin-bottom:8px;border-radius:14px;border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font:inherit;cursor:pointer;text-align:left";
+      b.innerHTML='<span aria-hidden="true" style="width:10px;height:10px;border-radius:50%;flex:none;margin:0 6px;background:'+authEsc(x[0])+'"></span><span style="flex:1;font-size:13px;line-height:1.35">'+authEsc(x[1])+'</span><span style="color:var(--mut)" aria-hidden="true">›</span>';
       box.appendChild(b);
     });
     // Conseil (pas une tâche) : la double authentification, tant qu'elle n'est pas activée et pas écartée (30 jours).

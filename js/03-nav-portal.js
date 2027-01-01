@@ -556,6 +556,12 @@ function gmOrdreLiens(){
   if(o&&o.length){ o.slice().reverse().forEach(function(k){ var b=c.querySelector('[data-ordre="'+k+'"]'); if(b) c.insertBefore(b,c.firstChild); }); }
   if(typeof gmOrdreActiver==="function") gmOrdreActiver(c,"liens");
 }
+// Ce qui concerne la personne aujourd'hui (responsable, bénévole, présence au stage) : tout en haut de l'accueil du dirigeant, sous la date.
+// Avant, ces bandeaux tombaient sous « Gérer le club », hors de vue.
+function portalUrgent(refId,box){
+  var z=refId==="dashboard-dirigeant"?document.getElementById("portal-urgent"):null; if(!z) return false;
+  z.appendChild(box); return true;
+}
 function buildPortal(){
   try{ bandeauLimiteAccueil(); }catch(e){}
   if(typeof benBandeau==="function") benBandeau("dashboard-dirigeant","0 12px 14px");
@@ -716,10 +722,9 @@ function relancerSansReponse(eventId){
 
 // Morceaux partagés par l'accueil du dirigeant et celui de la secrétaire (js/11d).
 function dashAssiduite(events,todayStr){
- var d30=new Date();d30.setDate(d30.getDate()-30);
- var d30str=d30.toISOString().slice(0,10), ok=0, tot=0;
+ var d30str=gmAuj(-30), ok=0, tot=0;
  events.filter(function(e){return e.presences&&e.date>=d30str&&e.date<=todayStr;})
-  .forEach(function(e){Object.keys(e.presences).forEach(function(k){tot++;if(e.presences[k]==="present")ok++;});});
+  .forEach(function(e){Object.keys(e.presences).forEach(function(k){var v=assidValeur(e,k);if(v===null)return;tot++;ok+=v;});});
  return tot?Math.round(ok/tot*100):null;
 }
 function dashEnCours(events,todayStr){
@@ -755,7 +760,7 @@ function buildDashboard(){
 
  var events=getEvents();
  var todayStr=gmAuj();
- var upcoming=events.filter(function(e){return !e.cancelled&&e.statut!=="attente"&&evtEncoreActif(e,todayStr);}).sort(function(a,b){return gmRdvCle(a).localeCompare(gmRdvCle(b));})[0];
+ var upcoming=events.filter(function(e){return !e.cancelled&&e.statut!=="attente"&&evtEncoreActif(e,todayStr)&&!evtEnCours(e,todayStr);}).sort(function(a,b){return gmRdvCle(a).localeCompare(gmRdvCle(b));})[0];
 
  var avgPresence=dashAssiduite(events,todayStr);
 
@@ -779,6 +784,7 @@ function buildDashboard(){
 
   html+='</div>';
   var moderne=typeof gm3Actif==="function"&&gm3Actif(); // style 3.0 : « À traiter » et « À venir » les montrent déjà, en haut de la page Club
+  if(!moderne) html+=rjCarteAccueil(); // « À traiter », comme en Moderne
   if(!moderne&&typeof plCarteAccueil==="function") html+=plCarteAccueil(); // bénévoles J-7, conflits de salle (js/12b)
 
   if(!moderne) html+=dashEnCours(events,todayStr);
@@ -834,7 +840,7 @@ function assiduiteHebdo(nbSemaines){
     var ed=new Date(e.date+"T00:00:00");
     semaines.forEach(function(s){
       if(ed>=s.deb&&ed<=s.fin){
-        Object.keys(e.presences).forEach(function(k){s.total++;if(e.presences[k]==="present")s.present++;});
+        Object.keys(e.presences).forEach(function(k){var v=assidValeur(e,k);if(v===null)return;s.total++;s.present+=v;});
       }
     });
   });
@@ -855,8 +861,8 @@ function buildAssiduiteChartCard(){
     var area=poly+" "+w+","+h+" 0,"+h;
     var last=coords[coords.length-1];
     card+='<svg width="100%" height="'+h+'" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+
-      '<polygon points="'+area+'" fill="var(--dkg)" opacity=".08"/>'+
-      '<polyline points="'+poly+'" fill="none" stroke="var(--dkg)" stroke-width="2.5"/>'+
+      '<polygon points="'+area+'" fill="var(--courbe,var(--dkg))" opacity=".08"/>'+
+      '<polyline points="'+poly+'" fill="none" stroke="var(--courbe,var(--dkg))" stroke-width="2.5"/>'+
       '<circle cx="'+last.x.toFixed(1)+'" cy="'+last.y.toFixed(1)+'" r="4.5" fill="var(--ltg)"/>'+
       '</svg>'+
       '<div style="display:flex;justify-content:space-between;font-size:9px;color:var(--mut);margin-top:4px">'+

@@ -126,7 +126,7 @@ function gm3Monter(){
   pages.innerHTML='<section></section><section><div id="gm3-club"></div></section><section><div id="gm3-compta"></div></section>';
   GM3.ordre=Array.prototype.filter.call(scr.children,function(e){ return e.id!=="desk-home"; });
   // 1re page : le jour, les premiers pas d'un nouveau club et les pôles. Le reste (chiffres, bandeaux) va dans la 2e.
-  var pole=document.getElementById("poleCards"), un=["portal-countdown","home-hero-portal","gm-premiers-pas","poleCards","portal-suivre","portalLiens"];
+  var pole=document.getElementById("poleCards"), un=["portal-countdown","home-hero-portal","portal-urgent","gm-premiers-pas","poleCards","portal-suivre","portalLiens"];
   GM3.ordre.forEach(function(e){
     if(e.id==="portal-limite"){ scr.appendChild(e); return; }
     pages.children[un.indexOf(e.id)>=0||e===pole.previousElementSibling?0:1].appendChild(e);
@@ -225,8 +225,8 @@ function gm3Remplir(){
   }
   club.appendChild(gm3Titre("Gérer le club"));
   club.appendChild(gm3Tuiles([["carte","Licences",getLicences().length+" <span>fiches</span>",mod("licences")],["users","Équipes",String(getTeams().length),mod("equipes")],["user","Joueurs",String(n),mod("inscriptions")],["cal","Planning","",mod("planning")],
-    ["fichier","Documents","",mod("documents")],["tasse","Buvette & stock","",mod("inventaire")],["etoile","Sponsors",String(getSponsors().length),mod("sponsors")],["invit","Accès & invitations","",mod("invitations")],["users","Page du club","",function(){ pclubOuvrir(); }]]));
-  gm3Pastille(t.length);
+    ["fichier","Documents","",mod("documents")],["tasse","Buvette & stock","",mod("inventaire")],["etoile","Sponsors",String(getSponsors().length),mod("sponsors")],["invit","Accès & invitations","",mod("invitations")]]));
+  gm3Pastille(t.length+rjAlertes().length);
   // ── Page Gestion ──
   compta.innerHTML="";
   var ouvrir=function(){ COMPTA_FILTERS.compte=""; openAdminModule("comptabilite"); }, on=function(){ return document.getElementById("scr-comptabilite").classList.contains("on"); }, puis=function(f){ return function(){ ouvrir(); if(on()) f(); }; };
@@ -448,7 +448,7 @@ function gm3Entete(){
   var rech=document.getElementById("hdr-search-btn"); if(rech){ var s=document.createElement("span"); s.className="gm3-rech"; s.textContent="Rechercher"; rech.appendChild(s); }
   var av=document.createElement("button"); av.id="gm3-av"; av.type="button"; av.setAttribute("aria-label","Mon profil"); av.onclick=function(){ gm3Profil(); };
   hdr.insertBefore(av,hdr.firstChild);
-  [["gm3-bell","bell","À faire aujourd'hui",function(){ if(rjTaches().length) rjDirigeant(); else showToast("Rien à faire pour l'instant"); }],["gm3-cal","cal","Calendrier",function(){ openCalendrier(); }]].forEach(function(d){
+  [["gm3-bell","bell","À faire aujourd'hui",function(){ if(rjTaches().length||rjAlertes().length) rjDirigeant(); else showToast("Rien à faire pour l'instant"); }],["gm3-cal","cal","Calendrier",function(){ openCalendrier(); }]].forEach(function(d){
     var b=document.createElement("button"); b.id=d[0]; b.type="button"; b.className="theme-btn"; b.setAttribute("aria-label",d[2]); b.innerHTML=gm3Svg(d[1]); b.onclick=d[3]; hdr.appendChild(b);
   });
 }

@@ -115,8 +115,8 @@ function showAssiduiteChart(){
     var key=e.date.slice(0,7);
     if(!byMonth[key])return;
     Object.keys(e.presences).forEach(function(k){
-      byMonth[key].total++;
-      if(e.presences[k]==="present")byMonth[key].present++;
+      var v=assidValeur(e,k); if(v===null) return; // absence excusée : pas comptée
+      byMonth[key].total++; byMonth[key].present+=v;
     });
   });
   var totalP=0,totalT=0;
