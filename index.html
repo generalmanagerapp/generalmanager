@@ -864,8 +864,11 @@ window.gmReprise=reprise;})();
           <div class="form-group"><label class="form-label">Client (nom ou société)</label><input class="form-input" id="fact-client" maxlength="120" autocomplete="off"></div>
           <div class="form-group"><label class="form-label">Contact (optionnel)</label><input class="form-input" id="fact-contact" maxlength="80" autocomplete="off"></div>
           <div class="form-group"><label class="form-label">E-mail (optionnel)</label><input class="form-input" id="fact-email" type="email" maxlength="120" autocomplete="off"></div>
-          <div class="form-group"><label class="form-label">Désignation de la prestation</label><textarea class="form-input" id="fact-designation" rows="2" placeholder=""></textarea></div>
-          <div class="form-group"><label class="form-label">Montant HT (€)</label><input class="form-input" id="fact-montant-ht" type="number" step="0.01" placeholder="0.00" oninput="updateFactureApercu()"></div>
+          <div class="form-group"><label class="form-label" for="fact-client-adresse">Adresse du client (optionnel)</label><textarea class="form-input" id="fact-client-adresse" rows="2" maxlength="300"></textarea></div>
+          <div class="form-group"><label class="form-label" for="fact-client-id">SIRET ou identifiant du client (optionnel)</label><input class="form-input" id="fact-client-id" maxlength="40" autocomplete="off"></div>
+          <div id="fact-lignes"></div>
+          <button type="button" onclick="factAjouterLigne()" style="width:100%;padding:10px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:12px;font-weight:700;border:none;cursor:pointer;margin-bottom:12px">+ Ajouter une ligne</button>
+          <div class="form-group"><label class="form-label" for="fact-echeance">Échéance</label><select class="form-input" id="fact-echeance"><option value="30">Sous 30 jours</option><option value="0">Comptant</option></select></div>
           <div id="facture-apercu" style="font-size:12px;color:var(--mut);margin-bottom:14px"></div>
           <button onclick="genererFacturePdf()" style="width:100%;padding:13px;border-radius:var(--rx);background:var(--dkg);color:#fff;font-size:14px;font-weight:700;border:none;cursor:pointer">Télécharger le PDF</button>
         </div>
@@ -1581,8 +1584,18 @@ window.gmReprise=reprise;})();
  <div class="param-block" data-sec="facturation"><div class="sec">Facturation</div>
  <div style="margin:0 12px 8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:16px;box-shadow:0 2px 8px var(--shadow)">
  <div style="font-size:11px;color:var(--mut);line-height:1.45;margin-bottom:12px">Permet de générer des factures numérotées, depuis la Comptabilité. Par défaut les clubs amateurs ne facturent pas de TVA (franchise en base, art. 293 B du CGI) — à activer seulement si votre club y est effectivement assujetti.</div>
+ <div class="form-group"><label class="form-label" for="fact-nom">Nom sur la facture</label><input class="form-input" id="fact-nom" autocomplete="off" maxlength="80"></div>
+ <div class="form-group"><label class="form-label" for="fact-forme">Forme juridique</label><input class="form-input" id="fact-forme" autocomplete="off" maxlength="60" placeholder="Association loi 1901"></div>
  <div class="form-group"><label class="form-label">Adresse complète de l'association</label><input class="form-input" id="fact-adresse" placeholder="" autocomplete="off" oninput="adrChercher(this)"></div>
  <div class="form-group"><label class="form-label">N° SIRET (optionnel)</label><input class="form-input" id="fact-siret" placeholder="Laisser vide si vous n'en avez pas"></div>
+ <div class="form-group"><label class="form-label" for="fact-rna">N° RNA</label><input class="form-input" id="fact-rna" autocomplete="off" maxlength="20"></div>
+ <div class="form-group"><label class="form-label" for="fact-ape">Code APE</label><input class="form-input" id="fact-ape" autocomplete="off" maxlength="10"></div>
+ <div class="form-group"><label class="form-label" for="fact-tel">Téléphone</label><input class="form-input" id="fact-tel" autocomplete="off" type="tel" maxlength="30"></div>
+ <div class="form-group"><label class="form-label" for="fact-mail">E-mail</label><input class="form-input" id="fact-mail" autocomplete="off" type="email" maxlength="120"></div>
+ <div class="form-group"><label class="form-label" for="fact-site">Site internet</label><input class="form-input" id="fact-site" autocomplete="off" maxlength="120"></div>
+ <div class="form-group"><label class="form-label" for="fact-titulaire">Titulaire du compte bancaire</label><input class="form-input" id="fact-titulaire" autocomplete="off" maxlength="160"></div>
+ <div class="form-group"><label class="form-label" for="fact-iban">IBAN</label><input class="form-input" id="fact-iban" autocomplete="off" maxlength="42"></div>
+ <div class="form-group"><label class="form-label" for="fact-bic">BIC</label><input class="form-input" id="fact-bic" autocomplete="off" maxlength="11"></div>
  <div class="form-group" style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
  <input type="checkbox" id="fact-tva-active" onchange="document.getElementById('fact-tva-taux-box').style.display=this.checked?'block':'none'" style="width:44px;height:24px;accent-color:var(--dkg)">
  <label class="form-label" style="margin:0" for="fact-tva-active">Mon club facture de la TVA</label>
@@ -2187,6 +2200,7 @@ window.gmReprise=reprise;})();
 <script src="js/06d-cheques.js"></script>
 <script src="js/06e-aides.js"></script>
 <script src="js/06m-factures-adhesion.js"></script>
+<script src="js/06n-facture-modele.js"></script>
 <script src="js/06n-rappel-cotisation.js"></script>
 <script src="js/06o-familles.js"></script>
 <script src="js/06f-import.js"></script>
