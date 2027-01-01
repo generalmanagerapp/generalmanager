@@ -35,12 +35,32 @@ function factTotaux(m){
   var tva=m.tva?Math.round(ht*(Number(m.taux)||20))/100:0;
   return { ht:ht, tva:tva, ttc:Math.round((ht+tva)*100)/100 };
 }
+// Style relevé sur la facture type du club (Paramètres > Facturation) : rien d'autre que ces 5 réglages.
+function factModeleNet(o){
+  if(!o||typeof o!=="object") return null;
+  var r={};
+  if(typeof o.couleur==="string"&&/^#[0-9a-f]{6}$/i.test(o.couleur)) r.couleur=o.couleur.toLowerCase();
+  if(["gauche","centre","droite"].indexOf(o.logo)>=0) r.logo=o.logo;
+  if(["plein","clair","lignes"].indexOf(o.tableau)>=0) r.tableau=o.tableau;
+  var txt=function(v,n){ return typeof v==="string"&&v!=="null"?v.replace(/\s+/g," ").trim().slice(0,n):""; };
+  if(txt(o.titre,30)&&!/\d{3}/.test(o.titre)) r.titre=txt(o.titre,30).toUpperCase();
+  if(txt(o.mention,300)&&!/[A-Z]{2}\d{2}[ ]?\d{4}/.test(o.mention)) r.mention=txt(o.mention,300);
+  return Object.keys(r).length?r:null;
+}
+// Couleur du style, assombrie si elle est trop claire pour du texte blanc.
+function factCouleur(mo){
+  if(!mo||!mo.couleur) return clubPdfRgb();
+  var c=[1,3,5].map(function(i){ return parseInt(mo.couleur.substr(i,2),16); });
+  while(0.299*c[0]+0.587*c[1]+0.114*c[2]>150) c=c.map(function(v){ return Math.round(v*0.85); });
+  return c;
+}
 // m : { num, date, echeance, client:{nom,lignes[]}, lignes:[{d,q,pu}], tva, taux, emetteur:{nom,adresse,siret},
 //       payee:{date,moyen}|null, mode, rib:bool, mentions[], signature(doc,y), sig:{img,cachet,nom} }
 function facturePdfModele(m){
   var doc=new window.jspdf.jsPDF(), K=210/826, mm=function(v){ return v*K; };
   doc._gmLogo=true; // le logo est posé ici
-  var C=clubPdfRgb(), N=[11,18,38], G=[51,65,85], GC=[100,116,139], BL=[255,255,255];
+  var mo=factModeleNet(m.modele!==undefined?m.modele:factInfosClub().modele)||{};
+  var C=factCouleur(mo), N=[11,18,38], G=[51,65,85], GC=[100,116,139], BL=[255,255,255];
   var police=function(px,style,font){ doc.setFont(font||"helvetica",style||"normal"); doc.setFontSize(px*K*2.8346); };
   var T=function(s,x,y,px,col,style,al,font){ police(px,style,font); doc.setTextColor(col[0],col[1],col[2]); doc.text(String(s==null?"":s),mm(x),mm(y),al?{align:al}:undefined); };
   var couper=function(s,larg,px,style){ police(px,style); return doc.splitTextToSize(String(s||""),mm(larg)); };
@@ -49,15 +69,19 @@ function facturePdfModele(m){
   var em=factEmetteur(m.emetteur), tot=factTotaux(m);
 
   // En-tête
-  var logo=factLogoImage();
-  if(logo){ try{ var p=doc.getImageProperties(logo), k=Math.min(150/p.width,135/p.height);
-    doc.addImage(logo,/png/i.test(logo.slice(0,20))?"PNG":"JPEG",mm(71),mm(68),mm(p.width*k),mm(p.height*k)); }catch(e){ console.warn(e); } }
-  T("FACTURE",756,108,31,C,"bold","right");
-  T("N° "+m.num,756,143,18,N,"bold","right");
+  var logo=factLogoImage(), aGauche=mo.logo==="droite", bord=aGauche?71:756, sens=aGauche?"left":"right";
+  if(logo){ try{ var p=doc.getImageProperties(logo), k=Math.min(150/p.width,135/p.height), lw=p.width*k;
+    var lx=mo.logo==="droite"?756-lw:(mo.logo==="centre"?413-lw/2:71);
+    doc.addImage(logo,/png/i.test(logo.slice(0,20))?"PNG":"JPEG",mm(lx),mm(68),mm(lw),mm(p.height*k)); }catch(e){ console.warn(e); } }
+  var titre=mo.titre||"FACTURE", tp=31; police(tp,"bold");
+  while(tp>16&&doc.getTextWidth(titre)/K>255){ tp--; police(tp,"bold"); }
+  T(titre,bord,108,tp,C,"bold",sens);
+  T("N° "+m.num,bord,143,18,N,"bold",sens);
   [["Date d'émission : ",m.date,170],["Date d'échéance : ",m.echeance,189]].forEach(function(x){
     if(!x[1]) return;
-    police(13); var w=doc.getTextWidth(String(x[1]))/K;
-    T(x[1],756,x[2],13,G,"normal","right"); T(x[0],756-w,x[2],13,G,"bold","right");
+    police(13,"bold"); var wl=doc.getTextWidth(x[0])/K; police(13); var wv=doc.getTextWidth(String(x[1]))/K;
+    var x0=aGauche?71:756-wl-wv;
+    T(x[0],x0,x[2],13,G,"bold"); T(x[1],x0+wl,x[2],13,G);
   });
   L(71,215,756,C,2);
 
@@ -77,10 +101,13 @@ function facturePdfModele(m){
   // Tableau
   var y=Math.max(505,yb+20);
   var entete=function(){
-    R(71,y,685,61,C);
-    T("DÉSIGNATION",83,y+33,13,BL,"bold"); T("QTÉ",481,y+33,13,BL,"bold","center");
-    T("PRIX",626,y+24,13,BL,"bold","right"); T("UNITAIRE",626,y+43,13,BL,"bold","right");
-    T(m.tva?"TOTAL HT":"TOTAL",744,y+33,13,BL,"bold","right");
+    var encre=BL;
+    if(mo.tableau==="clair"){ R(71,y,685,61,C.map(function(v){ return Math.round(v+(255-v)*0.88); })); encre=C; }
+    else if(mo.tableau==="lignes"){ L(71,y,756,C,2); L(71,y+61,756,C,2); encre=C; }
+    else R(71,y,685,61,C);
+    T("DÉSIGNATION",83,y+33,13,encre,"bold"); T("QTÉ",481,y+33,13,encre,"bold","center");
+    T("PRIX",626,y+24,13,encre,"bold","right"); T("UNITAIRE",626,y+43,13,encre,"bold","right");
+    T(m.tva?"TOTAL HT":"TOTAL",744,y+33,13,encre,"bold","right");
     y+=61;
   };
   entete();
@@ -136,6 +163,12 @@ function facturePdfModele(m){
       if(s.img) sigImage(doc,s.img,mm(550),mm(yr+4),mm(180),mm(64));
       if(s.nom) T(s.nom,730,yr+84,12,G,"normal","right");
     }catch(e){ console.warn(e); } }
+  }
+
+  if(mo.mention){
+    var lm=couper(mo.mention,685,11.5,"italic"), ym=b+h+24;
+    if(ym+lm.length*16>1078){ doc.addPage(); ym=90; }
+    lm.forEach(function(t,i){ T(t,71,ym+i*16,11.5,GC,"italic"); });
   }
 
   // Pied de page

@@ -1,5 +1,6 @@
 # État du projet (à tenir à jour après chaque livraison)
 
+**3.33.0 (01/01/2027)** : facture type lue par l'IA (lireTicket type=modele, clubs.facturation.modele) ; modèle sur mesure = à coder à la demande
 **3.32.0 (31/12/2026)** : modèle de facture commun (js/06n), réglages de facturation complétés ; reste : facture type envoyée par un club et lue par l'IA
 **3.31.0 (31/12/2026)** : bouton « Voir la facture » sur la fiche de licence (dirigeant, secrétaire), js/06m.
 **3.30.0 (31/12/2026)** : cartes de l'accueil du dirigeant au choix (users/{uid}.accueil, js/11e) : bouton en bas de l'accueil et sur sa ligne dans Accès coach.
