@@ -871,6 +871,9 @@ function getEvalCriteria(){
 }
 function saveEvalCriteria(arr){localStorage.setItem("asmb_eval_criteria",JSON.stringify(arr));}
 
-function getAllEvaluations(){try{return JSON.parse(localStorage.getItem("asmb_evaluations")||"{}");}catch(e){return {};}}
-function saveAllEvaluations(obj){localStorage.setItem("asmb_evaluations",JSON.stringify(obj));fsWriteEvaluations(obj);}
+// Mémoire du téléphone pleine : la copie locale échoue, on garde les notes en mémoire et l'envoi au club part quand même.
+var EVAL_MEM=null;
+function evalGarder(obj){ var t=JSON.stringify(obj); try{ localStorage.setItem("asmb_evaluations",t); EVAL_MEM=null; }catch(e){ EVAL_MEM=t; } }
+function getAllEvaluations(){try{if(EVAL_MEM) return JSON.parse(EVAL_MEM); return JSON.parse(localStorage.getItem("asmb_evaluations")||"{}");}catch(e){return {};}}
+function saveAllEvaluations(obj){evalGarder(obj);fsWriteEvaluations(obj);}
 

@@ -216,7 +216,7 @@ function gmDeskThemeApply(){
   if(gmDeskOn()&&t!=="defaut") h.setAttribute("data-desk-theme",t); else h.removeAttribute("data-desk-theme");
   // Clair ou sombre : la case « Mode sombre » de cet appareil, comme pour l'affichage classique.
   if(gmDeskOn()){ if(gmModeSombre()) h.setAttribute("data-theme","dark"); else h.removeAttribute("data-theme"); }
-  if(nuitActive()){ h.setAttribute("data-nu",gmModeSombre()?"sombre":"clair"); nuitCouleurs(); } else h.removeAttribute("data-nu");
+  if(typeof nuitActive==="function"&&nuitActive()){ h.setAttribute("data-nu",gmModeSombre()?"sombre":"clair"); nuitCouleurs(); } else h.removeAttribute("data-nu");
 }
 function gmDeskThemeSet(t){
   if(!GM_DESK_THEMES[t]) t="defaut";

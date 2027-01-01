@@ -810,6 +810,7 @@ async function resetAllData(){
   var typed=await askPrompt("Pour confirmer la suppression définitive, taper SUPPRIMER en majuscules", {placeholder:"SUPPRIMER", confirmText:"Vérifier"});
   if(typed!=="SUPPRIMER"){ if(typed!==null) askAlert("Texte incorrect, rien n'a été supprimé."); return; }
 
+  EVAL_MEM=null;
   ["asmb_players","asmb_teams","asmb_events","asmb_docs","asmb_licences","asmb_evaluations","asmb_done","asmb_trn_prives2"].forEach(function(k){localStorage.removeItem(k);});
   Object.keys(localStorage).filter(function(k){return k.startsWith("asmb_pole_")||k.startsWith("asmb_lastread_");}).forEach(function(k){localStorage.removeItem(k);});
 

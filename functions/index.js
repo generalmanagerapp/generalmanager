@@ -61,6 +61,7 @@ const NOTIF_TXT = {
   "Un bénévole ne peut pas venir": ["A volunteer can't come", "متطوع لا يستطيع الحضور", "Un voluntario no puede venir", "Un volontario non può venire", "Eine Helferin / ein Helfer kann nicht kommen"],
   "Votre enfant est bénévole": ["Your child volunteered", "ابنك تطوّع", "Su hijo se ha apuntado como voluntario", "Suo figlio si è offerto come volontario", "Ihr Kind hat sich als Helfer eingetragen"],
   "Un parent refuse une inscription": ["A parent declined a sign-up", "ولي أمر رفض تسجيلاً", "Un padre rechaza una inscripción", "Un genitore rifiuta un'iscrizione", "Ein Elternteil lehnt eine Anmeldung ab"],
+  "C'est demain": ["It's tomorrow", "الموعد غدًا", "Es mañana", "È domani", "Morgen ist es so weit"],
   "Rappel bénévole": ["Volunteer reminder", "تذكير للمتطوع", "Recordatorio de voluntario", "Promemoria volontario", "Helfer-Erinnerung"],
   "Nouveau message": ["New message", "رسالة جديدة", "Nuevo mensaje", "Nuovo messaggio", "Neue Nachricht"],
   "Prochain match": ["Next match", "المباراة القادمة", "Próximo partido", "Prossima partita", "Nächstes Spiel"],
@@ -580,15 +581,191 @@ exports.filEvenement = onRequest({ cors: ["https://generalmanagerapp.fr", "https
 // La clé est le code du billet ET l'année de naissance de l'enfant (les bénévoles voient les codes, pas l'année).
 // La fonction ne rend que la fiche de cet enfant, pour les seuls jours publiés par le club.
 const BILAN_ESSAIS_CODE = 5;
+// ── Envoi des fiches d'évaluation d'un stage dans l'appli ──
+// Le dirigeant ou le responsable du stage appuie ; le serveur trouve le compte parent d'après le numéro de
+// l'inscription (le responsable ne voit ni numéros ni codes) et écrit le message au nom de celui qui envoie.
+// evt_fiches : envoyé / ouvert (lu par le dirigeant et le responsable, écrit ici seulement).
+// fiches_jetons : le lien privé de chaque fiche (aucune règle = fermé à tous les appareils).
+const fiches = require("./fiches");
+exports.envoyerFiches = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB", timeoutSeconds: 120 }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  let uid;
+  try { uid = (await getAuth().verifyIdToken(String(req.get("Authorization") || "").replace(/^Bearer\s+/i, ""))).uid; }
+  catch (e) { res.status(401).json({ erreur: "connexion" }); return; }
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const clubId = String(b.clubId || ""), eventId = String(b.eventId || "");
+  if (!/^[A-Za-z0-9_-]{2,60}$/.test(clubId) || !/^[A-Za-z0-9_-]{1,40}$/.test(eventId)) { res.status(400).json({ erreur: "donnees" }); return; }
+  try {
+    const club = db.collection("clubs").doc(clubId);
+    const [uSnap, evSnap, pubSnap] = await Promise.all([db.collection("users").doc(uid).get(),
+      club.collection("events").doc(eventId).get(), club.collection("evaluations").doc(eventId + "__publie").get()]);
+    // Compte d'un second club : users/{uid}__{clubId}.
+    let u = uSnap.data() || {};
+    if (u.clubId !== clubId) u = (await db.collection("users").doc(uid + "__" + clubId).get()).data() || u;
+    const ev = evSnap.data();
+    if (!ev || !fiches.peutEnvoyer(u, clubId, uid, ev)) { res.status(403).json({ erreur: "compte" }); return; }
+    if (!(((pubSnap.data() || {}).scores || {}).jours || []).length) { res.status(409).json({ erreur: "publier" }); return; }
+    const [inscrits, suivis, parents] = await Promise.all([
+      club.collection("evt_inscrits").where("eventId", "==", eventId).get(),
+      club.collection("evt_fiches").where("eventId", "==", eventId).get(),
+      db.collection("users").where("clubId", "==", clubId).get(),
+    ]);
+    const deja = {}; suivis.forEach((d) => { deja[d.id] = d.data(); });
+    const parTel = fiches.parentsParTel(parents.docs.map((d) => Object.assign({ uid: d.id }, d.data())));
+    const moi = (String(u.prenom || "") + " " + String(u.nom || "")).trim() || "Le club";
+    const bilanR = { envoyes: 0, absents: 0, deja: 0 };
+    for (const doc of inscrits.docs) {
+      const x = doc.data();
+      if (x.statut === "annule") continue;
+      const cle = fiches.cle(doc.id, x), suiviId = eventId + "__" + cle;
+      if (deja[suiviId] && deja[suiviId].envoyeLe) { bilanR.deja++; continue; }
+      const parent = parTel[String(x.tel || "")];
+      if (!parent || parent.uid === uid) {
+        bilanR.absents++;
+        await club.collection("evt_fiches").doc(suiviId).set({ eventId, cle, surAppli: false }, { merge: true });
+        continue;
+      }
+      const jeton = crypto.randomBytes(18).toString("base64url");
+      const enfant = String(x.prenom || "").slice(0, 40), url = "https://generalmanagerapp.fr/bilan/?k=" + jeton;
+      const texte = fiches.message(enfant, String(ev.titre || ""), url);
+      const dmId = [uid, parent.uid].sort().join("__"), dm = club.collection("dms").doc(dmId);
+      const lot = db.batch();
+      lot.set(db.collection("fiches_jetons").doc(jeton), { clubId, eventId, code: doc.id, suiviId, le: Date.now() });
+      if (!(await dm.get()).exists) {
+        lot.set(dm, { memberUids: [uid, parent.uid], members: [{ uid, label: moi }, { uid: parent.uid, label: parent.label }],
+          createdBy: uid, createdAt: FieldValue.serverTimestamp(), lastMsg: "", lastTs: FieldValue.serverTimestamp(), lastSender: "" });
+      }
+      lot.set(dm.collection("messages").doc(), { text: texte, pseudo: moi, senderUid: uid, ts: FieldValue.serverTimestamp() });
+      lot.set(dm, { lastMsg: texte.slice(0, 80), lastTs: FieldValue.serverTimestamp(), lastSender: moi }, { merge: true });
+      lot.set(club.collection("evt_fiches").doc(suiviId), { eventId, cle, surAppli: true, envoyeLe: Date.now(), par: uid }, { merge: true });
+      lot.set(db.collection("mes_fiches").doc(parent.uid), { items: { [clubId + "__" + suiviId]: { clubId, titre: String(ev.titre || ""), enfant, url, le: Date.now() } } }, { merge: true });
+      await lot.commit();
+      bilanR.envoyes++;
+    }
+    res.json(Object.assign({ ok: true }, bilanR));
+  } catch (e) {
+    console.error("envoyerFiches:", e && e.message);
+    res.status(500).json({ erreur: "serveur" });
+  }
+});
+
+// Attestations de stage : la secrétaire n'ouvre pas les inscriptions, le serveur ne lui donne que le nécessaire,
+// et dépose dans la messagerie du parent le PDF qu'elle a signé.
+exports.attestationStage = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  let uid;
+  try { uid = (await getAuth().verifyIdToken(String(req.get("Authorization") || "").replace(/^Bearer\s+/i, ""))).uid; }
+  catch (e) { res.status(401).json({ erreur: "connexion" }); return; }
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const clubId = String(b.clubId || ""), eventId = String(b.eventId || "");
+  if (!/^[A-Za-z0-9_-]{2,60}$/.test(clubId) || !/^[A-Za-z0-9_-]{1,40}$/.test(eventId)) { res.status(400).json({ erreur: "donnees" }); return; }
+  try {
+    const club = db.collection("clubs").doc(clubId);
+    let u = (await db.collection("users").doc(uid).get()).data() || {};
+    if (u.clubId !== clubId) u = (await db.collection("users").doc(uid + "__" + clubId).get()).data() || u;
+    if (!fiches.peutAttester(u, clubId)) { res.status(403).json({ erreur: "compte" }); return; }
+    const ev = (await club.collection("events").doc(eventId).get()).data();
+    if (!ev || (ev.type !== "stage" && ev.type !== "camp")) { res.status(404).json({ erreur: "donnees" }); return; }
+    if (b.action === "enfants") {
+      const sn = await club.collection("evt_inscrits").where("eventId", "==", eventId).get();
+      const enfants = sn.docs.filter((d) => d.data().statut !== "annule").map((d) => fiches.enfantAttestation(d.id, d.data(), ev))
+        .sort((a, z) => (a.nom + a.prenom).localeCompare(z.nom + z.prenom, "fr"));
+      res.json({ ok: true, enfants }); return;
+    }
+    if (b.action !== "envoyer") { res.status(400).json({ erreur: "donnees" }); return; }
+    const pdf = String(b.pdf || ""), code = String(b.code || "");
+    if (!/^data:application\/pdf;(filename=[^;,]{0,80};)?base64,[A-Za-z0-9+/=]+$/.test(pdf) || pdf.length > 700000 || !/^[A-Z0-9-]{6,20}$/.test(code)) { res.status(400).json({ erreur: "donnees" }); return; }
+    const x = (await club.collection("evt_inscrits").doc(code).get()).data();
+    if (!x || String(x.eventId) !== eventId) { res.status(404).json({ erreur: "donnees" }); return; }
+    const comptes = await db.collection("users").where("clubId", "==", clubId).get();
+    const parent = fiches.parentsParTel(comptes.docs.map((d) => Object.assign({ uid: d.id }, d.data())))[String(x.tel || "")];
+    if (!parent || parent.uid === uid) { res.json({ ok: true, surAppli: false }); return; }
+    const moi = (String(u.prenom || "") + " " + String(u.nom || "")).trim() || "Le club";
+    const nomFichier = "attestation-" + String(x.prenom || "").normalize("NFD").replace(/[^A-Za-z0-9]+/g, "") + ".pdf";
+    const dm = club.collection("dms").doc([uid, parent.uid].sort().join("__")), lot = db.batch();
+    if (!(await dm.get()).exists) {
+      lot.set(dm, { memberUids: [uid, parent.uid], members: [{ uid, label: moi }, { uid: parent.uid, label: parent.label }],
+        createdBy: uid, createdAt: FieldValue.serverTimestamp(), lastMsg: "", lastTs: FieldValue.serverTimestamp(), lastSender: "" });
+    }
+    lot.set(dm.collection("messages").doc(), { type: "media", mediaType: "pdf", mediaUrl: pdf, fileName: nomFichier, pseudo: moi, senderUid: uid, ts: FieldValue.serverTimestamp() });
+    lot.set(dm, { lastMsg: "📄 " + nomFichier, lastTs: FieldValue.serverTimestamp(), lastSender: moi }, { merge: true });
+    await lot.commit();
+    res.json({ ok: true, surAppli: true });
+  } catch (e) {
+    console.error("attestationStage:", e && e.message);
+    res.status(500).json({ erreur: "serveur" });
+  }
+});
+
+// Absents du jour d'un stage : un message à leurs parents, une fois par enfant et par jour.
+exports.prevenirAbsents = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB", timeoutSeconds: 120 }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  let uid;
+  try { uid = (await getAuth().verifyIdToken(String(req.get("Authorization") || "").replace(/^Bearer\s+/i, ""))).uid; }
+  catch (e) { res.status(401).json({ erreur: "connexion" }); return; }
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const clubId = String(b.clubId || ""), eventId = String(b.eventId || "");
+  if (!/^[A-Za-z0-9_-]{2,60}$/.test(clubId) || !/^[A-Za-z0-9_-]{1,40}$/.test(eventId)) { res.status(400).json({ erreur: "donnees" }); return; }
+  try {
+    const club = db.collection("clubs").doc(clubId);
+    let u = (await db.collection("users").doc(uid).get()).data() || {};
+    if (u.clubId !== clubId) u = (await db.collection("users").doc(uid + "__" + clubId).get()).data() || u;
+    const ev = (await club.collection("events").doc(eventId).get()).data();
+    if (!fiches.peutPrevenir(u, clubId, uid, ev)) { res.status(403).json({ erreur: "compte" }); return; }
+    const jour = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
+    const [inscrits, comptes] = await Promise.all([club.collection("evt_inscrits").where("eventId", "==", eventId).get(),
+      db.collection("users").where("clubId", "==", clubId).get()]);
+    const parTel = fiches.parentsParTel(comptes.docs.map((d) => Object.assign({ uid: d.id }, d.data())));
+    const moi = (String(u.prenom || "") + " " + String(u.nom || "")).trim() || "Le club";
+    let envoyes = 0, deja = 0;
+    const sansAppli = [];
+    for (const doc of inscrits.docs) {
+      const x = doc.data();
+      if (!fiches.absentLe(x, ev, jour)) continue;
+      const trace = club.collection("evt_fiches").doc(eventId + "__abs__" + jour + "__" + doc.id);
+      if ((await trace.get()).exists) { deja++; continue; }
+      const parent = parTel[String(x.tel || "")];
+      if (!parent || parent.uid === uid) { sansAppli.push((String(x.prenom || "") + " " + String(x.nom || "")).trim()); continue; }
+      const texte = fiches.messageAbsent(String(x.prenom || ""), String(ev.titre || ""));
+      const dm = club.collection("dms").doc([uid, parent.uid].sort().join("__")), lot = db.batch();
+      if (!(await dm.get()).exists) {
+        lot.set(dm, { memberUids: [uid, parent.uid], members: [{ uid, label: moi }, { uid: parent.uid, label: parent.label }],
+          createdBy: uid, createdAt: FieldValue.serverTimestamp(), lastMsg: "", lastTs: FieldValue.serverTimestamp(), lastSender: "" });
+      }
+      lot.set(dm.collection("messages").doc(), { text: texte, pseudo: moi, senderUid: uid, ts: FieldValue.serverTimestamp() });
+      lot.set(dm, { lastMsg: texte.slice(0, 80), lastTs: FieldValue.serverTimestamp(), lastSender: moi }, { merge: true });
+      lot.set(trace, { eventId, absent: jour, le: Date.now() });
+      await lot.commit();
+      envoyes++;
+    }
+    res.json({ ok: true, envoyes, deja, sansAppli });
+  } catch (e) {
+    console.error("prevenirAbsents:", e && e.message);
+    res.status(500).json({ erreur: "serveur" });
+  }
+});
+
 exports.bilanStage = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
   res.set("Cache-Control", "no-store");
   if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
   const b = (req.body && typeof req.body === "object") ? req.body : {};
-  const pid = String(b.pid || ""), code = String(b.code || "").toUpperCase().trim(), annee = String(b.annee || "").trim();
+  let pid = String(b.pid || ""), code = String(b.code || "").toUpperCase().trim();
+  const annee = String(b.annee || "").trim(), jeton = String(b.k || "");
+  let lien = null;
+  if (jeton) {
+    // Lien privé reçu dans l'appli : le jeton remplace le code et l'année de naissance.
+    if (!/^[A-Za-z0-9_-]{24}$/.test(jeton)) { res.status(400).json({ erreur: "lien" }); return; }
+    const l = await db.collection("fiches_jetons").doc(jeton).get().catch(() => null);
+    if (!l || !l.exists) { res.status(404).json({ erreur: "ferme" }); return; }
+    lien = l.data(); pid = lien.clubId + "__" + lien.eventId; code = lien.code;
+  }
   const i = pid.indexOf("__");
   const clubId = i > 0 ? pid.slice(0, i) : "", eventId = i > 0 ? pid.slice(i + 2) : "";
   if (!/^[A-Za-z0-9_-]{2,60}$/.test(clubId) || !/^[A-Za-z0-9_-]{1,40}$/.test(eventId)) { res.status(400).json({ erreur: "lien" }); return; }
-  if (!/^[A-Z]{3}-\d{5}(-[A-HJ-NP-Z2-9]{4})?$/.test(code) || !/^(19|20)\d\d$/.test(annee)) { res.status(400).json({ erreur: "saisie" }); return; }
+  if (!lien && (!/^[A-Z]{3}-\d{5}(-[A-HJ-NP-Z2-9]{4})?$/.test(code) || !/^(19|20)\d\d$/.test(annee))) { res.status(400).json({ erreur: "saisie" }); return; }
   const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean);
   const hache = (t) => crypto.createHash("sha256").update("gm-bilan|" + t).digest("hex").slice(0, 32);
   const ipRef = db.collection("fil_essais").doc("bil_ip_" + hache(xff.length ? xff[xff.length - 1] : String(req.ip || "")));
@@ -603,7 +780,7 @@ exports.bilanStage = onRequest({ cors: ["https://generalmanagerapp.fr", "https:/
     const essais = (sn) => { const d = sn.exists ? sn.data() : null; return d && maintenant - (d.depuis || 0) < FIL_ESSAIS_FENETRE ? (d.n || 0) : 0; };
     if (essais(ipSnap) >= FIL_ESSAIS_MAX_IP || essais(cdSnap) >= BILAN_ESSAIS_CODE) { res.status(429).json({ erreur: "trop" }); return; }
     const bil = bSnap.exists ? bSnap.data() : null;
-    if (!bil || String(bil.eventId) !== eventId || bil.statut === "annule" || String(bil.naissance || "").slice(0, 4) !== annee) {
+    if (!bil || String(bil.eventId) !== eventId || bil.statut === "annule" || (!lien && String(bil.naissance || "").slice(0, 4) !== annee)) {
       await Promise.all([[ipRef, ipSnap], [codeRef, cdSnap]].map(([ref, sn]) => ref.set(essais(sn) === 0
         ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 2 * FIL_ESSAIS_FENETRE) }
         : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {})));
@@ -616,11 +793,17 @@ exports.bilanStage = onRequest({ cors: ["https://generalmanagerapp.fr", "https:/
     if (!ev || ev.type !== "stage" || !ev.date || (enCours && saisonDe(ev.date) < enCours)) { res.status(404).json({ erreur: "ferme" }); return; }
     const cles = [bil.playerId ? String(bil.playerId) : "", "i_" + code].filter(Boolean);
     const col = clubRef.collection("evaluations");
-    const ids = [eventId, eventId + "__publie", eventId + "__mots"].concat(joursDuStage(ev.date, ev.dateFin).map((j) => eventId + "__" + j));
+    const ids = [eventId, eventId + "__publie", eventId + "__mots", eventId + "__style"].concat(joursDuStage(ev.date, ev.dateFin).map((j) => eventId + "__" + j));
     const snaps = await db.getAll(...ids.map((id) => col.doc(id)));
     const evals = {};
     snaps.forEach((d) => { if (d.exists) evals[d.id] = d.data().scores || {}; });
     const fiche = ficheDe({ eventId, date: ev.date, dateFin: ev.dateFin, evals, cles, aujourdhui });
+    // Preuve d'ouverture : la première fois que la fiche (avec au moins une journée publiée) est affichée.
+    if (fiche.jours.length) {
+      const suivi = clubRef.collection("evt_fiches").doc(eventId + "__" + fiches.cle(code, bil));
+      const sn = await suivi.get();
+      if (!(sn.exists && sn.data().ouvertLe)) await suivi.set({ eventId, cle: fiches.cle(code, bil), ouvertLe: maintenant }, { merge: true }).catch(() => {});
+    }
     res.json(Object.assign({
       club: String((club.exists && club.data().name) || ""), titre: String(ev.titre || ""),
       enfant: (String(bil.prenom || "") + " " + String(bil.nom || "").charAt(0).toUpperCase() + ".").trim(),
@@ -1736,6 +1919,28 @@ exports.rappelBenevolesVeille = onSchedule({ schedule: "every day 18:00", timeZo
           titre: tn(l, "Rappel bénévole"),
           corps: (NOTIF_BEN_VEILLE_TPL[l] || NOTIF_BEN_VEILLE_TPL.fr)(m.poste || tn(l, "bénévole"), m.heure || e.heure || "", e.titre || tn(l, "événement du club"))
         }));
+      }
+    }
+  }
+});
+
+// La veille d'un stage ou d'un camp (18 h) : notification aux parents des inscrits qui ont l'appli.
+exports.rappelStageVeille = onSchedule({ schedule: "every day 18:00", timeZone: "Europe/Paris", timeoutSeconds: 300 }, async () => {
+  const demain = new Date(Date.now() + 86400000).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+  const clubs = await db.collection("clubs").where("status", "==", "active").get();
+  for (const club of clubs.docs) {
+    const evs = await club.ref.collection("events").where("date", "==", demain).get();
+    const stages = evs.docs.filter((d) => ["stage", "camp"].includes(d.get("type")) && !d.get("cancelled"));
+    if (!stages.length) continue;
+    const comptes = await db.collection("users").where("clubId", "==", club.id).get();
+    const parTel = fiches.parentsParTel(comptes.docs.map((d) => Object.assign({ uid: d.id }, d.data())));
+    for (const ev of stages) {
+      const e = ev.data();
+      const ins = await club.ref.collection("evt_inscrits").where("eventId", "==", ev.id).get();
+      const uids = new Set(ins.docs.filter((d) => d.get("statut") !== "annule").map((d) => (parTel[String(d.get("tel") || "")] || {}).uid).filter(Boolean));
+      for (const uid of uids) {
+        await notifierCompte(club.id, uid, (l) => ({ titre: tn(l, "C'est demain"), corps: [String(e.titre || ""), e.heure, e.lieu].filter(Boolean).join(" · ") }))
+          .catch((err) => console.error("rappelStageVeille", err && err.message));
       }
     }
   }
@@ -2975,6 +3180,69 @@ exports.helloassoSuivi = onSchedule({ schedule: "every 10 minutes", timeZone: "E
       await d.ref.delete();
       if (x.code) await db.collection("trn_equipes").doc(x.code).delete().catch(() => {});
     } catch (e) { console.error("helloassoSuivi", d.id, e && e.message); } // HelloAsso injoignable : on garde
+  }
+});
+// ── HelloAsso pour les événements à inscription (stage, camp, soirée) ──
+// La page publique inscrit d'abord (règles Firestore, prix contrôlé), puis demande ici la page de paiement avec
+// le code du billet. « Payé » n'est posé qu'après relecture chez HelloAsso, avec l'écriture en compta.
+const evtPaie = require("./evt-paiement");
+async function evtPaieSuivre(suiviRef, x) {
+  const cle = await haCle(x.clubId);
+  if (!cle) return "attente";
+  const commande = await helloasso.verifier(cle, x.ha || [], x.montant, suiviRef.id, fetch);
+  if (!commande) return "attente";
+  const club = db.collection("clubs").doc(x.clubId), ref = club.collection("evt_inscrits").doc(x.code);
+  await db.runTransaction(async (tx) => {
+    const s = await tx.get(ref), ev = await tx.get(club.collection("events").doc(x.eventId));
+    if (s.exists) {
+      const b = s.data();
+      tx.update(ref, { paye: true, regle: x.montant / 100, payeLe: Date.now(), commande });
+      tx.set(club.collection("comptabilite").doc("ha_" + x.code), evtPaie.ecriture(x.code, b, x.montant / 100, ev.exists ? ev.data() : {}, x.eventId, Date.now()));
+    }
+    tx.update(suiviRef, { attente: false, payeLe: Date.now(), commande });
+  });
+  return "paye";
+}
+exports.evtPaiement = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  const d = evtPaie.demande(req.body);
+  if (!d) { res.status(400).json({ erreur: "donnees" }); return; }
+  try {
+    const suivi = await essaisIp(req, "evt_paie", 40);
+    if (suivi.trop) { res.status(429).json({ erreur: "trop" }); return; }
+    await suivi.compter();
+    const club = db.collection("clubs").doc(d.clubId), s = await club.collection("evt_inscrits").doc(d.code).get();
+    const b = s.exists ? s.data() : null;
+    if (!b || String(b.eventId) !== d.eventId) { res.status(404).json({ erreur: "absent" }); return; }
+    const suiviRef = db.collection("helloasso_evt").doc(d.clubId + "__" + d.code);
+    const deja = (await suiviRef.get()).data();
+    if (b.paye === true) { res.json({ ok: true, etat: "paye" }); return; }
+    if (d.action === "verifier") {
+      const etat = deja ? await evtPaieSuivre(suiviRef, deja).catch(() => "attente") : "attente";
+      res.json({ ok: true, etat }); return;
+    }
+    const montant = evtPaie.centimes(b), cle = await haCle(d.clubId);
+    if (!cle || !montant || (deja && (deja.ha || []).length >= 5)) { res.status(409).json({ erreur: "indisponible" }); return; }
+    const retour = "https://generalmanagerapp.fr/?evt=" + encodeURIComponent(d.clubId + "__" + d.eventId);
+    const p = await helloasso.creer(cle, { montant, nom: "Inscription " + String(b.prenom || "") + " " + String(b.nom || ""),
+      retour: retour + "&paie=" + d.code, abandon: retour, meta: { insc: suiviRef.id }, email: String(b.email || "") }, fetch);
+    await suiviRef.set({ clubId: d.clubId, eventId: d.eventId, code: d.code, montant, ha: FieldValue.arrayUnion(p.id), attente: true, le: Date.now() }, { merge: true });
+    res.json({ ok: true, url: p.url });
+  } catch (e) {
+    console.error("evtPaiement:", e && e.message);
+    res.status(502).json({ erreur: "paiement" });
+  }
+});
+// Retour fermé trop tôt : on relit les paiements en attente (abandonnés au bout de 24 h ; l'inscription reste).
+exports.evtPaieSuivi = onSchedule({ schedule: "every 10 minutes", timeZone: "Europe/Paris", memory: "256MiB", maxInstances: 1 }, async () => {
+  const s = await db.collection("helloasso_evt").where("attente", "==", true).limit(200).get();
+  for (const doc of s.docs) {
+    const x = doc.data();
+    try {
+      if (await evtPaieSuivre(doc.ref, x) === "paye") continue;
+      if (Date.now() - (x.le || 0) > 24 * 3600000) await doc.ref.update({ attente: false });
+    } catch (e) { console.error("evtPaieSuivi", doc.id, e && e.message); }
   }
 });
 // Réglage de la clé par le dirigeant. La clé secrète s'écrit, elle ne se relit jamais.

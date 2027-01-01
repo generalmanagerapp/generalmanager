@@ -152,8 +152,8 @@ function ajlEnvoyer(e,ajoutes,fini){
       } else if(x.tel){
         etat.textContent="Parent pas sur l'appli";
         var r=gmRow(c);
-        r.appendChild(gmBtn("SMS","primary",function(btn){ window.location.href="sms:"+x.tel+"?&body="+encodeURIComponent(texte); btn.textContent="SMS ✓"; }));
-        r.appendChild(gmBtn("WhatsApp","soft",function(btn){ gmWhatsApp(texte,x.tel); btn.textContent="WhatsApp ✓"; }));
+        r.appendChild(gmBtn("SMS","primary",function(){ window.location.href="sms:"+x.tel+"?&body="+encodeURIComponent(texte); }));
+        r.appendChild(gmBtn("WhatsApp","soft",function(){ gmWhatsApp(texte,x.tel); }));
       } else {
         etat.textContent="Numéro manquant sur sa fiche";
         gmRow(c).appendChild(gmBtn("Copier le message","soft",function(){ navigator.clipboard.writeText(texte).then(function(){ showToast("Message copié"); }); }));

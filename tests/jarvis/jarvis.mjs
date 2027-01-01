@@ -560,6 +560,12 @@ async function profil(navigateur, base, nom, taille, libTaille) {
           if (!/WhatsApp/.test((fenetre() || {}).textContent || "")) throw new Error("envoi aux parents : aucun bouton WhatsApp");
           window.bilanFermer();
         });
+        // Écran du club ouvert depuis une notification, sans passer par l'accueil : la barre se construit quand même.
+        await action(page, journal, ou + " › barre du bas sans accueil", async () => {
+          window.RACC.profil = ""; window.RACC.items = []; document.getElementById("bnav-main").innerHTML = "";
+          window.stack = ["portal", "communaute"]; window.showScr("communaute");
+          if (document.querySelectorAll("#bnav-main .bni").length < 3 || !window.RACC.items.length) throw new Error("barre du bas absente");
+        });
         // Ajout au stage par catégorie : liste des licenciés, puis retour.
         await action(page, journal, ou + " › ajout par catégorie", async () => {
           const ev = window.getEvents().find((e) => e.id === "demo-stage-ts");

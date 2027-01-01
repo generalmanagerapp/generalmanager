@@ -1291,6 +1291,7 @@ function confirmTeamPicker(){
 
 // ── PARENT HOME ───────────────────────────────────────────────────
 function buildParentHome(){
+  if(typeof bilanCarteParent==="function") bilanCarteParent();
   updateCountdownBanner("parent-countdown");
   if(typeof famVerifierDemandes==="function") setTimeout(famVerifierDemandes,1200);
   var children=getParentChildren();

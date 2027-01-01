@@ -1,6 +1,7 @@
 # État du projet (à tenir à jour après chaque livraison)
 
 **À valider par Ahmed (branche `fonction-01-accueil-dirigeant`, 01/01/2027)** : n° 1 de la liste des fonctionnalités, accueil du dirigeant. « À traiter » unique (téléphone, ordinateur, fenêtre du jour : `rjTaches`), soldes par compte avec les virements, jour local (`gmAuj`), tri des heures (`gmRdvCle`, js/01), plusieurs rendez-vous le même jour, premiers pas sur la 1re page, question équipe pro dans Gestion. Publication : pas de numéro de version posé. Reste connu : même tri des heures à corriger sur la page du club (js/17j ET functions/page-club.js ensemble, n° 87) ; `toISOString().slice(0,10)` encore dans une trentaine de fichiers (veille entre minuit et 1 h ou 2 h).
+**3.34.0 (01/01/2027)** : stages : paiement HelloAsso confirmé (evtPaiement/evtPaieSuivi), départ (evt_depart), envoi des fiches et trace d'ouverture (envoyerFiches, evt_fiches), attestations (attestationStage), rappel la veille, absents (prevenirAbsents), liste d'attente (evt_attente), rappel de clé HelloAsso. Jamais essayé sur téléphone ni avec une vraie clé.
 **3.33.0 (01/01/2027)** : facture type lue par l'IA (lireTicket type=modele, clubs.facturation.modele) ; modèle sur mesure = à coder à la demande
 **3.32.0 (31/12/2026)** : modèle de facture commun (js/06n), réglages de facturation complétés ; reste : facture type envoyée par un club et lue par l'IA
 **3.31.0 (31/12/2026)** : bouton « Voir la facture » sur la fiche de licence (dirigeant, secrétaire), js/06m.

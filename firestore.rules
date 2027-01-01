@@ -366,6 +366,11 @@ service cloud.firestore {
     }
 
     // Liste de présence du Tournoi de l'amitié (fonction presenceListe) : compteur anti-abus, serveur seul.
+    // Fiches reçues par un parent (carte en tête de son accueil) : lui seul, écrit par la fonction envoyerFiches.
+    match /mes_fiches/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+    }
+
     match /presence_essais/{id} { allow read, write: if false; }
 
     // ── Réglages de la Plateforme (RIB pour les virements d'abonnement) ──
@@ -2080,6 +2085,41 @@ service cloud.firestore {
         allow create, update: if dirigeant(clubId)
           && request.resource.data.keys().hasOnly(['eventId','allergies','urgenceNom','urgenceTel']);
         allow delete: if dirigeant(clubId) || purgeWindow(clubId);
+      }
+
+      // Départ en fin de journée d'un stage (seul, ou récupéré par…), écrit juste après l'inscription avec le code
+      // du billet, une seule fois. Lecture : dirigeant et responsable de l'événement.
+      match /evt_depart/{code} {
+        function depInsc() { return /databases/$(database)/documents/clubs/$(clubId)/evt_inscrits/$(code); }
+        allow create: if clubStatus(clubId) == 'active'
+          && request.resource.data.keys().hasOnly(['eventId','seul','par','at'])
+          && request.resource.data.eventId is string
+          && request.resource.data.seul is bool
+          && request.resource.data.par is string && request.resource.data.par.size() <= 120
+          && exists(depInsc()) && get(depInsc()).data.eventId == request.resource.data.eventId;
+        allow read: if readDirigeant(clubId) || respEvt(clubId, resource.data.eventId);
+        allow update: if dirigeant(clubId);
+        allow delete: if dirigeant(clubId) || purgeWindow(clubId);
+      }
+
+      // Liste d'attente : ajout public quand l'inscription l'a ouverte ; lue et retirée par le dirigeant.
+      match /evt_attente/{id} {
+        allow create: if clubStatus(clubId) == 'active'
+          && request.resource.data.keys().hasOnly(['eventId', 'prenom', 'nom', 'tel', 'at'])
+          && request.resource.data.eventId is string && request.resource.data.eventId.size() <= 40
+          && request.resource.data.prenom is string && request.resource.data.prenom.size() <= 40
+          && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
+          && request.resource.data.tel is string && request.resource.data.tel.size() <= 20
+          && request.resource.data.at == request.time
+          && get(/databases/$(database)/documents/evt_pages/$(clubId + '__' + request.resource.data.eventId)).data.get('attente', false) == true;
+        allow read: if readDirigeant(clubId);
+        allow delete: if dirigeant(clubId) || purgeWindow(clubId);
+      }
+
+      // Fiches d'évaluation envoyées et ouvertes : écrit par les fonctions seules (preuve d'ouverture).
+      match /evt_fiches/{id} {
+        allow read: if readDirigeant(clubId) || respEvt(clubId, resource.data.eventId);
+        allow delete: if purgeWindow(clubId);
       }
 
       // Dossier du participant (photo, fiche santé, documents acceptés, signature),

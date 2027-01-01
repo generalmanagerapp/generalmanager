@@ -42,3 +42,9 @@ test("fiche club : les notes d'un seul enfant, moyenne sur ses jours présents",
   assert.strictEqual(d.moyenne,8.5);
   assert.ok(!JSON.stringify(d).includes("Secret de B"));
 });
+
+test("fiche famille : les étoiles suivent le choix du club",()=>{
+  const d=(st)=>serveur.ficheDe({eventId:"e1",date:ev.date,dateFin:ev.dateFin,evals:Object.assign({},evals,st),cles:["a"],aujourdhui:"2027-02-16"});
+  assert.strictEqual(d({}).etoiles,false);
+  assert.strictEqual(d({"e1__style":{etoiles:true}}).etoiles,true);
+});

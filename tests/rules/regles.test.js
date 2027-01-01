@@ -1403,6 +1403,29 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(sante());
     await updateDoc(doc(dir, "clubs/A/events/e1"), { responsableUid: "coachA", responsables: ["coachA"] });
     await assertSucceeds(sante());
+    // Départ de l'enfant : écrit avec le code du billet, une fois ; lu par le dirigeant et le responsable.
+    const dep = (o = {}) => ({ eventId: "e1", seul: false, par: "Mère", at: serverTimestamp(), ...o });
+    const visiteur = await as(null), depRef = "clubs/A/evt_depart/STG-80001-AB7K";
+    await assertFails(setDoc(doc(visiteur, "clubs/A/evt_depart/STG-00000-XXXX"), dep()));
+    await assertFails(setDoc(doc(visiteur, depRef), dep({ eventId: "e2" })));
+    await assertFails(setDoc(doc(visiteur, depRef), dep({ paye: true })));
+    await assertSucceeds(setDoc(doc(visiteur, depRef), dep()));
+    await assertFails(setDoc(doc(visiteur, depRef), dep({ par: "Autre" })));
+    await assertFails(getDoc(doc(visiteur, depRef)));
+    await assertSucceeds(getDocs(query(collection(coach, "clubs/A/evt_depart"), where("eventId", "==", "e1"))));
+    // Fiches envoyées / ouvertes : écrites par les fonctions seules, lues par le dirigeant et le responsable.
+    await assertFails(setDoc(doc(dir, "clubs/A/evt_fiches/e1__i_1"), { eventId: "e1", cle: "i_1", ouvertLe: 1 }));
+    await assertSucceeds(getDocs(query(collection(coach, "clubs/A/evt_fiches"), where("eventId", "==", "e1"))));
+    await assertFails(setDoc(doc(dir, "mes_fiches/coachA"), { items: {} }));
+    await assertFails(getDoc(doc(dir, "mes_fiches/coachA")));
+    await assertFails(getDoc(doc(coach, "fiches_jetons/abc")));
+    // Liste d'attente : seulement quand la page l'a ouverte ; le dirigeant la lit, pas le coach.
+    const att = { eventId: "e1", prenom: "Lina", nom: "B", tel: "0611111111", at: serverTimestamp() };
+    await assertFails(setDoc(doc(visiteur, "clubs/A/evt_attente/a1"), att));
+    await setDoc(doc(dir, "evt_pages/A__e1"), { clubId: "A", eventId: "e1", attente: true }, { merge: true });
+    await assertSucceeds(setDoc(doc(visiteur, "clubs/A/evt_attente/a2"), { ...att, at: serverTimestamp() }));
+    await assertFails(getDoc(doc(coach, "clubs/A/evt_attente/a2")));
+    await assertSucceeds(getDoc(doc(dir, "clubs/A/evt_attente/a2")));
     await assertSucceeds(updateDoc(doc(coach, ref), { present: 1 }));
     await assertFails(getDoc(doc(coach, ref)));
     await assertFails(updateDoc(doc(coach, ref), { paye: true }));

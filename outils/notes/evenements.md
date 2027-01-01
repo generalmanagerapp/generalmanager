@@ -33,3 +33,8 @@
 
 - « Ajouter un enfant » sur un stage : licenciés cochés par catégorie (billet club avec playerId), « Hors club » = saisie à la main.
 - Fiche individuelle depuis le classement ; le dirigeant choisit chiffres ou étoiles (écran et PDF). Ce PDF contient toutes les journées notées, publiées ou non.
+
+## Stages (01/01/2027, 3.34.0)
+- Publication d'une journée = validation des fiches ; l'ouverture suffit comme preuve (pas de bouton « J'ai pris connaissance »).
+- Départ de l'enfant : visible du dirigeant et du responsable. Attestations : dirigeant ou secrétaire, sans ouvrir les inscriptions.
+- Liste d'attente : réglage par événement (gratuit ou payant), lue par le dirigeant seul.

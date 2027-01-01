@@ -114,6 +114,9 @@ function evtTotalTxt(t, sel, total){
   var fo=Number(t.forfait)||0;
   return (fo>0&&n===total?"Forfait tous les jours : ":"Total : ")+evtPrix(m)+(fo>0&&n===total?"":" · "+n+" jour"+(n>1?"s":""));
 }
+function evtComplet(p){
+  return !!(p.resa?(p.places&&(p.nb||0)>=p.places):p.parJour?(p.places>0&&(p.jours||[]).length>0&&(p.jours||[]).every(function(j){ return ((p.nbJ||{})[j]||0)>=p.places; })):(p.places&&(p.nb||0)>=p.places));
+}
 // Cases à cocher des jours (page publique et appli) ; un jour complet est grisé.
 function evtSelecteurJours(host, page, sel, onChange){
   var jours=page.jours||[], nbJ=page.nbJ||{}, places=page.places||0;
@@ -325,6 +328,10 @@ function evtConfigurer(eid){
   var iP=document.createElement("input"); iP.className="form-input"; iP.type="number"; iP.min="0"; iP.max="5000"; iP.placeholder=resa?"Places (personnes, vide = illimité)":(parJour?"Places par jour (vide = illimité)":"Places (vide = illimité)"); iP.value=i.places||""; iP.style.flex="1";
   var iL=document.createElement("input"); iL.className="form-input"; iL.type="date"; iL.value=i.limite||""; iL.style.flex="1"; iL.setAttribute("aria-label","Date limite d'inscription");
   pl.appendChild(iP); pl.appendChild(iL); s.body.appendChild(pl);
+  var labA=document.createElement("label"); labA.style.cssText="display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px;font-weight:700;color:var(--txt);cursor:pointer";
+  var cbAtt=document.createElement("input"); cbAtt.type="checkbox"; cbAtt.checked=!!i.attente; cbAtt.style.cssText="width:20px;height:20px;accent-color:var(--dkg)";
+  labA.appendChild(cbAtt); labA.appendChild(document.createTextNode("Liste d'attente quand c'est complet"));
+  if(!resa) s.body.appendChild(labA);
 
   // Dossier du participant (photo, santé, documents, signature) : js/14r-dossier-evt.js
   var dosHost=document.createElement("div"); s.body.appendChild(dosHost);
@@ -353,7 +360,7 @@ function evtConfigurer(eid){
     var inscr={
       actif:cbA.checked, tarifs:tf, modes:md, helloasso:md.indexOf("helloasso")>=0?lienHa.slice(0,300):"",
       parJour:parJour, places:Math.max(0,parseInt(iP.value,10)||0), limite:iL.value||"", programme:pr?pr.programme():prog.value.trim().slice(0,4000), programmeImgs:pr?pr.programmeImgs():[], reglement:pr?pr.reglement():"", reglementImgs:pr?pr.reglementImgs():[], majLe:Date.now(),
-      dossier:dosEtat?dosEtat.get():(i.dossier||null), genre:!resa&&cbG.checked
+      dossier:dosEtat?dosEtat.get():(i.dossier||null), genre:!resa&&cbG.checked, attente:!resa&&cbAtt.checked
     };
     b.disabled=true;
     evtPublierPage(e, inscr).then(function(){
@@ -676,7 +683,7 @@ function evtPublierPage(e, inscr){
   var page={
     clubId:window.CURRENT_CLUB_ID, eventId:String(e.id), actif:!!inscr.actif, type:e.type||"",
     titre:String(e.titre||"").slice(0,100), date:e.date||"", dateFin:e.dateFin||"", heure:e.heure||"", lieu:String(e.lieu||"").slice(0,120), adresse:String(e.adresse||"").slice(0,140),
-    tarifs:inscr.tarifs, parJour:!!inscr.parJour, resa:evtResa(e), genre:!!inscr.genre&&!evtResa(e), jours:inscr.parJour?evtJoursPlage(e.date,e.dateFin):[], modes:inscr.modes, helloasso:inscr.helloasso||"", places:inscr.places||0, limite:inscr.limite||"",
+    tarifs:inscr.tarifs, parJour:!!inscr.parJour, resa:evtResa(e), genre:!!inscr.genre&&!evtResa(e), attente:!!inscr.attente, jours:inscr.parJour?evtJoursPlage(e.date,e.dateFin):[], modes:inscr.modes, helloasso:inscr.helloasso||"", places:inscr.places||0, limite:inscr.limite||"",
     programme:String(inscr.programme||"").slice(0,4000), programmeImgs:evtReglementImgsNet(inscr.programmeImgs), reglement:evtReglementTexte(inscr.reglement,inscr.reglementImgs), reglementImgs:evtReglementImgsNet(inscr.reglementImgs), nom:c.name||"", logo:c.logo||null, couleur:c.couleur||null, couleur2:c.couleur2||null,
     liens:c.liens||{}, majLe:Date.now()
   };
@@ -737,11 +744,12 @@ function evtTableau(eid){
     if(!lecture&&!evtResa(e)) evtRapprocher(items);
     exp.items=items; exp.page=page;
     if(!lecture&&typeof entreeReporter==="function") entreeReporter(eid, items.filter(function(x){return x.statut!=="annule";})).then(function(){ peindre(); });
-    var jourSel=null, sante={};
+    var jourSel=null, sante={}, departs={};
     if(lecture&&evtAccesEntrees(e)) evtLireSante(eid).then(function(o){ sante=o; peindre(); });
+    if(evtDepartDemande(e.type)&&evtAccesEntrees(e)) evtLireDepart(eid).then(function(o){ departs=o; peindre(); });
     function peindre(){
       var actifs=items.filter(function(x){return x.statut!=="annule";});
-      if(lecture){ evtTableauLecture(e,page,actifs,head,list,jourSel,function(j){ jourSel=j; peindre(); },sante); return; }
+      if(lecture){ evtTableauLecture(e,page,actifs,head,list,jourSel,function(j){ jourSel=j; peindre(); },sante,departs); return; }
       var encaisse=0, attendu=0;
       actifs.forEach(function(x){ attendu+=Number(x.montant)||0; if(x.paye) encaisse+=Number(x.regle!=null?x.regle:x.montant)||0; });
       var parJ=!!e.inscr.parJour, places=parJ?0:(e.inscr.places||0), resa=evtResa(e);
@@ -785,7 +793,9 @@ function evtTableau(eid){
           head.appendChild(fj);
         }
       }
-      evtListe(list, vue, e, page, peindre);
+      evtListe(list, vue, e, page, peindre, departs);
+      evtAbsentsBouton(head,e,items);
+      if(e.inscr.attente) evtAttenteListe(head,e);
     }
     peindre();
   }).catch(function(err){ list.innerHTML='<div style="color:var(--red);padding:16px;text-align:center">Erreur : '+authEsc((err&&err.code)||String(err))+'</div>'; });
@@ -793,7 +803,7 @@ function evtTableau(eid){
 // Vue d'un coach qui n'est pas responsable : noms des inscrits et des présents. Ni argent, ni
 // contacts, ni dossiers, ni boutons d'action.
 function evtPresent(x, jour){ return !!(jour?(x.presentJ&&x.presentJ[jour]):x.present); }
-function evtTableauLecture(e, page, actifs, head, list, jour, choisir, sante){
+function evtTableauLecture(e, page, actifs, head, list, jour, choisir, sante, departs){
   var jours=e.inscr.parJour?(page.jours||evtJoursPlage(e.date,e.dateFin)):[];
   function duJour(j){ return j?actifs.filter(function(x){ return (x.jours||[]).indexOf(j)>=0; }):actifs; }
   var vue=duJour(jour), nbP=vue.filter(function(x){ return evtPresent(x,jour); }).length;
@@ -819,6 +829,11 @@ function evtTableauLecture(e, page, actifs, head, list, jour, choisir, sante){
     n.setAttribute("data-notr",""); n.textContent=((x.prenom||"")+" "+(x.nom||"")).trim()+(evtCat(x)?" · "+evtCat(x):"");
     l.appendChild(n);
     if(evtPresent(x,jour)){ var p=document.createElement("span"); p.style.cssText="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;background:var(--grn);color:#fff"; p.textContent="Présent"; l.appendChild(p); }
+    var dp=(departs||{})[x._id];
+    if(dp){
+      l.style.flexWrap="wrap";
+      var dv=document.createElement("div"); dv.style.cssText="flex-basis:100%;font-size:12px;font-weight:700;color:var(--txt2)"; dv.setAttribute("data-notr",""); dv.textContent=evtDepartTexte(dp); l.appendChild(dv);
+    }
     var s=(sante||{})[x._id];
     if(s){
       l.style.flexWrap="wrap";
@@ -885,7 +900,7 @@ function evtEstLicTarif(x, page){
   var t=page&&page.tarifs&&page.tarifs[x.tarifIdx];
   return !!(t&&t.pour==="lic");
 }
-function evtListe(list, items, e, page, repeindre){
+function evtListe(list, items, e, page, repeindre, departs){
   list.innerHTML="";
   if(!items.length){ list.innerHTML='<div style="color:var(--mut);padding:20px;text-align:center;font-size:13px">Pas encore d\'inscrit. Partagez le lien ou l\'affiche.</div>'; return; }
   items.forEach(function(x){
@@ -902,6 +917,7 @@ function evtListe(list, items, e, page, repeindre){
     var c=document.createElement("div"); c.style.cssText="font-size:11px;color:var(--mut);margin-top:2px;font-family:monospace";
     c.textContent=x._id+((x.respPrenom||x.respNom)?" · Resp. "+((x.respPrenom||"")+" "+(x.respNom||"")).trim():"")+(x.tel?" · "+x.tel:"")+(x.email?" · "+x.email:"");
     g.insertBefore(n,g.firstChild); g.insertBefore(d,n.nextSibling); g.appendChild(c);
+    if(departs&&departs[x._id]){ var dd=document.createElement("div"); dd.style.cssText="font-size:12px;font-weight:700;color:var(--txt2);margin-top:2px"; dd.setAttribute("data-notr",""); dd.textContent=evtDepartTexte(departs[x._id]); g.appendChild(dd); }
     // Date de naissance impossible ou catégorie qui ne colle pas : à corriger avec la famille (bouton SMS plus bas).
     var errNaiss=(x.statut!=="annule"&&x.naissance&&!evtResa(e))?evtNaissanceVerif(x.naissance,(x.playerId||evtEstLicTarif(x,page))?"":(x.cat||"")):"";
     if(errNaiss){ var en=document.createElement("div"); en.style.cssText="font-size:12px;font-weight:700;color:var(--red);margin-top:4px"; en.textContent="⚠ "+errNaiss+" ("+x.naissance+")"; g.appendChild(en); }
@@ -1063,6 +1079,42 @@ function evtInscrire(pid, data, essai, dossier){
     });
   });
 }
+// Départ en fin de journée (stages et camps) : demandé à l'inscription, lu par le dirigeant et le responsable.
+function evtDepartDemande(type){ return type==="stage"||type==="camp"; }
+function evtDepartForm(host){
+  var g=document.createElement("div"); g.className="form-group";
+  var t=document.createElement("div"); t.className="form-label"; t.textContent="En fin de journée, le participant"; g.appendChild(t);
+  var seul=null, par=document.createElement("input");
+  var r=document.createElement("div"); r.style.cssText="display:flex;gap:8px"; g.appendChild(r);
+  var boutons=[[true,"Rentre seul"],[false,"Est récupéré"]].map(function(o){
+    var b=document.createElement("button"); b.type="button"; b.textContent=o[1];
+    b.addEventListener("click",function(){ seul=o[0]; peindre(); }); r.appendChild(b); return {v:o[0],b:b};
+  });
+  par.className="form-input"; par.maxLength=120; par.placeholder="Par qui ? Nom et lien (mère, oncle…)"; par.style.cssText="margin-top:8px;display:none"; g.appendChild(par);
+  function peindre(){
+    boutons.forEach(function(x){ var on=seul===x.v;
+      x.b.style.cssText="flex:1;padding:12px;border-radius:var(--rs);font-size:14px;font-weight:800;cursor:pointer;border:2px solid "+(on?"var(--dkg)":"var(--bdr)")+";background:"+(on?"var(--dkg)":"var(--card)")+";color:"+(on?"#fff":"var(--txt)");
+      x.b.setAttribute("aria-pressed",on?"true":"false"); });
+    par.style.display=seul===false?"block":"none";
+  }
+  peindre(); host.appendChild(g);
+  return {lire:function(){
+    if(seul===null){ askAlert("Indiquez si le participant rentre seul ou est récupéré."); return null; }
+    var n=par.value.trim();
+    if(!seul&&!n){ askAlert("Indiquez qui vient le chercher."); return null; }
+    return {seul:seul,par:seul?"":n.slice(0,120)};
+  }};
+}
+function evtDepartEnregistrer(code,eventId,d){
+  if(!d) return;
+  window.fbSetDoc(window.fbDoc(window.fbDb,"evt_depart",code),{eventId:String(eventId),seul:d.seul,par:d.par,at:window.fbServerTimestamp()})
+    .catch(function(e){ console.log("départ:",(e&&e.code)||e); });
+}
+function evtLireDepart(eid){
+  return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"evt_depart"),window.fbWhere("eventId","==",String(eid))))
+    .then(function(sn){ var o={}; sn.forEach(function(d){ o[d.id]=d.data(); }); return o; }).catch(function(){ return {}; });
+}
+function evtDepartTexte(d){ return !d?"":d.seul?"Rentre seul":"Récupéré par : "+d.par; }
 function evtGarderBillet(pid, billet){
   try{
     var all=JSON.parse(localStorage.getItem("gm_billets")||"{}");
@@ -1231,6 +1283,7 @@ function showEvtPublic(pid){
       if(typeof applyClubColor==="function") applyClubColor();
       try{ document.title=(p.titre||"Événement")+" · "+(p.nom||""); }catch(e){}
       rendreEvtPublic(el,p,pid);
+      evtRetourPaiement(el,pid);
     }).catch(function(){ el.innerHTML=essaiErreur("Connexion impossible. Réessayez dans un instant."); });
   })();
 }
@@ -1329,9 +1382,10 @@ function rendreEvtPublic(el,p,pid){
     return evtBilletHtml(b,p)+evtBoutonsBillet(b,p,pid);
   }).join("")+'</div>':'';
   var ferme=p.actif!==true||(p.limite&&p.limite<auj)||((p.dateFin||p.date||auj)<auj);
-  var complet=p.resa?(p.places&&(p.nb||0)>=p.places):p.parJour?(p.places>0&&(p.jours||[]).length>0&&(p.jours||[]).every(function(j){ return ((p.nbJ||{})[j]||0)>=p.places; })):(p.places&&(p.nb||0)>=p.places);
+  var complet=evtComplet(p);
   if(ferme||complet){
-    el.innerHTML=evtEntete(p)+mesHtml+essaiErreur(complet?"C'est complet ! Contactez le club pour la liste d'attente.":"Les inscriptions sont fermées.")+'<div style="padding:0 16px 24px">'+clubLiensHtml()+'</div>';
+    el.innerHTML=evtEntete(p)+mesHtml+essaiErreur(complet?(p.attente&&!ferme?"C'est complet.":"C'est complet ! Contactez le club pour la liste d'attente."):"Les inscriptions sont fermées.")+(complet&&!ferme&&p.attente?'<div id="evt-attente" style="padding:0 16px 16px"></div>':'')+'<div style="padding:0 16px 24px">'+clubLiensHtml()+'</div>';
+    var att=el.querySelector("#evt-attente"); if(att) evtAttenteForm(att,p);
     evtDessinerQr(el,pid); return;
   }
   if(p.resa){
@@ -1378,6 +1432,7 @@ function rendreEvtPublic(el,p,pid){
         '<div class="form-group"><label class="form-label" for="evt-rnom">Nom du responsable</label><input class="form-input" id="evt-rnom" maxlength="60" autocomplete="family-name"></div>':'')+
       '<div class="form-group"><label class="form-label" for="evt-tel">Téléphone (parent si mineur)</label><input class="form-input" id="evt-tel" type="tel" maxlength="20" autocomplete="tel" placeholder="0612345678"></div>'+
       '<div class="form-group"><label class="form-label" for="evt-email">E-mail (facultatif)</label><input class="form-input" id="evt-email" type="email" inputmode="email" autocapitalize="off" maxlength="100" autocomplete="email" placeholder="mail@gmail.com"></div>'+
+      '<div id="evt-depart"></div>'+
       '<div id="evt-dossier"></div>'+
       '<div id="evt-reglement"></div>'+
       '<div id="evt-pay-g"><div class="form-label" style="margin-bottom:8px">Paiement</div><div id="evt-modes" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px"></div></div>'+
@@ -1436,6 +1491,7 @@ function rendreEvtPublic(el,p,pid){
     gb.addEventListener("click",function(ev){ var b=ev.target.closest("button[data-g]"); if(!b) return; genre=b.getAttribute("data-g"); peindreG(); });
     peindreG();
   })();
+  var dep=evtDepartDemande(p.type)?evtDepartForm(document.getElementById("evt-depart")):null;
   var dos=(p.dossier&&typeof dosFormPublic==="function")?dosFormPublic(document.getElementById("evt-dossier"),p):null;
   var reg=p.reglement?evtReglementPublic(document.getElementById("evt-reglement"),p.reglement,p.reglementImgs):null;
   document.getElementById("evt-envoyer").addEventListener("click",function(){
@@ -1472,8 +1528,10 @@ function rendreEvtPublic(el,p,pid){
     if(t.pour!=="lic") data.cat=String((document.getElementById("evt-cat")||{}).value||"").slice(0,12);
     var dossier=null;
     if(dos){ dossier=dos.lire(data); if(!dossier) return; }
+    var depart=null; if(dep){ depart=dep.lire(); if(!depart) return; }
     btn.disabled=true; btn.textContent="Inscription…";
     evtInscrire(pid,data,0,dossier).then(function(r){
+      evtDepartEnregistrer(r.code,data.eventId,depart);
       var billet=Object.assign({code:r.code},data);
       evtGarderBillet(pid,billet);
       p.nb=(r.page.nb||0)+1;
@@ -1489,9 +1547,47 @@ function rendreEvtPublic(el,p,pid){
     });
   });
 }
+// Paiement en ligne avec la clé HelloAsso du club (fonction evtPaiement) : le billet passe « payé » tout seul.
+// Club sans clé : on garde le lien HelloAsso saisi sur l'événement (à marquer reçu à la main).
+var EVT_PAIE_URL="https://europe-west1-asmb-app.cloudfunctions.net/evtPaiement";
+function evtPaieAppel(action,pid,code){
+  return fetch(EVT_PAIE_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:action,pid:pid,code:code})})
+    .then(function(r){ return r.json(); });
+}
+function evtBoutonPayer(hote,pid,code,montant,lien){
+  if(!hote) return;
+  var style="display:block;text-align:center;width:100%;box-sizing:border-box;padding:15px;border:none;border-radius:var(--rx);background:#49D38A;color:#0b1630;font-size:15px;font-weight:900;text-decoration:none;cursor:pointer;margin-bottom:10px";
+  var b=document.createElement("button"); b.type="button"; b.style.cssText=style;
+  b.textContent="Payer "+evtPrix(montant)+" sur HelloAsso";
+  b.addEventListener("click",function(){
+    b.disabled=true;
+    evtPaieAppel("payer",pid,code).then(function(r){
+      if(r.url&&/^https:\/\/([a-z0-9-]+\.)*helloasso(-sandbox)?\.com\//i.test(r.url)){ window.location.href=r.url; return; }
+      if(r.etat==="paye"){ b.textContent="✓ Paiement confirmé"; return; }
+      throw new Error(r.erreur||"");
+    }).catch(function(){
+      b.disabled=false;
+      if(lien) window.open(gmUrl(lien),"_blank","noopener");
+      else askAlert("Le paiement en ligne n'est pas disponible pour le moment. Réessayez plus tard ou réglez sur place.");
+    });
+  });
+  hote.appendChild(b);
+}
+// Retour de HelloAsso (?paie=code) : l'état est relu chez HelloAsso par le serveur.
+function evtRetourPaiement(el,pid){
+  var code="";
+  try{ code=new URLSearchParams(location.search).get("paie")||""; }catch(e){}
+  if(!/^[A-Za-z0-9]{6,40}$/.test(code)) return;
+  var m=document.createElement("div"); m.setAttribute("role","status");
+  m.style.cssText="margin:12px 16px 0;padding:12px;border-radius:var(--rs);background:var(--bdr);color:var(--txt);font-size:13px;font-weight:800;text-align:center";
+  m.textContent="Vérification du paiement…"; el.insertBefore(m,el.firstChild);
+  evtPaieAppel("verifier",pid,code).then(function(r){
+    m.textContent=r.etat==="paye"?"✓ Paiement confirmé":"Paiement pas encore confirmé. Il sera vérifié automatiquement.";
+  }).catch(function(){ m.textContent="Paiement pas encore confirmé. Il sera vérifié automatiquement."; });
+}
 function evtConfirmation(el,p,pid,b){
-  var pay=b.mode==="helloasso"&&p.helloasso
-    ?'<a href="'+authEsc(gmUrl(p.helloasso))+'" target="_blank" rel="noopener" style="display:block;text-align:center;width:100%;box-sizing:border-box;padding:15px;border-radius:var(--rx);background:#49D38A;color:#0b1630;font-size:15px;font-weight:900;text-decoration:none;margin-bottom:10px">Payer '+authEsc(evtPrix(b.montant))+' sur HelloAsso</a>'
+  var enLigne=b.mode==="helloasso"&&Number(b.montant)>0&&!b.paye;
+  var pay=enLigne?'<div id="evt-payer"></div>'
     :(Number(b.montant)>0?'<div style="font-size:13px;color:var(--txt2);text-align:center;margin-bottom:10px">À régler sur place : '+authEsc(evtPrix(b.montant))+' ('+authEsc(EVT_MODES[b.mode]||"")+')</div>':'');
   el.innerHTML=evtEntete(p)+
     '<div style="padding:18px 16px 40px">'+
@@ -1503,6 +1599,7 @@ function evtConfirmation(el,p,pid,b){
       '<button id="evt-autre" style="width:100%;padding:13px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:14px;font-weight:700;border:none;cursor:pointer">'+(p.resa?"Faire une autre réservation":"Inscrire une autre personne")+'</button>'+
     '</div>';
   evtDessinerQr(el,pid);
+  if(enLigne) evtBoutonPayer(document.getElementById("evt-payer"),pid,b.code,b.montant,p.helloasso);
   document.getElementById("evt-autre").addEventListener("click",function(){ rendreEvtPublic(el,p,pid); window.scrollTo(0,0); });
   window.scrollTo(0,0);
 }
@@ -1567,9 +1664,9 @@ function evtReserverApp(e){
           var billet=Object.assign({code:r.code},data);
           evtGarderBillet(pageId,billet);
           s.body.innerHTML=evtBilletHtml(billet,Object.assign({},r.page))+evtBoutonsBillet(billet,Object.assign({},r.page),pageId)+
-            ((data.mode==="helloasso"&&ins.helloasso)?'<a href="'+authEsc(gmUrl(ins.helloasso))+'" target="_blank" rel="noopener" style="display:block;text-align:center;padding:14px;border-radius:var(--rx);background:#49D38A;color:#0b1630;font-size:14px;font-weight:900;text-decoration:none">Payer '+authEsc(evtPrix(data.montant))+' sur HelloAsso</a>':
-              (Number(data.montant)>0?'<div style="font-size:13px;color:var(--txt2);text-align:center">À régler sur place : '+authEsc(evtPrix(data.montant))+'</div>':''));
+            ((data.mode!=="helloasso"&&Number(data.montant)>0)?'<div style="font-size:13px;color:var(--txt2);text-align:center">À régler sur place : '+authEsc(evtPrix(data.montant))+'</div>':'');
           evtDessinerQr(s.body,pageId);
+          if(data.mode==="helloasso"&&Number(data.montant)>0) evtBoutonPayer(s.body,pageId,billet.code,data.montant,ins.helloasso);
         }).catch(function(err){
           btn.disabled=false; var c=err&&err.code;
           askAlert(c==="complet"?(err.reste?"Il ne reste que "+err.reste+" place"+(err.reste>1?"s":"")+".":"Désolé, c'est complet."):c==="ferme"?"Les réservations sont fermées.":"La réservation n'a pas fonctionné. Réessayez dans un instant.");
@@ -1604,6 +1701,30 @@ function evtInscrireEnfant(e, choisi){
   var info=document.createElement("div"); info.style.cssText="font-size:12px;color:var(--mut);margin-bottom:8px";
   info.textContent=evtDateTxt(e)+(e.lieu?" · "+e.lieu:"");
   s.body.appendChild(info);
+  // Complet à l'ouverture (ou pendant la saisie) : la famille le voit et peut s'inscrire sur la liste d'attente.
+  function montrerComplet(p){
+    while(info.nextSibling) s.body.removeChild(info.nextSibling);
+    var m=document.createElement("div"); m.style.cssText="font-size:15px;font-weight:900;color:var(--red);margin:8px 0";
+    m.textContent=p.attente?"C'est complet.":"C'est complet ! Contactez le club pour la liste d'attente."; s.body.appendChild(m);
+    if(!p.attente) return;
+    var choix=document.createElement("div"); choix.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px"; s.body.appendChild(choix);
+    var zone=document.createElement("div"); s.body.appendChild(zone);
+    function formulaire(k){
+      zone.innerHTML="";
+      var f=k?ficheDe(String(k.id)):{}, u=window.ASMB_USER||{};
+      evtAttenteForm(zone,p,{prenom:k?f.prenom||k.prenom:"",nom:k?f.nom||k.nom:"",tel:String(u.phone||f.respTel||"").replace(/[\s.\-()]/g,"")});
+    }
+    if(enfants.length>1) enfants.forEach(function(k){
+      var b=gmBtn("","soft",function(){ formulaire(k); }); b.textContent=k.prenom||k.nom||""; b.setAttribute("data-notr",""); choix.appendChild(b);
+    });
+    formulaire(enfants.filter(function(k){ return String(k.id)===pid; })[0]);
+  }
+  function verifierComplet(){
+    return window.fbGetDoc(window.fbDoc(window.fbDb,"evt_pages",evtPageId(e.id))).then(function(sn){
+      if(!sn.exists()||!evtComplet(sn.data())) return false;
+      montrerComplet(sn.data()); return true;
+    }).catch(function(){ return false; });
+  }
   if(e.inscr.programme){ var pg=document.createElement("div"); pg.style.cssText="font-size:12px;color:var(--txt2);line-height:1.5;white-space:pre-line;margin-bottom:6px"; pg.textContent=e.inscr.programme; s.body.appendChild(pg); }
   gmSection(s.body,"Qui participe ?");
   var eBox=document.createElement("div"); eBox.style.cssText="display:flex;flex-wrap:wrap;gap:8px"; s.body.appendChild(eBox);
@@ -1687,22 +1808,87 @@ function evtInscrireEnfant(e, choisi){
     var catEnf=String(f.cat||k.cat||"").slice(0,12); if(catEnf) data.cat=catEnf;
     var mailCpt=String(u.email||"").slice(0,100); if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mailCpt)&&mailCpt.indexOf("@joueur.")<0) data.email=mailCpt;
     if(!data.prenom||!data.nom) return askAlert("Nom ou prénom manquant sur la fiche de l'enfant : contactez le club.");
+    var depart=null; if(dep){ depart=dep.lire(); if(!depart) return; }
     btn.disabled=true;
     var pageId=evtPageId(e.id);
     evtInscrire(pageId,data).then(function(r){
+      evtDepartEnregistrer(r.code,data.eventId,depart);
       var billet=Object.assign({code:r.code},data);
       evtGarderBillet(pageId,billet);
       if(typeof famDemandeTraitee==="function") famDemandeTraitee(pid,e.id);
       s.body.innerHTML=evtBilletHtml(billet,Object.assign({},r.page))+evtBoutonsBillet(billet,Object.assign({},r.page),pageId)+
-        ((mode==="helloasso"&&e.inscr.helloasso)?'<a href="'+authEsc(gmUrl(e.inscr.helloasso))+'" target="_blank" rel="noopener" style="display:block;text-align:center;padding:14px;border-radius:var(--rx);background:#49D38A;color:#0b1630;font-size:14px;font-weight:900;text-decoration:none">Payer '+authEsc(evtPrix(data.montant))+' sur HelloAsso</a>':
-          (Number(data.montant)>0?'<div style="font-size:13px;color:var(--txt2);text-align:center">À régler sur place : '+authEsc(evtPrix(data.montant))+'</div>':''));
+        ((mode!=="helloasso"&&Number(data.montant)>0)?'<div style="font-size:13px;color:var(--txt2);text-align:center">À régler sur place : '+authEsc(evtPrix(data.montant))+'</div>':'');
+      if(mode==="helloasso"&&Number(data.montant)>0) evtBoutonPayer(s.body,pageId,billet.code,data.montant,e.inscr.helloasso);
       evtDessinerQr(s.body,pageId);
     }).catch(function(err){
       btn.disabled=false;
       var c=err&&err.code;
-      askAlert(c==="complet"?(err.jour?"Désolé, "+evtJourTxt(err.jour,true)+" est complet.":"Désolé, c'est complet."):c==="jours"?"Les jours ont changé : fermez et rouvrez l'inscription.":c==="ferme"?"Les inscriptions sont fermées.":"L'inscription n'a pas fonctionné. Réessayez dans un instant.");
+      var dire=function(){ askAlert(c==="complet"?(err.jour?"Désolé, "+evtJourTxt(err.jour,true)+" est complet.":"Désolé, c'est complet."):c==="jours"?"Les jours ont changé : fermez et rouvrez l'inscription.":c==="ferme"?"Les inscriptions sont fermées.":"L'inscription n'a pas fonctionné. Réessayez dans un instant."); };
+      if(c==="complet") verifierComplet().then(function(plein){ if(!plein) dire(); }); else dire();
     });
   });
   go.style.cssText+=";width:100%;padding:14px;border-radius:var(--rx);font-size:14px;margin-top:16px";
+  var dep=null; if(evtDepartDemande(e.type)){ var hd=document.createElement("div"); hd.style.marginTop="14px"; s.body.appendChild(hd); dep=evtDepartForm(hd); }
   s.body.appendChild(go);
+  verifierComplet();
+}
+
+// ── Liste d'attente (réglage de l'inscription) : le public s'y inscrit, le dirigeant la lit ──
+function evtAttenteForm(host,p,pre){
+  var c=gmCard(); host.appendChild(c);
+  var t=document.createElement("div"); t.style.cssText="font-size:14px;font-weight:900;color:var(--txt);margin-bottom:8px"; t.textContent="Liste d'attente"; c.appendChild(t);
+  function champ(ph,type,max){ var i=document.createElement("input"); i.className="form-input"; i.type=type; i.maxLength=max; i.placeholder=ph; i.setAttribute("aria-label",ph); i.style.marginBottom="8px"; c.appendChild(i); return i; }
+  var iP=champ("Prénom du participant","text",40), iN=champ("Nom","text",60), iT=champ("Téléphone (parent si mineur)","tel",20);
+  if(pre){ iP.value=pre.prenom||""; iN.value=pre.nom||""; iT.value=pre.tel||""; }
+  gmRow(c).appendChild(gmBtn("M'inscrire sur la liste","primary",function(b){
+    var d={eventId:String(p.eventId),prenom:iP.value.trim(),nom:iN.value.trim(),tel:iT.value.replace(/[\s.\-]/g,""),at:window.fbServerTimestamp()};
+    if(!d.prenom||!d.nom||!/^\+?\d{9,15}$/.test(d.tel)) return askAlert("Indiquez le prénom, le nom et un numéro de téléphone.");
+    b.disabled=true;
+    window.fbAddDoc(window.fbCollection(window.fbDb,"evt_attente"),d).then(function(){
+      c.innerHTML=""; var ok=document.createElement("div"); ok.style.cssText="font-size:14px;font-weight:800;color:var(--txt)"; ok.textContent="Vous êtes sur la liste d'attente. Le club vous appellera si une place se libère."; c.appendChild(ok);
+    }).catch(function(){ b.disabled=false; askAlert("L'inscription n'a pas fonctionné. Réessayez dans un instant."); });
+  }));
+}
+function evtAttenteListe(head,e){
+  if(!evtEstDirigeant()||window.GM_DEMO||!window.fbQuery) return;
+  var box=document.createElement("div"); head.appendChild(box);
+  window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"evt_attente"),window.fbWhere("eventId","==",String(e.id)))).then(function(sn){
+    var l=[]; sn.forEach(function(d){ var v=d.data(); v._id=d.id; l.push(v); });
+    if(!l.length) return;
+    l.sort(function(a,b){ return ((a.at&&a.at.seconds)||0)-((b.at&&b.at.seconds)||0); });
+    var t=document.createElement("div"); t.style.cssText="font-size:13px;font-weight:900;color:var(--txt);margin-top:10px"; t.textContent=gmT("Liste d'attente")+" ("+l.length+")"; t.setAttribute("data-notr",""); box.appendChild(t);
+    l.forEach(function(x){
+      var r=document.createElement("div"); r.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--bdr)";
+      var n=document.createElement("a"); n.href="tel:"+String(x.tel||"").replace(/[^0-9+]/g,""); n.style.cssText="font-size:13px;font-weight:700;color:var(--txt)"; n.setAttribute("data-notr",""); n.textContent=x.prenom+" "+x.nom+" · "+x.tel; r.appendChild(n);
+      r.appendChild(gmBtn("Retirer","soft",function(){ window.fbDeleteDoc(window.fbDoc(window.fbDb,"evt_attente",x._id)).then(function(){ r.remove(); }); }));
+      box.appendChild(r);
+    });
+  }).catch(function(err){ console.warn("attente",err); });
+}
+// ── Absents du jour : un clic prévient les parents (fonction prevenirAbsents) ──
+var EVT_ABSENTS_URL="https://europe-west1-asmb-app.cloudfunctions.net/prevenirAbsents";
+function evtAbsentsDuJour(e,items,jour){
+  if(jour<String(e.date||"")||jour>String(e.dateFin||e.date||"")) return [];
+  var parJour=!!(e.inscr&&e.inscr.parJour), unSeul=!e.dateFin||e.dateFin===e.date;
+  return items.filter(function(x){ return x.statut!=="annule"&&(!parJour||(x.jours||[]).indexOf(jour)>=0)&&!(x.presentJ&&x.presentJ[jour])&&!(unSeul&&x.present); });
+}
+function evtAbsentsBouton(head,e,items){
+  if((e.type!=="stage"&&e.type!=="camp")||!evtAccesEntrees(e)) return;
+  var n=evtAbsentsDuJour(e,items,new Date().toLocaleDateString("fr-CA")).length;
+  if(!n) return;
+  var r=gmRow(head);
+  r.appendChild(gmBtn(gmT("Prévenir les parents des absents")+" ("+n+")","soft",function(b){
+    askConfirm("Envoyer un message aux parents des enfants pas encore pointés aujourd'hui ?").then(function(oui){
+      if(!oui) return;
+      var u=window.fbAuth&&window.fbAuth.currentUser;
+      if(!u||window.GM_DEMO) return askAlert("En démo, rien n'est envoyé.");
+      b.disabled=true;
+      u.getIdToken().then(function(j){
+        return fetch(EVT_ABSENTS_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+j},body:JSON.stringify({clubId:window.CURRENT_CLUB_ID,eventId:String(e.id)})});
+      }).then(function(rep){ return rep.json().then(function(d){ if(!rep.ok) throw d; return d; }); }).then(function(d){
+        askAlert(gmT("Messages envoyés :")+" "+d.envoyes+(d.sansAppli.length?"\n"+gmT("Pas sur l'appli, à appeler :")+" "+d.sansAppli.join(", "):""));
+        b.disabled=false;
+      }).catch(function(){ b.disabled=false; askAlert("L'envoi n'a pas fonctionné. Réessayez."); });
+    });
+  }));
 }
