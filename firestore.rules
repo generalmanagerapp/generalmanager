@@ -2082,6 +2082,21 @@ service cloud.firestore {
         allow delete: if dirigeant(clubId) || purgeWindow(clubId);
       }
 
+      // Départ en fin de journée d'un stage (seul, ou récupéré par…), écrit juste après l'inscription avec le code
+      // du billet, une seule fois. Lecture : dirigeant et responsable de l'événement.
+      match /evt_depart/{code} {
+        function depInsc() { return /databases/$(database)/documents/clubs/$(clubId)/evt_inscrits/$(code); }
+        allow create: if clubStatus(clubId) == 'active'
+          && request.resource.data.keys().hasOnly(['eventId','seul','par','at'])
+          && request.resource.data.eventId is string
+          && request.resource.data.seul is bool
+          && request.resource.data.par is string && request.resource.data.par.size() <= 120
+          && exists(depInsc()) && get(depInsc()).data.eventId == request.resource.data.eventId;
+        allow read: if readDirigeant(clubId) || respEvt(clubId, resource.data.eventId);
+        allow update: if dirigeant(clubId);
+        allow delete: if dirigeant(clubId) || purgeWindow(clubId);
+      }
+
       // Dossier du participant (photo, fiche santé, documents acceptés, signature),
       // créé sans compte dans la MÊME opération que l'inscription (même code de billet),
       // seulement si la page publique demande un dossier. Lecture : staff seul.

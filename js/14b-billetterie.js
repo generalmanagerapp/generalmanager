@@ -737,11 +737,12 @@ function evtTableau(eid){
     if(!lecture&&!evtResa(e)) evtRapprocher(items);
     exp.items=items; exp.page=page;
     if(!lecture&&typeof entreeReporter==="function") entreeReporter(eid, items.filter(function(x){return x.statut!=="annule";})).then(function(){ peindre(); });
-    var jourSel=null, sante={};
+    var jourSel=null, sante={}, departs={};
     if(lecture&&evtAccesEntrees(e)) evtLireSante(eid).then(function(o){ sante=o; peindre(); });
+    if(evtDepartDemande(e.type)&&evtAccesEntrees(e)) evtLireDepart(eid).then(function(o){ departs=o; peindre(); });
     function peindre(){
       var actifs=items.filter(function(x){return x.statut!=="annule";});
-      if(lecture){ evtTableauLecture(e,page,actifs,head,list,jourSel,function(j){ jourSel=j; peindre(); },sante); return; }
+      if(lecture){ evtTableauLecture(e,page,actifs,head,list,jourSel,function(j){ jourSel=j; peindre(); },sante,departs); return; }
       var encaisse=0, attendu=0;
       actifs.forEach(function(x){ attendu+=Number(x.montant)||0; if(x.paye) encaisse+=Number(x.regle!=null?x.regle:x.montant)||0; });
       var parJ=!!e.inscr.parJour, places=parJ?0:(e.inscr.places||0), resa=evtResa(e);
@@ -785,7 +786,7 @@ function evtTableau(eid){
           head.appendChild(fj);
         }
       }
-      evtListe(list, vue, e, page, peindre);
+      evtListe(list, vue, e, page, peindre, departs);
     }
     peindre();
   }).catch(function(err){ list.innerHTML='<div style="color:var(--red);padding:16px;text-align:center">Erreur : '+authEsc((err&&err.code)||String(err))+'</div>'; });
@@ -793,7 +794,7 @@ function evtTableau(eid){
 // Vue d'un coach qui n'est pas responsable : noms des inscrits et des présents. Ni argent, ni
 // contacts, ni dossiers, ni boutons d'action.
 function evtPresent(x, jour){ return !!(jour?(x.presentJ&&x.presentJ[jour]):x.present); }
-function evtTableauLecture(e, page, actifs, head, list, jour, choisir, sante){
+function evtTableauLecture(e, page, actifs, head, list, jour, choisir, sante, departs){
   var jours=e.inscr.parJour?(page.jours||evtJoursPlage(e.date,e.dateFin)):[];
   function duJour(j){ return j?actifs.filter(function(x){ return (x.jours||[]).indexOf(j)>=0; }):actifs; }
   var vue=duJour(jour), nbP=vue.filter(function(x){ return evtPresent(x,jour); }).length;
@@ -819,6 +820,11 @@ function evtTableauLecture(e, page, actifs, head, list, jour, choisir, sante){
     n.setAttribute("data-notr",""); n.textContent=((x.prenom||"")+" "+(x.nom||"")).trim()+(evtCat(x)?" · "+evtCat(x):"");
     l.appendChild(n);
     if(evtPresent(x,jour)){ var p=document.createElement("span"); p.style.cssText="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;background:var(--grn);color:#fff"; p.textContent="Présent"; l.appendChild(p); }
+    var dp=(departs||{})[x._id];
+    if(dp){
+      l.style.flexWrap="wrap";
+      var dv=document.createElement("div"); dv.style.cssText="flex-basis:100%;font-size:12px;font-weight:700;color:var(--txt2)"; dv.setAttribute("data-notr",""); dv.textContent=evtDepartTexte(dp); l.appendChild(dv);
+    }
     var s=(sante||{})[x._id];
     if(s){
       l.style.flexWrap="wrap";
@@ -885,7 +891,7 @@ function evtEstLicTarif(x, page){
   var t=page&&page.tarifs&&page.tarifs[x.tarifIdx];
   return !!(t&&t.pour==="lic");
 }
-function evtListe(list, items, e, page, repeindre){
+function evtListe(list, items, e, page, repeindre, departs){
   list.innerHTML="";
   if(!items.length){ list.innerHTML='<div style="color:var(--mut);padding:20px;text-align:center;font-size:13px">Pas encore d\'inscrit. Partagez le lien ou l\'affiche.</div>'; return; }
   items.forEach(function(x){
@@ -902,6 +908,7 @@ function evtListe(list, items, e, page, repeindre){
     var c=document.createElement("div"); c.style.cssText="font-size:11px;color:var(--mut);margin-top:2px;font-family:monospace";
     c.textContent=x._id+((x.respPrenom||x.respNom)?" · Resp. "+((x.respPrenom||"")+" "+(x.respNom||"")).trim():"")+(x.tel?" · "+x.tel:"")+(x.email?" · "+x.email:"");
     g.insertBefore(n,g.firstChild); g.insertBefore(d,n.nextSibling); g.appendChild(c);
+    if(departs&&departs[x._id]){ var dd=document.createElement("div"); dd.style.cssText="font-size:12px;font-weight:700;color:var(--txt2);margin-top:2px"; dd.setAttribute("data-notr",""); dd.textContent=evtDepartTexte(departs[x._id]); g.appendChild(dd); }
     // Date de naissance impossible ou catégorie qui ne colle pas : à corriger avec la famille (bouton SMS plus bas).
     var errNaiss=(x.statut!=="annule"&&x.naissance&&!evtResa(e))?evtNaissanceVerif(x.naissance,(x.playerId||evtEstLicTarif(x,page))?"":(x.cat||"")):"";
     if(errNaiss){ var en=document.createElement("div"); en.style.cssText="font-size:12px;font-weight:700;color:var(--red);margin-top:4px"; en.textContent="⚠ "+errNaiss+" ("+x.naissance+")"; g.appendChild(en); }
@@ -1063,6 +1070,42 @@ function evtInscrire(pid, data, essai, dossier){
     });
   });
 }
+// Départ en fin de journée (stages et camps) : demandé à l'inscription, lu par le dirigeant et le responsable.
+function evtDepartDemande(type){ return type==="stage"||type==="camp"; }
+function evtDepartForm(host){
+  var g=document.createElement("div"); g.className="form-group";
+  var t=document.createElement("div"); t.className="form-label"; t.textContent="En fin de journée, le participant"; g.appendChild(t);
+  var seul=null, par=document.createElement("input");
+  var r=document.createElement("div"); r.style.cssText="display:flex;gap:8px"; g.appendChild(r);
+  var boutons=[[true,"Rentre seul"],[false,"Est récupéré"]].map(function(o){
+    var b=document.createElement("button"); b.type="button"; b.textContent=o[1];
+    b.addEventListener("click",function(){ seul=o[0]; peindre(); }); r.appendChild(b); return {v:o[0],b:b};
+  });
+  par.className="form-input"; par.maxLength=120; par.placeholder="Par qui ? Nom et lien (mère, oncle…)"; par.style.cssText="margin-top:8px;display:none"; g.appendChild(par);
+  function peindre(){
+    boutons.forEach(function(x){ var on=seul===x.v;
+      x.b.style.cssText="flex:1;padding:12px;border-radius:var(--rs);font-size:14px;font-weight:800;cursor:pointer;border:2px solid "+(on?"var(--dkg)":"var(--bdr)")+";background:"+(on?"var(--dkg)":"var(--card)")+";color:"+(on?"#fff":"var(--txt)");
+      x.b.setAttribute("aria-pressed",on?"true":"false"); });
+    par.style.display=seul===false?"block":"none";
+  }
+  peindre(); host.appendChild(g);
+  return {lire:function(){
+    if(seul===null){ askAlert("Indiquez si le participant rentre seul ou est récupéré."); return null; }
+    var n=par.value.trim();
+    if(!seul&&!n){ askAlert("Indiquez qui vient le chercher."); return null; }
+    return {seul:seul,par:seul?"":n.slice(0,120)};
+  }};
+}
+function evtDepartEnregistrer(code,eventId,d){
+  if(!d) return;
+  window.fbSetDoc(window.fbDoc(window.fbDb,"evt_depart",code),{eventId:String(eventId),seul:d.seul,par:d.par,at:window.fbServerTimestamp()})
+    .catch(function(e){ console.log("départ:",(e&&e.code)||e); });
+}
+function evtLireDepart(eid){
+  return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"evt_depart"),window.fbWhere("eventId","==",String(eid))))
+    .then(function(sn){ var o={}; sn.forEach(function(d){ o[d.id]=d.data(); }); return o; }).catch(function(){ return {}; });
+}
+function evtDepartTexte(d){ return !d?"":d.seul?"Rentre seul":"Récupéré par : "+d.par; }
 function evtGarderBillet(pid, billet){
   try{
     var all=JSON.parse(localStorage.getItem("gm_billets")||"{}");
@@ -1379,6 +1422,7 @@ function rendreEvtPublic(el,p,pid){
         '<div class="form-group"><label class="form-label" for="evt-rnom">Nom du responsable</label><input class="form-input" id="evt-rnom" maxlength="60" autocomplete="family-name"></div>':'')+
       '<div class="form-group"><label class="form-label" for="evt-tel">Téléphone (parent si mineur)</label><input class="form-input" id="evt-tel" type="tel" maxlength="20" autocomplete="tel" placeholder="0612345678"></div>'+
       '<div class="form-group"><label class="form-label" for="evt-email">E-mail (facultatif)</label><input class="form-input" id="evt-email" type="email" inputmode="email" autocapitalize="off" maxlength="100" autocomplete="email" placeholder="mail@gmail.com"></div>'+
+      '<div id="evt-depart"></div>'+
       '<div id="evt-dossier"></div>'+
       '<div id="evt-reglement"></div>'+
       '<div id="evt-pay-g"><div class="form-label" style="margin-bottom:8px">Paiement</div><div id="evt-modes" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px"></div></div>'+
@@ -1437,6 +1481,7 @@ function rendreEvtPublic(el,p,pid){
     gb.addEventListener("click",function(ev){ var b=ev.target.closest("button[data-g]"); if(!b) return; genre=b.getAttribute("data-g"); peindreG(); });
     peindreG();
   })();
+  var dep=evtDepartDemande(p.type)?evtDepartForm(document.getElementById("evt-depart")):null;
   var dos=(p.dossier&&typeof dosFormPublic==="function")?dosFormPublic(document.getElementById("evt-dossier"),p):null;
   var reg=p.reglement?evtReglementPublic(document.getElementById("evt-reglement"),p.reglement,p.reglementImgs):null;
   document.getElementById("evt-envoyer").addEventListener("click",function(){
@@ -1473,8 +1518,10 @@ function rendreEvtPublic(el,p,pid){
     if(t.pour!=="lic") data.cat=String((document.getElementById("evt-cat")||{}).value||"").slice(0,12);
     var dossier=null;
     if(dos){ dossier=dos.lire(data); if(!dossier) return; }
+    var depart=null; if(dep){ depart=dep.lire(); if(!depart) return; }
     btn.disabled=true; btn.textContent="Inscription…";
     evtInscrire(pid,data,0,dossier).then(function(r){
+      evtDepartEnregistrer(r.code,data.eventId,depart);
       var billet=Object.assign({code:r.code},data);
       evtGarderBillet(pid,billet);
       p.nb=(r.page.nb||0)+1;
@@ -1727,9 +1774,11 @@ function evtInscrireEnfant(e, choisi){
     var catEnf=String(f.cat||k.cat||"").slice(0,12); if(catEnf) data.cat=catEnf;
     var mailCpt=String(u.email||"").slice(0,100); if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mailCpt)&&mailCpt.indexOf("@joueur.")<0) data.email=mailCpt;
     if(!data.prenom||!data.nom) return askAlert("Nom ou prénom manquant sur la fiche de l'enfant : contactez le club.");
+    var depart=null; if(dep){ depart=dep.lire(); if(!depart) return; }
     btn.disabled=true;
     var pageId=evtPageId(e.id);
     evtInscrire(pageId,data).then(function(r){
+      evtDepartEnregistrer(r.code,data.eventId,depart);
       var billet=Object.assign({code:r.code},data);
       evtGarderBillet(pageId,billet);
       if(typeof famDemandeTraitee==="function") famDemandeTraitee(pid,e.id);
@@ -1744,5 +1793,6 @@ function evtInscrireEnfant(e, choisi){
     });
   });
   go.style.cssText+=";width:100%;padding:14px;border-radius:var(--rx);font-size:14px;margin-top:16px";
+  var dep=null; if(evtDepartDemande(e.type)){ var hd=document.createElement("div"); hd.style.marginTop="14px"; s.body.appendChild(hd); dep=evtDepartForm(hd); }
   s.body.appendChild(go);
 }

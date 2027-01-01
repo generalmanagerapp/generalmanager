@@ -1403,6 +1403,16 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(sante());
     await updateDoc(doc(dir, "clubs/A/events/e1"), { responsableUid: "coachA", responsables: ["coachA"] });
     await assertSucceeds(sante());
+    // Départ de l'enfant : écrit avec le code du billet, une fois ; lu par le dirigeant et le responsable.
+    const dep = (o = {}) => ({ eventId: "e1", seul: false, par: "Mère", at: serverTimestamp(), ...o });
+    const visiteur = await as(null), depRef = "clubs/A/evt_depart/STG-80001-AB7K";
+    await assertFails(setDoc(doc(visiteur, "clubs/A/evt_depart/STG-00000-XXXX"), dep()));
+    await assertFails(setDoc(doc(visiteur, depRef), dep({ eventId: "e2" })));
+    await assertFails(setDoc(doc(visiteur, depRef), dep({ paye: true })));
+    await assertSucceeds(setDoc(doc(visiteur, depRef), dep()));
+    await assertFails(setDoc(doc(visiteur, depRef), dep({ par: "Autre" })));
+    await assertFails(getDoc(doc(visiteur, depRef)));
+    await assertSucceeds(getDocs(query(collection(coach, "clubs/A/evt_depart"), where("eventId", "==", "e1"))));
     await assertSucceeds(updateDoc(doc(coach, ref), { present: 1 }));
     await assertFails(getDoc(doc(coach, ref)));
     await assertFails(updateDoc(doc(coach, ref), { paye: true }));
