@@ -1588,6 +1588,7 @@ html[data-gm3] #joueur-content .joueur-bas{display:none}
 .joueur-bas .coach-gestes{border:0;padding:0;margin:4px 0 0}
 .jm-carte{background:var(--card);border:2px solid #E8670A;border-radius:var(--r);padding:16px}
 .jm-p{font-size:13px;font-weight:800;color:#A84A06}[data-theme="dark"] .jm-p{color:#FFB070}
+.jm-auj{overflow:hidden;border-width:0;box-shadow:0 0 0 1px var(--bdr)}.jm-auj .jm-tete{margin:-16px -16px 0;padding:18px 16px;background:var(--jm-fond);color:#fff}.jm-auj .jm-tete *{color:#fff!important}
 .jm-info{display:flex;align-items:center;gap:12px;margin-top:12px;color:var(--txt)}.jm-info>span{flex:none;display:flex;width:40px;height:40px;border-radius:12px;align-items:center;justify-content:center;background:rgba(232,103,10,.14)}
 .jm-info small{display:block;font-size:12px;color:var(--txt2)}.jm-info b{font-size:16px;overflow-wrap:anywhere}
 .parent-bilan>button{flex:1;min-width:0;min-height:48px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}.parent-bilan>*+button{border-inline-start:1px solid var(--bdr)}
@@ -1604,13 +1605,13 @@ html:not([data-gm3]) .ls-bloc+.ls-bloc{border-top:1px solid var(--bdr)}
 .parent-match-jour{padding:3px 9px;border-radius:12px;background:#B4500A;color:#fff;font-style:normal;font-size:11px;font-weight:800}
 /* ===== Coach, jour de match (js/19e) : Classique et ordinateur ===== */
 .jmc{margin:12px 0 12px;border-radius:var(--r);overflow:hidden;background:var(--card);border:1px solid var(--bdr)}
-.jmc-haut{padding:20px 18px;background:linear-gradient(135deg,#1A2E5A,#0F1D3D);color:#fff;text-align:center}
-.jmc-place .jmc-haut{background:linear-gradient(135deg,#17703A,#0B4A26)}.jmc-apres .jmc-haut{background:linear-gradient(135deg,#9A4508,#6B2F05)}
+.jmc-haut{padding:20px 18px;background:var(--jm-fond);color:#fff;text-align:center}
+:root{--jm-fond:radial-gradient(110% 130% at 100% 0%,#E8670A 0%,#A84A06 26%,#4A2208 56%,rgba(18,14,13,0) 82%),#120E0D} /* orange et noir : la couleur du jour de match, pour tous les profils */
 .jmc-petit{font-size:14px;font-weight:700}.jmc-gros{font-size:46px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}.jmc-texte{font-size:14px;min-height:20px}
 .jmc-titre{margin-top:12px;font-size:16px;font-weight:800}.jmc-lieu{font-size:13px;margin-top:2px}
 html:not(.gm-desk) .jmc :is(.jmc-titre,.jmc-lieu){display:none}
 .jmc-corps{padding:14px 16px 16px}
-.jmc-main{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--dkg);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.jmc-main{width:100%;min-height:52px;border:0;border-radius:14px;background:#B4500A;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
 .jmc .coach-gestes{border:0;padding:0;margin-top:10px}.jmc .coach-gestes svg{width:20px;height:20px}
 .jmc-liste{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:14px 16px 6px;margin-bottom:12px}
 .jmc-lt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px;color:var(--txt)}.jmc-lt>b{flex:1 0 100%;font-size:15px}
@@ -1623,3 +1624,7 @@ html.gm-desk .jmc{margin:0;border-radius:16px}html.gm-desk .jmc-gros{font-size:6
 html:not([data-gm3]) #coach-team-chips .cat-filter{display:inline-flex;align-items:center;gap:7px}
 html:not([data-gm3]) #coach-convoc-zone:not(:has(>:not(#coach-convoc-carte))){display:none}
 #parent-next-event>.jm-carte{margin-bottom:12px}
+/* Classique, téléphone : l'en-tête (coach, parent, joueur) prend aussi l'orange et noir le jour du match */
+html:not([data-gm3]):not(.gm-desk) :is(#scr-coach-equipe.coach-jm,#scr-parent-home:has(.jm-auj))>.hero{background:var(--jm-fond)!important}
+html:not([data-gm3]):not(.gm-desk):has(#scr-coach-equipe.coach-jm.on,.scr.on .jm-auj) .hdr{background:linear-gradient(100deg,#120E0D 35%,#A84A06)!important;border-color:#E8670A!important}
+html:not([data-gm3]):not(.gm-desk) .coach-jm .jmc-haut{background:#120E0D}

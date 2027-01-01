@@ -506,3 +506,13 @@ html[data-gm3="clair"] .jm3-tous button{background:#fff;box-shadow:var(--clr-om)
 .coach-jm-tous .jm3-tous i{transform:rotate(90deg)}
 html[data-gm3] #scr-coach-equipe.coach-jm>:is(.sec,#coach-convoc-zone,.gm3-sous){display:none!important}
 html[data-gm3] #scr-coach-equipe.coach-jm:not(.coach-jm-tous)>#coach-eq-members{display:none!important}
+
+/* Jour de match en Moderne : tout l'écran en orange et noir (coach, joueur, parent), même en thème clair */
+html[data-gm3]:has(.scr.on .jm3-auj) #gm3-fond{display:block;background:radial-gradient(130% 75% at 100% -4%,#E8670A 0%,#A84A06 26%,#4A2208 54%,rgba(18,14,13,0) 84%),#120E0D!important}
+html[data-gm3]:has(.scr.on .jm3-auj) #gm3-fond::after{display:none}
+html[data-gm3="clair"] .scr.on:has(.jm3-auj) :is(.gm3-hero,.gm3-hero *,.gm3-gestes button){color:#fff!important}
+html[data-gm3="clair"] .scr.on:has(.jm3-auj) .gm3-gestes span{background:rgba(255,255,255,.16)!important;color:#fff!important}
+html[data-gm3="clair"] .scr.on:has(.jm3-auj) .jm3-main button{background:#fff;color:#111a33}
+html[data-gm3="clair"]:has(.scr.on .jm3-auj) :is(.htit,.scr.on .sec,.scr.on .gm3-titre,.parent-rep-haut>*>:not(button):not(:has(button))){color:#fff!important}
+html[data-gm3="clair"]:has(.scr.on .jm3-auj) .jm3-rep :not(button,button *){color:#fff!important}
+html[data-gm3="clair"] .scr.on:has(.jm3-auj) .evts-mois{color:#fff!important}

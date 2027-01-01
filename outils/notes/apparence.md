@@ -82,3 +82,5 @@
 - Tout l'écran passe en mode match et suit l'heure (js/19e, `coachPhase`) : avant le RDV (heure de RDV, relancer), sur place (joueurs arrivés, pointer), après (saisir le score), terminé (résultat).
 - Dessous : seulement les convoqués. « Toute l'équipe » reste accessible.
 - Le grand bandeau orange n'existe plus que pour un parent sans enfant rattaché.
+
+- **Jour de match = orange et noir** (décision d'Ahmed, 01/01/2027) : `--jm-fond` (css/style.css). Moderne : tout l'écran (`.jm3-auj`, css/gm3.css), en clair comme en sombre. Classique : en-tête et carte. Coach, joueur et parent, le jour même seulement (pas la veille). Même fond dans les 4 phases du coach.

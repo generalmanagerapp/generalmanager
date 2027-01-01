@@ -68,7 +68,7 @@ function coachJourMatch(e){
 }
 // ── Moderne : grand chiffre, bande d'infos, bouton plein, gestes ronds, liste sans cadres ──
 function coachJourMatchHaut(e){
-  var x=coachMatchInfos(e), h=gm3Hero("<span>"+x.petit+"</span>",x.gros,x.texte+'<br><b data-notr>'+authEsc(e.titre||"")+'</b>'); h.classList.add("jm3");
+  var x=coachMatchInfos(e), h=gm3Hero("<span>"+x.petit+"</span>",x.gros,x.texte+'<br><b data-notr>'+authEsc(e.titre||"")+'</b>'); h.classList.add("jm3","jm3-auj");
   function bloc(c,html){ var d=document.createElement("div"); d.className=c; d.innerHTML=html; return d; }
   var g=gm3Gestes(coachMatchGestes(e,x.ph).map(function(y){ return {id:y[0]==="score"?"coupe":y[0],ic:{iti:"drapeau",score:"coupe"}[y[0]],label:y[1],go:function(){ coachMatchGeste(y[0],e.id); }}; }));
   var l=[h,bloc("jm3-main",'<button type="button" onclick="'+x.bouton[1]+'"><span>'+x.bouton[0]+'</span>'+(x.bouton[2]?' <b data-notr>('+x.bouton[2]+')</b>':'')+'</button>'),g,

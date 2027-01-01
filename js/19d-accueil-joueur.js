@@ -77,8 +77,8 @@ function matchItineraire(e){ return "https://www.google.com/maps/search/?api=1&q
 function jourDeMatchHtml(e,p){
   var rdv=rdvTimeFor(e), adr=matchAdresse(e), parent=localStorage.getItem("asmb_profile")==="parent";
   function info(ic,t,v){ return '<div class="jm-info"><span>'+rubSvg(ic,20)+'</span><div><small>'+t+'</small><b data-notr>'+authEsc(v)+'</b></div></div>'; }
-  return '<div class="jm-carte"><div class="jm-p">'+(e.date===gmAuj()?"Match aujourd'hui":"Match demain")+'</div><div class="coach-rdv-t"><span data-noic>'+authEsc(e.titre||"Match")+'</span></div>'+
-    (matchPris(e,p)?'':'<div class="coach-rdv-s">'+matchPasPris(p)+'</div>')+
+  return '<div class="jm-carte'+(e.date===gmAuj()?' jm-auj':'')+'"><div class="jm-tete"><div class="jm-p">'+(e.date===gmAuj()?"Match aujourd'hui":"Match demain")+'</div><div class="coach-rdv-t"><span data-noic>'+authEsc(e.titre||"Match")+'</span></div>'+
+    (matchPris(e,p)?'':'<div class="coach-rdv-s">'+matchPasPris(p)+'</div>')+'</div>'+
     (rdv?info("chrono","RDV sur place",rdv.txt):'')+info("ball","Début du match",e.heure||"?")+(e.lieu?info("flag","Lieu",e.lieu):'')+
     '<div class="parent-outils">'+(adr?'<a href="'+authEsc(matchItineraire(e))+'" target="_blank" rel="noopener">Itinéraire</a>':'')+(e.date===gmAuj()?'<button type="button" onclick="openMatchday(\''+gmJs(e.id)+'\')">Voir le match</button>':'')+
       (parent?'<button type="button" onclick="shareCovoiturage(\''+gmJs(e.id)+'\')">Covoiturage</button>':'')+'</div>'+
@@ -88,7 +88,7 @@ function jourDeMatchHtml(e,p){
 function matchHaut(e,p,petit){
   var rdv=rdvTimeFor(e), jour=e.date===gmAuj()?"Match aujourd'hui":"Match demain", parent=localStorage.getItem("asmb_profile")==="parent", adr=matchAdresse(e);
   var h=gm3Hero((petit?petit+" · ":"")+'<span>'+jour+'</span>',rdv?rdv.txt:(e.heure||"?"),(rdv?'<span>RDV sur place</span><br>':'')+'<b data-notr>'+authEsc(e.titre||"Match")+'</b>'+(matchPris(e,p)?'':'<br><span>'+matchPasPris(p)+'</span>'));
-  h.classList.add("jm3");
+  h.classList.add("jm3"); if(e.date===gmAuj()) h.classList.add("jm3-auj"); // fond orange et noir de tout l'écran (css/gm3.css)
   var z=document.createElement("div"); z.className="jm3-infos";
   z.innerHTML='<div><small>Début du match</small><b data-notr>'+authEsc(e.heure||"?")+'</b></div>'+(e.lieu?'<div><small>Lieu</small><b data-notr>'+authEsc(e.lieu)+'</b></div>':'');
   var g=[]; if(adr) g.push({id:"iti",ic:"drapeau",label:"Itinéraire",go:function(){ window.open(matchItineraire(e),"_blank","noopener"); }});
