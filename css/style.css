@@ -353,7 +353,7 @@ html.gm-desk .main>#scr-portal.on{max-width:1360px}
 .dk-cal-tete h2{flex:1;margin:0}
 .dk-cal-tete h2::first-letter{text-transform:uppercase}
 .dk-cal-tete button{width:32px;height:32px;border-radius:8px;border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:16px;cursor:pointer}
-.dk-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;max-width:430px}
+.dk-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .dk-cal-n{text-align:center;font-size:11px;font-weight:700;color:var(--mut)}
 .dk-cal-j{height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:10px;border:1px solid transparent;background:none;color:var(--txt);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .dk-cal-j:hover{border-color:var(--bdr)}
@@ -361,8 +361,8 @@ html.gm-desk .main>#scr-portal.on{max-width:1360px}
 .dk-cal-j.choisi{border-color:var(--dkg)}
 .dk-cal-j i{display:flex;gap:2px;height:5px}
 .dk-cal-j b{width:5px;height:5px;border-radius:50%}
-.dk-cal-liste{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-width:430px}
-.dk-cal-liste button{display:flex;align-items:center;gap:8px;text-align:left;background:none;border:none;padding:4px 0;font:inherit;font-size:13px;color:var(--txt);cursor:pointer}
+.dk-cal-liste{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.dk-cal-liste button{display:flex;align-items:center;gap:8px;text-align:left;background:none;border:none;padding:8px 0;font:inherit;font-size:13px;color:var(--txt);cursor:pointer}
 .dk-rac{display:flex;flex-wrap:wrap;gap:8px}
 .dk-rac button{padding:10px 14px;border-radius:10px;border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:13px;font-weight:600;cursor:pointer}
 .dk-rac button:hover,.dk-cta:hover{border-color:var(--dkg)}
@@ -1488,3 +1488,4 @@ html.gm-desk #portal-urgent{order:-1}html.gm-desk #portal-limite{order:-2}
 .as-equipes>div{display:flex;align-items:center;gap:10px;min-height:28px;font-size:13px;color:var(--txt)}.as-equipes span{flex:0 0 42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.as-equipes i{flex:1;height:8px;border-radius:8px;background:var(--bdr);overflow:hidden}.as-equipes u{display:block;height:100%;border-radius:8px}.as-equipes b{flex:0 0 46px;text-align:end;font-variant-numeric:tabular-nums}
 .dk-rv-nb{font-size:13px;color:var(--txt2);margin:6px 0 4px}
 .dk-rv-piste{position:relative;max-height:440px;overflow-y:auto;scrollbar-width:thin}
+html[data-desk-theme="nuit"] .dk-assid .as-carte{border:0;border-radius:18px}
