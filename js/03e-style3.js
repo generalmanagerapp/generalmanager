@@ -364,8 +364,7 @@ function gm3Tetes(){
     var et=getTeams().find(function(t){ return t.id===getActiveTeamId(); }); if(!et) return;
     var enfants=[parentEnfant()].filter(function(c){ return c&&getTeamsForPlayer(c.id).some(function(t){ return t.id===et.id; }); });
     var enf=enfants.map(function(c){ return c.prenom; }).join(", "), ep=getNextEventForTeam(et), ecran=document.getElementById("scr-parent-home"), corps=ecran.lastElementChild;
-    var pcts=enfants.map(function(c){ return gm3Presence(et,c.id); }).filter(function(x){ return x!=null; });
-    var pct=pcts.length?Math.round(pcts.reduce(function(a,x){ return a+x; },0)/pcts.length):null;
+    var pct=enfants[0]?presenceSaison(String(enfants[0].id),[et]).pct:null;
     var liste=gm3Sous(corps,null), rangs=enfants.map(function(c){ return gm3Ligne(gm3Svg("carte"),"Licence · "+c.prenom,"","",function(){ carteOuvrir(c.id); }); });
     rangs.push(gm3Ligne(gm3Svg("cal"),"Toute la saison","Ajouter à mon agenda","",function(){ exportSeasonIcs(); }),
       gm3Ligne(gm3Svg("photo"),"Galerie photos","","",function(){ openGalerie(); }),
@@ -383,11 +382,9 @@ function gm3Tetes(){
     var g=[cal,photos,msg]; if(document.querySelector("[data-ma-carte]")) g.unshift({id:"carte",ic:"carte",label:"Ma carte",go:function(){ carteOuvrir(j.id); }});
     l=[gm3HeroRdv("Mon prochain rendez-vous",evj,[ej.map(function(t){ return t.name; }).join(" · "),evj&&evj.lieu].filter(Boolean).join(" · "),j.prenom||"")];
     var zone=document.getElementById("joueur-content"), sous=gm3Sous(zone,null); sous.appendChild(gm3Gestes(g));
-    if(ej[0]){
-      var mp=gm3Presence(ej[0],j.id), chiffres=[gm3Ligne(gm3Svg("coupe"),"Matchs de mon équipe","Cette saison",String(gm3Joues(ej[0])))];
-      if(mp!=null) chiffres.push(gm3Ligne(gm3Svg("chrono"),"Ma présence","Entraînements",mp+" %"));
-      sous.appendChild(gm3Verre(chiffres));
-    }
+    var mp=presenceSaison(String(j.id),joueurEquipes(j)).pct;
+    sous.appendChild(gm3Verre([gm3Ligne(gm3Svg("coupe"),"Matchs de mon équipe","Cette saison",matchsSaison(joueurEquipes(j)).joues.length+"  ›",joueurMatchs),
+      gm3Ligne(gm3Svg("chrono"),"Ma présence","Entraînements",(mp==null?"":mp+" %  ")+"›",joueurPresences)]));
   } else if(p==="benevole"){
     hote=document.querySelector("#benevole-home-body>div:first-child");
     var nm=benevMesMissions().length, u=window.ASMB_USER||{};

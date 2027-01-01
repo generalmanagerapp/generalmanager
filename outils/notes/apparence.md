@@ -68,3 +68,10 @@
 - Retirés : badge « Licence validée » (déjà sur la carte du joueur) et « Gérer mes équipes » (les équipes viennent des enfants ; gardé seulement pour un compte sans enfant rattaché).
 - Ordinateur : menu de gauche et deux colonnes ; le thème Moderne marche aussi pour le coach et le parent (avant : dirigeant seulement).
 - Covoiturage « Je peux emmener X enfants » : à faire à la section des matchs.
+
+## Accueil du joueur (01/01/2027)
+- Pas de version ordinateur à part (décision d'Ahmed).
+- Calendrier, Photos, Message, Matchs et Ma présence en bas de page ; « Se déconnecter » seulement dans Paramètres.
+- « Ma présence » et « Matchs de mon équipe » ouvrent la liste de la saison (js/19d), aussi depuis le bilan du parent. Le taux affiché est celui de la saison ; une absence prévenue ne compte pas.
+- Mineur : ni licence, ni facture sur son compte (sa carte reste, sans le numéro). Majeur : tout.
+- Jour de match et la veille : heure de RDV, adresse, couleur du maillot (champ facultatif `maillot`, saisi dans la convocation, montré aussi au parent). À confirmer par Ahmed.

@@ -426,6 +426,16 @@ async function profil(navigateur, base, nom, taille, libTaille) {
       if (p.children.length !== 3 || !p.children[0].querySelector("#poleCards .card") || !p.children[1].querySelector("h1") || !p.children[2].querySelector("h1")) throw new Error("page de l'accueil vide");
       window.gm3Profil();
     });
+    // Listes de la saison (js/19d) : présences et matchs, chez le joueur et chez le parent.
+    if (nom === "joueur" || nom === "parent") for (const quoi of ["presences", "matchs"]) await action(page, journal, ou + " › liste " + quoi, async (q) => {
+      const j = localStorage.getItem("asmb_profile") === "joueur";
+      if (j) { window.navToJoueur("home"); for (let i = 0; i < 60 && !document.querySelector(".joueur-bas"); i++) await new Promise((r) => setTimeout(r, 50)); }
+      else window.navToParent("home");
+      if (q === "presences") (j ? window.joueurPresences : () => window.parentListe(q))(); else (j ? window.joueurMatchs : () => window.parentListe(q))();
+      if (!document.querySelector(".gm-sheet .ls-ligne")) throw new Error("liste vide : " + q);
+      document.querySelectorAll(".gm-sheet .ls-onglets button").forEach((b) => b.click());
+      document.querySelectorAll(".gm-sheet").forEach((x) => x.remove());
+    }, quoi);
     // Carte joueur (js/06l-carte.js) : depuis l'accueil de la famille, ou depuis la fiche côté club.
     if (nom === "parent" || nom === "joueur" || nom === "dirigeant") await action(page, journal, ou + " › carte joueur", async () => {
       if (localStorage.getItem("asmb_profile") === "dirigeant") { window.ficheRapideOuvrir("demo-u13-j0"); document.getElementById("fr-carte").click(); }

@@ -1069,6 +1069,8 @@ function showConvocation(eventId){
       el.appendChild(lbl);
     });
   }
+  document.getElementById("convoc-maillot").style.display=ev.type==="match"?"":"none";
+  document.getElementById("convoc-maillot-txt").value=ev.maillot||"";
   document.getElementById("modal-convocation").style.display="flex";
 }
 
@@ -1118,6 +1120,7 @@ function saveConvocation(){
   var checked=Array.from(document.querySelectorAll(".convoc-cb:checked")).map(function(cb){return cb.value;});
   if(!checked.length){askAlert("Sélectionnez au moins un joueur");closeModal("modal-convocation");return;}
   ev.convocations=checked;
+  var maillot=document.getElementById("convoc-maillot-txt").value.trim(); if(maillot||ev.maillot) ev.maillot=maillot;
   saveEvents(events);
   buildPlanning();
   closeModal("modal-convocation");

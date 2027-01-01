@@ -88,15 +88,15 @@ function parentProchain(team,miens){
       (match?bt("exportEventIcs","Agenda")+bt("shareCovoiturage","Covoiturage"):'');
     // Moderne : l'heure, le lieu et la réponse sont déjà en haut ; la carte ne garde que ce qui manque.
     if(!gm3||!rep) h='<div class="parent-carte"><div class="coach-rdv-p">'+authEsc(lib)+'</div><div class="coach-rdv-t"><span data-noic>'+authEsc(e.titre||"")+'</span></div>'+
-      '<div class="coach-rdv-s"><span>'+authEsc(quand)+'</span><span data-notr>'+authEsc([""].concat([e.heure,e.lieu].filter(Boolean)).join(" · "))+'</span></div>'+parentRdvSalle(rdv)+rep+(outils?'<div class="parent-outils">'+outils+'</div>':'')+'</div>';
-    else if(outils||rdv) h='<div class="parent-carte">'+parentRdvSalle(rdv)+'<div class="parent-outils">'+outils+'</div></div>';
+      '<div class="coach-rdv-s"><span>'+authEsc(quand)+'</span><span data-notr>'+authEsc([""].concat([e.heure,e.lieu].filter(Boolean)).join(" · "))+'</span></div>'+parentRdvSalle(rdv,match&&e.maillot)+rep+(outils?'<div class="parent-outils">'+outils+'</div>':'')+'</div>';
+    else if(outils||rdv) h='<div class="parent-carte">'+parentRdvSalle(rdv,match&&e.maillot)+'<div class="parent-outils">'+outils+'</div></div>';
   }
   // Convocation du match (dès que le coach l'a envoyée), en plus du prochain rendez-vous (js/14t).
   if(typeof convocCarteParent==="function") h+=convocCarteParent(miens,e&&e.id);
   if(typeof tclubCartesParent==="function") h+=tclubCartesParent(miens);
   box.innerHTML=h;
 }
-function parentRdvSalle(rdv){ return rdv?'<div class="parent-salle"><span>RDV sur place à</span> <b data-notr>'+authEsc(rdv.txt)+'</b></div>':''; }
+function parentRdvSalle(rdv,maillot){ return (maillot?'<div class="parent-salle"><span>Maillot :</span> <b data-notr>'+authEsc(maillot)+'</b></div>':"")+(rdv?'<div class="parent-salle"><span>RDV sur place à</span> <b data-notr>'+authEsc(rdv.txt)+'</b></div>':''); }
 // Moderne : réponse Présent / Absent sous l'heure du prochain rendez-vous (appelé par gm3Tetes).
 function parentRepHaut(e,enfant){
   var h=e&&enfant?repBoutonsHtml(e,[enfant]):""; if(!h) return null;
@@ -119,10 +119,14 @@ function parentMatchs(team){
   }).join(""):'<div class="empty-state" style="padding:20px"><div style="font-size:13px;color:var(--txt2)">Aucun match joué pour le moment</div></div>';
 }
 function parentBilan(team){
-  var s=getChildPresenceStats(team)||getTeamPresenceStats(team), joues=gm3Joues(team), c=[];
-  if(s.total) c.push([s.pct+" %","Assiduité"],[s.present,"Présences"],[s.total,"Séances"]);
-  c.push([joues,joues>1?"Matchs joués":"Match joué"]);
-  document.getElementById("parent-stats").innerHTML='<div class="parent-bilan">'+c.map(function(x){ return '<div><b data-notr>'+x[0]+'</b><small>'+x[1]+'</small></div>'; }).join("")+'</div>';
+  var s=getChildPresenceStats(team)||getTeamPresenceStats(team), joues=gm3Joues(team), c=[], f=parentEnfant()?"parentListe('presences')":"";
+  if(s.total) c.push([s.pct+" %","Assiduité",f],[s.present,"Présences",f],[s.total,"Séances",f]);
+  c.push([joues,joues>1?"Matchs joués":"Match joué","parentListe('matchs')"]);
+  document.getElementById("parent-stats").innerHTML='<div class="parent-bilan">'+c.map(function(x){ return x[2]?'<button type="button" onclick="'+x[2]+'"><b data-notr>'+x[0]+'</b><small>'+x[1]+'</small></button>':'<div><b data-notr>'+x[0]+'</b><small>'+x[1]+'</small></div>'; }).join("")+'</div>';
+}
+function parentListe(quoi){
+  var c=parentEnfant(), t=getTeams().filter(function(x){ return x.id===getActiveTeamId(); });
+  if(quoi==="matchs") listeMatchs(c,t); else if(c) listePresences(c,t);
 }
 // Lien de paiement du club (HelloAsso…) : seulement tant que la facture de la saison n'est pas acquittée.
 function parentPaiement(enfants){
@@ -138,9 +142,7 @@ function parentPaiement(enfants){
 // Présence de l'enfant affiché dans cette équipe (et non de toute l'équipe) ; sans enfant rattaché : null.
 function getChildPresenceStats(team){
   var c=parentEnfant(); if(!c||!getTeamsForPlayer(c.id).some(function(t){ return t.id===team.id; })) return null;
-  var total=0, present=0;
-  assidSeances(team).forEach(function(e){ var st=e.presences[c.id]; if(!st) return; total++; if(st==="present"||st==="retard") present++; });
-  return {total:total,present:present,pct:total?Math.round(present/total*100):0};
+  var r=presenceSaison(String(c.id),[team]); return {total:r.total,present:r.present,pct:r.pct||0};
 }
 
 // ── Ordinateur : deux colonnes. Un repère garde la place de chaque bloc, pour le remettre sur téléphone. ──

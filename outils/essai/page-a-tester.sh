@@ -16,6 +16,14 @@ s=s.replace('</body>','''<script>
   if(!window.GM_DEMO||!window.ASMB_USER||!getPlayers().length) return; clearInterval(t);
   if(ASMB_USER.roles[0]==="parent"){ ASMB_USER.linkedPlayerIds=["demo-u13-j0","demo-u11-j0"]; if(document.querySelector("#scr-parent-home.on")) buildParentHome(); }
 },250); })();
+// Joueur : un match aujourd'hui, pour voir la carte « jour de match ».
+(function(){ var n=0, t=setInterval(function(){ if(++n>60) clearInterval(t);
+  if(!window.GM_DEMO||!window.ASMB_USER||!getEvents().length||!getTeams().length) return; clearInterval(t);
+  if(ASMB_USER.roles[0]!=="joueur") return;
+  var e=getEvents().filter(function(x){ return x.id!=="essai-jm"; }), eq=getTeams().find(function(x){ return x.id==="demo-u13"; }), h=Math.min(23,new Date().getHours()+3);
+  e.push({id:"essai-jm",type:"match",titre:eq.name+" vs Basket Imaginaire",date:gmAuj(),heure:h+"h00",lieu:"Gymnase Démo, 12 rue du Stade",equipe:eq.name,convocations:eq.members.slice(),maillot:"Bleu",presences:{},demo:true});
+  localStorage.setItem("asmb_events",JSON.stringify(e)); if(document.querySelector("#scr-joueur.on")) navToJoueur("home");
+},250); })();
 // Cas à tester : plusieurs rendez-vous aujourd'hui, essais, chèque, proposition d'un coach.
 (function(){ var n=0, t=setInterval(function(){ if(++n>60) clearInterval(t);
   if(!window.GM_DEMO||!window.ASMB_USER||ASMB_USER.roles[0]!=="dirigeant"||typeof buildPortal!=="function"||!getEvents().length) return; clearInterval(t);

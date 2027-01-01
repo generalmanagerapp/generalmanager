@@ -38,7 +38,7 @@ function carteOuvrir(pid){
   });
 }
 function cartePeindre(s,pid,p,c){
-  var i=carteInfos(p,c);
+  var i=carteInfos(p,c), mineur=localStorage.getItem("asmb_profile")==="joueur"&&!joueurMajeur(p); // un mineur ne voit pas sa licence : c'est pour ses parents
   var champ=function(t,v){ return '<div style="margin-bottom:8px"><div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#7a8099;font-weight:700">'+t+'</div>'+v+'</div>'; };
   var fort=function(v){ return '<div data-notr style="font-size:15px;font-weight:800">'+authEsc(v)+'</div>'; };
   var ajout=function(act,txt){ return '<button type="button" data-carte="'+act+'" style="margin-top:3px;background:#E8670A;color:#fff;border:0;border-radius:12px;font-size:12px;font-weight:800;padding:6px 12px;cursor:pointer">'+txt+'</button>'; };
@@ -53,12 +53,12 @@ function cartePeindre(s,pid,p,c){
       '<div data-notr style="font-size:13px;font-weight:700;color:#5a627f">'+authEsc(i.prenom)+'</div><div data-notr style="font-size:22px;font-weight:900;text-transform:uppercase;line-height:1.1;margin-bottom:10px">'+authEsc(i.nom)+'</div>'+
       champ(i.fille?"Née le":"Né le", i.naissance?fort(i.naissance.split("-").reverse().join("/")):'<input type="date" id="carte-naissance" aria-label="Date de naissance" style="max-width:100%;border:1px solid #c5cbe0;border-radius:8px;padding:5px;font:inherit;font-size:13px">')+
       champ("Catégorie", fort(i.cat||"—"))+
-      champ("N° de licence", i.num?fort(i.num)+(numAjoute?lien("num","Modifier"):''):ajout("num","+ Ajouter"))+
+      (mineur?"":champ("N° de licence", i.num?fort(i.num)+(numAjoute?lien("num","Modifier"):''):ajout("num","+ Ajouter")))+
     '</div></div>'+
-    (i.valide?'<div style="border-top:1px solid #d5daec;padding:11px 16px;font-size:13px;font-weight:800;color:#168a52;text-align:right">✓ Licence validée</div>':'')+
+    (i.valide&&!mineur?'<div style="border-top:1px solid #d5daec;padding:11px 16px;font-size:13px;font-weight:800;color:#168a52;text-align:right">✓ Licence validée</div>':'')+
   '</div>'+
-  '<div class="sec" style="padding:16px 0 8px">Licence FFBB</div>';
-  h+=i.ffbb
+  (mineur?"":'<div class="sec" style="padding:16px 0 8px">Licence FFBB</div>');
+  h+=mineur?"":i.ffbb
     ? '<div style="display:flex;gap:8px"><button type="button" data-carte="voir" style="flex:1;padding:12px;border-radius:var(--rx);background:var(--dkg);color:#fff;border:0;font-size:12px;font-weight:700;cursor:pointer">Voir la licence FFBB</button><button type="button" data-carte="ffbb" style="padding:12px 16px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);border:0;font-size:12px;font-weight:700;cursor:pointer">Remplacer</button></div>'
     : '<button type="button" data-carte="ffbb" style="width:100%;padding:12px;border-radius:var(--rx);border:1.5px dashed var(--bdr);background:transparent;color:var(--txt);font-size:12px;font-weight:700;cursor:pointer">Joindre la licence FFBB (PDF ou photo)</button>';
   h+='<div id="carte-scan" style="margin-top:12px"></div>';
