@@ -2,45 +2,63 @@
 // ── DRILL-DOWN CHIFFRES CLES ──────────────────────────────────────
 var licenciesSortMode="nom";
 
+var licenciesDesc=false, LIC_TRIS={nom:"Nom",naissance:"Naissance",cat:"Équipe",genre:"Genre"};
 function showLicenciesList(){
   document.getElementById("modal-licencies-list").style.display="flex";
   var searchEl=document.getElementById("licencies-search");
   if(searchEl)searchEl.value="";
-  sortLicenciesList("nom");
+  licenciesSortMode="nom"; licenciesDesc=false; licenciesPeindre();
+  var c=document.getElementById("modal-licencies-list").firstElementChild; if(c) c.scrollTop=0;
 }
-
+// Un appui : ordre normal (A → Z). Un 2e appui sur le même bouton : ordre inverse (Z → A).
 function sortLicenciesList(mode){
-  licenciesSortMode=mode;
-  document.querySelectorAll("#modal-licencies-list .cat-filter").forEach(function(b){b.classList.remove("on");});
-  document.getElementById("sortby-"+mode).classList.add("on");
-  var players=getPlayers().slice();
-  var searchEl=document.getElementById("licencies-search");
-  var q=searchEl?normNomPrenom(searchEl.value):"";
-  if(q){
-    players=players.filter(function(p){
-      return (normNomPrenom(p.prenom)+" "+normNomPrenom(p.nom)).indexOf(q)>=0;
-    });
-  }
-  players.sort(function(a,b){
-    if(mode==="nom")return (a.nom||"").localeCompare(b.nom||"");
-    if(mode==="naissance")return (a.naissance||"").localeCompare(b.naissance||"");
-    if(mode==="cat")return (a.cat||"").localeCompare(b.cat||"");
-    if(mode==="genre")return compareCatGenreNom(a.cat,a.genre,a.nom,b.cat,b.genre,b.nom);
-    return 0;
+  licenciesDesc=mode===licenciesSortMode?!licenciesDesc:false;
+  licenciesSortMode=mode; licenciesPeindre();
+}
+// Ceux dont l'information manque restent toujours à la fin ; à égalité, par nom.
+function licenciesTrier(players,mode,desc){
+  var s=desc?-1:1, nom=function(a,b){ return String(a.nom||"").localeCompare(String(b.nom||""))||String(a.prenom||"").localeCompare(String(b.prenom||"")); };
+  var cle={naissance:function(p){ return p.naissance||""; },cat:function(p){ return p.cat||""; },genre:function(p){ return genreNorm(p.genre)==="NR"?"":genreNorm(p.genre); }}[mode];
+  return players.slice().sort(function(a,b){
+    if(!cle) return s*nom(a,b);
+    var x=cle(a), y=cle(b); if(!x||!y) return (x?0:1)-(y?0:1)||nom(a,b);
+    var d=mode==="cat"?catRank(x)-catRank(y):mode==="genre"?genreRank(x)-genreRank(y):x.localeCompare(y);
+    return s*d||nom(a,b);
   });
+}
+function licenciesPeindre(){
+  Object.keys(LIC_TRIS).forEach(function(m){
+    var b=document.getElementById("sortby-"+m); if(!b) return; var on=m===licenciesSortMode;
+    b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on));
+    b.innerHTML='<span>'+LIC_TRIS[m]+'</span>'+(on?'<span data-notr aria-hidden="true" style="margin-inline-start:5px">'+(licenciesDesc?"↓":"↑")+'</span>':'');
+  });
+  var players=getPlayers(), searchEl=document.getElementById("licencies-search"), q=searchEl?normNomPrenom(searchEl.value):"";
+  if(q) players=players.filter(function(p){ var a=normNomPrenom(p.prenom), b=normNomPrenom(p.nom); return (a+" "+b+" "+a).indexOf(q)>=0; });
+  players=licenciesTrier(players,licenciesSortMode,licenciesDesc);
   var el=document.getElementById("licencies-list-content");
   if(!players.length){el.innerHTML='<div class="empty-state"><div>'+(q?"Aucun résultat":"Aucun licencié")+'</div></div>';return;}
   el.innerHTML="";
-  players.forEach(function(p){
-    var div=document.createElement("div");
-    div.style.cssText="display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--bdr);cursor:pointer";
-    div.setAttribute("role","button"); div.tabIndex=0;
-    div.onclick=function(){ ficheRapideOuvrir(p.id); };
-    div.onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); ficheRapideOuvrir(p.id); } };
-    div.innerHTML='<div><div style="font-size:13px;font-weight:700;color:var(--txt)">'+authEsc(p.prenom)+' '+authEsc(p.nom)+'</div><div style="font-size:11px;color:var(--mut);margin-top:2px">'+(authEsc(p.naissance||"?"))+' · '+(authEsc(p.cat||"?"))+(p.genre==="F"||p.genre==="M"?' · '+genreLabelSing(p.genre):'')+'</div></div>'+
-      '<span style="font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;color:#fff;background:'+(p.licence==="ok"?"var(--ltg)":"#E8670A")+'">'+(p.licence==="ok"?"OK":"En attente")+'</span>';
-    el.appendChild(div);
-  });
+  // Coach : son équipe d'abord, le reste du club ensuite.
+  var eq=localStorage.getItem("asmb_profile")==="coach"&&typeof getCoachTeam==="function"?getTeams().find(function(t){ return t.id===getCoachTeam(); }):null;
+  var ids=eq?getPlayersForTeam(eq).map(function(p){ return String(p.id); }):[];
+  var sien=players.filter(function(p){ return ids.indexOf(String(p.id))>=0; }), autres=players.filter(function(p){ return ids.indexOf(String(p.id))<0; });
+  if(eq&&ids.length){ licenciesGroupe(el,eq.name,true,sien); licenciesGroupe(el,"Autres licenciés du club",false,autres); }
+  else players.forEach(function(p){ el.appendChild(licencieLigne(p)); });
+}
+function licenciesGroupe(el,titre,nom,liste){
+  if(!liste.length) return;
+  var t=document.createElement("div"); t.className="lic-groupe"; t.innerHTML='<span'+(nom?' data-notr':'')+'>'+authEsc(titre)+'</span><b data-notr>'+liste.length+'</b>'; el.appendChild(t);
+  liste.forEach(function(p){ el.appendChild(licencieLigne(p)); });
+}
+function licencieLigne(p){
+  var div=document.createElement("div"), ok=p.licence==="ok", n=String(p.naissance||"");
+  div.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid var(--bdr);cursor:pointer";
+  div.setAttribute("role","button"); div.tabIndex=0;
+  div.onclick=function(){ ficheRapideOuvrir(p.id); };
+  div.onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); ficheRapideOuvrir(p.id); } };
+  div.innerHTML='<div style="min-width:0"><div style="font-size:14px;font-weight:700;color:var(--txt)">'+authEsc(p.prenom)+' '+authEsc(p.nom)+'</div><div style="font-size:12px;color:var(--txt2);margin-top:2px">'+authEsc([/^\d{4}-\d\d-\d\d/.test(n)?n.slice(0,10).split("-").reverse().join("/"):(n||"?"),p.cat].filter(Boolean).join(" · "))+'</div></div>'+
+    '<span style="flex:none;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;color:#fff;background:'+(ok?"#17703A":"#B4500A")+'">'+(ok?"OK":"En attente")+'</span>';
+  return div;
 }
 
 // statut : « recue » = seulement les fiches que le club doit valider ; sans statut, tout ce qui n'est pas validé.

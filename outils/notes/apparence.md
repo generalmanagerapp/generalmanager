@@ -57,3 +57,7 @@
 - Téléphone Classique : « Membres de l'équipe » replié ; on touche un joueur pour voir Maillot, Licence, Historique. Présences, Convoquer et Message sont dans la carte du rendez-vous.
 - Ordinateur : menu de gauche du coach, deux colonnes ; le prochain match s'affiche sous l'entraînement (et l'inverse si le match vient d'abord).
 - « Modifier mon équipe » n'apparaît que si le dirigeant n'a donné aucune équipe (Accès coach).
+- « Licences » (accueil du coach) : son équipe d'abord, les autres licenciés ensuite. Règle pour toutes les listes à boutons de tri (Ahmed, 01/01/2027) : 1er appui = ordre normal, 2e appui sur le même bouton = ordre inverse, avec une flèche.
+- « Classement » (accueil du coach) : classement de son équipe en haut de la page Compétition ; par la barre du bas, il reste à sa place (`COMP_ETAT.haut`).
+- Choix d'équipe par un coach sans équipe : seulement celles qui n'ont pas de coach (Accès coach).
+- À voir à la section Compétition : un coach peut aujourd'hui convoquer pour toutes les équipes du club.

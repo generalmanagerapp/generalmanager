@@ -770,7 +770,7 @@ function navToCoach(which){
     stack=["elite"];showScr("elite");buildElite();
   } else if(which==="competition"){
     var b3=document.getElementById("bni-c-competition");if(b3)b3.classList.add("on");
-    currentPoleId="competition";
+    currentPoleId="competition"; if(typeof COMP_ETAT!=="undefined") COMP_ETAT.haut="";
     stack=["pole-competition"];showScr("pole-competition");buildPoleScreen("competition");
   } else if(which==="evenements"){
     var b4=document.getElementById("bni-c-evenements");if(b4)b4.classList.add("on");
@@ -1255,31 +1255,40 @@ function setCoachTeam(id){
   localStorage.setItem("asmb_coach_team",id);
 }
 
+// Équipes déjà données à un autre coach par le dirigeant (Accès coach).
+function coachEquipesPrises(snap,moi){
+  var pris={}; snap.forEach(function(d){ var u=d.data()||{}; if(String(d.id)!==String(moi)&&(u.roles||[]).indexOf("coach")>=0) (u.linkedTeamIds||[]).forEach(function(id){ pris[id]=1; }); });
+  return pris;
+}
 function openCoachTeamPicker(){
   teamPickerContext="coach";
   document.getElementById("tp-icon").textContent="";
   document.getElementById("tp-title").textContent="Quelle(s) équipe(s) entraînez-vous ?";
-  document.getElementById("tp-sub").textContent="Sélectionnez une ou plusieurs équipes, puis validez";
-  var teams=getTeams();
-  var current=getCoachTeam();
+  document.getElementById("tp-sub").textContent="Seules les équipes sans coach sont proposées";
   var el=document.getElementById("team-picker-list");
-  if(!teams.length){
-    el.innerHTML='<div class="empty-state"><div style="font-size:13px;font-weight:600">Aucune équipe créée</div><div style="font-size:11px;margin-top:4px">Contactez un responsable du club</div></div>';
-  } else {
-    var selected=getCoachTeams();
+  el.innerHTML=loadingHtml();
+  stack.push("team-picker");
+  showScr("team-picker");
+  var moi=(window.ASMB_USER&&window.ASMB_USER.uid)||"";
+  Promise.resolve().then(gmComptesClub).then(function(s){ return coachEquipesPrises(s,moi); }).then(function(pris){
+    if(teamPickerContext!=="coach") return;
+    var toutes=getTeams(), selected=getCoachTeams(), teams=toutes.filter(function(t){ return !pris[t.id]||selected.indexOf(t.id)>=0; });
+    if(!teams.length){
+      el.innerHTML='<div class="empty-state"><div style="font-size:13px;font-weight:600">'+(toutes.length?"Toutes les équipes ont déjà un coach":"Aucune équipe créée")+'</div><div style="font-size:12px;margin-top:4px">Contactez un responsable du club</div></div>';
+      return;
+    }
     el.innerHTML="";
     teams.forEach(function(t){
-      var isSel=selected.indexOf(t.id)>=0;
       var div=document.createElement("div");
       div.className="cy-card";
       div.style.cursor="pointer";
       div.onclick=function(){toggleCoachTeam(t.id);teamPickerCarte(div,t,getCoachTeams().indexOf(t.id)>=0);};
-      teamPickerCarte(div,t,isSel);
+      teamPickerCarte(div,t,selected.indexOf(t.id)>=0);
       el.appendChild(div);
     });
-  }
-  stack.push("team-picker");
-  showScr("team-picker");
+  }).catch(function(){
+    el.innerHTML='<div class="empty-state"><div style="font-size:13px;font-weight:600">Liste indisponible, vérifiez la connexion</div><button type="button" onclick="stack.pop();openCoachTeamPicker()" style="margin-top:12px;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--dkg);color:#fff;font:inherit;font-weight:700;cursor:pointer">Réessayer</button></div>';
+  });
 }
 
 function confirmTeamPicker(){

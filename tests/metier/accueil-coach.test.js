@@ -44,3 +44,18 @@ test("équipes choisies par le dirigeant : le coach ne les change pas", () => {
   const c = contexte(); c.ASMB_USER = { linkedTeamIds: ["a"] }; assert.equal(c.coachEquipeImposee(), true);
   c.ASMB_USER = { linkedTeamIds: [] }; assert.equal(c.coachEquipeImposee(), false);
 });
+test("licenciés : un 2e appui inverse l'ordre, les infos manquantes restent à la fin", () => {
+  const c = charger(["js/01-config.js", "js/11-admin.js", "js/04-formation-ui.js"]);
+  const L = [{ nom: "Zola", prenom: "A", cat: "U9", naissance: "2018-01-01" }, { nom: "Amar", prenom: "B", cat: "U13", naissance: "" }, { nom: "Morel", prenom: "C", cat: "U7", naissance: "2020-05-05" }];
+  const n = (m, d) => c.licenciesTrier(L, m, d).map((p) => p.nom).join();
+  assert.equal(n("nom", false), "Amar,Morel,Zola");
+  assert.equal(n("nom", true), "Zola,Morel,Amar");
+  assert.equal(n("cat", false), "Morel,Zola,Amar");   // U7, U9, U13 (et non U13, U7, U9)
+  assert.equal(n("cat", true), "Amar,Zola,Morel");
+  assert.equal(n("naissance", true), "Morel,Zola,Amar");
+});
+test("choix d'équipe du coach : celles d'un autre coach ne sont plus proposées", () => {
+  const c = charger(["js/01-config.js", "js/19-profils.js"]);
+  const s = [["moi", { roles: ["coach"], linkedTeamIds: ["x"] }], ["b", { roles: ["coach"], linkedTeamIds: ["a"] }], ["p", { roles: ["parent"], linkedTeamIds: ["c"] }]].map(([id, v]) => ({ id, data: () => v }));
+  assert.deepEqual(Object.keys(c.coachEquipesPrises(s, "moi")), ["a"]);
+});

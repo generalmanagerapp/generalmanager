@@ -109,6 +109,12 @@ function coachConvoquer(){
   if(m) showConvocation(m.id); else coachGeste("convocation");
 }
 
+// Bouton « Classement » : la page Compétition, avec le classement de l'équipe en haut. Par la barre du bas, il reste à sa place.
+function coachClassement(){
+  var t=getTeams().find(function(x){ return x.id===getCoachTeam(); }); navToCoach("competition");
+  if(t){ compClassementDe(t.name); compRendre(); var m=document.querySelector(".main"); if(m) m.scrollTop=0; }
+}
+
 // ── Joueurs : repliés sous « Membres de l'équipe » (le choix est gardé sur l'appareil) ; toucher un joueur montre ses boutons ──
 function coachMembresOuverts(){ try{ return localStorage.getItem("gm_coach_membres")==="1"; }catch(e){ return false; } }
 function coachMembresBascule(ouvrir){

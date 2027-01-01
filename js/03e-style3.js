@@ -317,7 +317,7 @@ function gm3Coach(team,msg){
   var v1=[mat?sur(mat,mat.type==="tournoi"?"Prochain tournoi":"Prochain match",mat.titre||team.name):gm3Hero("Prochain match","—","<span>Aucun match prévu</span>")];
   if(mat){ var pre=document.createElement("button"); pre.type="button"; pre.className="gm3-pilule"; pre.textContent="Préparer la convocation"; var g=plusDisponibles().find(function(x){ return x.id==="convocation"; }); pre.onclick=function(){ if(g) g.go(); }; v1[0].appendChild(pre); }
   v1.push(gm3Gestes(["convocation",{id:"lics",ic:"carte",label:"Licences",go:function(){ showLicenciesList(); }},
-    {id:"classement",ic:"chart",label:"Classement",go:function(){ navToCoach("competition"); }},{id:"photos",ic:"photo",label:"Photos",go:function(){ openGalerie(); }}]));
+    {id:"classement",ic:"chart",label:"Classement",go:function(){ coachClassement(); }},{id:"photos",ic:"photo",label:"Photos",go:function(){ openGalerie(); }}]));
   var bas=gm3Sous(ecran,ecran.querySelector(":scope>.sec"));
   if(mat){
     var l=[], rdv=mat.type==="match"?rdvTimeFor(mat):null;

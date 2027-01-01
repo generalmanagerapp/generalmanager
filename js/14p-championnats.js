@@ -461,7 +461,12 @@ function champOuvrir(){
 // Import FBI une équipe et une phase à la fois (dirigeant, secrétaire). Match amical : staff.
 // Les anciennes saisies manuelles du pôle (asmb_pole_competition) sont supprimées.
 var COMP_PHASES=["Phase 1","Phase 2","Phase 3","Phases finales","Championnat"];
-var COMP_ETAT={sel:{},ouvert:{},complet:{}};
+var COMP_ETAT={sel:{},ouvert:{},complet:{},haut:""}; // haut = équipe dont on vient voir le classement (bouton « Classement » de l'accueil du coach)
+function compClassementDe(nom){
+  var g=compGroupes().find(function(x){ return gmEquipeEst(x.nom,nom); });
+  COMP_ETAT.haut=nom;
+  if(g){ COMP_ETAT.ouvert[g.cle]=true; var i=COMP_ETAT.sel[g.cle]; COMP_ETAT.complet[g.cle+"|"+g.champs[i==null||i>=g.champs.length?compPhaseEnCours(g.champs):i].id]=true; }
+}
 function compIso(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
 function compHeureTri(h){ var m=String(h||"").match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); return m?("0"+m[1]).slice(-2)+":"+(("0"+(m[2]||"0")).slice(-2)):"99:99"; }
 function compAdv(ev){
@@ -534,7 +539,9 @@ function compRendre(){
         +'<span class="comp-score">'+authEsc(e.score.asmb+" - "+e.score.adv)+'</span></div>';
     }).join("")+'</div>';
   } else h+='<div class="comp-vide">Pas encore de score enregistré.</div>';
-  h+='<div class="comp-sec">Mes équipes en compétition</div><div id="comp-equipes">';
+  var matchs=h, haut=COMP_ETAT.haut; h='';
+  if(haut) groupes.sort(function(a,b){ return (gmEquipeEst(b.nom,haut)?1:0)-(gmEquipeEst(a.nom,haut)?1:0); });
+  h+='<div class="comp-sec">'+(haut?'Classement':'Équipes en compétition')+'</div>'+(haut&&groupes.length&&!gmEquipeEst(groupes[0].nom,haut)?'<div class="comp-vide"><span>Pas encore de championnat importé pour</span> <span data-notr>'+authEsc(haut)+'</span></div>':'')+'<div id="comp-equipes">';
   if(!groupes.length){
     h+=gmVide({icone:"equipe",titre:"Aucun championnat importé",
       texte:"Importez l'export FBI de chaque équipe et de chaque phase : calendrier, scores et classement arrivent tout seuls.",
@@ -546,7 +553,7 @@ function compRendre(){
     var sans=(getTeams()||[]).filter(function(t){ return t.name&&!faits[t.name]; }).map(function(t){ return t.name; });
     if(sans.length) h+='<div class="comp-sans"><span>Sans championnat importé : </span><span data-notr>'+authEsc(sans.join(", "))+'</span></div>';
   }
-  el.innerHTML=h;
+  el.innerHTML=haut?h+matchs:matchs+h; // venu du bouton « Classement » : le classement en haut
   if(imp) ffbbBanniere(el);
   var vieux=document.getElementById("pole-equipe-competition"); if(vieux) vieux.remove();
   compBandeau(avenir);
