@@ -649,6 +649,55 @@ exports.envoyerFiches = onRequest({ cors: ["https://generalmanagerapp.fr", "http
   }
 });
 
+// Attestations de stage : la secrétaire n'ouvre pas les inscriptions, le serveur ne lui donne que le nécessaire,
+// et dépose dans la messagerie du parent le PDF qu'elle a signé.
+exports.attestationStage = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  let uid;
+  try { uid = (await getAuth().verifyIdToken(String(req.get("Authorization") || "").replace(/^Bearer\s+/i, ""))).uid; }
+  catch (e) { res.status(401).json({ erreur: "connexion" }); return; }
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const clubId = String(b.clubId || ""), eventId = String(b.eventId || "");
+  if (!/^[A-Za-z0-9_-]{2,60}$/.test(clubId) || !/^[A-Za-z0-9_-]{1,40}$/.test(eventId)) { res.status(400).json({ erreur: "donnees" }); return; }
+  try {
+    const club = db.collection("clubs").doc(clubId);
+    let u = (await db.collection("users").doc(uid).get()).data() || {};
+    if (u.clubId !== clubId) u = (await db.collection("users").doc(uid + "__" + clubId).get()).data() || u;
+    if (!fiches.peutAttester(u, clubId)) { res.status(403).json({ erreur: "compte" }); return; }
+    const ev = (await club.collection("events").doc(eventId).get()).data();
+    if (!ev || (ev.type !== "stage" && ev.type !== "camp")) { res.status(404).json({ erreur: "donnees" }); return; }
+    if (b.action === "enfants") {
+      const sn = await club.collection("evt_inscrits").where("eventId", "==", eventId).get();
+      const enfants = sn.docs.filter((d) => d.data().statut !== "annule").map((d) => fiches.enfantAttestation(d.id, d.data(), ev))
+        .sort((a, z) => (a.nom + a.prenom).localeCompare(z.nom + z.prenom, "fr"));
+      res.json({ ok: true, enfants }); return;
+    }
+    if (b.action !== "envoyer") { res.status(400).json({ erreur: "donnees" }); return; }
+    const pdf = String(b.pdf || ""), code = String(b.code || "");
+    if (!/^data:application\/pdf;(filename=[^;,]{0,80};)?base64,[A-Za-z0-9+/=]+$/.test(pdf) || pdf.length > 700000 || !/^[A-Z0-9-]{6,20}$/.test(code)) { res.status(400).json({ erreur: "donnees" }); return; }
+    const x = (await club.collection("evt_inscrits").doc(code).get()).data();
+    if (!x || String(x.eventId) !== eventId) { res.status(404).json({ erreur: "donnees" }); return; }
+    const comptes = await db.collection("users").where("clubId", "==", clubId).get();
+    const parent = fiches.parentsParTel(comptes.docs.map((d) => Object.assign({ uid: d.id }, d.data())))[String(x.tel || "")];
+    if (!parent || parent.uid === uid) { res.json({ ok: true, surAppli: false }); return; }
+    const moi = (String(u.prenom || "") + " " + String(u.nom || "")).trim() || "Le club";
+    const nomFichier = "attestation-" + String(x.prenom || "").normalize("NFD").replace(/[^A-Za-z0-9]+/g, "") + ".pdf";
+    const dm = club.collection("dms").doc([uid, parent.uid].sort().join("__")), lot = db.batch();
+    if (!(await dm.get()).exists) {
+      lot.set(dm, { memberUids: [uid, parent.uid], members: [{ uid, label: moi }, { uid: parent.uid, label: parent.label }],
+        createdBy: uid, createdAt: FieldValue.serverTimestamp(), lastMsg: "", lastTs: FieldValue.serverTimestamp(), lastSender: "" });
+    }
+    lot.set(dm.collection("messages").doc(), { type: "media", mediaType: "pdf", mediaUrl: pdf, fileName: nomFichier, pseudo: moi, senderUid: uid, ts: FieldValue.serverTimestamp() });
+    lot.set(dm, { lastMsg: "📄 " + nomFichier, lastTs: FieldValue.serverTimestamp(), lastSender: moi }, { merge: true });
+    await lot.commit();
+    res.json({ ok: true, surAppli: true });
+  } catch (e) {
+    console.error("attestationStage:", e && e.message);
+    res.status(500).json({ erreur: "serveur" });
+  }
+});
+
 exports.bilanStage = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
   res.set("Cache-Control", "no-store");
   if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }

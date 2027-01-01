@@ -18,3 +18,15 @@ test("parent retrouvé par son numéro ; clé de fiche comme à l'écran", () =>
   assert.strictEqual(f.cle("STG-1", { playerId: 12 }), "12");
   assert.strictEqual(f.cle("STG-1", {}), "i_STG-1");
 });
+
+test("attestation : dirigeant ou secrétaire ; seuls nom, jours et montant réglé sortent", () => {
+  assert.ok(f.peutAttester({ clubId: "A", roles: ["bureau"], titre: "secretaire" }, "A"));
+  assert.ok(!f.peutAttester({ clubId: "A", roles: ["coach"] }, "A"));
+  assert.ok(!f.peutAttester({ clubId: "A", roles: ["parent"], titre: "secretaire" }, "A"));
+  const ev = { date: "2026-12-29", dateFin: "2026-12-31" };
+  const r = f.enfantAttestation("STG-1", { prenom: "Yanis", nom: "B", tel: "06", presentJ: { "2026-12-30": true, "2026-12-29": true }, paye: true, montant: 40 }, ev);
+  assert.deepStrictEqual(r.jours, ["2026-12-29", "2026-12-30"]);
+  assert.strictEqual(r.montant, 40);
+  assert.strictEqual(r.tel, undefined);
+  assert.strictEqual(f.enfantAttestation("STG-1", { montant: 40 }, ev).montant, 0);
+});

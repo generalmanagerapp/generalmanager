@@ -22,4 +22,18 @@ function parentsParTel(comptes) {
 const cle = (code, x) => (x && x.playerId ? String(x.playerId) : "i_" + code);
 const message = (enfant, titre, url) => "La fiche d'évaluation de " + enfant + " (" + titre + ") est disponible :\n" + url;
 
-module.exports = { peutEnvoyer, parentsParTel, cle, message };
+// Attestations : le dirigeant ou la secrétaire du club.
+function peutAttester(u, clubId) {
+  if (!u || u.clubId !== clubId) return false;
+  const r = u.roles || [];
+  return r.includes("dirigeant") || (u.titre === "secretaire" && (r.includes("bureau") || r.includes("coach")));
+}
+// Ce que la secrétaire reçoit d'une inscription : nom, naissance, jours pointés, montant réglé. Rien d'autre.
+function enfantAttestation(code, x, ev) {
+  const jour = String(ev.date || ""), fin = String(ev.dateFin || ev.date || "");
+  let jours = Object.keys(x.presentJ || {}).filter((j) => x.presentJ[j] && /^\d{4}-\d{2}-\d{2}$/.test(j)).sort();
+  if (!jours.length && x.present && jour === fin) jours = [jour];
+  return { code, prenom: String(x.prenom || ""), nom: String(x.nom || ""), naissance: String(x.naissance || ""), jours, montant: x.paye ? Number(x.montant) || 0 : 0 };
+}
+
+module.exports = { peutEnvoyer, parentsParTel, cle, message, peutAttester, enfantAttestation };

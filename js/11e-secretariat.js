@@ -27,7 +27,7 @@ function secretariatDessiner(el, ids){
 }
 
 // Texte en plusieurs pages, avec le nom du club en tête.
-function secPdf(titre, blocs, fichier, signature){
+function secPdf(titre, blocs, fichier, signature, enData){
   var doc=new window.jspdf.jsPDF(), y=20;
   function ligne(t, taille, gras){
     doc.setFont("helvetica",gras?"bold":"normal"); doc.setFontSize(taille); doc.setTextColor(30,30,30);
@@ -36,6 +36,7 @@ function secPdf(titre, blocs, fichier, signature){
   ligne(secNomClub(),11,true); y+=6; ligne(titre,16,true); y+=4;
   blocs.forEach(function(b){ if(b[0]){ y+=4; ligne(b[0],11,true); } ligne(b[1],11,false); });
   if(signature){ if(y>235){ doc.addPage(); y=20; } y+=12; sigDessiner(doc,signature,110,y); }
+  if(enData) return doc.output("datauristring");
   doc.save(fichier);
 }
 function secSigner(faire){ if(typeof sigAvant==="function") sigAvant(faire); else faire(null); }
@@ -118,6 +119,9 @@ function secTexteAttestation(l, saison){
 }
 function secAttestations(){
   var s=gmSheet("Attestations"), saison=getCurrentSeason();
+  var onglets=gmRow(s.body);
+  onglets.appendChild(gmBtn("Adhésion","primary",function(){}));
+  onglets.appendChild(gmBtn("Stages et camps","soft",function(){ s.modal.remove(); secAttStages(); }));
   var tous=secAdherents().filter(function(l){ return l.statut==="validee"; });
   var i=document.createElement("input"); i.className="form-input"; i.type="search"; i.placeholder="Rechercher un nom"; s.body.appendChild(i);
   var liste=document.createElement("div"); s.body.appendChild(liste);
@@ -133,6 +137,72 @@ function secAttestations(){
     });
   }
   i.oninput=dessiner; dessiner();
+}
+
+// ── Attestations de stage : la liste vient du serveur (fonction attestationStage), sans ouvrir les inscriptions ──
+var SEC_ATT_URL="https://europe-west1-asmb-app.cloudfunctions.net/attestationStage";
+function secAttAppel(corps){
+  var u=window.fbAuth&&window.fbAuth.currentUser;
+  if(!u||window.GM_DEMO) return Promise.reject(new Error("connexion"));
+  return u.getIdToken().then(function(j){
+    return fetch(SEC_ATT_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+j},body:JSON.stringify(Object.assign({clubId:window.CURRENT_CLUB_ID},corps))});
+  }).then(function(r){ return r.json().then(function(d){ if(!r.ok) throw new Error(d.erreur||""); return d; }); });
+}
+function secTexteStage(x,ev){
+  var du=secDateFr(ev.date), au=secDateFr(ev.dateFin||ev.date);
+  return "Je soussigné(e), représentant(e) de "+secNomClub()+", atteste que "+x.prenom+" "+x.nom+
+    (x.naissance?", né(e) le "+secDateFr(x.naissance)+",":"")+" a participé au stage « "+ev.titre+" » "+(du===au?"le "+du:"du "+du+" au "+au)+"."+
+    "\n\nJours présents : "+x.jours.map(secDateFr).join(", ")+"."+
+    (x.montant>0?"\n\nMontant réglé : "+x.montant.toFixed(2).replace(".",",")+" €.":"")+
+    "\n\nAttestation établie pour servir et valoir ce que de droit.";
+}
+// Le même contenu que secPdf, rendu en adresse « data: » pour partir dans la messagerie.
+function secPdfStage(x,ev,sg,envoyer){
+  var blocs=[["",secTexteStage(x,ev)],["","Fait le "+new Date().toLocaleDateString("fr-FR")]];
+  return secPdf("Attestation de stage",blocs,"attestation-"+String(x.nom).replace(/[^A-Za-z0-9]+/g,"-")+".pdf",sg,envoyer);
+}
+function secAttStages(){
+  var s=gmSheet("Attestations");
+  var onglets=gmRow(s.body);
+  onglets.appendChild(gmBtn("Adhésion","soft",function(){ s.modal.remove(); secAttestations(); }));
+  onglets.appendChild(gmBtn("Stages et camps","primary",function(){}));
+  var jour=new Date().toLocaleDateString("fr-CA");
+  var l=getEvents().filter(function(e){ return (e.type==="stage"||e.type==="camp")&&e.date&&e.date<=jour; })
+    .sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); }).slice(0,20);
+  if(!l.length){ var v=document.createElement("div"); v.className="bur-vide"; v.style.marginTop="14px"; v.textContent="Aucun stage passé"; s.body.appendChild(v); return; }
+  l.forEach(function(ev){
+    var b=document.createElement("button"); b.type="button"; b.className="bur-carte"; b.style.marginTop="8px"; b.setAttribute("data-notr","");
+    b.textContent=ev.titre+" · "+secDateFr(ev.date);
+    b.onclick=function(){ s.modal.remove(); secAttEnfants(ev); };
+    s.body.appendChild(b);
+  });
+}
+function secAttEnfants(ev){
+  var s=gmSheet("Attestations");
+  var t=document.createElement("div"); t.style.cssText="font-size:14px;font-weight:800;color:var(--txt);margin-bottom:8px"; t.setAttribute("data-notr",""); t.textContent=ev.titre; s.body.appendChild(t);
+  var etat=document.createElement("div"); etat.className="bur-vide"; etat.textContent="Chargement…"; s.body.appendChild(etat);
+  secAttAppel({action:"enfants",eventId:String(ev.id)}).then(function(d){
+    etat.remove();
+    if(!d.enfants.length){ var v=document.createElement("div"); v.className="bur-vide"; v.textContent="Aucun inscrit"; s.body.appendChild(v); }
+    d.enfants.forEach(function(x){
+      var c=gmCard(); c.style.marginBottom="8px"; s.body.appendChild(c);
+      var n=document.createElement("div"); n.style.cssText="font-size:14px;font-weight:800;color:var(--txt)"; n.setAttribute("data-notr",""); n.textContent=x.nom+" "+x.prenom; c.appendChild(n);
+      var p=document.createElement("div"); p.style.cssText="font-size:11px;color:var(--mut)"; p.setAttribute("data-notr","");
+      p.textContent=x.jours.length?x.jours.map(secDateFr).join(", ")+(x.montant>0?" · "+x.montant.toFixed(2).replace(".",",")+" €":""):gmT("Pas pointé présent"); c.appendChild(p);
+      if(!x.jours.length) return;
+      var r=gmRow(c);
+      r.appendChild(gmBtn("PDF","soft",function(){ secSigner(function(sg){ secPdfStage(x,ev,sg); }); }));
+      r.appendChild(gmBtn("Envoyer au parent","primary",function(btn){
+        secSigner(function(sg){
+          btn.disabled=true;
+          secAttAppel({action:"envoyer",eventId:String(ev.id),code:x.code,pdf:secPdfStage(x,ev,sg,true)}).then(function(rep){
+            if(!rep.surAppli){ btn.disabled=false; return askAlert("Ce parent n'est pas sur l'appli : générez le PDF et envoyez-le vous-même."); }
+            btn.textContent=gmT("✓ Envoyé");
+          }).catch(function(){ btn.disabled=false; askAlert("L'envoi n'a pas fonctionné. Réessayez."); });
+        });
+      }));
+    });
+  }).catch(function(){ etat.textContent=window.GM_DEMO?"En démo, rien n'est envoyé.":"La liste n'a pas pu être chargée."; });
 }
 
 // ── Note d'information : publiée dans le canal Général (notification comme tout message) ──
