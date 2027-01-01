@@ -2116,7 +2116,7 @@ service cloud.firestore {
         allow delete: if dirigeant(clubId) || purgeWindow(clubId);
       }
 
- : écrit par les fonctions seules (preuve d'ouverture).
+      // Fiches d'évaluation envoyées et ouvertes : écrit par les fonctions seules (preuve d'ouverture).
       match /evt_fiches/{id} {
         allow read: if readDirigeant(clubId) || respEvt(clubId, resource.data.eventId);
         allow delete: if purgeWindow(clubId);
