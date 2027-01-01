@@ -1628,3 +1628,15 @@ html:not([data-gm3]) #coach-convoc-zone:not(:has(>:not(#coach-convoc-carte))){di
 html:not([data-gm3]):not(.gm-desk) :is(#scr-coach-equipe.coach-jm,#scr-parent-home:has(.jm-auj))>.hero{background:var(--jm-fond)!important}
 html:not([data-gm3]):not(.gm-desk):has(#scr-coach-equipe.coach-jm.on,.scr.on .jm-auj) .hdr{background:linear-gradient(100deg,#120E0D 35%,#A84A06)!important;border-color:#E8670A!important}
 html:not([data-gm3]):not(.gm-desk) .coach-jm .jmc-haut{background:#120E0D}
+/* Pointage des présences (js/07) */
+.pr-l{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bdr)}
+.pr-n{flex:1 1 130px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--txt);overflow-wrap:anywhere}
+.pr-bs{display:flex;gap:6px}
+.pr-b{min-height:44px;padding:0 13px;border:1.5px solid var(--bdr);border-radius:22px;background:transparent;color:var(--txt);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pr-b.present[aria-pressed="true"]{background:#17703A!important;border-color:#17703A;color:#fff!important}.pr-b.retard[aria-pressed="true"]{background:#B4500A!important;border-color:#B4500A;color:#fff!important}.pr-b.absent[aria-pressed="true"]{background:#C0392B!important;border-color:#C0392B;color:#fff!important}
+.pr-tous{width:100%;min-height:44px;margin-bottom:4px;border:0;border-radius:22px;background:var(--bdr);color:var(--txt);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.pr-b:focus-visible,.pr-tous:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+/* Petit téléphone ou texte agrandi : les gestes passent à la ligne au lieu de se chevaucher */
+html:not(.gm-desk) .coach-gestes{flex-wrap:wrap}html:not(.gm-desk) .coach-gestes button{min-width:max-content;padding:0 7px}
+@media(max-width:379px){html:not(.gm-desk) .coach-gestes button{flex-basis:40%}}
+#modal-presence button[onclick^="closeModal"]{flex:none;width:44px!important;height:44px!important}

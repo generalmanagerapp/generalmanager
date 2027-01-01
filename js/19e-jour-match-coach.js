@@ -28,7 +28,7 @@ function coachDans(e){
 // Ce que dit l'écran selon la phase : titre, grand chiffre, phrase, bouton principal.
 function coachMatchInfos(e){
   var ph=coachPhase(e), rdv=rdvTimeFor(e), n=coachConvoques(e).length, sans=repBilan(e).sans.length, conv=(e.convocations||[]).length, id="('"+gmJs(e.id)+"')", s=e.score||{}, i=matchIssue(e), dans=coachDans(e);
-  if(ph==="avant") return {ph:ph,petit:"Match aujourd'hui",gros:rdv?rdv.txt:(e.heure||"?"),texte:'<span>RDV sur place</span>'+(dans?' <span>dans</span> <b data-notr data-dans>'+dans+'</b>':''),
+  if(ph==="avant") return {ph:ph,petit:"Match aujourd'hui",gros:rdv?rdv.txt:(e.heure||"?"),texte:'<span>RDV sur place</span>'+(dans?' <span>dans</span> <b data-notr data-dans dir="ltr">'+dans+'</b>':''),
     bouton:!conv?["Faire la convocation","showConvocation"+id]:sans?["Relancer les sans réponse","coachRelancer"+id,sans]:["Voir le match","openMatchday"+id]};
   if(ph==="place") return {ph:ph,petit:"Joueurs arrivés",gros:coachPointes(e)+" / "+n,texte:'<span>Début du match</span> <b data-notr>'+authEsc(e.heure||"?")+'</b>',bouton:["Pointer les présents","openPresences"+id]};
   if(ph==="apres") return {ph:ph,petit:"Match terminé",gros:"? - ?",texte:"<span>Le score n'est pas encore saisi</span>",bouton:["Saisir le score","editScore"+id]};
@@ -45,7 +45,7 @@ function coachLignes(e){
   var ph=coachPhase(e), pt=e.presences||{}, rang={sans:0,absent:1,present:2};
   return coachConvoques(e).map(function(pid){
     var st=pt[pid], r=repStatut(repDe(e.id,pid)), k=st?(st==="absent"?"absent":"present"):(r||"sans");
-    var t=st?(st==="absent"?"Pas là":st==="retard"?"En retard":"Arrivé(e)"):r==="present"?"Présent(e)":r==="absent"?"Absent(e)":"Sans réponse";
+    var t=st?(st==="absent"?"Pas là":st==="retard"?"Retard":"Arrivé(e)"):r==="present"?"Présent(e)":r==="absent"?"Absent(e)":"Sans réponse";
     return {id:pid,nom:repNom(pid),k:k,t:t,o:ph!=="avant"&&!st&&r!=="absent"?0:rang[k]};
   }).sort(function(a,b){ return a.o-b.o||a.nom.localeCompare(b.nom); });
 }

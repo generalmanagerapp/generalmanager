@@ -516,3 +516,6 @@ html[data-gm3="clair"] .scr.on:has(.jm3-auj) .jm3-main button{background:#fff;co
 html[data-gm3="clair"]:has(.scr.on .jm3-auj) :is(.htit,.scr.on .sec,.scr.on .gm3-titre,.parent-rep-haut>*>:not(button):not(:has(button))){color:#fff!important}
 html[data-gm3="clair"]:has(.scr.on .jm3-auj) .jm3-rep :not(button,button *){color:#fff!important}
 html[data-gm3="clair"] .scr.on:has(.jm3-auj) .evts-mois{color:#fff!important}
+/* Adresse longue : plus de place au lieu qu'à l'heure */
+.jm3-infos>div:first-child:not(:last-child){flex:0 0 34%}.jm3-infos b{display:block}
+html[data-gm3="clair"]:has(.scr.on .jm3-auj) .bnav{background:#fff!important}
