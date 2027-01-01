@@ -1231,6 +1231,7 @@ function showEvtPublic(pid){
       if(typeof applyClubColor==="function") applyClubColor();
       try{ document.title=(p.titre||"Événement")+" · "+(p.nom||""); }catch(e){}
       rendreEvtPublic(el,p,pid);
+      evtRetourPaiement(el,pid);
     }).catch(function(){ el.innerHTML=essaiErreur("Connexion impossible. Réessayez dans un instant."); });
   })();
 }
@@ -1489,9 +1490,47 @@ function rendreEvtPublic(el,p,pid){
     });
   });
 }
+// Paiement en ligne avec la clé HelloAsso du club (fonction evtPaiement) : le billet passe « payé » tout seul.
+// Club sans clé : on garde le lien HelloAsso saisi sur l'événement (à marquer reçu à la main).
+var EVT_PAIE_URL="https://europe-west1-asmb-app.cloudfunctions.net/evtPaiement";
+function evtPaieAppel(action,pid,code){
+  return fetch(EVT_PAIE_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:action,pid:pid,code:code})})
+    .then(function(r){ return r.json(); });
+}
+function evtBoutonPayer(hote,pid,code,montant,lien){
+  if(!hote) return;
+  var style="display:block;text-align:center;width:100%;box-sizing:border-box;padding:15px;border:none;border-radius:var(--rx);background:#49D38A;color:#0b1630;font-size:15px;font-weight:900;text-decoration:none;cursor:pointer;margin-bottom:10px";
+  var b=document.createElement("button"); b.type="button"; b.style.cssText=style;
+  b.textContent="Payer "+evtPrix(montant)+" sur HelloAsso";
+  b.addEventListener("click",function(){
+    b.disabled=true;
+    evtPaieAppel("payer",pid,code).then(function(r){
+      if(r.url&&/^https:\/\/([a-z0-9-]+\.)*helloasso(-sandbox)?\.com\//i.test(r.url)){ window.location.href=r.url; return; }
+      if(r.etat==="paye"){ b.textContent="✓ Paiement confirmé"; return; }
+      throw new Error(r.erreur||"");
+    }).catch(function(){
+      b.disabled=false;
+      if(lien) window.open(gmUrl(lien),"_blank","noopener");
+      else askAlert("Le paiement en ligne n'est pas disponible pour le moment. Réessayez plus tard ou réglez sur place.");
+    });
+  });
+  hote.appendChild(b);
+}
+// Retour de HelloAsso (?paie=code) : l'état est relu chez HelloAsso par le serveur.
+function evtRetourPaiement(el,pid){
+  var code="";
+  try{ code=new URLSearchParams(location.search).get("paie")||""; }catch(e){}
+  if(!/^[A-Za-z0-9]{6,40}$/.test(code)) return;
+  var m=document.createElement("div"); m.setAttribute("role","status");
+  m.style.cssText="margin:12px 16px 0;padding:12px;border-radius:var(--rs);background:var(--bdr);color:var(--txt);font-size:13px;font-weight:800;text-align:center";
+  m.textContent="Vérification du paiement…"; el.insertBefore(m,el.firstChild);
+  evtPaieAppel("verifier",pid,code).then(function(r){
+    m.textContent=r.etat==="paye"?"✓ Paiement confirmé":"Paiement pas encore confirmé. Il sera vérifié automatiquement.";
+  }).catch(function(){ m.textContent="Paiement pas encore confirmé. Il sera vérifié automatiquement."; });
+}
 function evtConfirmation(el,p,pid,b){
-  var pay=b.mode==="helloasso"&&p.helloasso
-    ?'<a href="'+authEsc(gmUrl(p.helloasso))+'" target="_blank" rel="noopener" style="display:block;text-align:center;width:100%;box-sizing:border-box;padding:15px;border-radius:var(--rx);background:#49D38A;color:#0b1630;font-size:15px;font-weight:900;text-decoration:none;margin-bottom:10px">Payer '+authEsc(evtPrix(b.montant))+' sur HelloAsso</a>'
+  var enLigne=b.mode==="helloasso"&&Number(b.montant)>0&&!b.paye;
+  var pay=enLigne?'<div id="evt-payer"></div>'
     :(Number(b.montant)>0?'<div style="font-size:13px;color:var(--txt2);text-align:center;margin-bottom:10px">À régler sur place : '+authEsc(evtPrix(b.montant))+' ('+authEsc(EVT_MODES[b.mode]||"")+')</div>':'');
   el.innerHTML=evtEntete(p)+
     '<div style="padding:18px 16px 40px">'+
@@ -1503,6 +1542,7 @@ function evtConfirmation(el,p,pid,b){
       '<button id="evt-autre" style="width:100%;padding:13px;border-radius:var(--rx);background:var(--bdr);color:var(--txt);font-size:14px;font-weight:700;border:none;cursor:pointer">'+(p.resa?"Faire une autre réservation":"Inscrire une autre personne")+'</button>'+
     '</div>';
   evtDessinerQr(el,pid);
+  if(enLigne) evtBoutonPayer(document.getElementById("evt-payer"),pid,b.code,b.montant,p.helloasso);
   document.getElementById("evt-autre").addEventListener("click",function(){ rendreEvtPublic(el,p,pid); window.scrollTo(0,0); });
   window.scrollTo(0,0);
 }
@@ -1567,9 +1607,9 @@ function evtReserverApp(e){
           var billet=Object.assign({code:r.code},data);
           evtGarderBillet(pageId,billet);
           s.body.innerHTML=evtBilletHtml(billet,Object.assign({},r.page))+evtBoutonsBillet(billet,Object.assign({},r.page),pageId)+
-            ((data.mode==="helloasso"&&ins.helloasso)?'<a href="'+authEsc(gmUrl(ins.helloasso))+'" target="_blank" rel="noopener" style="display:block;text-align:center;padding:14px;border-radius:var(--rx);background:#49D38A;color:#0b1630;font-size:14px;font-weight:900;text-decoration:none">Payer '+authEsc(evtPrix(data.montant))+' sur HelloAsso</a>':
-              (Number(data.montant)>0?'<div style="font-size:13px;color:var(--txt2);text-align:center">À régler sur place : '+authEsc(evtPrix(data.montant))+'</div>':''));
+            ((data.mode!=="helloasso"&&Number(data.montant)>0)?'<div style="font-size:13px;color:var(--txt2);text-align:center">À régler sur place : '+authEsc(evtPrix(data.montant))+'</div>':'');
           evtDessinerQr(s.body,pageId);
+          if(data.mode==="helloasso"&&Number(data.montant)>0) evtBoutonPayer(s.body,pageId,billet.code,data.montant,ins.helloasso);
         }).catch(function(err){
           btn.disabled=false; var c=err&&err.code;
           askAlert(c==="complet"?(err.reste?"Il ne reste que "+err.reste+" place"+(err.reste>1?"s":"")+".":"Désolé, c'est complet."):c==="ferme"?"Les réservations sont fermées.":"La réservation n'a pas fonctionné. Réessayez dans un instant.");
@@ -1694,8 +1734,8 @@ function evtInscrireEnfant(e, choisi){
       evtGarderBillet(pageId,billet);
       if(typeof famDemandeTraitee==="function") famDemandeTraitee(pid,e.id);
       s.body.innerHTML=evtBilletHtml(billet,Object.assign({},r.page))+evtBoutonsBillet(billet,Object.assign({},r.page),pageId)+
-        ((mode==="helloasso"&&e.inscr.helloasso)?'<a href="'+authEsc(gmUrl(e.inscr.helloasso))+'" target="_blank" rel="noopener" style="display:block;text-align:center;padding:14px;border-radius:var(--rx);background:#49D38A;color:#0b1630;font-size:14px;font-weight:900;text-decoration:none">Payer '+authEsc(evtPrix(data.montant))+' sur HelloAsso</a>':
-          (Number(data.montant)>0?'<div style="font-size:13px;color:var(--txt2);text-align:center">À régler sur place : '+authEsc(evtPrix(data.montant))+'</div>':''));
+        ((mode!=="helloasso"&&Number(data.montant)>0)?'<div style="font-size:13px;color:var(--txt2);text-align:center">À régler sur place : '+authEsc(evtPrix(data.montant))+'</div>':'');
+      if(mode==="helloasso"&&Number(data.montant)>0) evtBoutonPayer(s.body,pageId,billet.code,data.montant,e.inscr.helloasso);
       evtDessinerQr(s.body,pageId);
     }).catch(function(err){
       btn.disabled=false;

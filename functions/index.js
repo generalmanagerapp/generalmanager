@@ -2967,6 +2967,69 @@ exports.helloassoSuivi = onSchedule({ schedule: "every 10 minutes", timeZone: "E
     } catch (e) { console.error("helloassoSuivi", d.id, e && e.message); } // HelloAsso injoignable : on garde
   }
 });
+// ── HelloAsso pour les événements à inscription (stage, camp, soirée) ──
+// La page publique inscrit d'abord (règles Firestore, prix contrôlé), puis demande ici la page de paiement avec
+// le code du billet. « Payé » n'est posé qu'après relecture chez HelloAsso, avec l'écriture en compta.
+const evtPaie = require("./evt-paiement");
+async function evtPaieSuivre(suiviRef, x) {
+  const cle = await haCle(x.clubId);
+  if (!cle) return "attente";
+  const commande = await helloasso.verifier(cle, x.ha || [], x.montant, suiviRef.id, fetch);
+  if (!commande) return "attente";
+  const club = db.collection("clubs").doc(x.clubId), ref = club.collection("evt_inscrits").doc(x.code);
+  await db.runTransaction(async (tx) => {
+    const s = await tx.get(ref), ev = await tx.get(club.collection("events").doc(x.eventId));
+    if (s.exists) {
+      const b = s.data();
+      tx.update(ref, { paye: true, regle: x.montant / 100, payeLe: Date.now(), commande });
+      tx.set(club.collection("comptabilite").doc("ha_" + x.code), evtPaie.ecriture(x.code, b, x.montant / 100, ev.exists ? ev.data() : {}, x.eventId, Date.now()));
+    }
+    tx.update(suiviRef, { attente: false, payeLe: Date.now(), commande });
+  });
+  return "paye";
+}
+exports.evtPaiement = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  const d = evtPaie.demande(req.body);
+  if (!d) { res.status(400).json({ erreur: "donnees" }); return; }
+  try {
+    const suivi = await essaisIp(req, "evt_paie", 40);
+    if (suivi.trop) { res.status(429).json({ erreur: "trop" }); return; }
+    await suivi.compter();
+    const club = db.collection("clubs").doc(d.clubId), s = await club.collection("evt_inscrits").doc(d.code).get();
+    const b = s.exists ? s.data() : null;
+    if (!b || String(b.eventId) !== d.eventId) { res.status(404).json({ erreur: "absent" }); return; }
+    const suiviRef = db.collection("helloasso_evt").doc(d.clubId + "__" + d.code);
+    const deja = (await suiviRef.get()).data();
+    if (b.paye === true) { res.json({ ok: true, etat: "paye" }); return; }
+    if (d.action === "verifier") {
+      const etat = deja ? await evtPaieSuivre(suiviRef, deja).catch(() => "attente") : "attente";
+      res.json({ ok: true, etat }); return;
+    }
+    const montant = evtPaie.centimes(b), cle = await haCle(d.clubId);
+    if (!cle || !montant || (deja && (deja.ha || []).length >= 5)) { res.status(409).json({ erreur: "indisponible" }); return; }
+    const retour = "https://generalmanagerapp.fr/?evt=" + encodeURIComponent(d.clubId + "__" + d.eventId);
+    const p = await helloasso.creer(cle, { montant, nom: "Inscription " + String(b.prenom || "") + " " + String(b.nom || ""),
+      retour: retour + "&paie=" + d.code, abandon: retour, meta: { insc: suiviRef.id }, email: String(b.email || "") }, fetch);
+    await suiviRef.set({ clubId: d.clubId, eventId: d.eventId, code: d.code, montant, ha: FieldValue.arrayUnion(p.id), attente: true, le: Date.now() }, { merge: true });
+    res.json({ ok: true, url: p.url });
+  } catch (e) {
+    console.error("evtPaiement:", e && e.message);
+    res.status(502).json({ erreur: "paiement" });
+  }
+});
+// Retour fermé trop tôt : on relit les paiements en attente (abandonnés au bout de 24 h ; l'inscription reste).
+exports.evtPaieSuivi = onSchedule({ schedule: "every 10 minutes", timeZone: "Europe/Paris", memory: "256MiB", maxInstances: 1 }, async () => {
+  const s = await db.collection("helloasso_evt").where("attente", "==", true).limit(200).get();
+  for (const doc of s.docs) {
+    const x = doc.data();
+    try {
+      if (await evtPaieSuivre(doc.ref, x) === "paye") continue;
+      if (Date.now() - (x.le || 0) > 24 * 3600000) await doc.ref.update({ attente: false });
+    } catch (e) { console.error("evtPaieSuivi", doc.id, e && e.message); }
+  }
+});
 // Réglage de la clé par le dirigeant. La clé secrète s'écrit, elle ne se relit jamais.
 exports.helloassoCle = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
   res.set("Cache-Control", "no-store");
