@@ -73,7 +73,7 @@ function chatDayLabel(d){
   if(diff===0) return "Aujourd'hui";
   if(diff===1) return "Hier";
   var opts=diff<7?{weekday:"long"}:{weekday:"long",day:"numeric",month:"long"};
-  if(x.getFullYear()!==today.getFullYear()) opts.year="numeric";
+  if(diff>=7&&x.getFullYear()!==today.getFullYear()) opts.year="numeric";
   var s=d.toLocaleDateString("fr-FR",opts);
   return s.charAt(0).toUpperCase()+s.slice(1);
 }

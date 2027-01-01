@@ -1413,6 +1413,12 @@ describe("Événements à inscription (stage, tournoi, soirée)", () => {
     await assertFails(setDoc(doc(visiteur, depRef), dep({ par: "Autre" })));
     await assertFails(getDoc(doc(visiteur, depRef)));
     await assertSucceeds(getDocs(query(collection(coach, "clubs/A/evt_depart"), where("eventId", "==", "e1"))));
+    // Fiches envoyées / ouvertes : écrites par les fonctions seules, lues par le dirigeant et le responsable.
+    await assertFails(setDoc(doc(dir, "clubs/A/evt_fiches/e1__i_1"), { eventId: "e1", cle: "i_1", ouvertLe: 1 }));
+    await assertSucceeds(getDocs(query(collection(coach, "clubs/A/evt_fiches"), where("eventId", "==", "e1"))));
+    await assertFails(setDoc(doc(dir, "mes_fiches/coachA"), { items: {} }));
+    await assertFails(getDoc(doc(dir, "mes_fiches/coachA")));
+    await assertFails(getDoc(doc(coach, "fiches_jetons/abc")));
     await assertSucceeds(updateDoc(doc(coach, ref), { present: 1 }));
     await assertFails(getDoc(doc(coach, ref)));
     await assertFails(updateDoc(doc(coach, ref), { paye: true }));

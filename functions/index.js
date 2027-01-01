@@ -580,15 +580,93 @@ exports.filEvenement = onRequest({ cors: ["https://generalmanagerapp.fr", "https
 // La clé est le code du billet ET l'année de naissance de l'enfant (les bénévoles voient les codes, pas l'année).
 // La fonction ne rend que la fiche de cet enfant, pour les seuls jours publiés par le club.
 const BILAN_ESSAIS_CODE = 5;
+// ── Envoi des fiches d'évaluation d'un stage dans l'appli ──
+// Le dirigeant ou le responsable du stage appuie ; le serveur trouve le compte parent d'après le numéro de
+// l'inscription (le responsable ne voit ni numéros ni codes) et écrit le message au nom de celui qui envoie.
+// evt_fiches : envoyé / ouvert (lu par le dirigeant et le responsable, écrit ici seulement).
+// fiches_jetons : le lien privé de chaque fiche (aucune règle = fermé à tous les appareils).
+const fiches = require("./fiches");
+exports.envoyerFiches = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB", timeoutSeconds: 120 }, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
+  let uid;
+  try { uid = (await getAuth().verifyIdToken(String(req.get("Authorization") || "").replace(/^Bearer\s+/i, ""))).uid; }
+  catch (e) { res.status(401).json({ erreur: "connexion" }); return; }
+  const b = (req.body && typeof req.body === "object") ? req.body : {};
+  const clubId = String(b.clubId || ""), eventId = String(b.eventId || "");
+  if (!/^[A-Za-z0-9_-]{2,60}$/.test(clubId) || !/^[A-Za-z0-9_-]{1,40}$/.test(eventId)) { res.status(400).json({ erreur: "donnees" }); return; }
+  try {
+    const club = db.collection("clubs").doc(clubId);
+    const [uSnap, evSnap, pubSnap] = await Promise.all([db.collection("users").doc(uid).get(),
+      club.collection("events").doc(eventId).get(), club.collection("evaluations").doc(eventId + "__publie").get()]);
+    // Compte d'un second club : users/{uid}__{clubId}.
+    let u = uSnap.data() || {};
+    if (u.clubId !== clubId) u = (await db.collection("users").doc(uid + "__" + clubId).get()).data() || u;
+    const ev = evSnap.data();
+    if (!ev || !fiches.peutEnvoyer(u, clubId, uid, ev)) { res.status(403).json({ erreur: "compte" }); return; }
+    if (!(((pubSnap.data() || {}).scores || {}).jours || []).length) { res.status(409).json({ erreur: "publier" }); return; }
+    const [inscrits, suivis, parents] = await Promise.all([
+      club.collection("evt_inscrits").where("eventId", "==", eventId).get(),
+      club.collection("evt_fiches").where("eventId", "==", eventId).get(),
+      db.collection("users").where("clubId", "==", clubId).get(),
+    ]);
+    const deja = {}; suivis.forEach((d) => { deja[d.id] = d.data(); });
+    const parTel = fiches.parentsParTel(parents.docs.map((d) => Object.assign({ uid: d.id }, d.data())));
+    const moi = (String(u.prenom || "") + " " + String(u.nom || "")).trim() || "Le club";
+    const bilanR = { envoyes: 0, absents: 0, deja: 0 };
+    for (const doc of inscrits.docs) {
+      const x = doc.data();
+      if (x.statut === "annule") continue;
+      const cle = fiches.cle(doc.id, x), suiviId = eventId + "__" + cle;
+      if (deja[suiviId] && deja[suiviId].envoyeLe) { bilanR.deja++; continue; }
+      const parent = parTel[String(x.tel || "")];
+      if (!parent || parent.uid === uid) {
+        bilanR.absents++;
+        await club.collection("evt_fiches").doc(suiviId).set({ eventId, cle, surAppli: false }, { merge: true });
+        continue;
+      }
+      const jeton = crypto.randomBytes(18).toString("base64url");
+      const enfant = String(x.prenom || "").slice(0, 40), url = "https://generalmanagerapp.fr/bilan/?k=" + jeton;
+      const texte = fiches.message(enfant, String(ev.titre || ""), url);
+      const dmId = [uid, parent.uid].sort().join("__"), dm = club.collection("dms").doc(dmId);
+      const lot = db.batch();
+      lot.set(db.collection("fiches_jetons").doc(jeton), { clubId, eventId, code: doc.id, suiviId, le: Date.now() });
+      if (!(await dm.get()).exists) {
+        lot.set(dm, { memberUids: [uid, parent.uid], members: [{ uid, label: moi }, { uid: parent.uid, label: parent.label }],
+          createdBy: uid, createdAt: FieldValue.serverTimestamp(), lastMsg: "", lastTs: FieldValue.serverTimestamp(), lastSender: "" });
+      }
+      lot.set(dm.collection("messages").doc(), { text: texte, pseudo: moi, senderUid: uid, ts: FieldValue.serverTimestamp() });
+      lot.set(dm, { lastMsg: texte.slice(0, 80), lastTs: FieldValue.serverTimestamp(), lastSender: moi }, { merge: true });
+      lot.set(club.collection("evt_fiches").doc(suiviId), { eventId, cle, surAppli: true, envoyeLe: Date.now(), par: uid }, { merge: true });
+      lot.set(db.collection("mes_fiches").doc(parent.uid), { items: { [clubId + "__" + suiviId]: { clubId, titre: String(ev.titre || ""), enfant, url, le: Date.now() } } }, { merge: true });
+      await lot.commit();
+      bilanR.envoyes++;
+    }
+    res.json(Object.assign({ ok: true }, bilanR));
+  } catch (e) {
+    console.error("envoyerFiches:", e && e.message);
+    res.status(500).json({ erreur: "serveur" });
+  }
+});
+
 exports.bilanStage = onRequest({ cors: ["https://generalmanagerapp.fr", "https://www.generalmanagerapp.fr"], memory: "256MiB" }, async (req, res) => {
   res.set("Cache-Control", "no-store");
   if (req.method !== "POST") { res.status(405).json({ erreur: "methode" }); return; }
   const b = (req.body && typeof req.body === "object") ? req.body : {};
-  const pid = String(b.pid || ""), code = String(b.code || "").toUpperCase().trim(), annee = String(b.annee || "").trim();
+  let pid = String(b.pid || ""), code = String(b.code || "").toUpperCase().trim();
+  const annee = String(b.annee || "").trim(), jeton = String(b.k || "");
+  let lien = null;
+  if (jeton) {
+    // Lien privé reçu dans l'appli : le jeton remplace le code et l'année de naissance.
+    if (!/^[A-Za-z0-9_-]{24}$/.test(jeton)) { res.status(400).json({ erreur: "lien" }); return; }
+    const l = await db.collection("fiches_jetons").doc(jeton).get().catch(() => null);
+    if (!l || !l.exists) { res.status(404).json({ erreur: "ferme" }); return; }
+    lien = l.data(); pid = lien.clubId + "__" + lien.eventId; code = lien.code;
+  }
   const i = pid.indexOf("__");
   const clubId = i > 0 ? pid.slice(0, i) : "", eventId = i > 0 ? pid.slice(i + 2) : "";
   if (!/^[A-Za-z0-9_-]{2,60}$/.test(clubId) || !/^[A-Za-z0-9_-]{1,40}$/.test(eventId)) { res.status(400).json({ erreur: "lien" }); return; }
-  if (!/^[A-Z]{3}-\d{5}(-[A-HJ-NP-Z2-9]{4})?$/.test(code) || !/^(19|20)\d\d$/.test(annee)) { res.status(400).json({ erreur: "saisie" }); return; }
+  if (!lien && (!/^[A-Z]{3}-\d{5}(-[A-HJ-NP-Z2-9]{4})?$/.test(code) || !/^(19|20)\d\d$/.test(annee))) { res.status(400).json({ erreur: "saisie" }); return; }
   const xff = String(req.headers["x-forwarded-for"] || "").split(",").map((x) => x.trim()).filter(Boolean);
   const hache = (t) => crypto.createHash("sha256").update("gm-bilan|" + t).digest("hex").slice(0, 32);
   const ipRef = db.collection("fil_essais").doc("bil_ip_" + hache(xff.length ? xff[xff.length - 1] : String(req.ip || "")));
@@ -603,7 +681,7 @@ exports.bilanStage = onRequest({ cors: ["https://generalmanagerapp.fr", "https:/
     const essais = (sn) => { const d = sn.exists ? sn.data() : null; return d && maintenant - (d.depuis || 0) < FIL_ESSAIS_FENETRE ? (d.n || 0) : 0; };
     if (essais(ipSnap) >= FIL_ESSAIS_MAX_IP || essais(cdSnap) >= BILAN_ESSAIS_CODE) { res.status(429).json({ erreur: "trop" }); return; }
     const bil = bSnap.exists ? bSnap.data() : null;
-    if (!bil || String(bil.eventId) !== eventId || bil.statut === "annule" || String(bil.naissance || "").slice(0, 4) !== annee) {
+    if (!bil || String(bil.eventId) !== eventId || bil.statut === "annule" || (!lien && String(bil.naissance || "").slice(0, 4) !== annee)) {
       await Promise.all([[ipRef, ipSnap], [codeRef, cdSnap]].map(([ref, sn]) => ref.set(essais(sn) === 0
         ? { n: 1, depuis: maintenant, expire: new Date(maintenant + 2 * FIL_ESSAIS_FENETRE) }
         : { n: FieldValue.increment(1) }, { merge: true }).catch(() => {})));
@@ -621,6 +699,12 @@ exports.bilanStage = onRequest({ cors: ["https://generalmanagerapp.fr", "https:/
     const evals = {};
     snaps.forEach((d) => { if (d.exists) evals[d.id] = d.data().scores || {}; });
     const fiche = ficheDe({ eventId, date: ev.date, dateFin: ev.dateFin, evals, cles, aujourdhui });
+    // Preuve d'ouverture : la première fois que la fiche (avec au moins une journée publiée) est affichée.
+    if (fiche.jours.length) {
+      const suivi = clubRef.collection("evt_fiches").doc(eventId + "__" + fiches.cle(code, bil));
+      const sn = await suivi.get();
+      if (!(sn.exists && sn.data().ouvertLe)) await suivi.set({ eventId, cle: fiches.cle(code, bil), ouvertLe: maintenant }, { merge: true }).catch(() => {});
+    }
     res.json(Object.assign({
       club: String((club.exists && club.data().name) || ""), titre: String(ev.titre || ""),
       enfant: (String(bil.prenom || "") + " " + String(bil.nom || "").charAt(0).toUpperCase() + ".").trim(),

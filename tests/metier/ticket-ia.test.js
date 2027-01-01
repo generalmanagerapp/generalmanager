@@ -50,10 +50,11 @@ describe("Photo de ticket → serveur lireTicket", () => {
 
 describe("Lecture sur le téléphone : texte du ticket → champs", () => {
   const c = () => app({ st: 200, corps: {} }, []);
-  const an = new Date().getFullYear(), jj = "15/01/" + an;
+  // Une date récente et passée (le 15/01 de l'année en cours est « dans le futur » début janvier).
+  const j = new Date(Date.now() - 20 * 86400000).toISOString().slice(0, 10), jj = j.slice(8) + "/" + j.slice(5, 7) + "/" + j.slice(0, 4);
   it("prend le total TTC, pas la TVA ni le hors taxe", () => {
     const r = c().gmTicketDepuisTexte("SURGYS - ST ETIENNE\n" + jj + " - 12:00\n1 ESPRESSO 1,50 1,50 2\nTVA MtTVA Base HT Base TTC\n10% 0,86 8,64 9,50\nSous total 7,00\nTotal T.T.C. 9,50 €\nCARTE BLEU 9,50");
-    assert.equal(r.montant, 9.5); assert.equal(r.date, an + "-01-15"); assert.equal(r.moyen, "CB"); assert.equal(r.fournisseur, "SURGYS - ST ETIENNE");
+    assert.equal(r.montant, 9.5); assert.equal(r.date, j); assert.equal(r.moyen, "CB"); assert.equal(r.fournisseur, "SURGYS - ST ETIENNE");
   });
   it("« à payer » en espèces", () => {
     const r = c().gmTicketDepuisTexte("Boulangerie Martin\nNET A PAYER 12.40\nESPECES 20,00\nRendu 7,60");

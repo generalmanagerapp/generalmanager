@@ -82,7 +82,7 @@ function bilanBloc(ev){
   var r=gmRow(box);
   r.appendChild(gmBtn(pub?"Retirer la journée":"Publier la journée",pub?"ghost":"primary",function(){ bilanPublier(jour,!pub); }));
   r.appendChild(gmBtn("Classement général","soft",function(){ bilanVoirClassement(); }));
-  if(ev.inscr&&typeof evtEstDirigeant==="function"&&evtEstDirigeant()) r.appendChild(gmBtn("Envoyer aux parents","soft",function(){ bilanEnvoyer(); }));
+  if(ev.inscr&&typeof evtAccesEntrees==="function"&&evtAccesEntrees(ev)) r.appendChild(gmBtn("Envoyer aux parents","soft",function(){ bilanEnvoyer(); }));
 }
 // Bouton « Mot du coach » sur la fiche d'un joueur.
 function bilanBoutonMot(carte,p){
@@ -235,23 +235,65 @@ function bilanLien(ev){ return "https://generalmanagerapp.fr/bilan/?e="+encodeUR
 function bilanMessage(ev){
   return gmT("Bonjour, suivez les évaluations de votre enfant :")+" "+(ev.titre||"")+"\n"+bilanLien(ev)+"\n"+gmT("Entrez le code reçu à l'inscription et l'année de naissance de votre enfant.");
 }
+// Envoi dans l'appli par le serveur (fonction envoyerFiches) : le responsable n'a ni numéros ni codes à voir.
+var BILAN_ENVOI_URL="https://europe-west1-asmb-app.cloudfunctions.net/envoyerFiches";
+function bilanEnvoyerAppli(ev){
+  var u=window.fbAuth&&window.fbAuth.currentUser;
+  if(!u||window.GM_DEMO) return Promise.reject(new Error(window.GM_DEMO?"demo":"connexion"));
+  return u.getIdToken().then(function(j){
+    return fetch(BILAN_ENVOI_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+j},body:JSON.stringify({clubId:window.CURRENT_CLUB_ID,eventId:String(ev.id)})});
+  }).then(function(r){ return r.json().then(function(d){ if(!r.ok) throw new Error(d.erreur||""); return d; }); });
+}
+// Envoyé / ouvert, tenu par le serveur : { clé du joueur : {surAppli, envoyeLe, ouvertLe} }.
+function bilanLireSuivi(ev){
+  if(window.GM_DEMO||!window.fbGetDocs||!window.fbQuery) return Promise.resolve({});
+  return window.fbGetDocs(window.fbQuery(window.fbCollection(window.fbDb,"evt_fiches"),window.fbWhere("eventId","==",String(ev.id))))
+    .then(function(sn){ var o={}; sn.forEach(function(d){ var v=d.data(); o[v.cle]=v; }); return o; }).catch(function(){ return {}; });
+}
+function bilanQuand(ms){
+  var d=new Date(ms), z=function(n){ return ("0"+n).slice(-2); };
+  return z(d.getDate())+"/"+z(d.getMonth()+1)+" à "+z(d.getHours())+":"+z(d.getMinutes());
+}
+function bilanOuvert(nom,ms){
+  if(nom.querySelector(".bilan-ouvert")) return;
+  var v=document.createElement("span"); v.className="bilan-ouvert"; v.setAttribute("data-notr",""); v.textContent=gmT("✓ Ouvert le")+" "+bilanQuand(ms);
+  v.style.cssText="display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;background:var(--dkg);color:#fff;font-size:11px;font-weight:800;vertical-align:middle";
+  nom.appendChild(v);
+}
 function bilanEnvoyer(essai){
   var ev=bilanEvt(); if(!ev) return;
   if((essai||0)<10&&!bilanPret(ev,function(){ bilanEnvoyer((essai||0)+1); })) return;
   var s=bilanSheet("Envoyer aux parents");
   var h=document.createElement("div"); h.style.cssText="font-size:12px;color:var(--txt2);line-height:1.45;margin-bottom:10px"; h.textContent="Le même lien pour tout le monde. Chaque famille ne voit que la fiche de son enfant."; s.body.appendChild(h);
-  var txt=bilanMessage(ev);
-  var r0=gmRow(s.body);
-  r0.appendChild(gmBtn("Publier dans un canal","soft",function(){ s.modal.remove(); bilanCanal(ev); }));
-  r0.appendChild(gmBtn("Copier le message","soft",function(){ navigator.clipboard.writeText(txt).then(function(){ showToast("Message copié"); }); }));
+  var txt=bilanMessage(ev), dir=typeof evtEstDirigeant==="function"&&evtEstDirigeant(), lignes={};
+  var envoi=gmRow(s.body);
+  envoi.appendChild(gmBtn("Envoyer les fiches dans l'appli","primary",function(btn){
+    btn.disabled=true;
+    bilanEnvoyerAppli(ev).then(function(d){
+      showToast(gmT("Fiches envoyées :")+" "+d.envoyes+(d.absents?" · "+gmT("pas sur l'appli :")+" "+d.absents:""));
+      s.modal.remove(); bilanEnvoyer();
+    }).catch(function(e){
+      btn.disabled=false;
+      var m=(e&&e.message)||"";
+      askAlert(m==="publier"?"Publiez d'abord au moins une journée.":m==="demo"?"En démo, rien n'est envoyé.":"L'envoi n'a pas fonctionné. Réessayez.");
+    });
+  }));
+  if(dir){
+    var r0=gmRow(s.body);
+    r0.appendChild(gmBtn("Publier dans un canal","soft",function(){ s.modal.remove(); bilanCanal(ev); }));
+    r0.appendChild(gmBtn("Copier le message","soft",function(){ navigator.clipboard.writeText(txt).then(function(){ showToast("Message copié"); }); }));
+  }
   bilanGens(ev).forEach(function(p){
     var b=bilanBillet(p,evalInscrits[ev.id]);
     var tel=b?String(b.tel||"").replace(/[^+0-9]/g,""):"";
     var c=gmCard(); c.style.marginTop="8px"; s.body.appendChild(c);
     var n=document.createElement("div"); n.setAttribute("data-notr",""); n.style.cssText="font-size:13px;font-weight:800;color:var(--txt)"; n.textContent=(p.prenom+" "+p.nom).trim(); c.appendChild(n);
     if(bilanEnvois(ev)[p.key]) bilanSigle(n);
-    function envoye(){ bilanMarquer(ev,p.key); bilanSigle(n); }
     var d=document.createElement("div"); d.style.cssText="font-size:11px;color:var(--mut)"; c.appendChild(d);
+    var etat=document.createElement("div"); etat.style.cssText="font-size:11px;font-weight:700;color:var(--txt2)"; c.appendChild(etat);
+    lignes[p.key]={n:n,etat:etat};
+    function envoye(){ bilanMarquer(ev,p.key); bilanSigle(n); }
+    if(!dir) return;
     gmRow(c).appendChild(gmBtn("Son PDF","soft",function(){ s.modal.remove(); bilanFiche(p); }));
     if(!b){ d.textContent="Pas d'inscription au stage : pas de code. Inscrivez l'enfant pour lui en donner un."; return; }
     if(!tel){ d.textContent="Numéro manquant sur l'inscription."; return; }
@@ -261,6 +303,13 @@ function bilanEnvoyer(essai){
     var r=gmRow(c);
     r.appendChild(gmBtn("SMS","primary",function(){ envoye(); window.location.href="sms:"+tel+"?&body="+encodeURIComponent(msg); }));
     r.appendChild(gmBtn("WhatsApp","soft",function(){ envoye(); gmWhatsApp(msg,tel); }));
+  });  bilanLireSuivi(ev).then(function(o){
+    Object.keys(lignes).forEach(function(k){
+      var v=o[k], l=lignes[k]; if(!v) return;
+      if(v.envoyeLe) bilanSigle(l.n);
+      if(v.ouvertLe) bilanOuvert(l.n,v.ouvertLe);
+      else if(v.surAppli===false) l.etat.textContent="Pas sur l'appli : à envoyer par WhatsApp (dirigeant)";
+    });
   });
 }
 function bilanCanal(ev){
@@ -277,4 +326,26 @@ function bilanCanal(ev){
       }).then(function(){ btn.textContent=t.name+" ✓"; }).catch(function(){ btn.disabled=false; askAlert("Le message n'est pas parti."); });
     })).setAttribute("data-notr","");
   });
+}
+
+// Accueil du parent : la fiche reçue pour le stage de son enfant, en tête (60 jours).
+function bilanCarteParent(){
+  var u=window.ASMB_USER||{}, hero=document.getElementById("home-hero-parent");
+  if(!u.uid||!hero||window.GM_DEMO||!window.fbGetDoc) return;
+  window.fbGetDoc(window.fbDoc(window.fbDb,"mes_fiches",u.uid)).then(function(sn){
+    var items=sn&&sn.exists()?sn.data().items||{}:{};
+    var l=Object.keys(items).map(function(k){ return items[k]; }).filter(function(x){
+      return x.clubId===window.CURRENT_CLUB_ID&&Date.now()-x.le<60*86400000&&/^https:\/\/generalmanagerapp\.fr\/bilan\/\?k=[A-Za-z0-9_-]{24}$/.test(x.url||"");
+    }).sort(function(a,b){ return b.le-a.le; });
+    var box=document.getElementById("parent-fiches");
+    if(!box){ if(!l.length) return; box=document.createElement("div"); box.id="parent-fiches"; hero.parentNode.insertBefore(box,hero); }
+    box.innerHTML="";
+    l.slice(0,4).forEach(function(x){
+      var c=gmCard(); c.style.margin="12px 12px 0";
+      var t=document.createElement("div"); t.style.cssText="font-size:11px;font-weight:700;color:var(--mut)"; t.setAttribute("data-notr",""); t.textContent="Stage · "+x.enfant; c.appendChild(t);
+      var n=document.createElement("div"); n.style.cssText="font-size:16px;font-weight:900;color:var(--txt);margin:2px 0 8px"; n.setAttribute("data-notr",""); n.textContent=x.titre; c.appendChild(n);
+      c.appendChild(gmBtn("Voir son évaluation","primary",function(){ window.open(x.url,"_blank","noopener"); }));
+      box.appendChild(c);
+    });
+  }).catch(function(){});
 }

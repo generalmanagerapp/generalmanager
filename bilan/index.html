@@ -66,6 +66,14 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 3px;b
       .then(function(r){ return r.json().then(function(d){ if(!r.ok) throw d; return d; }); })
       .then(afficher).catch(function(e){ $("err").textContent=t(ERR[e&&e.erreur]||ERR.serveur); });
   };
+  // Lien privé reçu dans l'appli (?k=) : la fiche s'ouvre directement.
+  var jeton=new URLSearchParams(location.search).get("k")||"";
+  if(jeton){
+    $("f").style.display="none";
+    fetch(URL_FN,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({k:jeton})})
+      .then(function(r){ return r.json().then(function(d){ if(!r.ok) throw d; return d; }); })
+      .then(afficher).catch(function(e){ $("err").textContent=t(ERR[e&&e.erreur]||ERR.serveur); });
+  }
   function afficher(d){
     var h='<div class="c"><b data-notr>'+esc(d.club)+' · '+esc(d.titre)+'</b><div class="m" data-notr>'+esc(d.enfant)+'</div>';
     if(!d.jours.length){ $("fiche").innerHTML=h+'<p class="m">Le club n\'a pas encore publié de journée. Revenez plus tard.</p></div>'; return; }
