@@ -140,8 +140,8 @@ function carteAccueil(){
   var ids=(window.ASMB_USER&&window.ASMB_USER.linkedPlayerIds)||[];
   var style="display:flex;align-items:center;gap:8px;width:100%;padding:13px 14px;margin-bottom:8px;border-radius:var(--rs);background:var(--card);border:1px solid var(--bdr);color:var(--txt);font-size:13px;font-weight:800;cursor:pointer;text-align:left";
   el.innerHTML="";
-  getParentChildren().forEach(function(c){
-    var b=document.createElement("button"); b.type="button"; b.style.cssText=style;
+  (moi?getParentChildren():[parentEnfant()].filter(Boolean)).forEach(function(c){
+    var b=document.createElement("button"); b.type="button"; b.style.cssText=style; b.setAttribute("data-carte-enfant","");
     b.innerHTML=moi?'<span>🪪 Ma carte</span>':'<span>🪪 Carte de</span> <span data-notr>'+authEsc(c.prenom||"")+'</span>';
     b.addEventListener("click",function(){ carteOuvrir(c.id); }); el.appendChild(b);
   });

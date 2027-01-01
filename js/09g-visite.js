@@ -165,10 +165,10 @@ var VISITES_COACH={
 var VISITES_PARENT={
   "parent-home":[
     {sel:"#home-hero-parent", t:"L'équipe de votre enfant", d:"Le prochain rendez-vous en grand. Vos réglages sont en haut de l'écran."},
-    {sel:"#parent-summary-row", t:"En un coup d'œil", d:"Les matchs joués et l'état de la licence de votre enfant."},
+    {sel:"#parent-team-chips", t:"Un bouton par enfant", d:"Chaque enfant a son affichage. Une pastille orange : une réponse est attendue pour lui."},
     {sel:"#parent-next-event", t:"Le prochain événement", d:"Date, heure et lieu. Répondez « présent » ou « absent » pour prévenir le coach."},
     {sel:"button[onclick='exportSeasonIcs()']", t:"Dans votre agenda", d:"Ajoutez toute la saison à votre agenda téléphone en un geste."},
-    {sel:"#parent-last-matches", t:"Les derniers matchs", d:"Les scores des dernières rencontres de l'équipe."},
+    {sel:"#parent-lm-bascule", t:"Les derniers matchs", d:"Les scores des dernières rencontres de l'équipe."},
     {sel:"#parent-stats", t:"Bilan de présence", d:"L'assiduité de votre enfant : présences et séances."},
     {sel:"#bni-eq", g:1, t:"Équipe", d:"Les joueurs et le staff de l'équipe."},
     {sel:"#bni-p-communaute", g:1, t:"Communauté", d:"Les messages du club et de l'équipe : covoiturage, informations, photos."}

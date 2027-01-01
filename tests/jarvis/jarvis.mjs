@@ -237,13 +237,13 @@ async function profil(navigateur, base, nom, taille, libTaille) {
       const ecran = await page.evaluate(() => { try { window.navTo("admin"); } catch (e) {} const on = document.querySelector(".scr.on"); return on ? on.id : ""; });
       if (ecran === "scr-admin") await echec(page, ou, "l'Espace Admin s'ouvre pour ce profil");
     }
-    if (nom === "coach" && libTaille === "ordinateur") {
-      // Menu de gauche du coach (js/19b) : chaque rubrique, puis retour à l'accueil sur deux colonnes.
-      const ids = await page.evaluate(() => window.gmDeskMenu().map((x) => x.id).concat(["c-parametres"]));
-      if (ids.length < 12) await echec(page, ou, "menu du coach incomplet : " + ids.join(", "));
+    if ((nom === "coach" || nom === "parent") && libTaille === "ordinateur") {
+      // Menu de gauche du coach (js/19b) et du parent (js/19c) : chaque rubrique, puis retour à l'accueil sur deux colonnes.
+      const ids = await page.evaluate(() => window.gmDeskMenu().map((x) => x.id).concat(window.gmDeskPerso().filter(window.gmDeskPied).map((x) => x.id)));
+      if (ids.length < 10) await echec(page, ou, "menu incomplet : " + ids.join(", "));
       for (const id of ids) await action(page, journal, ou + " › menu " + id, (i) => window.gmDeskOuvrir(i), id);
-      await action(page, journal, ou + " › menu accueil", () => window.gmDeskOuvrir("c-accueil"));
-      if (!(await page.evaluate(() => !!document.querySelector("#scr-coach-equipe.on #coach-cols .coach-rdv")))) await echec(page, ou, "accueil du coach : pas de carte du rendez-vous");
+      await action(page, journal, ou + " › menu accueil", () => window.gmDeskOuvrir(window.gmDeskPerso()[0].id));
+      if (!(await page.evaluate(() => !!document.querySelector("#scr-coach-equipe.on #coach-cols .coach-rdv, #scr-parent-home.on #parent-cols .parent-carte")))) await echec(page, ou, "accueil : pas de carte du rendez-vous");
     }
     if (nom === "dirigeant") {
       if (libTaille === "ordinateur") {

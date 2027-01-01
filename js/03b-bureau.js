@@ -64,15 +64,16 @@ var GM_DESK_SVG={
 function gmDeskEstDirigeant(){
   return localStorage.getItem("asmb_profile")==="dirigeant" && !!window.ASMB_USER;
 }
-// Menu de gauche du coach (js/19b). Un dirigeant qui passe sur son profil coach l'a aussi.
-function gmDeskEstCoach(){ return localStorage.getItem("asmb_profile")==="coach" && !!window.ASMB_USER; }
+// Menus de gauche du coach (js/19b) et du parent (js/19c) ; null pour le dirigeant et les autres profils. Le réglage « …-parametres » va en pied de menu.
+function gmDeskPerso(){ var p=window.ASMB_USER?localStorage.getItem("asmb_profile"):""; return p==="coach"?GM_DESK_COACH:p==="parent"?GM_DESK_PARENT:null; }
+function gmDeskPied(x){ return /-parametres$/.test(x.id); }
 function gmDeskOn(){ return document.documentElement.classList.contains("gm-desk"); }
 // Écrans qui ont une présentation en tableau sur ordinateur : on les redessine
 // quand on passe d'un mode à l'autre (fenêtre agrandie ou réduite).
-var GM_DESK_REDESSIN={comptabilite:"buildComptabilite",licences:"buildLicences",inscriptions:"renderPlayers",planning:"buildPlanning","coach-equipe":"buildCoachEquipe"};
+var GM_DESK_REDESSIN={comptabilite:"buildComptabilite",licences:"buildLicences",inscriptions:"renderPlayers",planning:"buildPlanning","coach-equipe":"buildCoachEquipe","parent-home":"buildParentHome"};
 // Allume ou éteint la version ordinateur selon la largeur et le profil.
 function gmDeskSync(){
-  var on=!!(GM_DESK_MQ&&GM_DESK_MQ.matches) && (gmDeskEstDirigeant()||gmDeskEstCoach());
+  var on=!!(GM_DESK_MQ&&GM_DESK_MQ.matches) && (gmDeskEstDirigeant()||!!gmDeskPerso());
   var avant=gmDeskOn();
   document.documentElement.classList.toggle("gm-desk", on);
   document.documentElement.classList.toggle("gm-desk-mini", on&&gmDeskPrefs().mini);
@@ -121,10 +122,10 @@ function gmDeskBadge(it){
   return 0;
 }
 function gmDeskOuvrir(id){
-  var coach=gmDeskEstCoach(), it=(coach?GM_DESK_COACH:[]).concat(GM_DESK_ITEMS,RUB_PLUS).find(function(x){return x.id===id;}); if(!it) return;
+  var perso=gmDeskPerso(), it=(perso||[]).concat(GM_DESK_ITEMS,RUB_PLUS).find(function(x){return x.id===id;}); if(!it) return;
   if(it.scr.length) GM_DESK_ACTIF=id; // une rubrique qui s'ouvre en fenêtre ne change pas la page affichée
   if(it.go) it.go();
-  else { stack=[coach?"coach-equipe":"portal"]; openAdminModule(it.mod); }
+  else { stack=[perso?perso[0].scr[0]:"portal"]; openAdminModule(it.mod); }
   gmDeskRender();
 }
 // Appelé par showScr : la rubrique de l'écran affiché s'allume.
@@ -137,7 +138,7 @@ function gmDeskEcran(scr){
     var cl=document.getElementById("channel-list");
     if(cl&&!cl.querySelector("[onclick],button,.ch-item,.channel-item")) try{ buildCommunaute(); }catch(e){}
   }
-  var tous=(gmDeskEstCoach()?GM_DESK_COACH:[]).concat(GM_DESK_ITEMS,RUB_PLUS);
+  var tous=(gmDeskPerso()||[]).concat(GM_DESK_ITEMS,RUB_PLUS);
   var it=tous.find(function(x){ return x.scr.indexOf(scr)>=0; });
   if(it) GM_DESK_ACTIF=it.id;
   // Page ouverte depuis le menu : pas de flèche retour (les écrans plus profonds la gardent).
@@ -181,7 +182,7 @@ function gmDeskRender(){
   var h='<div class="gs-club">'+(typeof clubLogoHtml==="function"?clubLogoHtml(44):"")+
     '<div class="gs-club-txt"><div class="gs-club-nom">'+authEsc(nom||"Mon club")+'</div>'+
     '<div class="gs-club-sub">Saison '+authEsc((typeof getCurrentSeason==="function")?getCurrentSeason():"")+'</div></div></div><nav class="gs-nav" aria-label="Menu du club">';
-  var coach=gmDeskEstCoach(), fav=coach?[]:rubFavoris(), titre=false, grp="";
+  var coach=gmDeskPerso(), pied=coach&&coach.find(gmDeskPied), fav=coach?[]:rubFavoris(), titre=false, grp="";
   gmDeskMenu().forEach(function(it){
     if(coach&&!mini&&it.grp!==grp){ grp=it.grp; h+='<div class="gs-titre">'+authEsc(grp)+'</div>'; }
     if(!titre&&!mini&&fav.indexOf(it.id)>=0){ titre=true; h+='<div class="gs-titre">Favoris</div>'; }
@@ -190,17 +191,17 @@ function gmDeskRender(){
       rubSvg(it.ic,20)+'<span class="gs-lbl">'+authEsc(it.label)+'</span>'+(n?'<span class="gs-badge">'+n+'</span>':'')+'</button>';
   });
   var ouvert=!!document.getElementById("gs-rub");
-  h+='</nav><div class="gs-pied">'+(coach?'<button type="button" class="gs-item'+(GM_DESK_ACTIF==="c-parametres"?" on":"")+'" onclick="gmDeskOuvrir(\'c-parametres\')" title="Paramètres" aria-label="Paramètres">'+rubSvg("gear",20)+'<span class="gs-lbl">Paramètres</span></button>':
+  h+='</nav><div class="gs-pied">'+(coach?'<button type="button" class="gs-item'+(GM_DESK_ACTIF===pied.id?" on":"")+'" onclick="gmDeskOuvrir(\''+pied.id+'\')" title="Paramètres" aria-label="Paramètres">'+rubSvg("gear",20)+'<span class="gs-lbl">Paramètres</span></button>':
     '<button type="button" class="gs-item gs-toutes'+(ouvert?" on":"")+'" id="gs-toutes" onclick="rubPanneau()" aria-expanded="'+ouvert+'" title="Toutes les rubriques" aria-label="Toutes les rubriques">'+rubSvg("grid",20)+'<span class="gs-lbl">Toutes les rubriques</span></button>')+
     '<button type="button" class="gs-item gs-outil" onclick="gmDeskMini()" title="'+(mini?"Déplier le menu":"Réduire le menu")+'" aria-label="'+(mini?"Déplier le menu":"Réduire le menu")+'" aria-expanded="'+(!mini)+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg><span class="gs-lbl">'+(mini?"Déplier le menu":"Réduire le menu")+'</span></button></div>';
-  side.classList.toggle("gs-coach",coach);
+  side.classList.toggle("gs-coach",!!coach);
   side.innerHTML=h;
   if(typeof mcMajMenu==="function") mcMajMenu();
   setTimeout(gmDeskDedoublonner,80);
 }
 // Accueil, Communauté, les favoris, et la page affichée quand elle n'est pas un favori (on sait toujours où on est).
 function gmDeskMenu(){
-  if(gmDeskEstCoach()) return GM_DESK_COACH.filter(function(x){ return x.id!=="c-parametres"&&gmDeskVisibleDroits(x); });
+  var perso=gmDeskPerso(); if(perso) return perso.filter(function(x){ return !gmDeskPied(x)&&gmDeskVisibleDroits(x); });
   var fav=rubFavoris();
   var l=rubListe(true), fixe=function(x){ return x.id==="accueil"||x.id==="communaute"; }, epingle=function(x){ return !fixe(x)&&fav.indexOf(x.id)>=0; };
   // Accueil et Communauté, puis les favoris sous leur titre ; la page ouverte, si elle n'en est pas, à la suite.
@@ -233,7 +234,9 @@ function gmDeskThemeSet(t){
 }
 // Sélecteur dans Paramètres › Apparence (visible seulement sur ordinateur).
 function gmDeskThemeBuild(){
-  var box=document.getElementById("desk-theme-picker"); if(!box) return;
+  [document.getElementById("desk-theme-picker")].concat([].slice.call(document.querySelectorAll("[data-dt]"))).forEach(function(box){ if(box) gmDeskThemePeindre(box); });
+}
+function gmDeskThemePeindre(box){
   var cur=gmDeskTheme(); box.innerHTML="";
   Object.keys(GM_DESK_THEMES).filter(function(k){ return !GM_DESK_THEMES[k].si||GM_DESK_THEMES[k].si(); }).forEach(function(k){
     var th=GM_DESK_THEMES[k], b=document.createElement("button");

@@ -183,6 +183,7 @@ function savePP(k,checked){localStorage.setItem(k,checked?"on":"off");}
 function savePPVal(k,v){localStorage.setItem(k,v);}
 
 function openParentSettings(){
+  gmDeskThemeBuild();
   stack.push("parent-params");
   showScr("parent-params");
   buildParentSettings();

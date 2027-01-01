@@ -80,7 +80,7 @@ function deskRvHtml(events){
 function deskRvChoisir(mode){
   try{ localStorage.setItem("gm_dk_rv",mode); }catch(e){} DK_RV_POS=0;
   var c=document.getElementById("dk-rv"); if(!c) return;
-  c.innerHTML=deskRvHtml(gmDeskEstCoach()?coachRvEvents():(typeof getVisibleEvents==="function")?getVisibleEvents():[]); deskRvDefiler();
+  c.innerHTML=deskRvHtml(!gmDeskPerso()?getVisibleEvents():localStorage.getItem("asmb_profile")==="parent"?parentRvEvents():coachRvEvents()); deskRvDefiler();
   var b=c.querySelector(".as-seg .on"); if(b) b.focus({preventScroll:true});
 }
 function deskRvDefiler(){

@@ -162,6 +162,7 @@ function calChoisirJour(dStr){calJourSel=dStr;buildCalendrier();if(typeof famAff
 // Staff : un appui sur un événement du calendrier ouvre sa carte dans le Planning (toutes ses actions).
 function calOuvrirEvenement(id){
   var e=getEvents().find(function(x){ return x.id===id; }); if(!e) return;
+  if(gmDeskPerso()){ rdvFiche(id); return; } // coach, parent : pas le planning du dirigeant
   try{ localStorage.removeItem("gm_plan_type"); }catch(err){}
   window.__planVoir=id;
   if(typeof gmDeskOn==="function"&&gmDeskOn()&&typeof gmDeskOuvrir==="function") gmDeskOuvrir("planning");

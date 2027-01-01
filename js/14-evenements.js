@@ -1300,11 +1300,11 @@ function exportEventIcs(eventId){
 }
 
 function exportSeasonIcs(){
-  var lp=getLinkedPlayerForCheckin();
-  var all=getEvents().filter(function(e){return e.date&&!e.cancelled;});
-  var mine=lp?all.filter(function(e){return eventMatchesPlayer(e,lp);}):all;
-  if(!mine.length)mine=all;
-  downloadIcs("asmb-saison.ics",mine);
+  // Les rendez-vous à venir de l'enfant affiché (parent), sinon du joueur rattaché.
+  var lp=(localStorage.getItem("asmb_profile")==="parent"&&parentEnfant())||getLinkedPlayerForCheckin();
+  var mine=getVisibleEvents().filter(function(e){return e.date&&!e.cancelled&&!gmRdvFini(e)&&(!lp||eventMatchesPlayer(e,lp));});
+  if(!mine.length){ askAlert("Aucun rendez-vous à venir à ajouter pour le moment."); return; }
+  downloadIcs("saison.ics",mine);
 }
 
 function getTodayMatchForTeams(teamNames){

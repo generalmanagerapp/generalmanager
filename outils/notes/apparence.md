@@ -61,3 +61,10 @@
 - « Classement » (accueil du coach) : classement de son équipe en haut de la page Compétition ; par la barre du bas, il reste à sa place (`COMP_ETAT.haut`).
 - Choix d'équipe par un coach sans équipe : seulement celles qui n'ont pas de coach (Accès coach).
 - À voir à la section Compétition : un coach peut aujourd'hui convoquer pour toutes les équipes du club.
+
+## Accueil du parent (01/01/2027)
+- Un bouton par enfant, chacun avec son propre affichage (refus d'Ahmed de tout regrouper sur une page). Pastille orange = une réponse est attendue pour cet enfant.
+- Présent / Absent tout en haut sur téléphone ; « Derniers matchs » replié en Classique.
+- Retirés : badge « Licence validée » (déjà sur la carte du joueur) et « Gérer mes équipes » (les équipes viennent des enfants ; gardé seulement pour un compte sans enfant rattaché).
+- Ordinateur : menu de gauche et deux colonnes ; le thème Moderne marche aussi pour le coach et le parent (avant : dirigeant seulement).
+- Covoiturage « Je peux emmener X enfants » : à faire à la section des matchs.

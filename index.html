@@ -1825,6 +1825,9 @@ window.gmReprise=reprise;})();
         <div class="gm-taille-param"></div>
       </div>
 
+      <div class="desk-only"><div class="sec" style="padding:0 0 8px">Thème de la version ordinateur</div>
+      <div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;margin-bottom:18px"><div class="dt-picker" data-dt></div></div></div>
+
       <div class="sec" style="padding:0 0 8px">Ma couleur</div>
       <div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;margin-bottom:18px">
         <div style="font-size:11.5px;color:var(--mut);line-height:1.5;margin-bottom:10px">Couleur de l'appli pour vous seulement, sur tous vos appareils. Les autres membres gardent les couleurs du club.</div>
@@ -1970,13 +1973,20 @@ window.gmReprise=reprise;})();
       </div>
       <div id="parent-date" style="display:none;font-size:22px;font-weight:900;color:#fff;line-height:1.05;text-transform:uppercase;position:relative;z-index:1"></div>
     </div>
+    <div id="parent-tete-pc" class="dk-head"></div>
     <div id="parent-countdown" style="display:none;padding:6px 16px;background:rgba(232,103,10,.1);border-bottom:1px solid var(--bdr);font-size:11px;font-weight:600;color:#E8670A;text-align:center"></div>
     <div style="padding:14px 12px 8px;overflow-x:auto;display:flex;gap:8px;scrollbar-width:none;border-bottom:1px solid var(--bdr);background:var(--sf)" id="parent-team-chips"></div>
-    <div style="padding:16px">
+    <div style="padding:16px" id="parent-corps">
       <div id="parent-matchday-banner" style="margin:0 0 14px"></div>
       <div id="parent-reinscription"></div>
+ <div class="sec" style="padding:0 0 8px">Prochain événement</div>
+ <div id="parent-next-event"></div>
+ <div style="margin:10px 0 16px">
+ <button onclick="exportSeasonIcs()" style="width:100%;padding:11px;border-radius:var(--rx);background:color-mix(in srgb, var(--ltg) 10%, transparent);color:var(--txt);font-size:13px;font-weight:700;border:none;cursor:pointer">Ajouter toute la saison à mon agenda</button>
+ </div>
+      <div id="parent-rv"></div>
       <div id="parent-cartes"></div>
-      <div id="parent-summary-row" style="display:flex;gap:10px;margin-bottom:16px"></div>
+      <div id="parent-paiement"></div>
       <div id="parent-factures"></div>
       <div id="pwa-install-hint" style="display:none;margin-bottom:14px;padding:12px 14px;border-radius:var(--r);background:rgba(27,92,40,.08);border:1px solid var(--bdr)">
         <div style="font-size:15px;font-weight:900;color:var(--txt)">📲 Installe l'appli sur ton téléphone</div>
@@ -1987,17 +1997,13 @@ window.gmReprise=reprise;})();
  <button onclick="dismissPwaHint()" style="padding:7px 14px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:700;border:none;cursor:pointer">Plus tard</button>
  </div>
  </div>
- <div class="sec" style="padding:0 0 8px">Prochain événement</div>
- <div id="parent-next-event"></div>
- <div style="margin-top:10px">
- <button onclick="exportSeasonIcs()" style="width:100%;padding:11px;border-radius:var(--rx);background:color-mix(in srgb, var(--ltg) 10%, transparent);color:var(--ltg);font-size:12px;font-weight:700;border:none;cursor:pointer"> Ajouter toute la saison a mon agenda</button>
- </div>
- <div class="sec" style="padding:16px 0 8px">Derniers matchs</div>
+ <button type="button" class="gm-bascule" id="parent-lm-bascule" aria-expanded="false" aria-controls="parent-last-matches" onclick="parentMatchsBascule()"><span>Derniers matchs</span><b id="parent-lm-nb" data-notr></b><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+ <div class="sec parent-lm-t" style="padding:16px 0 8px">Derniers matchs</div>
  <div id="parent-last-matches"></div>
- <div class="sec" style="padding:16px 0 8px">Bilan de présence</div>
+ <div class="sec" id="parent-bilan-t" style="padding:16px 0 8px">Bilan de présence</div>
  <div id="parent-stats"></div>
  <div style="text-align:center;margin-top:20px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
- <button onclick="openTeamPicker(true)" style="padding:9px 18px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:600;border:none;cursor:pointer"> Gérer mes équipes</button>
+ <button id="parent-gerer" onclick="openTeamPicker(true)" style="padding:9px 18px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:600;border:none;cursor:pointer"> Gérer mes équipes</button>
  <button onclick="docsParentsOuvrir()" style="padding:9px 18px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:600;border:none;cursor:pointer">📄 Documents du club</button>
  <button onclick="openAnnuaire()" style="padding:9px 18px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:600;border:none;cursor:pointer"> Annuaire du club</button>
  <button onclick="openGalerie()" style="padding:9px 18px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:600;border:none;cursor:pointer"> Galerie photos</button>
@@ -2145,7 +2151,7 @@ window.gmReprise=reprise;})();
  <div id="coach-essais"></div>
  <div id="coach-presence-summary" style="padding:0 12px"></div>
  <div id="coach-rv"></div>
- <button type="button" id="coach-eq-bascule" aria-expanded="false" aria-controls="coach-eq-members" onclick="coachMembresBascule()"><span>Membres de l'équipe</span><b id="coach-eq-nb" data-notr></b><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+ <button type="button" class="gm-bascule" id="coach-eq-bascule" aria-expanded="false" aria-controls="coach-eq-members" onclick="coachMembresBascule()"><span>Membres de l'équipe</span><b id="coach-eq-nb" data-notr></b><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
  <div id="coach-eq-members" style="padding-bottom:20px"></div>
  <div id="coach-liens" style="text-align:center;padding-bottom:80px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
  <button id="coach-choisir" onclick="openCoachTeamPicker()" style="padding:9px 18px;border-radius:20px;background:var(--bdr);color:var(--mut);font-size:11px;font-weight:600;border:none;cursor:pointer"> Modifier mon équipe</button>
@@ -2317,6 +2323,7 @@ window.gmReprise=reprise;})();
 <script src="js/18e-majeur.js"></script>
 <script src="js/19-profils.js"></script>
 <script src="js/19b-accueil-coach.js"></script>
+<script src="js/19c-accueil-parent.js"></script>
 <script src="js/20-parent-tabs.js"></script>
 <script src="js/20a-raccourcis.js"></script>
 <script src="js/20b-plateforme.js"></script>

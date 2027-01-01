@@ -1079,7 +1079,8 @@ function saveParentTeamsList(ids){localStorage.setItem("asmb_parent_teams",JSON.
 function getParentChildren(){
   var ids=(window.ASMB_USER&&window.ASMB_USER.linkedPlayerIds)||[];
   if(!ids.length) return [];
-  return getPlayers().filter(function(p){return ids.indexOf(p.id)>=0;});
+  ids=ids.map(String);
+  return getPlayers().filter(function(p){return ids.indexOf(String(p.id))>=0;});
 }
 function getTeamForPlayer(pid){
   return getTeamsForPlayer(pid)[0]||null;
@@ -1302,155 +1303,7 @@ function confirmTeamPicker(){
 }
 
 // ── PARENT HOME ───────────────────────────────────────────────────
-function buildParentHome(){
-  if(typeof bilanCarteParent==="function") bilanCarteParent();
-  updateCountdownBanner("parent-countdown");
-  if(typeof famVerifierDemandes==="function") setTimeout(famVerifierDemandes,1200);
-  var children=getParentChildren();
-  var teamIds;
-  if(children.length){
-    teamIds=[];
-    children.forEach(function(c){getTeamsForPlayer(c.id).forEach(function(t){if(teamIds.indexOf(t.id)<0)teamIds.push(t.id);});});
-    if(teamIds.length)saveParentTeamsList(teamIds); else teamIds=getParentTeams();
-  } else {
-    teamIds=getParentTeams();
-  }
-  var allTeams=getTeams();
-  var myTeams=allTeams.filter(function(t){return teamIds.indexOf(t.id)>=0;});
-  renderMatchdayBanner("parent-matchday-banner",myTeams.map(function(t){return t.name;}));
-  if(typeof benBandeau==="function") benBandeau("parent-matchday-banner");
-  if(!myTeams.length){openTeamPicker(false);return;}
-  var activeId=getActiveTeamId();
-  if(!myTeams.find(function(t){return t.id===activeId;}))activeId=myTeams[0].id;
-  setActiveTeamId(activeId);
-  var activeTeam=myTeams.find(function(t){return t.id===activeId;});
-
-  var pLogoEl=document.getElementById("parent-hero-logo");
-  if(pLogoEl)pLogoEl.innerHTML=clubLogoHtml(44);
-  document.getElementById("parent-hero-team").textContent=(clubLabel("")?clubLabel()+" · ":"")+activeTeam.name;
-  fillTodayHero("parent-hero-event","parent-date",activeTeam,null,"Aucun entraînement aujourd'hui");
-
-  // Resume : matchs joues + statut licence
-  var summaryEl=document.getElementById("parent-summary-row");
-  var matchesPlayed=getEvents().filter(function(e){ return e.type==="match"&&!e.cancelled&&e.statut!=="attente"&&gmRdvFini(e)&&gmEquipeEst(e.equipe,activeTeam.name); }).length;
-  var myLic=getMyLicenceForTeam(activeTeam);
-  var licBadge="";
-  if(myLic){
-    var licColors={"validee":"var(--ltg)","recue":"#8E44AD","en_cours":"#1A2E5A","ouverte":"#E8670A","envoyee":"#7a8caa"};
-    var licLabels={"validee":"Licence validée","recue":"Fiche reçue","en_cours":"Fiche en cours","ouverte":"Fiche ouverte","envoyee":"Fiche à compléter"};
-    licBadge='<div id="parent-lic" style="flex:1;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px;text-align:center;box-shadow:0 2px 8px var(--shadow)">'+
-      '<div style="font-size:10px;color:'+((licColors[myLic.statut])||"var(--mut)")+';font-weight:700">●</div>'+
-      '<div style="font-size:12px;font-weight:700;color:var(--txt);margin-top:2px">'+(licLabels[myLic.statut]||"Licence")+'</div></div>';
-  }
-  summaryEl.innerHTML='<div style="flex:1;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px;text-align:center;box-shadow:0 2px 8px var(--shadow)">'+
-    '<div style="font-size:18px;font-weight:900;color:var(--dkg)">'+matchesPlayed+'</div>'+
-    '<div style="font-size:10px;color:var(--mut);margin-top:2px">Match'+(matchesPlayed>1?"s":"")+' joué'+(matchesPlayed>1?"s":"")+'</div>'+
-  '</div>'+licBadge;
-  if(myLic) parentPaiement(children.filter(function(c){ return getTeamsForPlayer(c.id).some(function(t){ return t.id===activeTeam.id; }); }));
-  if(typeof renderReinscriptionParent==="function") renderReinscriptionParent();
-  if(typeof carteAccueil==="function") carteAccueil();
-  if(typeof factLicAccueil==="function") factLicAccueil("parent-factures",children);
-  var lienEl=document.getElementById("parent-club-liens"); if(lienEl&&typeof clubLiensHtml==="function") lienEl.innerHTML=clubLiensHtml(true);
-
-  // Chips : enfants (avatar) si rattachés, sinon équipes
-  var chipsEl=document.getElementById("parent-team-chips");
-  chipsEl.innerHTML="";
-  if(children.length){
-    var puces=[];
-    children.forEach(function(c){
-      var l=getTeamsForPlayer(c.id);
-      if(!l.length) puces.push({c:c,t:null,plus:false});
-      l.forEach(function(t){ puces.push({c:c,t:t,plus:l.length>1}); });
-    });
-    puces.forEach(function(pc){
-      var c=pc.c, t=pc.t;
-      var isActive=t&&t.id===activeId;
-      var b=document.createElement("button");
-      b.className="cat-filter"+(isActive?" on":"");
-      b.style.cssText="display:inline-flex;align-items:center;gap:6px";
-      var av=document.createElement("span");
-      av.style.cssText="width:22px;height:22px;border-radius:50%;background:var(--dkg);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0";
-      av.textContent=(c.prenom||"?").charAt(0).toUpperCase();
-      b.appendChild(av);
-      b.appendChild(document.createTextNode(c.prenom+(t?"":" (sans équipe)")));
-      if(pc.plus){ var tn=document.createElement("span"); tn.style.cssText="opacity:.75;font-weight:600"; tn.textContent="· "+t.name; b.appendChild(tn); }
-      if(t){ (function(tid){b.addEventListener("click",function(){setActiveTeamId(tid);buildParentHome();});})(t.id); }
-      chipsEl.appendChild(b);
-    });
-  } else {
-    myTeams.forEach(function(t){
-      var b=document.createElement("button");
-      b.className="cat-filter"+(t.id===activeId?" on":"");
-      b.textContent=t.name;
-      b.onclick=function(){setActiveTeamId(t.id);buildParentHome();};
-      chipsEl.appendChild(b);
-    });
-  }
-
-  // Prochain événement
-  var nextEv=getNextEventForTeam(activeTeam);
-  maybeShowPwaHint();
-  if(typeof gm3Tetes==="function") gm3Tetes();
-  var evEl=document.getElementById("parent-next-event");
-  if(!nextEv){
-    evEl.innerHTML='<div class="empty-state" style="padding:30px 20px"><div style="font-size:13px;font-weight:600">Aucun événement à venir</div></div>';
-  } else {
-    var col=eventTypeColor(nextEv.type);
-    var dateObj=new Date(nextEv.date+"T12:00:00");
-    var dStr=dateObj.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
-    var mapsBtn=(nextEv.type==="match"&&nextEv.lieu)?('<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(nextEv.lieu)+'" target="_blank" style="display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:7px 14px;border-radius:20px;background:rgba(26,46,90,.1);color:#1A2E5A;font-size:11px;font-weight:700;text-decoration:none"> Itinéraire</a>'):"";
-    var absenceBtn='<button onclick="signalerAbsence(\''+gmJs(nextEv.id)+'\')" style="margin-top:10px;margin-right:6px;padding:7px 14px;border-radius:20px;background:rgba(192,57,43,.1);color:#C0392B;font-size:11px;font-weight:700;border:none;cursor:pointer"> Signaler une absence</button>';
-    var repHtml=(typeof repBoutonsHtml==="function")?repBoutonsHtml(nextEv,children):"";
-    var rdv=(nextEv.type==="match")?rdvTimeFor(nextEv):null;
-    var rdvLine=rdv?('<div style="margin-top:10px;padding:8px 12px;border-radius:var(--rx);background:rgba(232,103,10,.1);color:#E8670A;font-size:12px;font-weight:800">RDV sur place à '+authEsc(rdv.txt)+' ('+rdv.mins+' min avant)</div>'):'';
-    var icsB=(nextEv.type==="match")?('<button onclick="exportEventIcs(\''+gmJs(nextEv.id)+'\')" style="margin-top:10px;margin-right:6px;padding:7px 14px;border-radius:20px;background:color-mix(in srgb, var(--ltg) 10%, transparent);color:var(--ltg);font-size:11px;font-weight:700;border:none;cursor:pointer"> Agenda</button>'):'';
-    var carB=(nextEv.type==="match")?('<button onclick="shareCovoiturage(\''+gmJs(nextEv.id)+'\')" style="margin-top:10px;margin-right:6px;padding:7px 14px;border-radius:20px;background:rgba(142,68,173,.1);color:#8E44AD;font-size:11px;font-weight:700;border:none;cursor:pointer"> Covoiturage</button>'):'';
-    evEl.innerHTML='<div style="background:var(--card);border:1px solid var(--bdr);border-left:4px solid '+col+';border-radius:var(--r);padding:16px;box-shadow:0 2px 12px var(--shadow)">'+
-      '<span style="font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;color:#fff;background:'+col+'">'+authEsc(nextEv.type.toUpperCase())+'</span>'+
-      '<div style="font-size:17px;font-weight:900;color:var(--txt);margin-top:10px;line-height:1.25"><span data-noic>'+authEsc(nextEv.titre)+'</span></div>'+
-      '<div style="font-size:13px;color:var(--mut);margin-top:6px">'+dStr+(authEsc(nextEv.heure?" · "+nextEv.heure:""))+'</div>'+
-      (nextEv.lieu?'<div style="font-size:13px;color:var(--mut);margin-top:2px">📍 '+authEsc(nextEv.lieu)+'</div>':'')+
-      rdvLine+
-      (repHtml||'')+
-      '<div style="display:flex;flex-wrap:wrap">'+(repHtml?'':absenceBtn)+mapsBtn+icsB+carB+'</div>'+
-    '</div>';
-  }
-  // Convocation du match (dès que le coach l'a envoyée), en plus du prochain rendez-vous (js/14t).
-  if(evEl&&typeof convocCarteParent==="function") evEl.insertAdjacentHTML("beforeend",convocCarteParent(children,nextEv&&nextEv.id));
-  if(evEl&&typeof tclubCartesParent==="function") evEl.insertAdjacentHTML("beforeend",tclubCartesParent(children));
-
-  // Derniers matchs joues
-  var lastMatches=getLastMatchesForTeam(activeTeam);
-  var lmEl=document.getElementById("parent-last-matches");
-  if(!lastMatches.length){
-    lmEl.innerHTML='<div class="empty-state" style="padding:20px"><div style="font-size:12px;color:var(--mut)">Aucun match joué pour le moment</div></div>';
-  } else {
-    lmEl.innerHTML="";
-    lastMatches.forEach(function(m){
-      var res=m.score.asmb>m.score.adv?"V":(m.score.asmb<m.score.adv?"D":"N");
-      var resCol=res==="V"?"var(--ltg)":(res==="D"?"#C0392B":"#E8670A");
-      var div=document.createElement("div");
-      div.style.cssText="background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs);padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px var(--shadow)";
-      div.innerHTML='<div style="width:30px;height:30px;border-radius:50%;background:'+resCol+';color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0">'+res+'</div><div style="flex:1"><div style="font-size:12px;font-weight:700;color:var(--txt)">'+authEsc(clubLabel())+' '+authEsc(m.score.asmb)+' - '+authEsc(m.score.adv)+' '+authEsc(m.score.adversaire)+'</div><div style="font-size:10px;color:var(--mut);margin-top:2px">'+authEsc(plJourCourt(m.date))+'</div></div>';
-      lmEl.appendChild(div);
-    });
-  }
-
-  // Stats présence
-  var stats=getChildPresenceStats(activeTeam)||getTeamPresenceStats(activeTeam);
-  var statsEl=document.getElementById("parent-stats");
-  if(stats.total===0){
-    statsEl.innerHTML='<div class="empty-state" style="padding:24px 20px"><div style="font-size:12px;color:var(--mut)">Pas d\'historique de données pour le moment</div></div>';
-  } else {
-    statsEl.innerHTML='<div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:16px;box-shadow:0 2px 12px var(--shadow);display:flex;align-items:center;justify-content:space-around;text-align:center">'+
-      '<div><div style="font-size:22px;font-weight:900;color:var(--ltg)">'+stats.pct+'%</div><div style="font-size:10px;color:var(--mut);margin-top:2px">Assiduité</div></div>'+
-      '<div style="width:1px;height:36px;background:var(--bdr)"></div>'+
-      '<div><div style="font-size:22px;font-weight:900;color:var(--txt)">'+stats.present+'</div><div style="font-size:10px;color:var(--mut);margin-top:2px">Présences</div></div>'+
-      '<div style="width:1px;height:36px;background:var(--bdr)"></div>'+
-      '<div><div style="font-size:22px;font-weight:900;color:var(--txt)">'+stats.total+'</div><div style="font-size:10px;color:var(--mut);margin-top:2px">Séances</div></div>'+
-    '</div>';
-  }
-}
+// Accueil du parent : js/19c-accueil-parent.js.
 
 // Un compte parent n'existe que si la licence d'au moins un de ses enfants a
 // deja ete validee (l'acces se cree depuis la fiche validee) : plus besoin de
@@ -1458,32 +1311,6 @@ function buildParentHome(){
 // presence de l'enfant au roster suffit a dire "validee". Les statuts
 // intermediaires (recue/en_cours/ouverte) ne concernent que des familles qui
 // n'ont pas encore de compte, donc jamais ce badge.
-// Lien de paiement du club (HelloAsso…) : proposé seulement tant que la facture de la saison n'est pas acquittée.
-function parentPaiement(enfants){
-  var lien=(typeof clubLienPaiement==="function")?clubLienPaiement():null; if(!lien||typeof factLicCharger!=="function") return;
-  Promise.all(enfants.map(factLicCharger)).then(function(listes){
-    var box=document.getElementById("parent-lic"), saison=getCurrentSeason(); if(!box||box.querySelector("a")) return;
-    var paye=listes.length>0&&listes.every(function(l){ return l.some(function(d){ return d.payee&&String(d.saison)>=saison; }); });
-    if(!paye) box.insertAdjacentHTML("beforeend",'<a href="'+authEsc(gmUrl(lien))+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:8px 14px;border-radius:20px;background:var(--dkg);color:#fff;font-size:12px;font-weight:700;text-decoration:none">Payer en ligne</a>');
-  }).catch(function(){});
-}
-// Présence de SES enfants dans cette équipe (et non de toute l'équipe) ; sans enfant rattaché : null.
-function getChildPresenceStats(team){
-  var ids=(typeof getParentChildren==="function"?getParentChildren():[]).filter(function(c){ return getTeamsForPlayer(c.id).some(function(t){ return t.id===team.id; }); }).map(function(c){ return String(c.id); });
-  if(!ids.length) return null;
-  var total=0, present=0;
-  assidSeances(team).forEach(function(e){ ids.forEach(function(id){ if(!e.presences[id]) return; total++; if(e.presences[id]==="present"||e.presences[id]==="retard") present++; }); });
-  return {total:total,present:present,pct:total?Math.round(present/total*100):0};
-}
-function getMyLicenceForTeam(team){
-  var ids=(window.ASMB_USER&&window.ASMB_USER.linkedPlayerIds)||[];
-  if(!ids.length) return null;
-  var roster=(typeof getRoster==="function")?getRoster():[];
-  var mine=roster.filter(function(p){return ids.indexOf(String(p.id))>=0;});
-  if(!mine.length) return null;
-  var match=(team&&team.cat)?mine.find(function(p){return p.cat===team.cat;}):mine[0];
-  return match?{statut:"validee"}:null;
-}
 
 async function signalerAbsence(eventId){
   if(!(await checkMyPhone()))return;

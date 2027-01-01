@@ -362,7 +362,7 @@ function gm3Tetes(){
   } else if(p==="parent"){
     hote=document.getElementById("home-hero-parent");
     var et=getTeams().find(function(t){ return t.id===getActiveTeamId(); }); if(!et) return;
-    var enfants=getParentChildren().filter(function(c){ return getTeamsForPlayer(c.id).some(function(t){ return t.id===et.id; }); });
+    var enfants=[parentEnfant()].filter(function(c){ return c&&getTeamsForPlayer(c.id).some(function(t){ return t.id===et.id; }); });
     var enf=enfants.map(function(c){ return c.prenom; }).join(", "), ep=getNextEventForTeam(et), ecran=document.getElementById("scr-parent-home"), corps=ecran.lastElementChild;
     var pcts=enfants.map(function(c){ return gm3Presence(et,c.id); }).filter(function(x){ return x!=null; });
     var pct=pcts.length?Math.round(pcts.reduce(function(a,x){ return a+x; },0)/pcts.length):null;
@@ -373,8 +373,8 @@ function gm3Tetes(){
       gm3Ligne(gm3Svg("users"),"Annuaire du club","","",function(){ openAnnuaire(); }));
     liste.appendChild(gm3Verre(rangs));
     l=gm3Volets("voletParent",[
-      [gm3HeroRdv(enf?'<span data-notr>'+authEsc(enf)+"</span> · <span>Prochain rendez-vous</span>":"Prochain rendez-vous",ep,[et.name,ep&&ep.lieu].filter(Boolean).join(" · "),enf||et.name)],
-      [gm3Hero(enf?'<span data-notr>'+authEsc(enf)+"</span> · <span>La saison</span>":"La saison de l'équipe",pct!=null?pct+" %":String(gm3Joues(et)),pct!=null?"<span>de présence aux entraînements</span>":"<span>matchs joués</span>","Voir les statistiques",function(){ document.getElementById("bni-p-stats").click(); })]
+      [gm3HeroRdv(enf?'<span data-notr>'+authEsc(enf)+"</span> · <span>Prochain rendez-vous</span>":"Prochain rendez-vous",ep,[et.name,ep&&ep.lieu].filter(Boolean).join(" · "),enf||et.name),parentRepHaut(ep,enfants[0])].filter(Boolean),
+      [gm3Hero(enf?'<span data-notr>'+authEsc(enf)+"</span> · <span>La saison</span>":"La saison de l'équipe",pct!=null?pct+" %":String(gm3Joues(et)),pct!=null?"<span>de présence aux entraînements</span>":"<span>matchs joués</span>","Voir les statistiques",function(){ navToParent("stats"); })]
     ],function(i){ ecran.classList.toggle("gm3-v1",i===1); });
   } else if(p==="joueur"){
     hote=document.querySelector("#joueur-content>div:first-child"); if(hote&&!hote.className.match(/gm3-hote/)&&hote.children.length&&hote.querySelector("[data-ma-carte]")) hote=hote.firstElementChild;

@@ -1490,18 +1490,18 @@ html.gm-desk #portal-urgent{order:-1}html.gm-desk #portal-limite{order:-2}
 .dk-rv-piste{position:relative;max-height:440px;overflow-y:auto;scrollbar-width:thin}
 html[data-desk-theme="nuit"] .dk-assid .as-carte{border:0;border-radius:18px}
 /* ===== Accueil du coach (js/19b) : Classique et ordinateur. En Moderne (data-gm3), css/gm3.css ===== */
-#coach-eq-bascule,#coach-tete-pc,#coach-rv{display:none}
+.gm-bascule,#coach-tete-pc,#coach-rv,#parent-tete-pc,#parent-rv{display:none}
 html:not([data-gm3]) #scr-coach-equipe>.sec,html:not([data-gm3]) #coach-convoc-carte{display:none}
-html:not([data-gm3]) #coach-eq-bascule{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:4px 12px 10px;min-height:56px;padding:0 16px;border:1px solid var(--bdr);border-radius:var(--r);background:var(--card);color:var(--txt);font:inherit;font-size:15px;font-weight:800;text-align:start;cursor:pointer;box-shadow:0 2px 12px var(--shadow)}
-#coach-eq-bascule>span{flex:1}
-#coach-eq-bascule>b{min-width:26px;padding:3px 8px;box-sizing:border-box;border-radius:13px;background:var(--bdr);font-size:13px;text-align:center}
-#coach-eq-bascule>svg{transition:transform .2s}#coach-eq-bascule[aria-expanded="true"]>svg{transform:rotate(180deg)}
+html:not([data-gm3]) .gm-bascule{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);margin:4px 12px 10px;min-height:56px;padding:0 16px;border:1px solid var(--bdr);border-radius:var(--r);background:var(--card);color:var(--txt);font:inherit;font-size:15px;font-weight:800;text-align:start;cursor:pointer;box-shadow:0 2px 12px var(--shadow)}
+.gm-bascule>span{flex:1}
+.gm-bascule>b{min-width:26px;padding:3px 8px;box-sizing:border-box;border-radius:13px;background:var(--bdr);font-size:13px;text-align:center}
+.gm-bascule>svg{transition:transform .2s}.gm-bascule[aria-expanded="true"]>svg{transform:rotate(180deg)}
 html:not([data-gm3]) #scr-coach-equipe:is(.coach-membres-plies,.coach-sans-equipe) #coach-eq-members,html:not([data-gm3]) .coach-sans-equipe #coach-eq-bascule{display:none}
 html:not([data-gm3]) #coach-eq-members .player-card{cursor:pointer;flex-wrap:wrap}
 html:not([data-gm3]) #coach-eq-members .player-card:not(.gm-ouvert)>div:last-child{display:none!important}
 html:not([data-gm3]) #coach-eq-members .player-card.gm-ouvert>div:last-child{flex:1 0 100%;flex-direction:row!important;gap:8px}
 html:not([data-gm3]) #coach-eq-members .player-card button{flex:1;min-height:44px;margin:0!important;font-size:13px!important;color:var(--txt)!important;background:var(--bdr)!important}
-#coach-eq-members .player-card:focus-visible,#coach-eq-bascule:focus-visible,.coach-rdv button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+#coach-eq-members .player-card:focus-visible,.gm-bascule:focus-visible,.coach-rdv button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
 .coach-rep{flex:none;font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px}
 .coach-rep.present{background:rgba(23,112,58,.13);color:#17703A}.coach-rep.absent{background:rgba(192,57,43,.12);color:#A93226}.coach-rep.sans{background:rgba(180,80,10,.12);color:#9A4508}
 .coach-rdv{margin:12px 0 10px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:16px;box-shadow:0 2px 12px var(--shadow)}
@@ -1530,7 +1530,7 @@ html.gm-desk #coach-cols :is(.dk-col-a,.dk-col-b){gap:16px}
 html.gm-desk #coach-cols :is(.dk-col-a,.dk-col-b)>:empty{display:none}
 html.gm-desk .coach-rdv{margin:0;padding:20px 22px;border-radius:16px;box-shadow:none}
 html.gm-desk .coach-rdv-t{font-size:22px}html.gm-desk .coach-gestes button{flex-direction:row;gap:8px}
-html.gm-desk #coach-eq-bascule{width:100%;margin:0;border-radius:16px;box-shadow:none}
+html.gm-desk .gm-bascule{width:100%;margin:0;border-radius:16px;box-shadow:none}
 html.gm-desk #coach-eq-members{padding:0!important;margin-top:-6px}html.gm-desk #coach-eq-members .player-card{margin:0 0 8px}
 html.gm-desk #coach-matchday-banner,html.gm-desk #coach-matchday-banner>*{margin:0!important}
 html.gm-desk .coach-rdv+.coach-rdv{margin-top:16px}
@@ -1542,7 +1542,40 @@ html.gm-desk .gm-side.gs-coach{overflow:hidden;padding-bottom:12px}
 .gs-coach .gs-pied{margin-top:0;padding-top:8px}
 .gs-coach .gs-titre{padding-top:8px;padding-bottom:3px;margin-top:0}
 @media (max-height:940px){.gs-coach .gs-item{min-height:34px}.gs-coach .gs-nav{gap:0}.gs-coach .gs-club{padding-bottom:10px}}
-html:not([data-gm3]) #scr-parent-home .sec~div>button{min-height:44px;font-size:13px!important;color:var(--txt)!important}
+/* ===== Accueil du parent (js/19c) ===== */
+html:not([data-gm3]) #scr-parent-home #parent-corps>div>button{min-height:44px;font-size:13px!important;color:var(--txt)!important}
+html:not([data-gm3]) #parent-lm-bascule{width:100%;margin:4px 0 10px}
+html:not([data-gm3]) .parent-lm-t,html:not([data-gm3]) .parent-matchs-plies #parent-last-matches{display:none}
+html[data-gm3] #parent-cartes [data-carte-enfant]{display:none!important}
+#parent-team-chips .cat-filter{display:inline-flex;align-items:center;gap:7px;min-height:42px}
+.parent-av{width:24px;height:24px;border-radius:50%;background:var(--dkg);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex:none}
+.on>.parent-av{background:rgba(255,255,255,.24)}[data-theme="dark"] .parent-av{background:#31487F;color:#fff}html:not([data-gm3]) #parent-team-chips .cat-filter:not(.on){color:var(--txt)}
+.parent-pastille{width:10px;height:10px;border-radius:50%;background:#E8670A;flex:none}
+.parent-carte{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:16px;box-shadow:0 2px 12px var(--shadow)}
+#parent-next-event :is(.parent-carte,.parent-rep-haut) button,.parent-rep-haut button{min-height:46px}
+.parent-salle{margin-top:10px;padding:9px 12px;border-radius:12px;background:rgba(180,80,10,.12);color:#9A4508;font-size:13px;font-weight:700}
+[data-theme="dark"] .parent-salle{color:#F5B078}
+.parent-outils{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.parent-outils:empty{display:none}
+.parent-outils>*{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 12px;border:0;border-radius:12px;background:var(--bdr);color:var(--txt);font:inherit;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;cursor:pointer}
+.parent-carte>.parent-outils:first-child{margin-top:0}
+.parent-rep-haut{width:min(100%,360px);margin:0 auto 18px;padding:0 16px;box-sizing:border-box;text-align:start}
+.parent-rep-haut>div{margin-top:4px!important}.parent-rep-haut>div>div:first-child{text-align:center}
+.parent-payer{display:flex;align-items:center;justify-content:center;min-height:48px;margin-bottom:12px;border-radius:14px;background:var(--dkg);color:#fff;font-size:14px;font-weight:800;text-decoration:none}
+.parent-match{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:8px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--rs)}
+.parent-match b{display:block;font-size:13px;color:var(--txt)}.parent-match small{font-size:12px;color:var(--txt2)}
+.parent-bilan{display:flex;background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:16px 8px;text-align:center}
+.parent-bilan>div{flex:1;min-width:0}.parent-bilan>div+div{border-inline-start:1px solid var(--bdr)}
+.parent-bilan b{display:block;font-size:21px;font-weight:800;color:var(--txt);font-variant-numeric:tabular-nums}.parent-bilan small{font-size:12px;color:var(--txt2)}
+html.gm-desk .main>#scr-parent-home.on{max-width:1360px;padding:30px 32px 48px}
+html.gm-desk :is(#home-hero-parent,#pwa-install-hint,#parent-corps>.sec,#parent-corps>div>button){display:none!important}
+html.gm-desk #parent-tete-pc{display:flex}html.gm-desk #parent-rv{display:block}
+html.gm-desk #parent-corps{padding:0!important}html.gm-desk #parent-corps>div:not([id]){display:none!important}
+html.gm-desk #parent-team-chips{padding:0 0 18px!important;border:0!important;background:none!important}
+html.gm-desk #parent-cols :is(.dk-col-a,.dk-col-b){gap:16px}html.gm-desk #parent-cols :is(.dk-col-a,.dk-col-b)>:empty{display:none}
+html.gm-desk #parent-cols .dk-col-b>.sec{padding:4px 0 0!important;margin:0 0 -8px}
+html.gm-desk #parent-matchday-banner{margin:0!important}
+html.gm-desk .parent-carte{padding:20px 22px;border-radius:16px;box-shadow:none}html.gm-desk .parent-carte .coach-rdv-t{font-size:22px}
+html.gm-desk #parent-lm-bascule{margin:0}
 .lic-groupe{display:flex;align-items:center;gap:8px;padding:16px 4px 8px;font-size:14px;font-weight:800;color:var(--txt)}
 .lic-groupe:first-child{padding-top:4px}
 .lic-groupe b{padding:2px 9px;border-radius:12px;background:var(--bdr);font-size:12px}

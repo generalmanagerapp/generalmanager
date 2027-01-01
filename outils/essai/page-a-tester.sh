@@ -11,6 +11,11 @@ s=s[:a]+'<script>try{sessionStorage.setItem("gm_demo","1")}catch(e){}</script>'+
 s=re.sub(r'<script data-goatcounter.*?</script>\n','',s); s=s.replace('<script src="js/sw-register.js"></script>\n','').replace('<link rel="manifest" href="manifest.json">\n','')
 s=s.replace('<title>General Manager</title>','<title>General Manager : version à tester</title>\n<meta name="claude:search" content="Version de démonstration de l\'appli General Manager, à tester avant mise en ligne. On y essaie l\'accueil du dirigeant et les autres écrans avec des données fictives.">')
 s=s.replace('</body>','''<script>
+// Parent : deux enfants, pour voir un bouton par enfant.
+(function(){ var n=0, t=setInterval(function(){ if(++n>60) clearInterval(t);
+  if(!window.GM_DEMO||!window.ASMB_USER||!getPlayers().length) return; clearInterval(t);
+  if(ASMB_USER.roles[0]==="parent"){ ASMB_USER.linkedPlayerIds=["demo-u13-j0","demo-u11-j0"]; if(document.querySelector("#scr-parent-home.on")) buildParentHome(); }
+},250); })();
 // Cas à tester : plusieurs rendez-vous aujourd'hui, essais, chèque, proposition d'un coach.
 (function(){ var n=0, t=setInterval(function(){ if(++n>60) clearInterval(t);
   if(!window.GM_DEMO||!window.ASMB_USER||ASMB_USER.roles[0]!=="dirigeant"||typeof buildPortal!=="function"||!getEvents().length) return; clearInterval(t);
