@@ -104,6 +104,7 @@ async function repRepondre(eid,pid,statut){
   }
   if(typeof showToast==="function") showToast(statut==="present"?"Présence confirmée":"Absence enregistrée");
   if(typeof refreshCurrentScreen==="function") refreshCurrentScreen();
+  navReponses();
 }
 
 // Boutons d'un enfant pour un rendez-vous (carte « Prochain événement »).

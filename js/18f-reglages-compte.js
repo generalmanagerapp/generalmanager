@@ -27,6 +27,33 @@ function rcComparer(local,compte,attente,aMoi){
   });
   return r;
 }
+// Messages lus : lu sur le téléphone = lu sur l'ordinateur. Une date par conversation (asmb_lastread_…), envoyée 30 s après la lecture
+// dans « lus/{uid} », que seule la personne lit : pas dans la fiche du compte, que le staff lit (elle montrerait qui écrit à qui en privé).
+var RC_LUS="asmb_lastread_", RC_LUS_T=null;
+function rcLusFusion(a,b){
+  var r=Object.assign({},a); Object.keys(b||{}).forEach(function(k){ var n=Number(b[k])||0; if(n>(Number(r[k])||0)) r[k]=n; });
+  var o={}; Object.keys(r).sort(function(x,y){ return r[y]-r[x]; }).slice(0,80).forEach(function(k){ o[k]=r[k]; }); return o;
+}
+function rcLusCles(){ return Object.keys(localStorage).filter(function(k){ return k.indexOf(RC_LUS)===0; }); }
+function rcLusDuCompte(){
+  return window.fbGetDoc(window.fbDoc(window.fbDb,"lus",RC.uid)).then(function(s){ try{ return s.exists()?JSON.parse(s.data().v||"{}"):{}; }catch(e){ return {}; } });
+}
+function rcLusEnvoyer(){
+  clearTimeout(RC_LUS_T); RC_LUS_T=null; var club=window.CURRENT_CLUB_ID, uid=RC.uid; if(!club||!rcPeut()) return;
+  rcLusDuCompte().then(function(la){
+    if(uid!==RC.uid||club!==window.CURRENT_CLUB_ID) return; // déconnecté ou changé de club entre-temps
+    var ici={}; rcLusCles().forEach(function(k){ ici[club+"/"+k.slice(RC_LUS.length)]=Number(localStorage.getItem(k))||0; });
+    return window.fbSetDoc(window.fbDoc(window.fbDb,"lus",uid),{v:JSON.stringify(rcLusFusion(la,ici))});
+  }).catch(function(){});
+}
+// À l'ouverture et au retour sur l'appli : ce qui a été lu ailleurs est lu ici.
+function rcLusRelire(){
+  var club=window.CURRENT_CLUB_ID, uid=RC.uid; if(!club||!rcPeut()) return Promise.resolve();
+  return rcLusDuCompte().then(function(l){
+    if(uid!==RC.uid||club!==window.CURRENT_CLUB_ID) return;
+    Object.keys(l).forEach(function(k){ if(k.indexOf(club+"/")!==0) return; var c=RC_LUS+k.slice(club.length+1); if(l[k]>(Number(localStorage.getItem(c))||0)) RC.ecrire.call(localStorage,c,String(l[k])); });
+  }).catch(function(){});
+}
 function rcLocal(){ var o={}; RC_CLES.forEach(function(k){ var v=null; try{ v=localStorage.getItem(k); }catch(e){} if(v!=null) o[k]=v; }); return o; }
 function rcPeut(){ return !!RC.uid&&!window.GM_DEMO&&!window.SUPPORT_MODE&&!!window.fbUpdateDoc&&!!window.fbDb; }
 function rcPlanifier(){ clearTimeout(RC.t); RC.t=setTimeout(rcEnvoyer,900); }
@@ -43,7 +70,7 @@ function reglagesCompte(u,uid,enDirect){
   if(window.GM_DEMO||window.SUPPORT_MODE||!uid) return;
   var de=""; try{ de=localStorage.getItem("gm_reglages_uid")||localStorage.getItem("gm_cache_uid")||uid; }catch(e){}
   var aMoi=de===uid, compte=(u&&u.reglages&&typeof u.reglages==="object")?u.reglages:{}, avant=rcLocal();
-  if(!aMoi) rcAttenteMettre([]);
+  if(!aMoi){ rcAttenteMettre([]); rcLusCles().forEach(function(k){ localStorage.removeItem(k); }); }
   var d=rcComparer(avant,compte,rcAttente(),aMoi); RC.uid=uid;
   // Le style du téléphone déplace des blocs : jamais changé en pleine utilisation, il attend la prochaine ouverture.
   if(enDirect) delete d.poser.gm_style_tel;
@@ -72,7 +99,9 @@ function rcAppliquer(l,enDirect){
   Storage.prototype.setItem=function(k,v){
     var suivi=false, r; try{ suivi=this===window.localStorage&&RC_CLES.indexOf(k)>=0&&!!RC.uid&&this.getItem(k)!==String(v); }catch(e){}
     r=RC.ecrire.call(this,k,v);
+    try{ if(RC.uid&&this===window.localStorage&&String(k).indexOf(RC_LUS)===0&&!RC_LUS_T) RC_LUS_T=setTimeout(rcLusEnvoyer,30000); }catch(e){}
     if(suivi){ var l=rcAttente(); if(l.indexOf(k)<0) rcAttenteMettre(l.concat(k)); rcPlanifier(); }
     return r;
   };
 })();
+if(typeof document!=="undefined"&&document.addEventListener) document.addEventListener("visibilitychange",function(){ if(document.hidden&&RC_LUS_T)rcLusEnvoyer(); });

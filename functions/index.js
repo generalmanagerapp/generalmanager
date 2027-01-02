@@ -2459,7 +2459,7 @@ exports.onCompteSupprime = onDocumentDeleted("users/{id}", async (event) => {
   if (avant && avant.clubId) await mesClubs.doc(avant.clubId).delete().catch(() => {});
   const copies = await db.collection("users").where("copieDe", "==", uid).get();
   const suivante = copies.docs.find((d) => d.id.indexOf(uid + "__") === 0);
-  if (!suivante) return;
+  if (!suivante) { await db.collection("lus").doc(uid).delete().catch(() => {}); return; } // plus aucun club : ses dates de lecture partent aussi
   // Le compte de connexion doit encore exister (sinon : suppression complète voulue).
   try { await getAuth().getUser(uid); } catch (e) { return; }
   const c = Object.assign({}, suivante.data());

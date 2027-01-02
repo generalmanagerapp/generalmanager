@@ -1668,3 +1668,12 @@ html:not(.gm-desk) .coach-gestes{flex-wrap:wrap}html:not(.gm-desk) .coach-gestes
 .jmp-l .pr-b{flex:none;display:grid;place-items:center;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;touch-action:manipulation}
 .jmv button:focus-visible{outline:3px solid #93c5fd;outline-offset:-3px}
 html:has(#scr-coach-equipe.on.coach-jm.jm-pointer) #gm-plus-fab{display:none!important}.jmp-n{white-space:nowrap}
+/* Recherche : dernières recherches, écrire (js/09d) */
+button.rech-tel{border:0;padding:0;cursor:pointer}button.rech-tel svg{width:19px;height:19px}
+.rech-recents .rech-grp-tit{display:flex;align-items:center}.rech-recents .rech-grp-tit span{flex:1}.rech-recents .rech-grp-tit button{min-height:36px;padding:0 6px;border:0;background:none;color:var(--dkg);font:inherit;font-size:13px;letter-spacing:0;text-transform:none;cursor:pointer}[data-theme="dark"] .rech-recents .rech-grp-tit button{color:color-mix(in srgb,var(--dkg) 45%,#fff)}
+.rech-rec{display:flex;align-items:center;border-top:1px solid var(--bdr)}.rech-rec:first-child{border-top:0}.rech-rec .rech-ouvrir{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:600;overflow-wrap:anywhere}.rech-rec svg{flex:none;opacity:.6}.rech-x{width:48px;height:48px;border:0;background:none;color:var(--txt2);font:inherit;font-size:15px;cursor:pointer}
+.rech-a{margin:-4px 0 10px;font-size:15px;font-weight:700;color:var(--txt2)}
+.rech-canal{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;margin-bottom:8px;padding:8px 14px;border:0;border-radius:18px;background:var(--bdr);color:var(--txt);font:inherit;text-align:start;cursor:pointer}.rech-canal i{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:#1A2E5A;color:#fff}.rech-canal i svg{width:20px;height:20px}.rech-canal b{display:block;font-size:15px}.rech-canal small{font-size:12.5px;color:var(--txt2);overflow-wrap:anywhere}
+.rech-canal:focus-visible,.rech-x:focus-visible,button.rech-tel:focus-visible{outline:3px solid #93c5fd;outline-offset:-3px}
+html.gm-desk .rech-recents{grid-column:1/-1}html.gm-desk .rech-recents .rech-carte{display:flex;flex-wrap:wrap;gap:8px;background:none;border:0}html.gm-desk .rech-rec{border:1px solid var(--bdr);border-radius:999px;background:var(--card);max-width:100%}html.gm-desk .rech-rec .rech-ouvrir{min-height:42px;padding:6px 0 6px 14px;gap:8px}html.gm-desk .rech-x{width:42px;height:42px}
+[data-theme="dark"] .rech-d.rec{color:#4ade80}[data-theme="dark"] .rech-d.dep{color:#f87171}

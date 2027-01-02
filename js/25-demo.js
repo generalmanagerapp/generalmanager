@@ -46,6 +46,9 @@ function demoStubsFirestore(){
   var lire=function(d){ var o={}; Object.keys(d||{}).forEach(function(k){ o[k]=(k==="at"||k==="ts")?ts(d[k]):d[k]; }); return o; };
   var num=function(v){ return v&&v.toMillis?v.toMillis():(v instanceof Date?+v:v); };
   // Écoutes en direct (fbOnSnapshot) : prévenues à chaque écriture dans la même collection.
+  // Quelques comptes, pour essayer « Message dans l'appli » depuis la recherche (js/09d).
+  if(!coll("users")["demo-fam-0"]) (typeof getLicences==="function"?getLicences():[]).filter(function(l){ return l.fiche&&l.fiche.respNom&&l.fiche.respTel; }).slice(0,12).forEach(function(l,i){
+    coll("users")["demo-fam-"+i]={clubId:"demo",roles:["parent"],prenom:"",nom:l.fiche.respNom,phone:l.fiche.respTel}; });
   window.GM_DEMO_ECOUTES=window.GM_DEMO_ECOUTES||[];
   // Ce que le visiteur écrit reste pour la journée (changer de profil recharge la page).
   var garder=function(){ clearTimeout(window.__gmDemoGarde); window.__gmDemoGarde=setTimeout(function(){ try{ localStorage.setItem("gm_demo_db",JSON.stringify(window.GM_DEMO_DB||{})); }catch(e){} },300); };

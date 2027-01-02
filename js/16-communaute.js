@@ -1264,22 +1264,28 @@ function checkUnreadBadges(){
 function updateNavBadge(count){
   window.__chanUnread=count;
   count=count+(window.__dmUnread||0);
-  ["bni-communaute","bni-c-communaute","bni-p-communaute"].forEach(function(btnId){
-    var btn=document.getElementById(btnId);
-    if(!btn)return;
-    var dot=btn.querySelector(".nav-dot");
-    if(!dot){
-      dot=document.createElement("span");
-      dot.className="nav-dot";
-      dot.style.cssText="position:absolute;top:2px;right:calc(50% - 18px);min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-size:9px;font-weight:800;align-items:center;justify-content:center";
-      btn.style.position="relative";
-      btn.appendChild(dot);
-    }
-    if(count>0){dot.style.display="flex";dot.textContent=count>99?"99+":count;}
-    else{dot.style.display="none";}
-  });
+  ["bni-communaute","bni-c-communaute","bni-p-communaute","bni-j-communaute","bni-b-communaute"].forEach(function(id){ navPastille(id,count,"messages non lus"); });
+  navReponses();
 }
-
+// Petit chiffre rouge sur un bouton de la barre du bas.
+function navPastille(btnId,count,quoi){
+  var btn=document.getElementById(btnId); if(!btn) return;
+  var dot=btn.querySelector(".nav-dot");
+  if(!dot){
+    if(!count) return;
+    dot=document.createElement("span"); dot.className="nav-dot"; dot.setAttribute("data-notr",""); dot.setAttribute("role","img");
+    dot.style.cssText="position:absolute;top:2px;right:calc(50% - 18px);min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-size:9px;font-weight:800;align-items:center;justify-content:center";
+    btn.style.position="relative"; btn.appendChild(dot);
+  }
+  dot.style.display=count>0?"flex":"none"; dot.textContent=count>99?"99+":String(count||"");
+  dot.setAttribute("aria-label",count+" "+gmT(quoi));
+}
+// Parent et joueur : combien de prochains rendez-vous attendent leur Présent / Absent (jamais chez le coach).
+function navReponses(){
+  var p=localStorage.getItem("asmb_profile"); if(p!=="parent"&&p!=="joueur") return;
+  var n=0; try{ n=getParentChildren().filter(function(c){ return parentAttend(c); }).length; }catch(e){}
+  navPastille(p==="parent"?"bni-portal":"bni-j-home",n,"réponses attendues");
+}
 
 // Pastille « messages non lus » de l'onglet Communauté : contrôlée au démarrage, puis toutes les 3 minutes
 // et au retour sur l'appli, sans qu'il faille ouvrir l'onglet (avant, elle ne se mettait à jour qu'en l'ouvrant).
@@ -1332,7 +1338,7 @@ function notifOuvrirConv(id){
   var verifie=function(){
     if(document.hidden||!window.ASMB_USER) return;
     if(!window.fbReady||!window.fbDb) return;
-    try{ checkUnreadBadges(); }catch(e){}
+    rcLusRelire().then(function(){ try{ checkUnreadBadges(); }catch(e){} try{ if(window.__chatDmsCache&&typeof dmRenderList==="function") dmRenderList(); }catch(e){} });
     try{ if(typeof dmListen==="function") dmListen(); }catch(e){}   // les messages privés comptent aussi dans la pastille
   };
   var amorce=setInterval(function(){

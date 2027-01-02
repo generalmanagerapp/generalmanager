@@ -197,6 +197,14 @@ describe("Rôles à l'intérieur d'un club", () => {
     await assertSucceeds(getDoc(doc(await as("tresorierA"), "clubs/A/factures/f1")));
     await assertFails(setDoc(doc(await as("parentA"), "clubs/A/factures/f2"), { numero: "x" }));
   });
+  it("dates de lecture : la personne seule, jamais un dirigeant ni un coach", async () => {
+    await assertSucceeds(setDoc(doc(await as("parentA"), "lus/parentA"), { v: "{}" }));
+    await assertSucceeds(getDoc(doc(await as("parentA"), "lus/parentA")));
+    await assertFails(getDoc(doc(await as("dirA"), "lus/parentA")));
+    await assertFails(getDoc(doc(await as("coachA"), "lus/parentA")));
+    await assertFails(setDoc(doc(await as("coachA"), "lus/parentA"), { v: "{}" }));
+    await assertFails(setDoc(doc(await as("parentA"), "lus/parentA"), { v: "{}", autre: 1 }));
+  });
   it("plan comptable : dirigeant et trésorier le règlent, coach et parent n'y ont pas accès", async () => {
     const plan = { debutMois: 9, comptes: { "recette|Dons": "7541" }, tresorerie: {} };
     await assertSucceeds(setDoc(doc(await as("dirA"), "clubs/A/compta_reglages/plan"), plan));

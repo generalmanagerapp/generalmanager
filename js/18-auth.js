@@ -331,7 +331,7 @@ function authOublierAppareil(){
 // Données d'un compte qui n'est plus là : cache du club, liste des clubs (Plateforme), billets, numéro et pseudo.
 function authOublierCache(){
   if(typeof purgeClubLocalData==="function") purgeClubLocalData();
-  ["asmb_phone","asmb_joueur_phone","asmb_pseudo","gm_pf_clubs","gm_pf_join_vus","gm_billets","gm_cache_uid"].forEach(function(k){ localStorage.removeItem(k); });
+  ["asmb_phone","asmb_joueur_phone","asmb_pseudo","gm_pf_clubs","gm_pf_join_vus","gm_billets","gm_cache_uid","gm_rech_recents"].forEach(function(k){ localStorage.removeItem(k); });
 }
 function authLogout(){
   authOublierAppareil().then(function(){ return window.fbSignOut(window.fbAuth); }).then(function(){

@@ -368,6 +368,12 @@ service cloud.firestore {
     }
 
     // Liste de présence du Tournoi de l'amitié (fonction presenceListe) : compteur anti-abus, serveur seul.
+    // Dates de lecture des conversations (js/18f) : la personne seule, jamais le staff.
+    match /lus/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['v']) && request.resource.data.v is string && request.resource.data.v.size() <= 20000;
+    }
     // Fiches reçues par un parent (carte en tête de son accueil) : lui seul, écrit par la fonction envoyerFiches.
     match /mes_fiches/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

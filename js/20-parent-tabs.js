@@ -106,6 +106,7 @@ function buildBottomNav(profile){
       '<button class="bni" id="bni-j-communaute" onclick="navToJoueur(\'communaute\')"><span class="bni-ic">'+NAV_ICONS.communaute+'</span>Communauté</button>'+
       '<button class="bni" id="bni-j-params" onclick="navToJoueur(\'params\')"><span class="bni-ic">'+NAV_ICONS.params+'</span>Paramètres</button>';
     if(typeof raccAppliquer==="function") raccAppliquer(profile);
+  navPastillesRemettre();
     if(typeof gmDeskSync==="function") gmDeskSync();
     return;
   }
@@ -115,6 +116,7 @@ function buildBottomNav(profile){
       '<button class="bni" id="bni-b-communaute" onclick="navToBenevole(\'communaute\')"><span class="bni-ic">'+NAV_ICONS.communaute+'</span>Communauté</button>'+
       '<button class="bni" id="bni-b-params" onclick="navToBenevole(\'params\')"><span class="bni-ic">'+NAV_ICONS.params+'</span>Paramètres</button>';
     if(typeof raccAppliquer==="function") raccAppliquer(profile);
+  navPastillesRemettre();
     if(typeof gmDeskSync==="function") gmDeskSync();
     return;
   }
@@ -151,8 +153,12 @@ function buildBottomNav(profile){
       '<button class="bni" id="bni-p-communaute" onclick="navToParent(\'communaute\')"><span class="bni-ic">'+NAV_ICONS.communaute+'</span>Communauté</button>';
   }
   if(typeof raccAppliquer==="function") raccAppliquer(profile);
+  navPastillesRemettre();
   if(typeof gmDeskSync==="function") gmDeskSync();
 }
+
+// Barre reconstruite : les chiffres déjà connus reviennent tout de suite.
+function navPastillesRemettre(){ if(typeof updateNavBadge==="function") try{ updateNavBadge(window.__chanUnread||0); }catch(e){} }
 
 function navToJoueur(which){
   document.querySelectorAll("#bnav-main .bni").forEach(function(b){b.classList.remove("on");});

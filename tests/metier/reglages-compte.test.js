@@ -20,3 +20,8 @@ test("le compte gagne, sauf un changement fait ici et pas encore envoyé", () =>
 test("appareil d'une autre personne : ses réglages ne passent pas sur mon compte", () => {
   assert.deepEqual(cmp({ gm_raccourcis: "{}", asmb_theme: "dark" }, { asmb_theme: "light" }, ["gm_raccourcis"], false), { poser: { asmb_theme: "light" }, enlever: ["gm_raccourcis"], envoyer: [] });
 });
+
+test("messages lus : la lecture la plus récente gagne, jamais de retour en arrière", () => {
+  const r = c.rcLusFusion({ "a/1": 100, "a/2": 50 }, { "a/1": 80, "a/2": 90, "b/3": 10 });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(r)), { "a/1": 100, "a/2": 90, "b/3": 10 });
+});
