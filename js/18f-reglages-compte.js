@@ -6,7 +6,7 @@
    Une valeur pas encore envoyée (hors ligne, appli fermée trop vite) est notée dans gm_reglages_attente : elle gagne et part au
    prochain démarrage. Un nouveau réglage personnel = l'ajouter à RC_CLES. Restent sur l'appareil : les notifications (autorisation
    du téléphone), le menu replié (dépend de la taille de l'écran) et ce qui appartient au club. */
-var RC_CLES=["gm_raccourcis","gm_rub_fav","gm_accueil_ordre","gm_style_tel","gm_desk_theme","gm_desk_couleur","gm_taille_texte","gm_visites","gm_annonce_clair",
+var RC_CLES=["gm_raccourcis","gm_rub_fav","gm_rub_fav_coach","gm_rub_fav_parent","gm_rub_fav_bureau","gm_accueil_ordre","gm_style_tel","gm_desk_theme","gm_desk_couleur","gm_taille_texte","gm_visites","gm_annonce_clair",
   "gm_cal_vue","gm_evts_vue","gm_plan_defaut","gm_dk_rv","gm_coach_membres","gm_parent_matchs",
   "asmb_theme","asmb_theme_anim_enabled","asmb_theme_anim_style","asmb_theme_anim_city","asmb_theme_anim_duration",
   "asmb_params_order","asmb_params_hidden","asmb_params_shortcuts","asmb_admin_module_order","asmb_admin_module_hidden","asmb_tuto_done"];
@@ -90,7 +90,7 @@ function rcAppliquer(l,enDirect){
   if(!enDirect) return; // au démarrage, les écrans se dessinent juste après
   if(a("gm_raccourcis")) essai(function(){ raccRelire(); });
   if(a("gm_desk_theme")||a("asmb_theme")) essai(function(){ gmDeskThemeApply(); });
-  if(a("gm_rub_fav")) essai(function(){ gmDeskRender(); });
+  if(l.some(function(k){ return k.indexOf("gm_rub_fav")===0; })) essai(function(){ gmDeskRender(); });
 }
 // Chaque réglage écrit par l'appli part au compte. Les effacements (déconnexion, changement de club) ne comptent pas.
 (function(){

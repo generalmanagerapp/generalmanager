@@ -1,7 +1,8 @@
 /* ===== 03f-rubriques.js — Ordinateur : panneau « Toutes les rubriques » ; téléphone : « Analyse » (3.8.0) =====
    Rubriques (ordinateur du dirigeant) : le menu de gauche ne garde que les favoris (gm_rub_fav, par appareil) ; le bouton du
    bas déplie à côté un panneau avec toutes les rubriques, leur description et une étoile pour les épingler au menu.
-   Liste = GM_DESK_ITEMS + RUB_PLUS, avec les mêmes droits. Sur téléphone, l'écran Admin ne change pas.
+   Coach, parent et bureau : même panneau, sur les rubriques de leur propre menu (gmDeskPerso), une liste de favoris par profil.
+   Liste du dirigeant = GM_DESK_ITEMS + RUB_PLUS, avec les mêmes droits. Sur téléphone, l'écran Admin ne change pas.
    Analyse (#scr-analyse, téléphone du dirigeant) : dépenses, recettes ou résultat par mois de l'exercice, puis par catégorie,
    sur getComptabilite() (sans les virements entre comptes) et la vue choisie de l'équipe pro (comptaVueLignes). */
 var RUB_PLUS=[ // rubriques sans écran à elles dans GM_DESK_ITEMS
@@ -16,21 +17,27 @@ var RUB_PLUS=[ // rubriques sans écran à elles dans GM_DESK_ITEMS
 var RUB_DET={communaute:"Messages et discussions",canaux:"Créer et régler les canaux",planning:"Salles, créneaux, matchs",avis:"Retours des membres",bureau:"Tâches et réunions",pageclub:"La page publique du club",equipes:"Composition, staff, maillots",inscriptions:"Fiches des joueurs",
   formation:"Cycles et séances",competition:"Matchs et convocations",entrainement:"Séances et présences",evenement:"Tournois, stages, soirées","elite-academy":"Le pôle Élite","pole-3x3":"Tournois et équipes 3x3",
   licences:"Envoi, suivi, validation",fiches:"Inscriptions à valider",invitations:"Coachs, bureau, parents",acces:"Rôles et équipes",comptabilite:"Recettes et dépenses",factures:"Faire et suivre les factures",
-  inventaire:"Caisse et inventaire",sponsors:"Conventions et suivi",documents:"Fichiers et formulaires",notesfrais:"Coachs et bénévoles",boutique:"Liens du club",admin:"Alertes et tous les modules",parametres:"Compte, club, notifications"};
+  inventaire:"Caisse et inventaire",sponsors:"Conventions et suivi",documents:"Fichiers et formulaires",notesfrais:"Coachs et bénévoles",boutique:"Liens du club",admin:"Alertes et tous les modules",parametres:"Compte, club, notifications",
+  "c-joueurs":"La liste de mon équipe","c-presences":"Qui était là","c-convocations":"Choisir les joueurs du match","c-annuaire":"Contacts du club","p-annuaire":"Contacts du club","b-annuaire":"Contacts du club",
+  "p-equipe":"L'équipe de mon enfant","p-stats":"Présences et matchs","b-taches":"Qui fait quoi, pour quand","b-reunions":"Date, présents, convocation","b-cr":"Réunions passées","b-att":"PDF pour les familles"};
 var RUB_FAV_DEFAUT=["licences","planning","comptabilite","equipes"], RUB_FAV_MAX=8;
 function rubListe(accueil){
+  var perso=gmDeskPerso(); if(perso) return perso.filter(function(x){ return (accueil||!/-accueil$/.test(x.id))&&!gmDeskPied(x)&&gmDeskVisibleDroits(x); });
   var grps=["Club","Sportif","Pôles","Membres","Gestion","Réglages"];
   return GM_DESK_ITEMS.concat(RUB_PLUS).filter(function(x){ return (accueil||x.id!=="accueil")&&gmDeskVisibleDroits(x); })
     .map(function(x,i){ return {x:x,i:i}; }).sort(function(a,b){ return grps.indexOf(a.x.grp)-grps.indexOf(b.x.grp)||a.i-b.i; }).map(function(o){ return o.x; });
 }
+// Une liste par profil. Coach, parent et bureau ont un menu court : tout y est épinglé au départ, sans limite de nombre.
+function rubCle(){ return "gm_rub_fav"+(gmDeskPerso()?"_"+localStorage.getItem("asmb_profile"):""); }
 function rubFavoris(){
-  try{ var a=JSON.parse(localStorage.getItem("gm_rub_fav")||"null"); if(Array.isArray(a)) return a.map(String).slice(0,RUB_FAV_MAX); }catch(e){}
-  return RUB_FAV_DEFAUT.slice();
+  var perso=gmDeskPerso();
+  try{ var a=JSON.parse(localStorage.getItem(rubCle())||"null"); if(Array.isArray(a)) return perso?a.map(String):a.map(String).slice(0,RUB_FAV_MAX); }catch(e){}
+  return perso?perso.map(function(x){ return x.id; }):RUB_FAV_DEFAUT.slice();
 }
 // Ajoute ou retire un favori ; null = la limite est atteinte.
-function rubFavoriBascule(liste,id){
+function rubFavoriBascule(liste,id,sansLimite){
   if(liste.indexOf(id)>=0) return liste.filter(function(x){ return x!==id; });
-  return liste.length>=RUB_FAV_MAX?null:liste.concat([id]);
+  return liste.length>=RUB_FAV_MAX&&!sansLimite?null:liste.concat([id]);
 }
 function rubSimple(t){ return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(); }
 function rubSvg(ic,t){ return '<svg viewBox="0 0 24 24" width="'+(t||21)+'" height="'+(t||21)+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+((ic==="chart"?GM3_IC.chart:GM_DESK_SVG[ic])||GM_DESK_SVG.grid)+'</svg>'; }
@@ -59,7 +66,7 @@ function rubPeindre(){
   var q=rubSimple(document.getElementById("gs-rub-q").value).trim(), fav=rubFavoris(), haut=l.scrollTop, grp=null, n=0, T=function(t){ return typeof gmT==="function"?gmT(t):t; };
   l.innerHTML="";
   rubListe().forEach(function(x){
-    var det=RUB_DET[x.id]||""; if(q&&rubSimple(T(x.label)+" "+T(det)+" "+x.label).indexOf(q)<0) return;
+    var det=x.label==="Calendrier"?"":RUB_DET[x.id]||""; if(q&&rubSimple(T(x.label)+" "+T(det)+" "+x.label).indexOf(q)<0) return;
     n++;
     if(x.grp!==grp){ grp=x.grp; var g=document.createElement("div"); g.className="gr-grp"; g.textContent=grp; l.appendChild(g); }
     var r=document.createElement("div"), b=document.createElement("button"), nb=gmDeskBadge(x); r.className="gr-r"; b.type="button"; b.className="gr-ligne";
@@ -68,8 +75,8 @@ function rubPeindre(){
     if(x.id!=="communaute"){ // toujours dans le menu
       var e=document.createElement("button"), on=fav.indexOf(x.id)>=0; e.type="button"; e.className="gr-etoile"+(on?" on":""); e.setAttribute("aria-pressed",String(on)); e.setAttribute("aria-label","Épingler au menu"); e.title=T("Épingler au menu"); e.innerHTML=rubSvg("star",18);
       e.onclick=function(){
-        var a=rubFavoriBascule(rubFavoris(),x.id); if(!a){ showToast("8 rubriques épinglées au maximum"); return; }
-        try{ localStorage.setItem("gm_rub_fav",JSON.stringify(a)); }catch(err){} rubPeindre(); gmDeskRender();
+        var a=rubFavoriBascule(rubFavoris(),x.id,!!gmDeskPerso()); if(!a){ showToast("8 rubriques épinglées au maximum"); return; }
+        try{ localStorage.setItem(rubCle(),JSON.stringify(a)); }catch(err){} rubPeindre(); gmDeskRender();
       };
       r.appendChild(e);
     }

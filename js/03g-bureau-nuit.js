@@ -48,7 +48,7 @@ function nuitAccueil(box){
   var pp=box.querySelector("#dk-pp"); if(pp) box.appendChild(pp); // premiers pas : après l'essentiel
   var cols=box.querySelector(".dk-cols"), a=box.querySelector(".dk-col-a"), b=box.querySelector(".dk-col-b"); if(!cols) return;
   var argent=hasModulePermission("comptabilite")&&hasPremium();
-  Array.prototype.slice.call(a.children).forEach(function(c,i){ if(c.querySelector(".dk-rac")) c.remove(); else if(argent) b.insertBefore(c,i?null:b.firstChild); });
+  Array.prototype.slice.call(a.children).forEach(function(c,i){ if(argent&&c.classList.contains("dk-gestes")) c.querySelectorAll("[data-argent]").forEach(function(x){ x.remove(); }); if(argent) b.insertBefore(c,i?null:b.firstChild); });
   if(!argent) return;
   var l=anaLignes(), tout=getComptabiliteTout(), solde=(typeof comptaVueLignes==="function"?comptaVueLignes(tout):tout).reduce(function(t,x){ return t+(x.type==="depense"?-1:1)*(Number(x.montant)||0); },0), s=comptaEur(solde).split(",");
   var z=document.createElement("section"); z.className="nu-compte";

@@ -28,7 +28,7 @@ function bureauCharger(fini){
     bureauSecretaire()?window.fbGetDoc(bureauRef("bureau_chiffres","accueil")).then(function(s){ return (s&&s.exists()&&s.data())||null; }).catch(function(){ return null; }):null]).then(function(r){
     BUREAU_TACHES=r[0]; BUREAU_REUNION=r[1].find(function(x){ return x.id==="prochaine"; })||null; BUREAU_CR=r[1].filter(function(x){ return String(x.id).indexOf("cr_")===0; });
     BUREAU_MEMBRES={}; r[2].forEach(function(m){ BUREAU_MEMBRES[m.id]={nom:m.nom||"",titre:m.titre||""}; }); BUREAU_CHIFFRES=r[3]; BUREAU_LU=true;
-    bureauMembresMaj(); if(typeof gmDeskRender==="function"&&gmDeskOn()) gmDeskRender(); if(fini) fini();
+    bureauMembresMaj(); if(typeof gmDeskRender==="function"&&gmDeskOn()){ gmDeskRender(); deskBureauPeindre(); } if(fini) fini();
   }).catch(function(){ if(fini) fini(); });
 }
 // Qui est du bureau : les dirigeants, les comptes Bureau et les coachs avec un titre. Seuls le dirigeant et la secrétaire

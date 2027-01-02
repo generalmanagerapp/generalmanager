@@ -29,3 +29,13 @@ test("favoris : ajouter, retirer, 8 au plus", () => {
   assert.deepEqual(j(c.rubFavoriBascule(["a"], "b")), ["a", "b"]); assert.deepEqual(j(c.rubFavoriBascule(["a", "b"], "a")), ["b"]);
   assert.equal(c.rubFavoriBascule(["1", "2", "3", "4", "5", "6", "7", "8"], "9"), null);
 });
+test("coach, parent, bureau : tout est épinglé au départ, sans limite, une liste par profil", () => {
+  const p = charger(["js/03f-rubriques.js"], {});
+  const menu = ["c-accueil", "a", "b", "d", "e", "f", "g", "h", "i", "k", "c-parametres"].map((id) => ({ id }));
+  p.gmDeskPerso = () => menu; p.gmDeskPied = (x) => /-parametres$/.test(x.id); p.gmDeskVisibleDroits = () => true;
+  p.localStorage.setItem("asmb_profile", "coach"); p.localStorage.setItem("gm_rub_fav", '["licences"]');
+  assert.equal(p.rubCle(), "gm_rub_fav_coach"); assert.equal(p.rubFavoris().length, 11);
+  assert.equal(p.rubListe().length, 9); assert.equal(p.rubListe(true)[0].id, "c-accueil");
+  assert.equal(p.rubFavoriBascule(menu.slice(0, 9).map((x) => x.id), "k", true).length, 10);
+  p.localStorage.setItem("gm_rub_fav_coach", '["a"]'); assert.deepEqual(j(p.rubFavoris()), ["a"]);
+});

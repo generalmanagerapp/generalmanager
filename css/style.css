@@ -1677,3 +1677,8 @@ button.rech-tel{border:0;padding:0;cursor:pointer}button.rech-tel svg{width:19px
 .rech-canal:focus-visible,.rech-x:focus-visible,button.rech-tel:focus-visible{outline:3px solid #93c5fd;outline-offset:-3px}
 html.gm-desk .rech-recents{grid-column:1/-1}html.gm-desk .rech-recents .rech-carte{display:flex;flex-wrap:wrap;gap:8px;background:none;border:0}html.gm-desk .rech-rec{border:1px solid var(--bdr);border-radius:999px;background:var(--card);max-width:100%}html.gm-desk .rech-rec .rech-ouvrir{min-height:42px;padding:6px 0 6px 14px;gap:8px}html.gm-desk .rech-x{width:42px;height:42px}
 [data-theme="dark"] .rech-d.rec{color:#4ade80}[data-theme="dark"] .rech-d.dep{color:#f87171}
+/* Accueil ordinateur : gestes, tâches et réunions (js/03c-bureau-accueil) */
+.dk-rac button{display:inline-flex;align-items:center;gap:8px;min-height:42px}.dk-rac svg{width:18px;height:18px;flex:none}
+.dk-bur-r{padding:10px 12px;margin-bottom:6px;border-radius:12px;background:var(--bg)}.dk-bur-r b{display:block;font-size:14px}.dk-bur-r span{font-size:13px;color:var(--txt2)}#dk-bureau .dk-todo-t b{display:block;overflow-wrap:anywhere}#dk-bureau small{font-size:12.5px;color:var(--txt2)}#dk-bureau .dk-rac{margin-top:12px}
+.dk-bur-t{border:0;background:none;padding:4px 0;color:var(--txt);font:inherit;font-size:14px;text-align:start;cursor:pointer}
+[data-theme="dark"]:not([data-desk-theme="nuit"]) .gr-ligne i,[data-theme="dark"]:not([data-desk-theme="nuit"]) .gs-item.on svg{color:color-mix(in srgb,var(--dkg) 40%,#fff)}

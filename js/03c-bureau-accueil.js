@@ -100,6 +100,24 @@ function deskRvDefiler(){
     DK_RV_POS=pos; requestAnimationFrame(pas);
   })(0);
 }
+function deskGeste(id){ var g=plusDisponibles().find(function(x){ return x.id===id; }); if(g) g.go(); }
+// Carte « Tâches et réunions » du dirigeant (js/11d) : prochaine réunion, puis les tâches à faire, les siennes d'abord.
+function deskBureauHtml(){
+  var r=bureauReunion(), moi=bureauUid(), auj=gmAuj(), l=bureauOuvertes().slice().sort(function(a,b){ return (b.pour===moi)-(a.pour===moi); });
+  return '<h2>Tâches et réunions</h2>'+
+    (r?'<div class="dk-bur-r"><b data-notr>'+authEsc(bureauMaj(bureauJour(r.date))+(r.heure?" · "+r.heure.replace(":","h"):""))+'</b><span data-notr>'+authEsc([r.titre,r.lieu].filter(Boolean).join(" · "))+'</span></div>':'<div class="dk-bur-r"><span>Aucune réunion prévue</span></div>')+
+    l.slice(0,4).map(function(t){
+      return '<div class="dk-todo"><span class="dk-dot" style="background:'+(t.echeance&&t.echeance<auj?"#C0392B":"#E8670A")+'"></span><button type="button" class="dk-todo-t dk-bur-t" onclick="bureauTacheForm(\''+gmJs(t.id)+'\')"><b data-notr>'+authEsc(t.titre||"")+'</b>'+
+        '<small>'+(t.pour===moi?'<span>Pour moi</span>':t.pour?'<span data-notr>'+authEsc(bureauNom(t.pour))+'</span>':'<span>Tout le bureau</span>')+(t.echeance?' · <span data-notr>'+authEsc(bureauJour(t.echeance))+'</span>':'')+'</small></button></div>'; }).join("")+
+    (l.length?'':'<div class="dk-vide">Aucune tâche en cours.</div>')+
+    '<div class="dk-rac"><button type="button" onclick="bureauOuvrir()">Ouvrir le bureau</button><button type="button" onclick="bureauTacheNouvelle()">Nouvelle tâche</button></div>';
+}
+function deskBureauPeindre(){ var z=document.getElementById("dk-bureau"); if(z) z.innerHTML=deskBureauHtml(); } // appelé aussi par js/11d après un ajout
+var DK_BUR=""; // club dont le bureau a été lu (une lecture par minute au plus)
+function deskBureauCharger(){
+  var cle=window.CURRENT_CLUB_ID+"|"+Math.floor(Date.now()/60000); if(DK_BUR===cle||!window.fbDb) return; DK_BUR=cle;
+  bureauCharger();
+}
 function renderDeskHome(){
   var box=document.getElementById("desk-home"); if(!box) return;
   if(!document.documentElement.classList.contains("gm-desk")||!gmDeskEstDirigeant()){ box.innerHTML=""; return; }
@@ -162,12 +180,11 @@ function renderDeskHome(){
   var rv='<section class="dk-card" id="dk-rv">'+deskRvHtml(events)+'</section>';
   var assid='<section class="dk-assid">'+buildAssiduiteChartCard(false)+'</section>';
 
-  var rac='<section class="dk-card"><h2>Raccourcis</h2><div class="dk-rac">'+
-    '<button type="button" onclick="openCalendrier()">Calendrier</button>'+
-    '<button type="button" onclick="openAnnuaire()">Annuaire</button>'+
-    '<button type="button" onclick="openGalerie()">Galerie photos</button>'+
-    '<button type="button" onclick="gmDeskOuvrir(\'formation\')">Formation</button>'+
-  '</div></section>';
+  // Des gestes, pas des pages (elles sont dans « Toutes les rubriques ») : il n'y a pas de bouton + sur ordinateur.
+  var gestes=["recette","facture","message","annonce","score","tache"].map(function(id){ return plusDisponibles().find(function(g){ return g.id===id; }); }).filter(Boolean);
+  var rac=!gestes.length?'':'<section class="dk-card dk-gestes"><h2>Raccourcis</h2><div class="dk-rac">'+gestes.map(function(g){
+    return '<button type="button"'+(g.id==="recette"||g.id==="facture"?' data-argent="1"':'')+' onclick="deskGeste(\''+gmJs(g.id)+'\')">'+gm3Svg(g.id)+'<span>'+authEsc(g.id==="recette"?"Nouvelle recette ou dépense":g.label)+'</span></button>'; }).join("")+'</div></section>';
+  var bur=dir?'<section class="dk-card" id="dk-bureau">'+deskBureauHtml()+'</section>':'';
 
   var cal='<section class="dk-card" id="dk-cal">'+deskCalHtml(events)+'</section>';
 
@@ -177,9 +194,10 @@ function renderDeskHome(){
       '<div class="dk-head-act"><button type="button" class="dk-cta" onclick="gmDeskOuvrir(\'planning\');setTimeout(function(){if(typeof showAddEvent===\'function\')showAddEvent();},50)">+ Événement</button>'+
       '<button type="button" class="dk-cta dk-cta-main" onclick="showNewLicence()">+ Fiche d\'inscription</button></div></div>'+
     '<div id="dk-pp"></div>'+k+
-    '<div class="dk-cols"><div class="dk-col-a">'+t+assid+ev+rac+cal+'</div><div class="dk-col-b">'+rv+'</div></div>';
+    '<div class="dk-cols"><div class="dk-col-a">'+t+assid+ev+rac+cal+'</div><div class="dk-col-b">'+rv+bur+'</div></div>';
   nuitAccueil(box); // thème « Nouveau style » (js/03g-bureau-nuit.js)
 
+  if(dir) deskBureauCharger();
   if(typeof ppAfficher==="function") ppAfficher();
   asPoser(box); deskRvDefiler();
   // Compteurs d'inscrits (lecture des pages publiques)

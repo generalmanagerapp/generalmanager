@@ -193,8 +193,8 @@ function gmDeskRender(){
       rubSvg(it.ic,20)+'<span class="gs-lbl">'+authEsc(it.label)+'</span>'+(n?'<span class="gs-badge">'+n+'</span>':'')+'</button>';
   });
   var ouvert=!!document.getElementById("gs-rub");
-  h+='</nav><div class="gs-pied">'+(coach?'<button type="button" class="gs-item'+(GM_DESK_ACTIF===pied.id?" on":"")+'" onclick="gmDeskOuvrir(\''+pied.id+'\')" title="Paramètres" aria-label="Paramètres">'+rubSvg("gear",20)+'<span class="gs-lbl">Paramètres</span></button>':
-    '<button type="button" class="gs-item gs-toutes'+(ouvert?" on":"")+'" id="gs-toutes" onclick="rubPanneau()" aria-expanded="'+ouvert+'" title="Toutes les rubriques" aria-label="Toutes les rubriques">'+rubSvg("grid",20)+'<span class="gs-lbl">Toutes les rubriques</span></button>')+
+  h+='</nav><div class="gs-pied">'+'<button type="button" class="gs-item gs-toutes'+(ouvert?" on":"")+'" id="gs-toutes" onclick="rubPanneau()" aria-expanded="'+ouvert+'" title="Toutes les rubriques" aria-label="Toutes les rubriques">'+rubSvg("grid",20)+'<span class="gs-lbl">Toutes les rubriques</span></button>'+
+    (coach?'<button type="button" class="gs-item'+(GM_DESK_ACTIF===pied.id?" on":"")+'" onclick="gmDeskOuvrir(\''+pied.id+'\')" title="Paramètres" aria-label="Paramètres">'+rubSvg("gear",20)+'<span class="gs-lbl">Paramètres</span></button>':'')+
     '<button type="button" class="gs-item gs-outil" onclick="gmDeskMini()" title="'+(mini?"Déplier le menu":"Réduire le menu")+'" aria-label="'+(mini?"Déplier le menu":"Réduire le menu")+'" aria-expanded="'+(!mini)+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg><span class="gs-lbl">'+(mini?"Déplier le menu":"Réduire le menu")+'</span></button></div>';
   side.classList.toggle("gs-coach",!!coach);
   side.innerHTML=h;
@@ -203,8 +203,9 @@ function gmDeskRender(){
 }
 // Accueil, Communauté, les favoris, et la page affichée quand elle n'est pas un favori (on sait toujours où on est).
 function gmDeskMenu(){
-  var perso=gmDeskPerso(); if(perso) return perso.filter(function(x){ return !gmDeskPied(x)&&gmDeskVisibleDroits(x); });
   var fav=rubFavoris();
+  // Coach, parent, bureau : leur menu garde ses titres ; seules les rubriques épinglées (et la page ouverte) y restent.
+  if(gmDeskPerso()) return rubListe(true).filter(function(x){ return /-accueil$/.test(x.id)||x.id==="communaute"||x.id===GM_DESK_ACTIF||fav.indexOf(x.id)>=0; });
   var l=rubListe(true), fixe=function(x){ return x.id==="accueil"||x.id==="communaute"; }, epingle=function(x){ return !fixe(x)&&fav.indexOf(x.id)>=0; };
   // Accueil et Communauté, puis les favoris sous leur titre ; la page ouverte, si elle n'en est pas, à la suite.
   return l.filter(fixe).concat(l.filter(function(x){ return !fixe(x)&&!epingle(x)&&x.id===GM_DESK_ACTIF; }),l.filter(epingle));
