@@ -46,7 +46,7 @@ jobs:
         include:
           - { nom: dirigeant-tel, part: "dirigeant-tel" }
           - { nom: dirigeant-ordi, part: "dirigeant-ordi" }
-          - { nom: coach, part: "coach" }
+          - { nom: coach, part: "coach,secretaire,tresorier" }
           - { nom: famille, part: "parent,joueur,benevole" }
           - { nom: divers, part: "divers" }
     name: jarvis (${{ matrix.nom }})

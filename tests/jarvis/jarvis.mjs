@@ -237,13 +237,28 @@ async function profil(navigateur, base, nom, taille, libTaille) {
       const ecran = await page.evaluate(() => { try { window.navTo("admin"); } catch (e) {} const on = document.querySelector(".scr.on"); return on ? on.id : ""; });
       if (ecran === "scr-admin") await echec(page, ou, "l'Espace Admin s'ouvre pour ce profil");
     }
-    if ((nom === "coach" || nom === "parent") && libTaille === "ordinateur") {
+    if (["coach", "parent", "secretaire", "tresorier"].includes(nom) && libTaille === "ordinateur") {
       // Menu de gauche du coach (js/19b) et du parent (js/19c) : chaque rubrique, puis retour à l'accueil sur deux colonnes.
       const ids = await page.evaluate(() => window.gmDeskMenu().map((x) => x.id).concat(window.gmDeskPerso().filter(window.gmDeskPied).map((x) => x.id)));
       if (ids.length < 10) await echec(page, ou, "menu incomplet : " + ids.join(", "));
       for (const id of ids) await action(page, journal, ou + " › menu " + id, (i) => window.gmDeskOuvrir(i), id);
       await action(page, journal, ou + " › menu accueil", () => window.gmDeskOuvrir(window.gmDeskPerso()[0].id));
-      if (!(await page.evaluate(() => !!document.querySelector("#scr-coach-equipe.on #coach-cols .coach-rdv, #scr-parent-home.on #parent-cols .parent-carte")))) await echec(page, ou, "accueil : pas de carte du rendez-vous");
+      if (!(await page.evaluate(() => !!document.querySelector("#scr-coach-equipe.on #coach-cols .coach-rdv, #scr-parent-home.on #parent-cols .parent-carte, #scr-bureau.on .bur-pc .bur-taches")))) await echec(page, ou, "accueil : pas de carte du rendez-vous");
+    }
+    if (nom === "secretaire" || nom === "tresorier") {
+      // Bureau (js/11d) : réponse à la réunion, tâche cochée puis décochée, chaque onglet, les fenêtres.
+      await action(page, journal, ou + " › bureau", async () => {
+        window.navToCoach("bureau"); const attendre = (ms) => new Promise((r) => setTimeout(r, ms)); await attendre(300);
+        window.bureauVenir(true); await attendre(150);
+        if (!/Viennent/.test(document.getElementById("bureau-content").textContent)) throw new Error("la réunion ne dit pas qui vient");
+        const n = window.bureauMiennes().length; if (!n) throw new Error("aucune tâche à moi dans la démo");
+        const id = window.bureauMiennes()[0].id; window.bureauCocher(id, true); await attendre(150);
+        if (window.bureauMiennes().length !== n - 1) throw new Error("la tâche cochée reste à faire");
+        window.bureauVue("faites"); window.bureauCocher(id, false); await attendre(150); window.bureauVue("tous"); window.bureauVue("moi");
+        if (window.bureauMiennes().length !== n) throw new Error("la tâche décochée ne revient pas");
+      });
+      for (const f of ["bureauTacheForm", "bureauReunionForm", ...(nom === "secretaire" ? ["secComptesRendus", "secAttestations", "secDemarches", "secNote", "bureauCrEcrire"] : [])])
+        await action(page, journal, ou + " › " + f, (x) => window[x](), f);
     }
     if (nom === "dirigeant") {
       if (libTaille === "ordinateur") {
@@ -416,8 +431,8 @@ async function profil(navigateur, base, nom, taille, libTaille) {
       if (window.gm3Actif() !== voulu) throw new Error("style 3.0 " + (voulu ? "éteint" : "allumé"));
       if (!voulu) return;
       if (localStorage.getItem("asmb_profile") !== "dirigeant") {
-        const h = document.querySelector(".gm3-hote > .gm3-tete");
-        const gestes = h ? h.closest(".scr").querySelectorAll(".gm3-gestes button, .gm3-sous .gm3-ligne").length : 0;
+        const h = document.querySelector(".gm3-hote > .gm3-tete, .scr.on .bur-mod > .gm3-tete");
+        const gestes = h ? h.closest(".scr").querySelectorAll(".gm3-gestes button, .gm3-sous .gm3-ligne, .bur-tache").length : 0;
         if (!h || !h.querySelector("h1").textContent.trim() || gestes < 3) throw new Error("haut de l'accueil vide");
         window.gm3Profil();
         return;
@@ -512,7 +527,7 @@ async function profil(navigateur, base, nom, taille, libTaille) {
     }
     // Plusieurs clubs : avec 2 clubs, le titre de l'en-tête devient un menu « Mes clubs ».
     await action(page, journal, ou + " › mes clubs", () => {
-      const ecran = { dirigeant: "portal", coach: "coach-equipe", parent: "parent-home", joueur: "joueur", benevole: "benevole-home" }[localStorage.getItem("asmb_profile")] || "portal";
+      const ecran = { dirigeant: "portal", coach: "coach-equipe", parent: "parent-home", joueur: "joueur", benevole: "benevole-home", bureau: "bureau" }[localStorage.getItem("asmb_profile")] || "portal";
       window.stack = [ecran]; window.showScr(ecran);
       window.GM_MES_CLUBS = [{ clubId: window.CURRENT_CLUB_ID, nom: "Club", roles: ["dirigeant"] }, { clubId: "autre", nom: "Autre club", roles: ["parent"], nonLus: 3 }];
       window.mcMajEntete(ecran);
@@ -719,7 +734,7 @@ const srv = await serveur();
 const base = "http://127.0.0.1:" + srv.address().port;
 const navigateur = await chromium.launch();
 try {
-  for (const nom of ["dirigeant", "coach", "parent", "joueur", "benevole"]) {
+  for (const nom of ["dirigeant", "coach", "parent", "joueur", "benevole", "secretaire", "tresorier"]) {
     if (veut(nom) || veut(nom + "-tel")) await profil(navigateur, base, nom, TELEPHONE, "téléphone");
     if (veut(nom) || veut(nom + "-ordi")) await profil(navigateur, base, nom, ORDI, "ordinateur");
   }

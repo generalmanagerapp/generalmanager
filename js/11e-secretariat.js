@@ -14,11 +14,12 @@ function secBouton(titre, sous, action){
 // Sans liste : tout (écran Bureau). Avec liste : seulement les cartes choisies (accueil du dirigeant).
 function secretariatDessiner(el, ids){
   if(!gmGerant()) return;
-  var cartes=[["cr","Comptes rendus","Réunions passées",secComptesRendus],
+  // « Bureau » : seulement sur l'accueil du dirigeant, pour ouvrir l'écran des tâches et de la réunion.
+  var cartes=(ids?[["bureau","Bureau","Tâches et réunions",bureauOuvrir]]:[]).concat([["cr","Comptes rendus","Réunions passées",secComptesRendus],
    ["adherents","Liste des adhérents","Coordonnées en Excel",secExporterAdherents],
    ["attestations","Attestations","PDF pour les familles",secAttestations],
    ["note","Note d'information","À tout le club",secNote],
-   ["demarches","Démarches","Rappels à ne pas oublier",secDemarches]].filter(function(x){ return !ids||ids.indexOf(x[0])>=0; });
+   ["demarches","Démarches","Rappels à ne pas oublier",secDemarches]]).filter(function(x){ return !ids||ids.indexOf(x[0])>=0; });
   if(!cartes.length) return;
   el.appendChild(bureauTitre("Secrétariat"));
   var g=document.createElement("div"); g.className="bur-grille"; g.id="bureau-secretariat";
@@ -48,13 +49,7 @@ function secConvocation(r){
   navigator.clipboard.writeText(t).then(function(){ showToast("Convocation copiée"); });
 }
 function secRediger(r, apres){
-  var noms=Object.keys(r.presents||{}).filter(function(k){ return r.presents[k]; });
-  var avec=(typeof gmComptesClub==="function"&&noms.length)?gmComptesClub().then(function(snap){
-    var par={}; snap.forEach(function(d){ par[typeof gmUidDoc==="function"?gmUidDoc(d):d.id]=compteNom(d.data()); });
-    return noms.map(function(k){ return par[k]; }).filter(Boolean).join(", ");
-  }).catch(function(){ return ""; }):Promise.resolve("");
-  avec.then(function(presents){
-    bureauFeuille("Compte rendu",[["titre","Titre","text",r.titre||"Réunion du bureau"],["date","Date","date",r.date],["presents","Présents","textarea",typeof r.presents==="string"?r.presents:presents],["ordre","Ordre du jour","textarea",r.ordre],["texte","Ce qui a été décidé","textarea",r.texte]],function(o,s){
+    bureauFeuille("Compte rendu",[["titre","Titre","text",r.titre||"Réunion du bureau"],["date","Date","date",r.date],["presents","Présents","textarea",r.presents],["ordre","Ordre du jour","textarea",r.ordre],["texte","Ce qui a été décidé","textarea",r.texte]],function(o,s){
       if(!o.titre||!o.date) return askAlert("Indiquez un titre et une date.");
       var id=r.id||("cr_"+o.date+"_"+Date.now()), d={titre:o.titre,date:o.date,presents:o.presents,ordre:o.ordre,texte:o.texte,par:bureauUid(),at:Date.now()};
       window.fbSetDoc(bureauRef("bureau_reunions",id),d).then(function(){
@@ -62,7 +57,6 @@ function secRediger(r, apres){
         s.modal.remove(); showToast("Compte rendu enregistré"); if(apres) apres();
       }).catch(bureauErreur);
     });
-  });
 }
 function secCrPdf(c){
   secSigner(function(sg){
@@ -229,7 +223,7 @@ function secDemarches(){
     var choisies=champs.filter(function(c){ return c[1].value; });
     if(!choisies.length) return askAlert("Mettez une date sur au moins une démarche.");
     Promise.all(choisies.map(function(c){
-      var t={titre:c[0],echeance:c[1].value,fait:false,par:bureauUid(),at:Date.now()};
+      var t={titre:c[0],echeance:c[1].value,pour:bureauUid(),fait:false,par:bureauUid(),at:Date.now()};
       return window.fbAddDoc(bureauCol("bureau_taches"),t).then(function(d){ BUREAU_TACHES.push(Object.assign({id:d.id},t)); });
     })).then(function(){ s.modal.remove(); showToast("Tâches ajoutées au Bureau"); bureauDessiner(); }).catch(bureauErreur);
   });
@@ -238,7 +232,7 @@ function secDemarches(){
 
 // ── Cartes de l'accueil du dirigeant : ajoutées ou retirées par lui, gardées sur son compte (users/{uid}.accueil) ──
 var ACCUEIL_CARTES=[["licencies","Licenciés"],["attente","Licences en attente"],["equipes","Équipes actives"],["assiduite","Assiduité 30 derniers jours"],["courbe","Évolution de l'assiduité"],
-  ["cr","Comptes rendus"],["adherents","Liste des adhérents"],["attestations","Attestations"],["note","Note d'information"],["demarches","Démarches"]];
+  ["bureau","Tâches et réunions"],["cr","Comptes rendus"],["adherents","Liste des adhérents"],["attestations","Attestations"],["note","Note d'information"],["demarches","Démarches"]];
 var ACCUEIL_DEFAUT=["licencies","attente","equipes","assiduite","courbe"];
 function accueilChoix(){
   var u=window.ASMB_USER||{}; if(Array.isArray(u.accueil)) return u.accueil;

@@ -861,6 +861,14 @@ describe("Communauté", () => {
     await assertSucceeds(getDocs(query(collection(b, "clubs/A/checkins"), where("benUid", "==", "benB"))));
     await assertSucceeds(getDocs(collection(await as("parentA"), "clubs/A/roster"))); await assertSucceeds(getDocs(collection(await as("parentA"), "clubs/A/checkins")));
   });
+  it("membres du bureau : lus par le bureau, chacun écrit son nom, la liste par le staff", async () => {
+    await (await getEnv()).withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), "users/burZ"), { clubId: "A", roles: ["bureau"], titre: "tresorier", phone: "0648484848" }); });
+    const b = await as("burZ"), m = { nom: "Karim", titre: "tresorier" };
+    await assertSucceeds(setDoc(doc(b, "clubs/A/bureau_membres/burZ"), m));
+    await assertFails(setDoc(doc(b, "clubs/A/bureau_membres/dirA"), m)); await assertFails(setDoc(doc(b, "clubs/A/bureau_membres/burZ"), { ...m, tel: "1" }));
+    await assertSucceeds(setDoc(doc(await as("dirA"), "clubs/A/bureau_membres/x1"), m)); await assertSucceeds(getDocs(collection(b, "clubs/A/bureau_membres")));
+    await assertFails(getDocs(collection(await as("parentA"), "clubs/A/bureau_membres")));
+  });
   it("responsable sur place : lu par les bénévoles placés et le staff, écrit par le staff", async () => {
     await (await getEnv()).withSecurityRulesDisabled(async (ctx) => { const d = ctx.firestore();
       await setDoc(doc(d, "users/benC"), { clubId: "A", roles: ["benevole"], phone: "0646464646" }); await setDoc(doc(d, "users/benD"), { clubId: "A", roles: ["benevole"], phone: "0647474747" }); });

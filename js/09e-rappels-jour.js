@@ -100,6 +100,11 @@ function rjTaches(){
     var mq=benevAppelManques();
     if(mq.length) t.push({ic:"🙋",lib:"Postes de bénévoles encore vides (dans 3 jours ou moins)",n:mq.reduce(function(a,x){ return a+x.reste; },0),rouge:true,go:function(){ benevAppelChoisir(mq,benevAppelRelancer,"Relancer l'appel"); }});
   }
+  // Tâches du bureau données au dirigeant (js/11d) : lues une fois, puis à chaque ouverture du Bureau.
+  if(typeof bureauMiennes==="function"&&localStorage.getItem("asmb_profile")==="dirigeant"){
+    if(!BUREAU_LU&&window.fbGetDocs){ BUREAU_LU=true; bureauCharger(function(){ if(bureauMiennes().length&&document.getElementById("scr-portal").classList.contains("on")) buildPortal(); }); }
+    var bt=bureauMiennes().length; if(bt) t.push({ic:"📌",lib:"Vos tâches du bureau",n:bt,go:function(){ bureauOuvrir(); }});
+  }
   var matchs=rjMatchsSemaine();
   var sansConvoc=matchs.filter(function(e){ return e.equipe&&!(e.convocations||[]).length; });
   if(sansConvoc.length) t.push({ic:"📋",lib:"Convocations à envoyer",n:sansConvoc.length,go:function(){ rjChoisirMatch(sansConvoc,showConvocation); }});

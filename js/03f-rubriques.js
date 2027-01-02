@@ -7,12 +7,13 @@
 var RUB_PLUS=[ // rubriques sans écran à elles dans GM_DESK_ITEMS
   {id:"canaux",label:"Canaux",grp:"Club",ic:"chat",mod:"communaute",scr:[]},
   {id:"avis",label:"Avis & suggestions",grp:"Club",ic:"star",mod:"avis",scr:[]},
+  {id:"bureau",label:"Bureau",grp:"Club",ic:"check",scr:["bureau"],go:function(){ bureauOuvrir(); }},
   {id:"pageclub",label:"Page du club",grp:"Club",ic:"home",scr:[],go:function(){ pclubOuvrir(); }},
   {id:"fiches",label:"Fiches reçues",grp:"Membres",ic:"file",mod:"fiches",scr:[]},
   {id:"acces",label:"Accès coach",grp:"Membres",ic:"team",mod:"acces",scr:[]},
   {id:"factures",label:"Factures",grp:"Gestion",ic:"receipt",mod:"comptabilite",scr:[],go:function(){ factOuvrir(); }}
 ];
-var RUB_DET={communaute:"Messages et discussions",canaux:"Créer et régler les canaux",planning:"Salles, créneaux, matchs",avis:"Retours des membres",pageclub:"La page publique du club",equipes:"Composition, staff, maillots",inscriptions:"Fiches des joueurs",
+var RUB_DET={communaute:"Messages et discussions",canaux:"Créer et régler les canaux",planning:"Salles, créneaux, matchs",avis:"Retours des membres",bureau:"Tâches et réunions",pageclub:"La page publique du club",equipes:"Composition, staff, maillots",inscriptions:"Fiches des joueurs",
   formation:"Cycles et séances",competition:"Matchs et convocations",entrainement:"Séances et présences",evenement:"Tournois, stages, soirées","elite-academy":"Le pôle Élite","pole-3x3":"Tournois et équipes 3x3",
   licences:"Envoi, suivi, validation",fiches:"Inscriptions à valider",invitations:"Coachs, bureau, parents",acces:"Rôles et équipes",comptabilite:"Recettes et dépenses",factures:"Faire et suivre les factures",
   inventaire:"Caisse et inventaire",sponsors:"Conventions et suivi",documents:"Fichiers et formulaires",notesfrais:"Coachs et bénévoles",boutique:"Liens du club",admin:"Alertes et tous les modules",parametres:"Compte, club, notifications"};

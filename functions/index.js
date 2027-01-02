@@ -61,6 +61,7 @@ const NOTIF_TXT = {
   "Un bénévole ne peut pas venir": ["A volunteer can't come", "متطوع لا يستطيع الحضور", "Un voluntario no puede venir", "Un volontario non può venire", "Eine Helferin / ein Helfer kann nicht kommen"],
   "Votre enfant est bénévole": ["Your child volunteered", "ابنك تطوّع", "Su hijo se ha apuntado como voluntario", "Suo figlio si è offerto come volontario", "Ihr Kind hat sich als Helfer eingetragen"],
   "Un parent refuse une inscription": ["A parent declined a sign-up", "ولي أمر رفض تسجيلاً", "Un padre rechaza una inscripción", "Un genitore rifiuta un'iscrizione", "Ein Elternteil lehnt eine Anmeldung ab"],
+  "Nouvelle tâche du bureau": ["New committee task", "مهمة جديدة للمكتب", "Nueva tarea de la directiva", "Nuovo compito del direttivo", "Neue Aufgabe vom Vorstand"],
   "C'est demain": ["It's tomorrow", "الموعد غدًا", "Es mañana", "È domani", "Morgen ist es so weit"],
   "Rappel bénévole": ["Volunteer reminder", "تذكير للمتطوع", "Recordatorio de voluntario", "Promemoria volontario", "Helfer-Erinnerung"],
   "Nouveau message": ["New message", "رسالة جديدة", "Nuevo mensaje", "Nuovo messaggio", "Neue Nachricht"],
@@ -1756,6 +1757,18 @@ const NOTIF_BENEVOLE_TPL = {
 // Fiche publique envoyée en dehors des dates d'inscription du club : gardée, mais signalée au club.
 // (La règle d'écriture est au bord de sa limite : le contrôle se fait ici.)
 const { essaiDestinataires, essaiTexte } = require("./essais");
+// Tâche du bureau donnée à quelqu'un (js/11d) : il est prévenu, pas celui qui se la donne.
+const NOTIF_TACHE_TPL = {
+  fr: (t, j) => `${t}${j ? " · pour le " + j : ""}`, en: (t, j) => `${t}${j ? " · due " + j : ""}`, ar: (t, j) => `${t}${j ? " · قبل " + j : ""}`,
+  es: (t, j) => `${t}${j ? " · para el " + j : ""}`, it: (t, j) => `${t}${j ? " · entro il " + j : ""}`, de: (t, j) => `${t}${j ? " · bis " + j : ""}`
+};
+exports.onBureauTache = onDocumentWritten("clubs/{clubId}/bureau_taches/{id}", async (event) => {
+  const avant = event.data && event.data.before.data(), t = event.data && event.data.after.data();
+  if (!t || t.fait || !t.pour || t.pour === (avant && avant.pour) || t.pour === (t.dernier || t.par)) return;
+  const jour = /^\d{4}-\d{2}-\d{2}$/.test(String(t.echeance || "")) ? t.echeance.split("-").reverse().join("/") : "";
+  await notifierCompte(event.params.clubId, String(t.pour), (l) => ({ titre: tn(l, "Nouvelle tâche du bureau"), corps: (NOTIF_TACHE_TPL[l] || NOTIF_TACHE_TPL.fr)(String(t.titre || "").slice(0, 100), jour) }));
+});
+
 // Accueil de la secrétaire (js/11d) : le nombre de licences en attente, sans lui ouvrir les fiches (santé, mineurs).
 async function chiffresBureau(clubRef) {
   const l = (await clubRef.collection("licences").select("statut", "saison").get()).docs.map((d) => d.data()), saison = saisonParis();

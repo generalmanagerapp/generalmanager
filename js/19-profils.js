@@ -714,6 +714,8 @@ function effectiveRoles(){
   var roles=((window.ASMB_USER&&window.ASMB_USER.roles)||[]).slice();
   var linked=(window.ASMB_USER&&window.ASMB_USER.linkedPlayerIds)||[];
   if(linked.length && roles.indexOf("parent")<0) roles.push("parent");
+  // Coach avec un titre (secrétaire, trésorier…) : il a aussi l'accueil du bureau.
+  if((window.ASMB_USER||{}).titre && roles.indexOf("coach")>=0 && roles.indexOf("bureau")<0) roles.push("bureau");
   // Super admin : peut voir l'appli comme un coach, un parent ou un joueur (pour tester et aider un club).
   if(typeof isSuperAdmin==="function"&&isSuperAdmin()&&!window.SUPPORT_MODE) ["coach","parent","joueur"].forEach(function(r){ if(roles.indexOf(r)<0) roles.push(r); });
   return roles;

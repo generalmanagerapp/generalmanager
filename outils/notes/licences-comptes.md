@@ -47,3 +47,11 @@
 - Bloc « Secrétariat » (js/11e) sur l'écran Bureau : comptes rendus, convocation, export des adhérents (sans numéros de licence), attestations PDF, note d'information, démarches. Pas sur l'accueil du dirigeant.
 
 Accueil du dirigeant (31/12/2026) : il choisit ses cartes (chiffres, courbe, secrétariat) ; secrétariat décoché par défaut.
+
+## Accueil du bureau (décision d'Ahmed, 02/01/2027, js/11d)
+
+- Réunion en haut, avec les noms de qui vient et qui ne vient pas. Date ou heure changée = chacun répond à nouveau.
+- Tâche : pour soi, quelqu'un du bureau (il est prévenu) ou tout le bureau ; « À moi », « Tout le bureau », « Faites » (décochable).
+- Chiffres selon le titre : secrétaire = licences et équipes ; trésorier = solde, factures en retard, notes de frais.
+- « Démarches » reste. Vrai mode PC avec menu à gauche pour tous les comptes du bureau.
+- Coach avec un titre : il choisit aussi le profil Bureau. Dirigeant : ses tâches dans « À traiter », carte « Tâches et réunions » à cocher dans « Modifier mon accueil ».

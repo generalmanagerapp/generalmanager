@@ -261,7 +261,7 @@ function gm3Remplir(){
 
 // ── Accueils du coach, du parent, du joueur et du bénévole ──
 // Le haut de l'écran d'origine est remplacé par le prochain rendez-vous en grand et des gestes ronds ; le reste ne bouge pas.
-var GM3_CHEZ={coach:"coach-equipe",parent:"parent-home",joueur:"joueur",benevole:"benevole-home"};
+var GM3_CHEZ={coach:"coach-equipe",parent:"parent-home",joueur:"joueur",benevole:"benevole-home",bureau:"bureau"};
 function gm3HeroRdv(petit,ev,qui,vide){
   if(!ev) return gm3Hero(petit,vide,"<span>Aucun rendez-vous à venir</span>");
   var lib={match:"Match",entrainement:"Entraînement",tournoi:"Tournoi"}[ev.type]||eventTypeLabel(ev.type);

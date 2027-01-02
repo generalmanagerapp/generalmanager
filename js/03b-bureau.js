@@ -37,6 +37,7 @@ var GM_DESK_ITEMS=[
   {id:"parametres", label:"Paramètres", grp:"Réglages", ic:"gear", scr:["parametres"], go:function(){ stack=["portal"]; openParametres(); }}
 ];
 var GM_DESK_SVG={
+  check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
   home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
   chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/>',
   cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
@@ -64,13 +65,13 @@ var GM_DESK_SVG={
 function gmDeskEstDirigeant(){
   return localStorage.getItem("asmb_profile")==="dirigeant" && !!window.ASMB_USER;
 }
-// Menus de gauche du coach (js/19b) et du parent (js/19c) ; null pour le dirigeant et les autres profils. Le réglage « …-parametres » va en pied de menu.
-function gmDeskPerso(){ var p=window.ASMB_USER?localStorage.getItem("asmb_profile"):""; return p==="coach"?GM_DESK_COACH:p==="parent"?GM_DESK_PARENT:null; }
+// Menus de gauche du coach (js/19b), du parent (js/19c) et du bureau (js/11d) ; null pour le dirigeant et les autres profils. Le réglage « …-parametres » va en pied de menu.
+function gmDeskPerso(){ var p=window.ASMB_USER?localStorage.getItem("asmb_profile"):""; return p==="coach"?GM_DESK_COACH:p==="parent"?GM_DESK_PARENT:p==="bureau"&&typeof GM_DESK_BUREAU!=="undefined"?GM_DESK_BUREAU:null; }
 function gmDeskPied(x){ return /-parametres$/.test(x.id); }
 function gmDeskOn(){ return document.documentElement.classList.contains("gm-desk"); }
 // Écrans qui ont une présentation en tableau sur ordinateur : on les redessine
 // quand on passe d'un mode à l'autre (fenêtre agrandie ou réduite).
-var GM_DESK_REDESSIN={comptabilite:"buildComptabilite",licences:"buildLicences",inscriptions:"renderPlayers",planning:"buildPlanning","coach-equipe":"buildCoachEquipe","parent-home":"buildParentHome"};
+var GM_DESK_REDESSIN={comptabilite:"buildComptabilite",licences:"buildLicences",inscriptions:"renderPlayers",planning:"buildPlanning","coach-equipe":"buildCoachEquipe","parent-home":"buildParentHome",bureau:"bureauDessiner"};
 // Allume ou éteint la version ordinateur selon la largeur et le profil.
 function gmDeskSync(){
   var on=!!(GM_DESK_MQ&&GM_DESK_MQ.matches) && (gmDeskEstDirigeant()||!!gmDeskPerso());
@@ -114,6 +115,7 @@ function gmDeskVisibleDroits(it){
 }
 function gmDeskBadge(it){
   try{
+    if(it.n) return it.n();
     if(it.id==="licences" && typeof getLicences==="function"){
       var cur=getCurrentSeason();
       return getLicences().filter(function(l){ return l.statut==="recue" && (!l.saison||l.saison>=cur); }).length;

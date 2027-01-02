@@ -530,3 +530,11 @@ html[data-gm3]:not([data-gm3="clair"]) .bev-etat.oui,html[data-gm3="clair"] .scr
 html[data-gm3]:not([data-gm3="clair"]) :is(.bev-carte .bev-l>button,.bev-rep .fort){background:#fff;color:#111a33}
 html[data-gm3="clair"]:has(.scr.on .jm3-auj) #benevole-home-body>.sec{color:#fff!important}
 html[data-gm3="clair"]:has(.scr.on .jm3-auj) :is(.hsub,#push-toggle-btn+div){color:rgba(255,255,255,.85)!important}
+/* Bureau en Moderne (js/11d) : réunion en haut de l'écran, blocs sans cadre */
+html[data-gm3] .bur-mod{padding-inline:0!important;padding-top:0!important}html[data-gm3] .bur-mod>:is(.bur-bloc,.bur-kpis){margin-inline:16px}
+html[data-gm3] .bur-bloc{border:0;border-radius:24px;background:rgba(255,255,255,.10)}html[data-gm3="clair"] .bur-bloc{background:#fff;box-shadow:var(--clr-om)}
+html[data-gm3] .bur-kpis{gap:0;border-radius:24px;background:rgba(255,255,255,.10)}html[data-gm3="clair"] .bur-kpis{background:#fff;box-shadow:var(--clr-om)}html[data-gm3] .bur-kpi{border:0;border-radius:0;background:none!important;box-shadow:none}html[data-gm3] .bur-kpi+.bur-kpi{border-inline-start:1px solid var(--bdr)}
+html[data-gm3]:not([data-gm3="clair"]) :is(.bur-onglets [aria-pressed="true"],.bur-av){background:#fff;color:#111a33}
+.bur-mod .bev3-rep .non-on{background:#A52A1C!important;color:#fff!important}.bur-mcr{padding:0 16px 16px}.bur-mcr .bur-cr{margin:0}
+html[data-gm3].gm3-chez:has(#scr-bureau.on) #gm3-cal{display:none}
+.bur-mod .gm3-gestes{align-items:flex-start}html[data-gm3] .bur-kpi[data-ordre="solde"]{border-bottom:1px solid var(--bdr)}html[data-gm3] .bur-kpi[data-ordre="solde"]+.bur-kpi{border-inline-start:0}

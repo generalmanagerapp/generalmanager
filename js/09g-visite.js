@@ -68,8 +68,8 @@ var VISITES={
     {sel:"#compta-totals", t:"Les totaux", d:"Recettes, dépenses et solde selon vos filtres, avec les graphiques, le budget et le bilan d'AG."}
   ],
   bureau:[
-    {sel:"#bureau-content .bur-carte", t:"À faire", d:"Les tâches du bureau. Touchez le rond quand une tâche est faite."},
-    {sel:"#bureau-content .bur-reunion", t:"La prochaine réunion", d:"Fixez la date, et chacun répond Je viens."}
+    {sel:"#bureau-taches", t:"Les tâches", d:"Les vôtres et celles de tout le bureau. Touchez le rond quand une tâche est faite."},
+    {sel:"#bureau-content :is(.bur-reunion,.gm3-hero)", t:"La prochaine réunion", d:"Fixez la date, et chacun répond Je viens."}
   ],
   inventaire:[
     {sel:"#inv-tab-buvette", par:1, t:"Buvette ou matériel", d:"Deux stocks séparés : ce qui se vend à la buvette et le matériel du club."},

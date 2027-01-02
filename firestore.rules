@@ -1953,6 +1953,15 @@ service cloud.firestore {
       match /bureau_taches/{id} { allow read, create, update: if duBureau(); allow delete: if duBureau() || purgeWindow(clubId); }
       // Chiffres de l'accueil de la secrétaire : des nombres, écrits par le serveur seul (onLicenceChiffres).
       match /bureau_chiffres/{id} { allow read: if duBureau(); allow write: if false; }
+      // Noms des membres du bureau (un compte Bureau ne lit pas les comptes du club) : chacun le sien, la liste par le staff.
+      match /bureau_membres/{uid} {
+        allow read: if duBureau();
+        allow create, update: if duBureau() && (request.auth.uid == uid || staff(clubId))
+          && request.resource.data.keys().hasOnly(['nom', 'titre'])
+          && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
+          && request.resource.data.titre is string && request.resource.data.titre.size() <= 20;
+        allow delete: if (duBureau() && staff(clubId)) || purgeWindow(clubId);
+      }
       match /bureau_reunions/{id} { allow read, create, update: if duBureau(); allow delete: if dirigeant(clubId) || purgeWindow(clubId); }
 
       // Le joueur demande à participer, le parent rattaché confirme ou refuse (js/14d2). Id = playerId__eventId.

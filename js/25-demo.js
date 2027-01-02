@@ -15,13 +15,15 @@ var GM_DEMO=false;
 // Profil joué dans la démo : dirigeant (par défaut), coach ou parent (?demo=coach, ?demo=parent,
 // ou le menu du bandeau). Coach = U13 Filles (Démo) ; parent = une famille de cette équipe.
 var DEMO_PROFILS={dirigeant:"Dirigeant",coach:"Coach",parent:"Parent",joueur:"Joueur (enfant)",benevole:"Bénévole"};
+// Ouverts par ?demo=secretaire (essais, Jarvis), pas dans le menu du bandeau : comptes « Bureau » avec un titre.
+var DEMO_BUREAU={secretaire:["Nadia","Secrétaire Démo"],tresorier:["Karim","Trésorier Démo"]};
 function demoProfil(){
   var p="";
   try{ p=new URLSearchParams(location.search).get("demo")||sessionStorage.getItem("gm_demo_profil")||""; }catch(e){}
-  return DEMO_PROFILS[p]?p:"dirigeant";
+  return DEMO_PROFILS[p]||DEMO_BUREAU[p]?p:"dirigeant";
 }
 function demoChangerProfil(p){
-  if(!DEMO_PROFILS[p]) return;
+  if(!DEMO_PROFILS[p]&&!DEMO_BUREAU[p]) return;
   try{ sessionStorage.setItem("gm_demo_profil",p); }catch(e){}
   location.reload();
 }
@@ -103,8 +105,9 @@ function demoDemarrer(){
   // firebase-init (module) peut finir de charger après : on remet les versions vides.
   var n=0, t=setInterval(function(){ demoStubsFirestore(); if(++n>=30) clearInterval(t); },1000);
   setActiveClub("demo");
-  var qui={dirigeant:["Alex","Démo"],coach:["Sam","Coach Démo"],parent:["Camille","Durand"],joueur:["Emma","Durand"],benevole:["Léa","Martin"]}[profil];
+  var qui={dirigeant:["Alex","Démo"],coach:["Sam","Coach Démo"],parent:["Camille","Durand"],joueur:["Emma","Durand"],benevole:["Léa","Martin"]}[profil]||DEMO_BUREAU[profil], titre=DEMO_BUREAU[profil]?profil:""; if(titre) profil="bureau";
   window.ASMB_USER={uid:"demo-"+profil,roles:[profil],linkedTeamIds:profil==="coach"?["demo-u13"]:[],prenom:qui[0],nom:qui[1],email:"",clubId:"demo",permissions:{}};
+  if(titre){ window.ASMB_USER.titre=titre; window.ASMB_USER.uid="demo-"+titre; if(titre==="tresorier") window.ASMB_USER.permissions={comptabilite:true,inventaire:true,sponsors:true,notesfrais:true,documents:true}; }
   // Bénévole : canaux ouverts par le dirigeant, et une mission sur le prochain événement à venir.
   if(profil==="benevole") window.ASMB_USER.canaux=["general","evenements"];
   // Joueur : compte ouvert par le parent pour son enfant, rattaché à une fiche des U13 Filles.
@@ -120,6 +123,7 @@ function demoDemarrer(){
     ["gm_demo_db","asmb_match_stats","gm_pp_demo"].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
     demoDonnees(); localStorage.setItem("gm_demo_jour",auj); window.GM_DEMO_DB=null; demoStubsFirestore(); }
   localStorage.setItem("asmb_profile",profil);
+  demoBureau();
   if(profil==="benevole"){
     try{
       var evB=getEvents(), auj2=gmAuj();
@@ -161,7 +165,16 @@ function demoBandeau(){
 }
 
 // ── Données fictives ──────────────────────────────────────────────
-function demoJour(dec){ var d=new Date(); d.setDate(d.getDate()+dec); return d.toISOString().slice(0,10); }
+function demoJour(dec){ var d=new Date(); d.setDate(d.getDate()+dec); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+// Bureau de la démo : membres, réunion et tâches (une seule fois par jour, ce que le visiteur change reste).
+function demoBureau(){
+  if((window.GM_DEMO_DB||{}).bureau_membres) return;
+  var d=function(c,id,x){ window.fbSetDoc(window.fbDoc(window.fbDb,c,id),x); };
+  [["demo-dirigeant","Alex Démo","dirigeant"],["demo-secretaire","Nadia Secrétaire Démo","secretaire"],["demo-tresorier","Karim Trésorier Démo","tresorier"],["demo-m1","Julie Petit (Démo)","bureau"]].forEach(function(m){ d("bureau_membres",m[0],{nom:m[1],titre:m[2]}); });
+  d("bureau_reunions","prochaine",{titre:"Réunion du bureau",date:demoJour(9),heure:"19:00",lieu:"Club-house",ordre:"Budget du tournoi",presents:{"demo-dirigeant":true,"demo-tresorier":true,"demo-m1":false}});
+  [["Envoyer la liste à la mairie",-2,"demo-secretaire"],["Attestations des U11",3,"demo-secretaire"],["Réserver la salle du loto",6,"demo-dirigeant"],["Relancer les factures des sponsors",4,"demo-tresorier"],["Trouver deux arbitres",12,""]].forEach(function(t,i){ d("bureau_taches","demo-t"+i,{titre:t[0]+" (Démo)",echeance:demoJour(t[1]),pour:t[2],fait:false,par:"demo-dirigeant",at:1}); });
+  d("bureau_taches","demo-tf",{titre:"Acheter les ballons (Démo)",echeance:demoJour(-6),pour:"demo-m1",fait:true,faitPar:"demo-m1",faitLe:Date.now()-864e5,par:"demo-dirigeant",at:1});
+}
 function demoProchain(jourSemaine,semaines){ // 1 = lundi … 6 = samedi
   var d=new Date(); var ecart=(jourSemaine-d.getDay()+7)%7; d.setDate(d.getDate()+ecart+7*(semaines||0)); return d.toISOString().slice(0,10);
 }
