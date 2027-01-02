@@ -206,7 +206,9 @@ async function visites(page, journal, ou, libTaille) {
     if (!n) { notes.push(ou + " : visite « " + id + " » sans élément à montrer"); continue; }
     for (let i = 0; i < n; i++) {
       await page.waitForTimeout(450);
-      const pb = await page.evaluate(() => window.visiteVerifier());
+      let pb = await page.evaluate(() => window.visiteVerifier());
+      // Machine chargée : la bulle peut encore glisser vers sa place. Un vrai défaut est toujours là une seconde après.
+      if (pb) { await page.waitForTimeout(1100); pb = await page.evaluate(() => window.visiteVerifier()); }
       if (pb) await echec(page, ou + " › visite " + id, pb);
       await page.evaluate(() => { const b = document.querySelector("#gm-visite .gv-suiv"); if (b) b.click(); });
       vues++;

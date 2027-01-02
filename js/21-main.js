@@ -1,16 +1,4 @@
 /* ===== 21-main.js — Theme, initialisation et demarrage de l'application ===== */
-function toggleTheme(){
-  var dark=gmModeSombre();
-  if(dark){document.documentElement.removeAttribute("data-theme");localStorage.setItem("asmb_theme","light");}
-  else{document.documentElement.setAttribute("data-theme","dark");localStorage.setItem("asmb_theme","dark");}
-  var pd=document.getElementById("pp-dark");if(pd)pd.checked=!dark;
-  var gd=document.getElementById("gp-dark");if(gd)gd.checked=!dark;
-  if(typeof gm3Maj==="function") gm3Maj();
-  if(typeof gmDeskThemeApply==="function") gmDeskThemeApply();
-}
-// Choix clair / sombre de la personne (le style 3.0 pose data-theme="dark" tout seul, js/03e-style3.js).
-function gmModeSombre(){ return localStorage.getItem("asmb_theme")==="dark"; }
-
 // Un seul thème depuis la 3.0 : on oublie les choix de thème et de place de la barre gardés sur l'appareil.
 ["asmb_visual_theme","gm_rail_pos","asmb_bnav_expanded"].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
 
@@ -25,7 +13,7 @@ function gmModeSombre(){ return localStorage.getItem("asmb_theme")==="dark"; }
     if(m.style.position==="fixed") document.body.appendChild(m);
   });
 }());
-(function(){var t=localStorage.getItem("asmb_theme");if(t==="dark"){document.documentElement.setAttribute("data-theme","dark");}}());
+GM_SOMBRE_POSE=gmModeSombre(); if(GM_SOMBRE_POSE) document.documentElement.setAttribute("data-theme","dark"); // js/18g
 
 // Demo : injecter une fiche de test si aucune n'existe
 (function(){

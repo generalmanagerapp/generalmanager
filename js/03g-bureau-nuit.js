@@ -2,8 +2,8 @@
    1. Téléphone : « Moderne » (style 3.0, js/03e-style3.js) ou « Classique » (l'affichage d'avant), réglage de la personne
       gm_style_tel, dans Paramètres › Apparence de tous les profils. Le choix recharge l'appli : le style 3.0 déplace des
       blocs de l'accueil, repartir de zéro est plus sûr que tout remettre en place. Les pages publiques gardent le moderne.
-   2. Ordinateur : thème « Moderne » (html[data-desk-theme="nuit"], css/bureau-nuit.css), à l'essai pour Sainté Basket
-      seulement (nuitDispo) : fond clair ou sombre à la couleur du club, accueil avec le solde et les mouvements, écran Analyse. */
+   2. Ordinateur : thème « Moderne » (html[data-desk-theme="nuit"], css/bureau-nuit.css), ouvert à tous les
+      clubs : fond clair ou sombre à la couleur du club, accueil avec le solde et les mouvements, écran Analyse. */
 function styleTelClassique(){ try{ return localStorage.getItem("gm_style_tel")==="classique"; }catch(e){ return false; } }
 function styleTelChoisir(v){
   if((v==="classique")===styleTelClassique()) return;
@@ -28,7 +28,6 @@ function styleTelPoser(){
 }
 
 // ── Ordinateur ──
-function nuitDispo(){ return window.GM_DEMO?window.GM_DEMO_SERIE===true:window.CURRENT_CLUB_ID===(typeof BOOTSTRAP_CLUB_ID!=="undefined"?BOOTSTRAP_CLUB_ID:"asmb"); }
 function nuitActive(){ return gmDeskOn()&&gmDeskTheme()==="nuit"; }
 // Couleur : celle choisie sur cet appareil (« Ma couleur », js/03-nav-portal.js), sinon celle du club.
 function nuitCouleurClub(){

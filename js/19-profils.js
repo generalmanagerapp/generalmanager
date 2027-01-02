@@ -7,14 +7,14 @@ function taGetSettings(){
     // Téléphone seulement : pas d'animation sur ordinateur ni tablette (décision du 26/12/2026).
     enabled: !(typeof gmSurGrandEcran==="function"&&gmSurGrandEcran()) && localStorage.getItem("asmb_theme_anim_enabled")!=="off",
     style: localStorage.getItem("asmb_theme_anim_style")||"meteo",
-    city: localStorage.getItem("asmb_theme_anim_city")||"Saint-Étienne",
+    city: gmMaVille(), // la sienne, sinon celle du club (js/18g)
     duration: localStorage.getItem("asmb_theme_anim_duration")||"10"
   };
 }
 function taSaveSetting(key,val){ localStorage.setItem("asmb_theme_anim_"+key, val); }
 
 function taTodayStr(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
-function taIsNight(){ var h=new Date().getHours(); return h<7||h>=21; }
+function taIsNight(){ return soleilNuit(Date.now(),soleilLieu()); }
 
 // Code meteo Open-Meteo -> type d'animation
 function taWeatherCodeToType(code, isDay){
@@ -60,17 +60,18 @@ function taGetWeatherType(city){
     .catch(function(){ return taSeasonType(); }); // repli silencieux sur le thème saisonnier si la météo échoue
 }
 
+var TA_ACCUEILS=["portal","coach-equipe","parent-home","joueur","benevole-home","bureau"];
+// Où tombe la météo : le bandeau de l'accueil en Classique (dirigeant, coach, parent) ; sinon un calque en haut de l'accueil
+// (.ta-ciel, enfant direct de l'écran : il survit quand l'accueil est redessiné).
 function taGetVisibleHomeHero(){
-  var ids=["home-hero-portal","home-hero-parent","home-hero-coach"];
-  for(var i=0;i<ids.length;i++){
-    var el=document.getElementById(ids[i]);
-    if(el){
-      var scr=el.closest(".scr");
-      if(scr && scr.classList.contains("on")) return el;
-    }
-  }
-  return null;
+  var scr=document.querySelector(".scr.on"), id=scr?scr.id.replace(/^scr-/,""):"";
+  if(TA_ACCUEILS.indexOf(id)<0||(id==="bureau"&&localStorage.getItem("asmb_profile")!=="bureau")) return null;
+  var hero=!gm3Actif()&&scr.querySelector("#home-hero-portal,#home-hero-parent,#home-hero-coach"); if(hero&&hero.offsetParent!==null) return hero;
+  var c=Array.prototype.find.call(scr.children,function(x){ return x.classList.contains("ta-ciel"); });
+  if(!c){ c=document.createElement("div"); c.className="ta-ciel"; c.setAttribute("aria-hidden","true"); scr.insertBefore(c,scr.firstChild); }
+  return c;
 }
+function taNettoyer(){ document.querySelectorAll("[data-ta-spawned]").forEach(function(h){ h.querySelectorAll(".ta-flake,.ta-sun,.ta-cloud,.ta-drop,.ta-leaf,.ta-petal,.ta-moon,.ta-star").forEach(function(n){ n.remove(); }); delete h.dataset.taSpawned; }); }
 
 function taSpawnAnimation(hero,type){
   if(!hero||hero.dataset.taSpawned)return;
@@ -141,6 +142,7 @@ function taSpawnAnimation(hero,type){
   if(settings.duration!=="continu"){
     setTimeout(function(){
       nodes.forEach(function(n){ if(n.parentNode) n.parentNode.removeChild(n); });
+      if(!hero.querySelector(".ta-flake,.ta-sun,.ta-cloud,.ta-drop,.ta-leaf,.ta-petal,.ta-moon,.ta-star")) delete hero.dataset.taSpawned; // peut rejouer au prochain retour
     }, parseInt(settings.duration,10)*1000);
   }
 }
@@ -158,7 +160,8 @@ function maybeShowDailyThemeAnimation(){
   if(recent && settings.duration==="continu" && hero.dataset.taSpawned) return; // deja affiche cette visite
   function spawnWith(type){
     window.__taDerniere=Date.now();
-    taSpawnAnimation(hero, type);
+    // La météo arrive après un aller sur internet : l'accueil a pu changer entre-temps.
+    var la=taGetVisibleHomeHero(); if(la) taSpawnAnimation(la, type);
   }
   if(settings.style==="saison"){
     spawnWith(taSeasonType());
@@ -431,10 +434,7 @@ function openJoueurSettings(){
     '</div>'+
     '<div class="sec" style="padding:0 0 8px">Affichage</div>'+
     '<div style="background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;margin-bottom:16px">'+
-      '<label style="display:flex;align-items:center;justify-content:space-between;padding:14px">'+
-        '<span style="font-size:13px;font-weight:700;color:var(--txt)">Mode sombre</span>'+
-        '<input type="checkbox" id="pj-dark" style="width:20px;height:20px;accent-color:var(--dkg)">'+
-      '</label>'+
+      '<div class="gm-mode-param" style="padding:14px"></div>'+
       '<div class="gm-style-param" style="padding:14px;border-top:1px solid var(--bdr)"></div>'+
     '</div>'+
     '<div class="sec gm-anim-param" style="padding:0 0 8px">Thèmes animés</div>'+
@@ -464,9 +464,7 @@ function openJoueurSettings(){
   document.body.appendChild(modal);
 
   if(typeof styleTelPoser==="function") styleTelPoser();
-  var darkInp=document.getElementById("pj-dark");
-  darkInp.checked=gmModeSombre();
-  darkInp.addEventListener("change",function(){ toggleTheme(); });
+  gmModePoser();
   document.getElementById("pj-close-btn").addEventListener("click",function(){modal.remove();});
   document.getElementById("pj-change-phone-btn").addEventListener("click",joueurChangePhone);
   document.getElementById("pj-not-me-btn").addEventListener("click",joueurNotMe);

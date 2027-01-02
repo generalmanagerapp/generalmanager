@@ -347,7 +347,7 @@ function visiteAller(i){
     el.style.scrollMarginTop=""; el.style.scrollMarginBottom="";
   }
   // On place après le défilement (deux images), puis une seconde fois quand tout est posé.
-  requestAnimationFrame(function(){ requestAnimationFrame(function(){ visiteReplacer(); ov.classList.remove("gv-bouge"); setTimeout(visiteReplacer,260); }); });
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ visiteReplacer(); ov.classList.remove("gv-bouge"); setTimeout(visiteReplacer,260); setTimeout(visiteReplacer,900); }); }); // 900 : téléphone lent, page encore en mouvement
   setTimeout(function(){ var s=ov.querySelector(".gv-suiv"); if(s&&VISITE===V) try{ s.focus({preventScroll:true}); }catch(x){} },60);
 }
 function visiteReplacer(){

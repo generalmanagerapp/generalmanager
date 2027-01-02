@@ -324,8 +324,7 @@ function buildParentSettings(){
   setChk("pp-notif-chat","asmb_pp_chat","on");
   var ph=document.getElementById("pp-phone");
   if(ph)ph.textContent=myPhone||"Non renseigné";
-  var dk=document.getElementById("pp-dark");
-  if(dk)dk.checked=gmModeSombre();
+  gmModePoser();
   var vv=document.getElementById("pp-version");
   if(vv)vv.textContent=APP_SEMVER;
   wireThemeAnimSettings("pp-");
@@ -336,7 +335,6 @@ function buildParentSettings(){
   }
 }
 
-function toggleThemeFromParams(){toggleTheme();}
 
 async function changeParentPhone(){
   var p=await askPrompt("Votre numéro de téléphone", {defaultValue:myPhone||"", confirmText:"Enregistrer"});

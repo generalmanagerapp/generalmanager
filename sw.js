@@ -224,6 +224,7 @@ const PRECACHE = [
   './js/18d-securite.js',
   './js/18e-majeur.js',
   './js/18f-reglages-compte.js',
+  './js/18g-clair-sombre.js',
   './js/19-profils.js',
   './js/19b-accueil-coach.js',
   './js/19c-accueil-parent.js',

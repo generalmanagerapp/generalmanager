@@ -45,7 +45,7 @@ function gm3EcranId(){ var s=document.querySelector(".scr.on"); return s?s.id.re
 
 // Allume ou éteint le style selon le profil, l'écran et l'appareil.
 function gm3Maj(id){
-  var h=document.documentElement, on=gm3Possible(id||gm3EcranId()), sombre=localStorage.getItem("asmb_theme")==="dark";
+  var h=document.documentElement, on=gm3Possible(id||gm3EcranId()), sombre=gmModeSombre();
   if(on){
     // Mode clair (case « Mode sombre » décochée) : fond clair ; coché : la couleur du club. Les pages
     // ouvertes par un lien gardent la couleur du club (« nuit » si l'appareil est en mode sombre).
@@ -68,7 +68,7 @@ function gm3Maj(id){
 // Annonce du mode clair (3.10) : une seule fois par appareil, sur un accueil, avec le retour au mode sombre.
 var GM3_ANNONCE=null;
 function gm3AnnonceClair(){
-  if(GM3_ANNONCE||window.GM_DEMO||localStorage.getItem("gm_annonce_clair")) return;
+  if(GM3_ANNONCE||window.GM_DEMO||gmThemeAuto()||localStorage.getItem("gm_annonce_clair")) return;
   GM3_ANNONCE=setTimeout(function(){
     GM3_ANNONCE=null; var h=document.documentElement;
     if(!window.ASMB_USER||h.getAttribute("data-gm3")!=="clair"||!(h.classList.contains("gm3-chez")||h.classList.contains("gm3-accueil"))) return;

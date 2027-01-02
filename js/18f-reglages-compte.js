@@ -8,7 +8,7 @@
    du téléphone), le menu replié (dépend de la taille de l'écran) et ce qui appartient au club. */
 var RC_CLES=["gm_raccourcis","gm_rub_fav","gm_rub_fav_coach","gm_rub_fav_parent","gm_rub_fav_bureau","gm_accueil_ordre","gm_style_tel","gm_desk_theme","gm_desk_couleur","gm_taille_texte","gm_visites","gm_annonce_clair",
   "gm_cal_vue","gm_evts_vue","gm_plan_defaut","gm_dk_rv","gm_coach_membres","gm_parent_matchs",
-  "asmb_theme","asmb_theme_anim_enabled","asmb_theme_anim_style","asmb_theme_anim_city","asmb_theme_anim_duration",
+  "asmb_theme","gm_theme_auto","gm_theme_heures","asmb_theme_anim_enabled","asmb_theme_anim_style","asmb_theme_anim_city","asmb_theme_anim_duration",
   "asmb_params_order","asmb_params_hidden","asmb_params_shortcuts","asmb_admin_module_order","asmb_admin_module_hidden","asmb_tuto_done"];
 var RC_MAX=8000, RC={uid:"",ecrire:null,t:null};
 
@@ -83,7 +83,7 @@ function reglagesCompte(u,uid,enDirect){
 function rcAppliquer(l,enDirect){
   var a=function(k){ return l.indexOf(k)>=0; }, essai=function(f){ try{ f(); }catch(e){} };
   if(a("gm_style_tel")&&typeof styleTelClassique==="function"&&!(GM_DESK_MQ&&GM_DESK_MQ.matches)){ location.reload(); return; }
-  if(a("asmb_theme")) essai(function(){ if(gmModeSombre()) document.documentElement.setAttribute("data-theme","dark"); else document.documentElement.removeAttribute("data-theme"); if(typeof gm3Maj==="function") gm3Maj(); });
+  if(a("asmb_theme")||a("gm_theme_auto")||a("gm_theme_heures")||a("asmb_theme_anim_city")) essai(function(){ gmThemeAppliquer(); gmModePoser(); });
   if(a("gm_taille_texte")) essai(function(){ gmZoomAppliquer(); });
   if(a("gm_cal_vue")) essai(function(){ calVue=localStorage.getItem("gm_cal_vue")==="mois"?"mois":"semaine"; });
   if(a("gm_desk_couleur")) essai(function(){ applyClubColor(); });

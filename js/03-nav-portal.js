@@ -113,7 +113,7 @@ function showScr(id){
  document.querySelector(".main").scrollTop=0;
  refreshHeaderProfileBtn();
  updateHdr(id);
- if(id==="portal"||id==="parent-home"||id==="coach-equipe"){
+ if(TA_ACCUEILS.indexOf(id)>=0){
    setTimeout(maybeShowDailyThemeAnimation, 60);
  }
  if(typeof gm3Ecran==="function") gm3Ecran(id);

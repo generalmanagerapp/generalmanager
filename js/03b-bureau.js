@@ -216,7 +216,7 @@ function gmDeskMenu(){
 // n'agissent que sur grand écran (html[data-desk-theme], css/style.css).
 var GM_DESK_THEMES={
   defaut:{label:"Classique",desc:"L'affichage habituel",menu:"#FFFFFF",fond:"#F5F6FA",acc:"var(--dkg)"},
-  nuit:{label:"Moderne",desc:"À l'essai, votre club seulement",menu:"#ffffff",fond:"#e6ebf7",acc:"#27427f",si:function(){ return nuitDispo(); }}
+  nuit:{label:"Moderne",desc:"Le solde et l'essentiel d'abord",menu:"#ffffff",fond:"#e6ebf7",acc:"#27427f"}
 };
 function gmDeskTheme(){
   var t=null; try{ t=localStorage.getItem("gm_desk_theme"); }catch(e){}
