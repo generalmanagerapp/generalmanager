@@ -135,6 +135,8 @@ function bureauTachesHtml(){
     '<button type="button" class="bur-plus" onclick="bureauTacheForm()">+ Nouvelle tâche</button></section>';
 }
 function bureauNouvelleTache(){ bureauTacheForm(); }
+// Depuis le bouton + : les membres du bureau sont lus d'abord (choix « Pour qui »).
+function bureauTacheNouvelle(){ if(BUREAU_LU&&Object.keys(BUREAU_MEMBRES).length) return bureauTacheForm(); bureauCharger(function(){ bureauTacheForm(); }); }
 function bureauTacheForm(id){
   var t=id?BUREAU_TACHES.find(function(x){ return x.id===id; }):null, moi=bureauUid(); if(id&&!t) return;
   var gens=Object.keys(BUREAU_MEMBRES).filter(function(u){ return u!==moi; }).sort(function(a,b){ return bureauNom(a).localeCompare(bureauNom(b)); });

@@ -1462,6 +1462,7 @@ html.gm-desk :is(.racc-param,.pgrp[data-grp="raccourcis"]){display:none!importan
 .racc-r.leve{position:relative;z-index:1;box-shadow:0 6px 18px rgba(0,0,0,.25);outline:2px solid var(--ltg);outline-offset:-2px}
 .racc-r b{flex:1;font-size:14px}.racc-i{display:flex;color:var(--ltg)}
 .racc-p{width:40px;height:44px;margin-inline-start:-8px;border:0;background:none;color:var(--mut);font-size:22px;line-height:1;cursor:grab;touch-action:none}
+.racc-base{width:100%;min-height:46px;margin-top:12px;border:0;border-radius:23px;background:var(--bdr);color:var(--txt);font:inherit;font-size:14px;font-weight:700;cursor:pointer}#bnav-main{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .racc-b{width:40px;height:40px;border:0;border-radius:50%;font-size:20px;font-weight:800;line-height:1;cursor:pointer}
 .racc-b.moins{background:rgba(192,57,43,.14);color:var(--red)}.racc-b.plus{background:color-mix(in srgb,var(--ltg) 16%,transparent);color:var(--ltg)}
 /* Accueil du dirigeant (n° 1 de la liste, 01/01/2027) : lisibilité dans les deux affichages, clair et sombre. */
@@ -1654,3 +1655,16 @@ html:not(.gm-desk) .coach-gestes{flex-wrap:wrap}html:not(.gm-desk) .coach-gestes
 .bev-dom{margin:0 16px 12px;padding:0 16px;border:1px solid var(--bdr);border-radius:var(--r);background:var(--card);color:var(--txt)}.bev-dom summary{display:flex;align-items:center;gap:10px;min-height:54px;font-size:15px;font-weight:800;cursor:pointer;list-style:none}.bev-dom summary::-webkit-details-marker{display:none}.bev-dom summary span{flex:1}.bev-dom summary b{padding:3px 9px;border-radius:13px;background:var(--bdr);font-size:12px}.bev-dom[open] summary svg{transform:rotate(180deg)}
 .bev-dom>div{padding:11px 0;border-top:1px solid var(--bdr)}.bev-dom>div b{display:block;font-size:14px}.bev-dom>div small{font-size:12.5px;color:var(--txt2)}
 #benevole-home-body button:focus-visible,.bev-dom summary:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.bur-grille>:only-child{grid-column:1/-1}
+/* Jour de match, téléphone : volets « Match » / « Pointer et score » (js/19g) */
+.jmv{padding-top:10px}.jmv-t{display:flex;gap:4px;margin:0 0 10px;padding:4px;border-radius:24px;background:var(--bdr)}.jmv-t button{flex:1;min-height:42px;border:0;border-radius:21px;background:none;color:var(--txt);font:inherit;font-size:14px;font-weight:700;cursor:pointer}.jmv-t [aria-pressed="true"]{background:#B4500A;color:#fff}
+.jmv .gm3-volets{overflow-y:hidden;transition:height .2s}.jmv .jmc{margin-top:0}
+.jmp-score,.jmp-liste{margin-bottom:12px;padding:16px;border:1px solid var(--bdr);border-radius:var(--r);background:var(--card);color:var(--txt)}.jmp-score{border:0;background:#120E0D;color:#fff}
+.jmp-eqs{display:flex;gap:12px}.jmp-eq{flex:1;min-width:0;text-align:center}.jmp-eq>span{display:block;overflow:hidden;font-size:13px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}.jmp-eq>b{display:block;font-size:56px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}
+.jmp-eq>div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.jmp-eq button{min-height:50px;padding:0;border:0;border-radius:14px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer;touch-action:manipulation}.jmp-eq .moins{grid-column:1/-1;min-height:44px;background:none;font-size:14px;opacity:.85}
+.jmp-ok{width:100%;min-height:52px;margin-top:8px;border:0;border-radius:26px;background:#fff;color:#111a33;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.jmp-t{display:flex;align-items:center;gap:10px;margin-bottom:4px}.jmp-t>b{flex:1;font-size:15px}.jmp-t button{min-height:44px;padding:0 14px;border:0;border-radius:22px;background:var(--bdr);color:var(--txt);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.jmp-l{display:flex;align-items:center;gap:6px;min-height:58px;border-top:1px solid var(--bdr)}.jmp-l>div{flex:1;min-width:0}.jmp-l b{font-size:14.5px;overflow-wrap:anywhere}.jmp-l small{display:block;font-size:12px;color:#A52A1C}[data-theme="dark"] .jmp-l small{color:#ffb3aa}
+.jmp-l .pr-b{flex:none;display:grid;place-items:center;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;touch-action:manipulation}
+.jmv button:focus-visible{outline:3px solid #93c5fd;outline-offset:-3px}
+html:has(#scr-coach-equipe.on.coach-jm.jm-pointer) #gm-plus-fab{display:none!important}.jmp-n{white-space:nowrap}

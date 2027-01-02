@@ -24,10 +24,12 @@ describe("Secrétariat", () => {
 
 describe("Cartes de l'accueil du dirigeant", () => {
   const c = charger(["js/11e-secretariat.js"]);
-  it("par défaut : les chiffres et la courbe, pas les cartes du secrétariat ; ensuite, son choix", () => {
+  it("par défaut : les chiffres et la courbe, et la carte « Tâches et réunions » d'office (sauf décochée) ; ensuite, son choix", () => {
     c.ASMB_USER = { roles: ["dirigeant"] };
-    assert.equal(c.accueilChoix().join(), "licencies,attente,equipes,assiduite,courbe");
+    assert.equal(c.accueilChoix().join(), "licencies,attente,equipes,assiduite,courbe,bureau");
     c.ASMB_USER.accueil = ["cr"];
-    assert.equal(c.accueilChoix().join(), "cr");
+    assert.equal(c.accueilChoix().join(), "cr,bureau");
+    c.ASMB_USER.accueil = ["cr", "sans-bureau"];
+    assert.equal(c.accueilChoix().join(), "cr,sans-bureau");
   });
 });

@@ -30,14 +30,14 @@ function coachMatchInfos(e){
   var ph=coachPhase(e), rdv=rdvTimeFor(e), n=coachConvoques(e).length, sans=repBilan(e).sans.length, conv=(e.convocations||[]).length, id="('"+gmJs(e.id)+"')", s=e.score||{}, i=matchIssue(e), dans=coachDans(e);
   if(ph==="avant") return {ph:ph,petit:"Match aujourd'hui",gros:rdv?rdv.txt:(e.heure||"?"),texte:'<span>RDV sur place</span>'+(dans?' <span>dans</span> <b data-notr data-dans dir="ltr">'+dans+'</b>':''),
     bouton:!conv?["Faire la convocation","showConvocation"+id]:sans?["Relancer les sans réponse","coachRelancer"+id,sans]:["Voir le match","openMatchday"+id]};
-  if(ph==="place") return {ph:ph,petit:"Joueurs arrivés",gros:coachPointes(e)+" / "+n,texte:'<span>Début du match</span> <b data-notr>'+authEsc(e.heure||"?")+'</b>',bouton:["Pointer les présents","openPresences"+id]};
-  if(ph==="apres") return {ph:ph,petit:"Match terminé",gros:"? - ?",texte:"<span>Le score n'est pas encore saisi</span>",bouton:["Saisir le score","editScore"+id]};
+  if(ph==="place") return {ph:ph,petit:"Joueurs arrivés",gros:coachPointes(e)+" / "+n,texte:'<span>Début du match</span> <b data-notr>'+authEsc(e.heure||"?")+'</b>',bouton:["Pointer les présents","coachVersPointer"+id]};
+  if(ph==="apres") return {ph:ph,petit:"Match terminé",gros:"? - ?",texte:"<span>Le score n'est pas encore saisi</span>",bouton:["Saisir le score","coachVersPointer"+id.replace(")",",'score')")]};
   return {ph:ph,petit:i==="v"?"Victoire":i==="d"?"Défaite":"Match nul",gros:s.asmb+" - "+s.adv,texte:'<span data-notr>'+authEsc(s.adversaire||"")+'</span>',bouton:Object.keys(e.presences||{}).length?["Voir le match","openMatchday"+id]:["Pointer les présents","openPresences"+id]};
 }
 function coachMatchGestes(e,ph){
   var id="('"+gmJs(e.id)+"')", adr=matchAdresse(e);
-  return [["presences","Présences","openPresences"+id],["convocation","Convoquer","showConvocation"+id],
-    ph==="avant"&&adr?["iti","Itinéraire","coachItineraire"+id]:["score","Score","editScore"+id],["message","Message","plusMessage()"]];
+  return [["presences","Présences","coachVersPointer"+id],["convocation","Convoquer","showConvocation"+id],
+    ph==="avant"&&adr?["iti","Itinéraire","coachItineraire"+id]:["score","Score","coachVersPointer"+id.replace(")",",'score')")],["message","Message","plusMessage()"]];
 }
 function coachItineraire(id){ var e=getEvents().find(function(x){ return x.id===id; }); if(e) window.open(matchItineraire(e),"_blank","noopener"); }
 // Joueurs convoqués : arrivé / pas arrivé une fois pointé, sinon leur réponse. Ceux qui posent question d'abord.
@@ -77,9 +77,9 @@ function coachJourMatchHaut(e){
   if(lignes) l.push(bloc("jm3-liste",'<div class="jmc-lt"><b>Convoqués</b>'+coachNb(e).map(function(n){ return '<span class="'+n[0]+'"><b data-notr>'+n[1]+'</b> <small>'+n[2]+'</small></span>'; }).join("")+'</div>'+lignes));
   var tous=bloc("jm3-tous",'<button type="button"><span>Toute l\'équipe</span><i aria-hidden="true">›</i></button>');
   tous.firstChild.onclick=function(){ document.getElementById("scr-coach-equipe").classList.toggle("coach-jm-tous"); }; l.push(tous);
-  return l;
+  return [coachVolets(e,l)];
 }
-function coachMatchGeste(k,id){ if(k==="presences") openPresences(id); else if(k==="convocation") showConvocation(id); else if(k==="iti") coachItineraire(id); else if(k==="score") editScore(id); else plusMessage(); }
+function coachMatchGeste(k,id){ if(k==="presences") coachVersPointer(id); else if(k==="convocation") showConvocation(id); else if(k==="iti") coachItineraire(id); else if(k==="score") coachVersPointer(id,"score"); else plusMessage(); }
 
 // L'écran suit l'heure : le décompte se met à jour, et tout se redessine quand on change de phase.
 var COACH_PHASE="";

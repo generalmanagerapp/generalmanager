@@ -15,13 +15,13 @@ function secBouton(titre, sous, action){
 function secretariatDessiner(el, ids){
   if(!gmGerant()) return;
   // « Bureau » : seulement sur l'accueil du dirigeant, pour ouvrir l'écran des tâches et de la réunion.
-  var cartes=(ids?[["bureau","Bureau","Tâches et réunions",bureauOuvrir]]:[]).concat([["cr","Comptes rendus","Réunions passées",secComptesRendus],
+  var cartes=(ids?[["bureau","Tâches et réunions","Ouvrir le bureau",bureauOuvrir]]:[]).concat([["cr","Comptes rendus","Réunions passées",secComptesRendus],
    ["adherents","Liste des adhérents","Coordonnées en Excel",secExporterAdherents],
    ["attestations","Attestations","PDF pour les familles",secAttestations],
    ["note","Note d'information","À tout le club",secNote],
    ["demarches","Démarches","Rappels à ne pas oublier",secDemarches]]).filter(function(x){ return !ids||ids.indexOf(x[0])>=0; });
   if(!cartes.length) return;
-  el.appendChild(bureauTitre("Secrétariat"));
+  el.appendChild(bureauTitre(ids?"Bureau":"Secrétariat"));
   var g=document.createElement("div"); g.className="bur-grille"; g.id="bureau-secretariat";
   cartes.forEach(function(x){ g.appendChild(secBouton(x[1],x[2],x[3])); });
   el.appendChild(g);
@@ -233,12 +233,14 @@ function secDemarches(){
 // ── Cartes de l'accueil du dirigeant : ajoutées ou retirées par lui, gardées sur son compte (users/{uid}.accueil) ──
 var ACCUEIL_CARTES=[["licencies","Licenciés"],["attente","Licences en attente"],["equipes","Équipes actives"],["assiduite","Assiduité 30 derniers jours"],["courbe","Évolution de l'assiduité"],
   ["bureau","Tâches et réunions"],["cr","Comptes rendus"],["adherents","Liste des adhérents"],["attestations","Attestations"],["note","Note d'information"],["demarches","Démarches"]];
-var ACCUEIL_DEFAUT=["licencies","attente","equipes","assiduite","courbe"];
+var ACCUEIL_DEFAUT=["licencies","attente","equipes","assiduite","courbe","bureau"];
 function accueilChoix(){
-  var u=window.ASMB_USER||{}; if(Array.isArray(u.accueil)) return u.accueil;
-  try{ var l=JSON.parse(localStorage.getItem("gm_accueil_cartes")||"null"); if(Array.isArray(l)) return l; }catch(e){}
+  var u=window.ASMB_USER||{}; if(Array.isArray(u.accueil)) return accueilAvecBureau(u.accueil);
+  try{ var l=JSON.parse(localStorage.getItem("gm_accueil_cartes")||"null"); if(Array.isArray(l)) return accueilAvecBureau(l); }catch(e){}
   return ACCUEIL_DEFAUT;
 }
+// Carte « Tâches et réunions » d'office, même pour un choix fait avant qu'elle existe ; « sans-bureau » = décochée exprès.
+function accueilAvecBureau(l){ return l.indexOf("bureau")>=0||l.indexOf("sans-bureau")>=0?l:l.concat("bureau"); }
 function accueilEnregistrer(ids){
   var u=window.ASMB_USER; if(!u) return;
   u.accueil=ids;
@@ -267,7 +269,7 @@ function accueilModifier(){
     var t=document.createElement("span"); t.textContent=x[1]; l.appendChild(c); l.appendChild(t); s.body.appendChild(l); cases[x[0]]=c;
   });
   var ok=gmBtn("Enregistrer","primary",function(){
-    accueilEnregistrer(ACCUEIL_CARTES.map(function(x){ return x[0]; }).filter(function(id){ return cases[id]?cases[id].checked:ids.indexOf(id)>=0; }));
+    accueilEnregistrer(ACCUEIL_CARTES.map(function(x){ return x[0]; }).filter(function(id){ return cases[id]?cases[id].checked:ids.indexOf(id)>=0; }).concat(cases.bureau&&!cases.bureau.checked?["sans-bureau"]:[]));
     s.modal.remove(); buildPortal();
   });
   ok.style.cssText+=";width:100%;margin-top:14px"; s.body.appendChild(ok);

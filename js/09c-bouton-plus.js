@@ -8,17 +8,21 @@
 // si le compte y a droit (mêmes contrôles que l'écran d'origine : hasModulePermission,
 // accès limité, Premium), il ne contourne rien.
 var PLUS_MAX=4;
-var PLUS_ECRANS=["portal","coach-equipe","admin"];
+var PLUS_ECRANS=["portal","coach-equipe","admin","bureau"];
 var PLUS_IC={
   licence:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
   convocation:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   presences:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
   depense:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
-  recette:'<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  recette:'<path d="M17 6.5A7 7 0 1 0 17 17.5"/><path d="M4 10h9M4 14h9"/>',
   message:'<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>',
   annonce:'<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/>',
   evenement:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/>',
   notefrais:'<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 1 .7V2l-1 .7-3-2-3 2-3-2-3 2-3-2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  score:'<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M10 17h4"/>',
+  tache:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  facture:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+  note:'<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   fermer:'<path d="M6 6l12 12M18 6L6 18"/>'
 };
@@ -28,26 +32,36 @@ function plusPerm(id){ return typeof hasModulePermission==="function" && hasModu
 
 // Catalogue : pour = profils qui peuvent l'avoir, ok() = droit réel au moment de l'affichage.
 var PLUS_GESTES=[
-  {id:"licence", label:"Nouvelle licence", pour:["dirigeant","coach"], ok:function(){ return plusPerm("licences"); }, go:function(){
+  {id:"licence", label:"Nouvelle licence", pour:["dirigeant","coach","bureau"], ok:function(){ return plusPerm("licences"); }, go:function(){
     openAdminModule("licences");
     if(document.getElementById("scr-licences").classList.contains("on")) showNewLicence();
   }},
   {id:"convocation", label:"Convocation", pour:["dirigeant","coach"], go:function(){ plusChoisirEvt("match", 14, 0, showConvocation, "Aucun match dans les 14 prochains jours."); }},
   {id:"presences", label:"Pointer les présences", pour:["dirigeant","coach"], go:function(){ plusChoisirEvt(["entrainement","match"], 0, 3, openPresences, "Aucun entraînement ni match aujourd'hui ou ces 3 derniers jours."); }},
-  {id:"depense", label:"Dépense en photo", pour:["dirigeant","coach"], ok:function(){ return plusPerm("comptabilite"); }, go:function(){
+  {id:"depense", label:"Dépense en photo", pour:["dirigeant","coach","bureau"], ok:function(){ return plusPerm("comptabilite"); }, go:function(){
     openAdminModule("comptabilite");
     if(document.getElementById("scr-comptabilite").classList.contains("on")) comptaTicketNouveau();
   }},
-  {id:"recette", label:"Nouvelle recette", pour:["dirigeant","coach"], ok:function(){ return plusPerm("comptabilite"); }, go:function(){
+  {id:"recette", label:"Nouvelle recette", pour:["dirigeant","coach","bureau"], ok:function(){ return plusPerm("comptabilite"); }, go:function(){
     openAdminModule("comptabilite");
     if(document.getElementById("scr-comptabilite").classList.contains("on")){ showAddComptaLine(); setComptaType("recette"); }
   }},
   {id:"message", label:"Message à mon équipe", pour:["dirigeant","coach"], ok:function(){ return typeof limiteOuvert!=="function"||limiteOuvert("messagerie"); }, go:function(){ plusMessage(); }},
   {id:"annonce", label:"Annonce dans le Général", pour:["dirigeant","coach"], ok:function(){ return typeof limiteOuvert!=="function"||limiteOuvert("messagerie"); }, go:function(){ plusCanal(false); }},
-  {id:"evenement", label:"Nouvel événement", pour:["dirigeant","coach"], go:function(){ showAddEvent(); }},
-  {id:"notefrais", label:"Note de frais", pour:["coach"], go:function(){ openNotesFrais(); }}
+  {id:"evenement", label:"Nouvel événement", pour:["dirigeant","coach","bureau"], ok:function(){ return plusProfil()!=="bureau"||gmGerant(); }, go:function(){ showAddEvent(); }},
+  {id:"score", label:"Saisir un score", pour:["dirigeant","coach"], go:function(){ plusChoisirEvt("match", 0, 7, editScore, "Aucun match sans score ces 7 derniers jours.", function(e){ return !matchIssue(e); }); }},
+  {id:"tache", label:"Nouvelle tâche du bureau", pour:["dirigeant","bureau"], go:function(){ bureauTacheNouvelle(); }},
+  // Jamais pour un coach, même s'il a l'accès Comptabilité (décision d'Ahmed, 02/01/2027).
+  {id:"facture", label:"Nouvelle facture", pour:["dirigeant","bureau"], ok:function(){ return plusPerm("comptabilite")&&hasPremium(); }, go:function(){ factNouvelle(); }},
+  {id:"note", label:"Note d'information", pour:["bureau"], ok:function(){ return gmGerant(); }, go:function(){ secNote(); }},
+  {id:"notefrais", label:"Note de frais", pour:["coach","bureau"], go:function(){ openNotesFrais(); }}
 ];
 var PLUS_DEFAUT={dirigeant:["licence","convocation","depense","message"], coach:["convocation","presences","message","evenement"]};
+// Bureau : selon le titre ; les gestes sans droit sont retirés ensuite.
+function plusDefaut(){
+  if(plusProfil()!=="bureau") return PLUS_DEFAUT[plusProfil()]||[];
+  return (window.ASMB_USER||{}).titre==="secretaire"?["licence","tache","note","evenement"]:["depense","recette","facture","tache","notefrais"];
+}
 
 function plusCle(){ return "gm_plus_"+((window.CURRENT_CLUB&&window.CURRENT_CLUB.id)||window.CLUB_ID||"club")+"_"+plusProfil(); }
 function plusDisponibles(){
@@ -58,7 +72,7 @@ function plusChoix(){
   var ids=null, u=window.ASMB_USER;
   if(u&&u.plusGestes&&Array.isArray(u.plusGestes[plusProfil()])) ids=u.plusGestes[plusProfil()];
   if(!ids){ try{ ids=JSON.parse(localStorage.getItem(plusCle())||"null"); }catch(e){} }
-  if(!Array.isArray(ids)) ids=PLUS_DEFAUT[plusProfil()]||[];
+  if(!Array.isArray(ids)) ids=plusDefaut();
   var dispo=plusDisponibles().map(function(g){ return g.id; });
   return ids.filter(function(id){ return dispo.indexOf(id)>=0; }).slice(0,PLUS_MAX);
 }
@@ -72,6 +86,18 @@ function plusEnregistrer(ids){
   window.fbUpdateDoc(window.fbDoc(window.fbDb,"users",u.uid),maj).catch(function(e){ if(typeof gmSignalerErreur==="function") gmSignalerErreur(e,"plus:enregistrer"); });
 }
 
+// Appui long : un geste qui règle ce qu'on touche (bouton +, barre du bas). Le clic qui suit ne compte pas.
+function gmAppuiLong(el,faire){
+  var t=null, x=0, y=0, long=false, stop=function(){ clearTimeout(t); t=null; };
+  el.addEventListener("pointerdown",function(e){ if(e.pointerType==="mouse"&&e.button!==0) return; long=false; x=e.clientX; y=e.clientY; stop();
+    t=setTimeout(function(){ t=null; long=true; if(navigator.vibrate) try{ navigator.vibrate(15); }catch(er){} faire(); },550); });
+  el.addEventListener("pointermove",function(e){ if(t&&Math.abs(e.clientX-x)+Math.abs(e.clientY-y)>12) stop(); });
+  ["pointerup","pointercancel","pointerleave"].forEach(function(n){ el.addEventListener(n,stop); });
+  el.addEventListener("click",function(e){ if(long){ long=false; e.preventDefault(); e.stopImmediatePropagation(); } },true);
+  el.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+}
+function plusFeuille(){ if(document.querySelector(".gm-sheet")) return; plusFermer(); var s=gmSheet("Bouton +"); s.body.appendChild(plusBlocParam()); }
+
 // Appelé à chaque changement d'écran (showScr) : montre ou cache le rond.
 function plusCreer(){
   var b=document.getElementById("gm-plus-fab"); if(b) return b;
@@ -80,6 +106,7 @@ function plusCreer(){
   b.id="gm-plus-fab"; b.type="button"; b.className="gm-plus-fab"; b.style.display="none";
   b.setAttribute("aria-label","Gestes rapides");
   b.innerHTML=plusSvg("plus",28);
+  gmAppuiLong(b,plusFeuille);
   b.addEventListener("click",function(){ document.getElementById("gm-plus-menu")?plusFermer():plusOuvrir(); });
   document.body.appendChild(b);
   return b;
@@ -89,7 +116,7 @@ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded"
 function plusMaj(id){
   var b=document.getElementById("gm-plus-fab");
   var p=plusProfil();
-  var voir=PLUS_ECRANS.indexOf(id)>=0 && (p==="dirigeant"||p==="coach")
+  var voir=PLUS_ECRANS.indexOf(id)>=0 && (p==="dirigeant"||p==="coach"||p==="bureau")
     && !document.documentElement.classList.contains("gm-desk")
     && !(window.CURRENT_CLUB&&window.CURRENT_CLUB.type==="independant")
     && plusChoix().length>0;
@@ -126,8 +153,8 @@ function plusFermer(){
 // Matchs / entraînements proches. Coach : seulement ceux de ses équipes.
 function plusEvts(types, joursApres, joursAvant){
   types=[].concat(types);
-  var d0=new Date(Date.now()-joursAvant*86400000).toISOString().slice(0,10);
-  var d1=new Date(Date.now()+joursApres*86400000).toISOString().slice(0,10);
+  var d0=gmAuj(-joursAvant);
+  var d1=gmAuj(joursApres);
   var coach=plusProfil()==="coach", mesEq=[];
   if(coach&&typeof getCoachTeams==="function"){ var ids=getCoachTeams(); mesEq=getTeams().filter(function(t){ return ids.indexOf(t.id)>=0; }); }
   return getEvents().filter(function(e){
@@ -136,8 +163,8 @@ function plusEvts(types, joursApres, joursAvant){
     return true;
   }).sort(function(a,b){ return gmRdvCle(a)<gmRdvCle(b)?-1:1; });
 }
-function plusChoisirEvt(types, joursApres, joursAvant, ouvrir, vide){
-  var l=plusEvts(types,joursApres,joursAvant);
+function plusChoisirEvt(types, joursApres, joursAvant, ouvrir, vide, garder){
+  var l=plusEvts(types,joursApres,joursAvant); if(garder) l=l.filter(garder);
   if(!l.length){ askAlert(vide); return; }
   if(l.length===1){ ouvrir(l[0].id); return; }
   var s=gmSheet("Choisir");

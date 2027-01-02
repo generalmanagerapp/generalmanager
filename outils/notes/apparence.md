@@ -84,3 +84,8 @@
 - Le grand bandeau orange n'existe plus que pour un parent sans enfant rattaché.
 
 - **Jour de match = orange et noir** (décision d'Ahmed, 01/01/2027) : `--jm-fond` (css/style.css). Moderne : tout l'écran (`.jm3-auj`, css/gm3.css), en clair comme en sombre. Classique : en-tête et carte. Coach, joueur et parent, le jour même seulement (pas la veille). Même fond dans les 4 phases du coach.
+
+- **Les réglages suivent le compte, pas l'appareil** (décision d'Ahmed, 02/01/2027, js/18f) : raccourcis, thème, affichage, taille du texte, ordre de l'accueil… dans `users/{uid}.reglages`. Nouveau réglage = l'ajouter à `RC_CLES`. Restent sur l'appareil : notifications, menu PC replié.
+- **Barre du bas** : appui long = réglage ; « Revenir aux raccourcis de base ». Le bénévole n'a rien de plus.
+- **Bouton +** : aussi pour le bureau ; gestes selon le rôle, « Nouvelle facture » jamais pour un coach ; appui long = choisir ses gestes.
+- **Jour de match du coach (téléphone)** : on glisse vers la gauche pour « Pointer et score » (idée d'Ahmed). Le score est un brouillon jusqu'à « Enregistrer le score final ».

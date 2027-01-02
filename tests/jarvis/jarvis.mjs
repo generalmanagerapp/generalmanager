@@ -658,14 +658,14 @@ async function profil(navigateur, base, nom, taille, libTaille) {
       if (libTaille === "téléphone") {
         // Bouton + : il doit être sur l'accueil, s'ouvrir, puis chaque geste disponible doit marcher.
         await action(page, journal, ou + " › bouton +", (n) => {
-          window.stack = [n === "coach" ? "coach-equipe" : "portal"]; window.showScr(window.stack[0]);
+          window.stack = [{ coach: "coach-equipe", bureau: "bureau", secretaire: "bureau", tresorier: "bureau" }[n] || "portal"]; window.showScr(window.stack[0]);
           const b = document.getElementById("gm-plus-fab");
           if (!b || b.style.display === "none") throw new Error("bouton + absent de l'accueil");
           b.click();
         }, nom);
         const gestes = await page.evaluate(() => window.plusDisponibles().map((g) => g.id));
         for (const g of gestes) await action(page, journal, ou + " › geste " + g, (x) => {
-          const n = localStorage.getItem("asmb_profile"); window.stack = [n === "coach" ? "coach-equipe" : "portal"]; window.showScr(window.stack[0]);
+          const n = localStorage.getItem("asmb_profile"); window.stack = [{ coach: "coach-equipe", bureau: "bureau", secretaire: "bureau", tresorier: "bureau" }[n] || "portal"]; window.showScr(window.stack[0]);
           window.PLUS_GESTES.find((y) => y.id === x).go();
         }, g);
       }

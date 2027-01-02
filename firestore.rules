@@ -328,6 +328,8 @@ service cloud.firestore {
             // Couleur personnelle de l'appli (1.81.0) : vide ou une couleur #rrggbb, rien d'autre.
             && (!changes(['maCouleur']) || request.resource.data.get('maCouleur', null) == null
                 || (request.resource.data.maCouleur is string && request.resource.data.maCouleur.matches('#[0-9a-fA-F]{6}')))
+            // Réglages de l'appli (js/18f) : des textes, sans effet sur les accès.
+            && (!changes(['reglages']) || (request.resource.data.reglages is map && request.resource.data.reglages.size() <= 60))
             // Mobile de contact (SMS du club), saisi par la personne : vide ou un numéro. Il ne donne aucun accès.
             && (!changes(['mobile'])
                 || (request.resource.data.mobile is string && request.resource.data.mobile.matches('([+]?[0-9]{9,15})?'))))

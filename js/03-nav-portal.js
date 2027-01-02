@@ -323,7 +323,7 @@ function gmMaCouleurChoisir(v){
   var u=window.ASMB_USER; if(!u||!u.uid) return;
   v=(typeof v==="string"&&/^#[0-9a-fA-F]{6}$/.test(v))?v.toLowerCase():null;
   if(gmSurGrandEcran()){
-    try{ if(v) localStorage.setItem("gm_desk_couleur",v); else localStorage.removeItem("gm_desk_couleur"); }catch(e){}
+    try{ localStorage.setItem("gm_desk_couleur",v||""); }catch(e){}
     applyClubColor(); gmMaCouleurParams(); if(typeof gmDeskThemeApply==="function") gmDeskThemeApply(); return;
   }
   u.maCouleur=v;
@@ -336,7 +336,7 @@ function gmMaCouleurParams(){
   for(var i=0;i<cs.length;i++){
     var box=cs[i]; box.innerHTML="";
     var aide=box.previousElementSibling;
-    if(aide&&aide.tagName!=="BUTTON") aide.textContent=gmSurGrandEcran()?"Pour vous seulement, sur cet appareil. Le téléphone a sa propre couleur.":"Pour vous seulement, sur votre téléphone. L'ordinateur a sa propre couleur.";
+    if(aide&&aide.tagName!=="BUTTON") aide.textContent=gmSurGrandEcran()?"Pour vous seulement, sur ordinateur et tablette. Le téléphone a sa propre couleur.":"Pour vous seulement, sur votre téléphone. L'ordinateur a sa propre couleur.";
     var club=document.createElement("button"); club.type="button"; club.textContent="Couleurs du club";
     club.style.cssText="width:100%;padding:11px;border-radius:var(--rx);cursor:pointer;font-weight:800;font-size:13px;margin-bottom:10px;"+(!cur?"background:var(--dkg);color:#fff;border:2px solid var(--dkg)":"background:var(--card);color:var(--txt);border:2px solid var(--bdr)");
     club.onclick=function(){ gmMaCouleurChoisir(null); };

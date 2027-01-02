@@ -1,5 +1,5 @@
 /* ===== 20a-raccourcis.js — « Mes raccourcis » : choix et ordre des onglets de la barre du bas (téléphone) =====
- * Réglage par profil, gardé sur l'appareil (localStorage « gm_raccourcis » : {profil:[ids]}). 3 onglets au moins, 5 au plus.
+ * Réglage par profil (localStorage « gm_raccourcis » : {profil:[ids]}), qui suit le compte (js/18f). Appui long sur la barre = réglage. 3 onglets au moins, 5 au plus.
  * buildBottomNav (js/20) construit la barre habituelle ; raccAppliquer y prend les boutons choisis et ajoute les autres
  * rubriques (RACC_PLUS). L'accueil du profil (Équipe chez le coach) se déplace mais ne se retire pas. */
 var RACC_MIN=3, RACC_MAX=5, RACC={profil:"",items:[],choix:[],defaut:[]};
@@ -12,8 +12,19 @@ var RACC_PLUS=[
   {id:"planning",nom:"Planning",ic:"events",pour:["dirigeant","bureau"],scr:"planning",mod:1},
   {id:"comptabilite",nom:"Gestion",ic:"stats",pour:["dirigeant","bureau"],scr:"comptabilite",mod:1},
   {id:"calendrier",nom:"Calendrier",ic:"events",pour:["dirigeant","coach","parent","joueur"],scr:"calendrier",go:function(){ openCalendrier(); }},
-  {id:"photos",nom:"Photos",ic:"photo",pour:["dirigeant","coach","parent","joueur"],scr:"galerie",go:function(){ openGalerie(); }}
+  {id:"photos",nom:"Photos",ic:"photo",pour:["dirigeant","coach","parent","joueur"],scr:"galerie",go:function(){ openGalerie(); }},
+  {id:"liclub",nom:"Licences",ic:"carte",pour:["coach"],go:function(){ showLicenciesList(); }},
+  {id:"annuaire",nom:"Annuaire",ic:"users",pour:["coach"],scr:"annuaire",go:function(){ openAnnuaire(); }},
+  {id:"macarte",nom:"Ma carte",ic:"carte",pour:["joueur"],ok:function(){ return !!raccEnfant(); },go:function(){ carteOuvrir(raccEnfant()); }},
+  {id:"carte",nom:"Carte",ic:"carte",pour:["parent"],ok:function(){ return !!((window.ASMB_USER||{}).linkedPlayerIds||[]).length; },go:function(){ carteOuvrir(raccEnfant()); }},
+  {id:"docs",nom:"Documents",ic:"fichier",pour:["coach","parent","joueur"],go:function(){ docsParentsOuvrir(); }}
 ];
+// Le joueur du compte, ou l'enfant affiché à l'accueil du parent.
+function raccEnfant(){
+  var ids=((window.ASMB_USER||{}).linkedPlayerIds)||[], e=null;
+  if(localStorage.getItem("asmb_profile")==="parent") try{ e=parentEnfant(); }catch(x){}
+  return e&&e.id?e.id:ids[0]||"";
+}
 function raccPole(id){ return typeof isPoleActive!=="function"||isPoleActive(id); }
 function raccLire(){ try{ return JSON.parse(localStorage.getItem("gm_raccourcis")||"{}")||{}; }catch(e){ return {}; } }
 // Onglets à afficher : le choix gardé, sans rubrique disparue ni doublon, avec l'accueil, entre 3 et 5. Fonction pure.
@@ -34,7 +45,7 @@ function raccAppliquer(profil){
   defaut=defaut.slice(0,RACC_MAX);
   RACC_PLUS.forEach(function(x){
     if(x.pour.indexOf(profil)<0||(x.ok&&!x.ok())||(x.mod&&!hasModulePermission(x.id))) return;
-    var b=document.createElement("button"), ic=x.ic==="photo"?gm3Svg("photo"):NAV_ICONS[x.ic]; b.className="bni"; b.id="bni-r-"+x.id; b.innerHTML='<span class="bni-ic">'+ic+'</span>'+x.nom;
+    var b=document.createElement("button"), ic=NAV_ICONS[x.ic]||gm3Svg(x.ic); b.className="bni"; b.id="bni-r-"+x.id; b.innerHTML='<span class="bni-ic">'+ic+'</span>'+x.nom;
     b.onclick=function(){ stack=[RACC_RACINE[profil]]; if(x.go) x.go(); else openAdminModule(x.id); };
     items.push({id:b.id,nom:x.nom,ic:ic,el:b,scr:x.scr});
   });
@@ -60,6 +71,16 @@ function raccEnregistrer(l){
   RACC.choix=l; var o=raccLire(); o[RACC.profil]=l; try{ localStorage.setItem("gm_raccourcis",JSON.stringify(o)); }catch(e){}
   raccPoser(); raccPeindre();
 }
+// Raccourcis changés depuis un autre appareil (js/18f).
+function raccRelire(){ if(!RACC.items.length) return; RACC.choix=raccChoix(raccLire()[RACC.profil],RACC.items.map(function(x){ return x.id; }),RACC.defaut,RACC.fixe); raccPoser(); raccPeindre(); }
+function raccDeBase(){ return raccChoix(null,RACC.items.map(function(x){ return x.id; }),RACC.defaut,RACC.fixe); }
+function raccRemettre(){ raccEnregistrer(raccDeBase()); showToast("Raccourcis de base remis"); }
+// Appui long sur la barre du bas : le réglage s'ouvre, sans passer par Paramètres.
+function raccFeuille(){
+  if(!RACC.items.length||document.querySelector(".gm-sheet")) return;
+  var s=gmSheet("Mes raccourcis"); s.body.appendChild(raccBlocParam()); raccPeindre();
+}
+(function(){ var nav=document.getElementById("bnav-main"); if(nav) gmAppuiLong(nav,raccFeuille); })();
 function raccBlocParam(){ var d=document.createElement("div"); d.className="gm-racc-param"; return d; }
 function raccPeindre(focus){
   document.querySelectorAll(".gm-racc-param").forEach(function(z){
@@ -67,12 +88,13 @@ function raccPeindre(focus){
     var t1=document.createElement("div"); t1.className="racc-t"; t1.innerHTML='<span>Affichés</span> · <span data-notr>'+RACC.choix.length+' / '+RACC_MAX+'</span>'; z.appendChild(t1);
     var haut=document.createElement("div"); haut.className="racc-l"; z.appendChild(haut);
     RACC.choix.forEach(function(id){ haut.appendChild(raccLigne(raccItem(id),true,haut)); });
-    var aide=document.createElement("div"); aide.className="racc-a"; aide.textContent="Glissez ≡ pour changer l'ordre. 3 raccourcis au moins, 5 au plus."; z.appendChild(aide);
+    var aide=document.createElement("div"); aide.className="racc-a"; aide.textContent="Glissez ≡ pour changer l'ordre. 3 raccourcis au moins, 5 au plus. Pour revenir ici : appui long sur la barre du bas."; z.appendChild(aide);
     var reste=RACC.items.filter(function(x){ return RACC.choix.indexOf(x.id)<0; });
     if(reste.length){
       var t2=document.createElement("div"); t2.className="racc-t"; t2.textContent="À ajouter"; z.appendChild(t2);
       var bas=document.createElement("div"); bas.className="racc-l"; z.appendChild(bas); reste.forEach(function(x){ bas.appendChild(raccLigne(x,false)); });
     }
+    if(RACC.choix.join()!==raccDeBase().join()){ var rb=document.createElement("button"); rb.type="button"; rb.className="racc-base"; rb.textContent="Revenir aux raccourcis de base"; rb.onclick=raccRemettre; z.appendChild(rb); }
     if(focus){ var p=Array.prototype.filter.call(z.querySelectorAll(".racc-p"),function(b){ return b.parentNode.getAttribute("data-racc")===focus; })[0]; if(p&&p.offsetParent) p.focus(); }
   });
 }

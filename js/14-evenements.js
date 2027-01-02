@@ -1024,8 +1024,13 @@ async function editScore(eventId){
   if(scoreAsmb===null)return;
   var scoreAdv=await askPrompt("Score adversaire", {defaultValue:(ev.score&&ev.score.adv)||"0", type:"number", confirmText:"Enregistrer"});
   if(scoreAdv===null)return;
+  scoreEnregistrer(eventId,{adversaire:adversaire.trim()||"Adversaire",asmb:parseInt(scoreAsmb,10)||0,adv:parseInt(scoreAdv,10)||0});
+}
+// Score final : gardé sur le match et annoncé dans le canal de l'équipe (aussi appelé par js/19g).
+function scoreEnregistrer(eventId,score){
+  var events=getEvents(), ev=events.find(function(e){return e.id===eventId;}); if(!ev) return;
   var avant=ev.score?JSON.stringify(ev.score):"";
-  ev.score={adversaire:adversaire.trim()||"Adversaire",asmb:parseInt(scoreAsmb,10)||0,adv:parseInt(scoreAdv,10)||0};
+  ev.score=score;
   saveEvents(events);
   buildPlanning(); coachMaj();
   // Résultat posté dans le canal de l'équipe : les familles reçoivent la notification.

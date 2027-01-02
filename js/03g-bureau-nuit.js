@@ -1,5 +1,5 @@
 /* ===== 03g-bureau-nuit.js — Affichages au choix (3.8.0) =====
-   1. Téléphone : « Moderne » (style 3.0, js/03e-style3.js) ou « Classique » (l'affichage d'avant), réglage par appareil
+   1. Téléphone : « Moderne » (style 3.0, js/03e-style3.js) ou « Classique » (l'affichage d'avant), réglage de la personne
       gm_style_tel, dans Paramètres › Apparence de tous les profils. Le choix recharge l'appli : le style 3.0 déplace des
       blocs de l'accueil, repartir de zéro est plus sûr que tout remettre en place. Les pages publiques gardent le moderne.
    2. Ordinateur : thème « Moderne » (html[data-desk-theme="nuit"], css/bureau-nuit.css), à l'essai pour Sainté Basket
@@ -7,14 +7,14 @@
 function styleTelClassique(){ try{ return localStorage.getItem("gm_style_tel")==="classique"; }catch(e){ return false; } }
 function styleTelChoisir(v){
   if((v==="classique")===styleTelClassique()) return;
-  try{ if(v==="classique") localStorage.setItem("gm_style_tel","classique"); else localStorage.removeItem("gm_style_tel"); }catch(e){}
+  try{ localStorage.setItem("gm_style_tel",v==="classique"?"classique":"moderne"); }catch(e){}
   location.reload();
 }
 // Les deux affichages côte à côte, à poser dans une page de réglages (rien sur ordinateur).
 function styleTelBloc(){
   var d=document.createElement("div"); d.className="gm-style-tel";
   if(GM_DESK_MQ&&GM_DESK_MQ.matches) return d;
-  d.innerHTML='<div style="font-size:13px;font-weight:700;color:var(--txt);margin-bottom:2px">Affichage</div><div style="font-size:11px;color:var(--mut);margin-bottom:10px">Sur ce téléphone seulement. L\'appli se recharge quand vous changez.</div>';
+  d.innerHTML='<div style="font-size:13px;font-weight:700;color:var(--txt);margin-bottom:2px">Affichage</div><div style="font-size:11px;color:var(--mut);margin-bottom:10px">Sur tous vos téléphones. L\'appli se recharge quand vous changez.</div>';
   var g=document.createElement("div"); g.className="st-choix"; g.setAttribute("role","group"); var cl=styleTelClassique();
   [["moderne","Moderne","Clair ou à la couleur du club"],["classique","Classique","L'affichage d'avant"]].forEach(function(x){
     var on=(x[0]==="classique")===cl, b=document.createElement("button"); b.type="button"; b.className="st-carte"+(on?" on":""); b.setAttribute("aria-pressed",String(on));

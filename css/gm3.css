@@ -538,3 +538,7 @@ html[data-gm3]:not([data-gm3="clair"]) :is(.bur-onglets [aria-pressed="true"],.b
 .bur-mod .bev3-rep .non-on{background:#A52A1C!important;color:#fff!important}.bur-mcr{padding:0 16px 16px}.bur-mcr .bur-cr{margin:0}
 html[data-gm3].gm3-chez:has(#scr-bureau.on) #gm3-cal{display:none}
 .bur-mod .gm3-gestes{align-items:flex-start}html[data-gm3] .bur-kpi[data-ordre="solde"]{border-bottom:1px solid var(--bdr)}html[data-gm3] .bur-kpi[data-ordre="solde"]+.bur-kpi{border-inline-start:0}
+/* Volets du jour de match en Moderne : sans cadres, score en grand sur le fond orange et noir */
+html[data-gm3] .jmv-t{margin:0 16px 8px;background:rgba(255,255,255,.14)}html[data-gm3] .jmv-t button{color:#fff}html[data-gm3] .jmv-t [aria-pressed="true"]{background:#fff;color:#111a33}
+html[data-gm3] .jmp-score{margin:0 16px 12px;padding:10px 0 4px;background:none}html[data-gm3] .jmp-eq>b{font-size:72px;font-weight:800;letter-spacing:-2px}html[data-gm3] .jmp-eq button{border-radius:25px}
+html[data-gm3] .jmp-liste{margin:0 16px 12px;border:0;border-radius:24px;background:rgba(255,255,255,.10);text-align:start}html[data-gm3="clair"] .jmp-liste{background:#fff;box-shadow:var(--clr-om)}html[data-gm3] .jmp-l{border-top:0}

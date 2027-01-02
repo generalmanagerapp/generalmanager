@@ -555,6 +555,7 @@ function finishAuthedUser(user, u, isUpdate){
   if(sup && sup.clubId && user.uid===BOOTSTRAP_DIRIGEANT_UID){ activeClub=sup.clubId; window.SUPPORT_MODE=sup; }
   // Club actif AVANT tout accès aux données (routage, synchro Firestore)
   // Un autre compte sur le même appareil ne retrouve jamais le cache du précédent.
+  if(typeof reglagesCompte==="function") reglagesCompte(u,user.uid,!!isUpdate); // ses réglages le suivent (js/18f) ; avant gm_cache_uid, qui dit à qui est l'appareil
   var cacheDe=localStorage.getItem("gm_cache_uid");
   if(cacheDe&&cacheDe!==user.uid) authOublierCache();
   localStorage.setItem("gm_cache_uid",user.uid);

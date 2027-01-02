@@ -67,7 +67,10 @@ function buildCoachDashboard(el){
   if(!el) return;
   var team=getTeams().find(function(t){ return t.id===getCoachTeam(); }); if(!team) return;
   if(typeof convocCarteCoachAfficher==="function") convocCarteCoachAfficher(el,team);   // Moderne : match de la semaine ; partout : tournoi, absences répétées (js/14t)
-  var jm=coachMatchJour(team); if(jm){ el.innerHTML=coachJourMatch(jm); return; }
+  var jm=coachMatchJour(team); if(jm){
+    el.innerHTML=coachJourMatch(jm); if(gmDeskOn()||gm3Actif()) return;
+    var v=coachVolets(jm,Array.prototype.slice.call(el.children)); el.appendChild(v); return; // téléphone Classique : deux volets (js/19g)
+  }
   var e=coachProchain(team);
   // Dessous : le prochain match si le prochain rendez-vous est un entraînement, et l'inverse.
   var suite=e?coachProchain(team,e.type==="match"?["entrainement"]:["match","tournoi"]):null;
