@@ -198,7 +198,7 @@ async function pushAutoClub(){
     // Firebase pas encore prêt (réseau lent) : on réessaie, au lieu d'abandonner jusqu'à la prochaine ouverture.
     if(!pushSupported()) return false;
     try{ await pushEnregistrer(false); refreshPushButton(); return true; }
-    catch(e){ console.log("pushAutoClub:",e); window.GM_PUSH_ERREUR=String((e&&(e.code||e.message))||e); return false; }
+    catch(e){ console.log("pushAutoClub:",e); window.GM_PUSH_ERREUR=String((e&&(e.message||e.code))||e); return false; }
   }
   if(st==="denied"){ pushBandeau(); return true; }
   if((st==="default"&&pushSupported())||pushIosAInstaller()){
